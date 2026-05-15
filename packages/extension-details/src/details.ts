@@ -7,9 +7,11 @@ import {
   mergeAttributes,
   Node,
 } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state'
-import type { ViewMutationRecord } from '@tiptap/pm/view'
+import type { Node as PMNode, NodeType, ResolvedPos } from '@tiptap/pm/model'
+import { Slice } from '@tiptap/pm/model'
+import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state'
+import { dropPoint } from '@tiptap/pm/transform'
+import type { EditorView, ViewMutationRecord } from '@tiptap/pm/view'
 
 import { findClosestVisibleNode } from './helpers/findClosestVisibleNode.js'
 import { isNodeVisible } from './helpers/isNodeVisible.js'
@@ -72,6 +74,120 @@ declare module '@tiptap/core' {
       unsetDetails: () => ReturnType
     }
   }
+}
+
+function isInlineSliceForSummary(slice: Slice, summaryNode: PMNode): boolean {
+  if (slice.openStart !== slice.openEnd) {
+    return false
+  }
+
+  let fragment = slice.content
+
+  for (let depth = 0; depth < slice.openStart; depth += 1) {
+    if (fragment.childCount !== 1 || !fragment.firstChild) {
+      return false
+    }
+
+    fragment = fragment.firstChild.content
+  }
+
+  const match = summaryNode.contentMatchAt(0).matchFragment(fragment)
+
+  return Boolean(match?.validEnd)
+}
+
+function findDetailsSummaryDepth($pos: ResolvedPos, detailsType: NodeType): number {
+  for (let depth = $pos.depth; depth > 0; depth -= 1) {
+    if ($pos.node(depth).type === detailsType) {
+      return $pos.depth === depth || $pos.index(depth) === 0 ? depth : -1
+    }
+  }
+
+  return -1
+}
+
+function findDraggedDetailsPos(
+  view: EditorView,
+  summary: Element,
+  detailsType: NodeType,
+): number | null {
+  const { selection } = view.state
+
+  if (!(selection instanceof TextSelection) || selection.empty) {
+    return null
+  }
+
+  const { $from, $to } = selection
+  const detailsDepth = findDetailsSummaryDepth($from, detailsType)
+
+  if (detailsDepth === -1 || $from.depth < detailsDepth + 1 || $to.depth < detailsDepth + 1) {
+    return null
+  }
+
+  const summaryPos = $from.before(detailsDepth + 1)
+
+  if (summaryPos !== $to.before(detailsDepth + 1) || view.nodeDOM(summaryPos) !== summary) {
+    return null
+  }
+
+  return $from.before(detailsDepth)
+}
+
+function getSummaryDropInsertPos(
+  doc: PMNode,
+  pos: number,
+  slice: Slice,
+  detailsType: NodeType,
+): number | null {
+  const $pos = doc.resolve(pos)
+  const detailsDepth = findDetailsSummaryDepth($pos, detailsType)
+
+  if (detailsDepth === -1) {
+    return null
+  }
+
+  const summaryNode = $pos.node(detailsDepth).firstChild
+
+  if ($pos.depth > detailsDepth && summaryNode && isInlineSliceForSummary(slice, summaryNode)) {
+    return null
+  }
+
+  return dropPoint(doc, $pos.pos, new Slice(slice.content, 0, 0))
+}
+
+function insertSliceAtDropPos(
+  view: EditorView,
+  insertPos: number,
+  slice: Slice,
+  moved: boolean,
+): void {
+  const tr = view.state.tr
+
+  if (moved) {
+    const draggingNode = (view.dragging as { node?: NodeSelection } | null)?.node
+
+    if (draggingNode) {
+      draggingNode.replace(tr)
+    } else {
+      tr.deleteSelection()
+    }
+  }
+
+  const pos = tr.mapping.map(insertPos)
+  const beforeInsert = tr.doc
+  const mapStart = tr.mapping.maps.length
+
+  tr.replaceRange(pos, pos, slice)
+
+  if (tr.doc.eq(beforeInsert)) {
+    return
+  }
+
+  const end = tr.mapping.slice(mapStart).map(pos, 1)
+
+  tr.setSelection(TextSelection.between(tr.doc.resolve(pos), tr.doc.resolve(end)))
+  view.focus()
+  view.dispatch(tr.setMeta('uiEvent', 'drop'))
 }
 
 export const Details = Node.create<DetailsOptions>({
@@ -470,6 +586,68 @@ export const Details = Node.create<DetailsOptions>({
       // The cursor is moved to the next visible position.
       new Plugin({
         key: new PluginKey('detailsSelection'),
+        // Ensure dragging from a summary moves the entire details node
+        props: {
+          handleDOMEvents: {
+            dragstart: (view, event) => {
+              const target = event.target
+              const element =
+                target instanceof Element
+                  ? target
+                  : target instanceof Text
+                    ? target.parentElement
+                    : null
+              const summary = element?.closest('summary')
+
+              if (!summary) {
+                return false
+              }
+
+              const detailsPos = findDraggedDetailsPos(view, summary, this.type)
+
+              if (detailsPos !== null) {
+                view.dispatch(
+                  view.state.tr.setSelection(NodeSelection.create(view.state.doc, detailsPos)),
+                )
+              }
+
+              return false
+            },
+          },
+          // Avoid splitting a target details node when dropping a multi-block slice onto its summary
+          handleDrop: (view, event, slice, moved) => {
+            if (!slice.size || (slice.openStart === 0 && slice.openEnd === 0)) {
+              return false
+            }
+
+            const eventPos = view.posAtCoords({ left: event.clientX, top: event.clientY })
+
+            if (!eventPos) {
+              return false
+            }
+
+            const insertPos = getSummaryDropInsertPos(
+              view.state.doc,
+              eventPos.pos,
+              slice,
+              this.type,
+            )
+
+            if (insertPos === null) {
+              return false
+            }
+
+            this.editor.emit('drop', {
+              editor: this.editor,
+              event,
+              slice,
+              moved,
+            })
+            insertSliceAtDropPos(view, insertPos, slice, moved)
+
+            return true
+          },
+        },
         appendTransaction: (transactions, oldState, newState) => {
           const { editor, type } = this
           const isComposing = editor.view.composing
