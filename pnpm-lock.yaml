@@ -983,6 +983,30 @@ importers:
         specifier: workspace:*
         version: link:../extension-floating-menu
 
+  packages/schema-adapter:
+    devDependencies:
+      '@tiptap/core':
+        specifier: workspace:^
+        version: link:../core
+      '@tiptap/extension-document':
+        specifier: workspace:^
+        version: link:../extension-document
+      '@tiptap/extension-paragraph':
+        specifier: workspace:^
+        version: link:../extension-paragraph
+      '@tiptap/extension-text':
+        specifier: workspace:^
+        version: link:../extension-text
+      '@tiptap/markdown':
+        specifier: workspace:^
+        version: link:../markdown
+      '@tiptap/pm':
+        specifier: workspace:^
+        version: link:../pm
+      vite-plus:
+        specifier: 'catalog:'
+        version: 0.3.0(@types/node@22.20.1)(@voidzero-dev/vite-plus-core@0.3.0(@types/node@22.20.1)(jiti@2.6.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.50.0)(typescript@5.9.3))(happy-dom@20.11.2)(jiti@2.6.1)(sass-embedded@1.100.0)(sass@1.100.0)(svelte@5.56.8)(terser@5.50.0)(typescript@5.9.3)
+
   packages/starter-kit:
     dependencies:
       '@tiptap/core':
