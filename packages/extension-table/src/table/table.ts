@@ -40,6 +40,7 @@ import { createTable } from './utilities/createTable.js'
 import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllCellsSelected.js'
 import { duplicateLine } from './utilities/duplicateLine.js'
 import { getSelectedCells } from './utilities/getSelectedCells.js'
+import { isCellSelection } from './utilities/isCellSelection.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import { moveLine } from './utilities/moveLine.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
@@ -264,6 +265,14 @@ declare module '@tiptap/core' {
        * @example editor.commands.setCellAttributes({ align: 'right', colwidth: null })
        */
       setCellAttributes: (attributes: Record<string, any>) => ReturnType
+
+      /**
+       * Empty the selected cells and keep the cells with their attributes. With a cell
+       * selection of a row or column, it clears the whole row or column.
+       * @returns True if a selected cell had content, otherwise false
+       * @example editor.commands.clearCells()
+       */
+      clearCells: () => ReturnType
 
       /**
        * Moves the selection to the next cell
@@ -632,6 +641,33 @@ export const Table = Node.create<TableOptions>({
             cells.forEach(({ node, pos }) => {
               tr.setNodeMarkup(pos, null, { ...node.attrs, ...attributes })
             })
+          }
+
+          return cells.length > 0
+        },
+      clearCells:
+        () =>
+        ({ tr, dispatch }) => {
+          const cells = getSelectedCells(tr.selection)
+            .map(cell => ({ ...cell, empty: cell.node.type.createAndFill()?.content }))
+            .filter(({ node, empty }) => empty && !node.content.eq(empty))
+
+          if (dispatch) {
+            // Cells before others shrink, so map each position through the earlier replaces.
+            const mapFrom = tr.mapping.maps.length
+
+            cells.forEach(({ node, pos, empty }) => {
+              const mapping = tr.mapping.slice(mapFrom)
+
+              tr.replaceWith(mapping.map(pos + 1), mapping.map(pos + node.nodeSize - 1), empty!)
+            })
+
+            // A cursor inside the removed content would move to the next cell.
+            if (!isCellSelection(tr.selection) && cells.length === 1) {
+              const cellStart = tr.mapping.slice(mapFrom).map(cells[0].pos + 1, -1)
+
+              tr.setSelection(TextSelection.near(tr.doc.resolve(cellStart)))
+            }
           }
 
           return cells.length > 0

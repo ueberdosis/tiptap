@@ -78,4 +78,50 @@ describe('cell commands', () => {
       expect(editor.can().setCellAttributes({ align: 'right' })).toBe(false)
     })
   })
+
+  describe('clearCells', () => {
+    it('empties the cell around the cursor and keeps its attributes', () => {
+      editor = createEditor()
+      editor.commands.setTextSelection(IN_FIRST_CELL)
+      editor.commands.setCellAttributes({ align: 'right' })
+
+      expect(editor.commands.clearCells()).toBe(true)
+      expect(cells(editor).map(cell => cell.text)).toEqual(['', 'b', 'c', 'd'])
+      expect(cells(editor)[0].align).toBe('right')
+      expect(editor.state.selection.$head.parent.type.name).toBe('paragraph')
+      expect(editor.state.selection.from).toBe(IN_FIRST_CELL)
+    })
+
+    it('empties every cell of a row', () => {
+      editor = createEditor()
+      editor.commands.setTextSelection(IN_FIRST_CELL)
+
+      editor.commands.setCellSelection({ anchorCell: 22, headCell: LAST_CELL })
+
+      expect(editor.commands.clearCells()).toBe(true)
+      expect(cells(editor).map(cell => cell.text)).toEqual(['a', 'b', '', ''])
+    })
+
+    it('empties every cell of a cell selection, in a chain after another command', () => {
+      editor = createEditor()
+      editor.commands.setCellSelection({ anchorCell: FIRST_CELL, headCell: LAST_CELL })
+
+      editor.chain().insertContentAt(0, '<p>x</p>', { updateSelection: false }).clearCells().run()
+
+      expect(cells(editor).map(cell => cell.text)).toEqual(['', '', '', ''])
+      expect(editor.state.doc.firstChild?.textContent).toBe('x')
+    })
+
+    it('returns false for empty cells or outside a table', () => {
+      editor = createEditor()
+      editor.commands.setTextSelection(IN_FIRST_CELL)
+      editor.commands.clearCells()
+
+      expect(editor.can().clearCells()).toBe(false)
+
+      editor.commands.setTextSelection(2)
+
+      expect(editor.can().clearCells()).toBe(false)
+    })
+  })
 })
