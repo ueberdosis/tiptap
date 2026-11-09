@@ -1,4 +1,5 @@
 import { getColStyleDeclaration } from './colStyle.js'
+import { getRelativeShares } from './getRelativeShares.js'
 
 export type ColumnStyles = {
   /** One CSS declaration per `<col>`, in column order. */
@@ -15,7 +16,8 @@ export type ColumnStyles = {
  * Without a relative width, a column with a stored width gets it in pixels, and the table
  * is as wide as the sum when every column has one. With a relative width, the table takes
  * that share of its container and the stored widths act as proportions, so each column
- * gets its share of their sum. A column without a stored width counts as `cellMinWidth`.
+ * gets its share of their sum. Without a relative width, a column without a stored width
+ * counts as `cellMinWidth`. With one, see `getRelativeShares`.
  *
  * @param widths - The stored width of each column, `undefined` where there is none.
  * @param cellMinWidth - The minimum width of a cell.
@@ -27,7 +29,7 @@ export function getColumnStyles(
   relativeWidth: number | null,
 ): ColumnStyles {
   if (relativeWidth) {
-    const shares = widths.map(width => width || cellMinWidth)
+    const shares = getRelativeShares(widths)
     const sum = shares.reduce((total, share) => total + share, 0)
 
     return {

@@ -93,6 +93,18 @@ describe('relative table width', () => {
     expect(table.querySelector('col')?.style.width).toBe('25%')
   })
 
+  it('gives an inserted column the average width of the others', () => {
+    editor = createEditor(`<table style="width: 100%"><tbody>${row}</tbody></table>`)
+    editor.commands.setTextSelection(3)
+
+    editor.commands.addColumnAfter()
+
+    expect(editor.getHTML()).toContain(
+      // 100 and 300 stored, so the new column counts as 200.
+      '<col style="width: 16.6667%;"><col style="width: 33.3333%;"><col style="width: 50%;">',
+    )
+  })
+
   it('inserts a table with a width', () => {
     editor = createEditor('<p></p>')
 
