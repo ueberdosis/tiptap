@@ -125,4 +125,96 @@ describe('moving and selecting rows and columns', () => {
 
     expect(grid(editor)).toEqual(['def', 'abc', 'ghi'])
   })
+
+  it('refuses a move from or to an index outside the table', () => {
+    editor = createEditor()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.can().moveRow({ from: 0, to: 3 })).toBe(false)
+    expect(editor.can().moveColumn({ from: -1, to: 0 })).toBe(false)
+    expect(editor.commands.moveRow({ from: 5, to: 0 })).toBe(false)
+    expect(grid(editor)).toEqual(['abc', 'def', 'ghi'])
+  })
+
+  it("accepts the table's own position, as a node view's getPos() gives it", () => {
+    editor = createEditor()
+    editor.commands.setTextSelection(1)
+
+    const tablePos = 8
+
+    expect(editor.commands.moveRow({ from: 0, to: 1, pos: tablePos })).toBe(true)
+    expect(grid(editor)).toEqual(['def', 'abc', 'ghi'])
+    expect(editor.commands.selectColumn({ index: 1, pos: tablePos })).toBe(true)
+    expect(selectedText(editor)).toBe('ebh')
+  })
+
+  it('selects a moved column where it landed next to merged cells', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr><td><p>a</p></td><td colspan="2"><p>bc</p></td></tr>' +
+        '<tr><td><p>d</p></td><td><p>e</p></td><td><p>f</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.commands.moveColumn({ from: 0, to: 1 })).toBe(true)
+    expect(grid(editor)).toEqual(['bca', 'efd'])
+    expect(selectedText(editor)).toBe('ad')
+  })
+
+  it.each([
+    [
+      'moveColumn',
+      (editor: Editor) => editor.commands.moveColumn({ from: 1, to: 0, select: false }),
+    ],
+    ['moveRow', (editor: Editor) => editor.commands.moveRow({ from: 1, to: 0, select: false })],
+  ])('keeps a text cursor in its cell after %s without selecting', (_, move) => {
+    editor = createEditor()
+
+    // Inside the cell with the text `e`, in the middle row and column.
+    let cursor = 0
+
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'e') {
+        cursor = pos + 1
+      }
+    })
+    editor.commands.setTextSelection(cursor)
+
+    expect(move(editor)).toBe(true)
+    expect(editor.state.selection.$head.parent.textContent).toBe('e')
+    expect(editor.state.selection.$head.parentOffset).toBe(1)
+  })
+
+  it('keeps a text cursor in its cell after moving a row next to merged cells', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr><th><p>Name</p></th><th colspan="2"><p>Dates</p></th></tr>' +
+        '<tr><td><p>Ana</p></td><td><p>a1</p></td><td><p>a2</p></td></tr>' +
+        '<tr><td><p>Jonas</p></td><td><p>j1</p></td><td><p>j2</p></td></tr>' +
+        '<tr><td><p>Kim</p></td><td><p>y1</p></td><td><p>y2</p></td></tr>' +
+        '</tbody></table>',
+    })
+
+    let cursor = 0
+
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'j1') {
+        cursor = pos + 1
+      }
+    })
+    editor.commands.setTextSelection(cursor)
+
+    expect(editor.chain().focus().moveRow({ from: 2, to: 3, select: false }).run()).toBe(true)
+    expect(editor.state.selection.$head.parent.textContent).toBe('j1')
+
+    // The same row moves again, now from its new place.
+    expect(editor.commands.moveRow({ from: 3, to: 1, select: false })).toBe(true)
+    expect(grid(editor)).toEqual(['NameDates', 'Jonasj1j2', 'Anaa1a2', 'Kimy1y2'])
+    expect(editor.state.selection.$head.parent.textContent).toBe('j1')
+  })
 })
