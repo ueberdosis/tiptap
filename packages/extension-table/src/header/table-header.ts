@@ -3,6 +3,7 @@ import '../types.js'
 import { mergeAttributes, Node } from '@tiptap/core'
 
 import { createBackgroundColorAttribute } from '../utils/backgroundColor.js'
+import { findCellContent, renderCellContent } from '../utils/cellContent.js'
 import { createAlignAttribute } from '../utils/parseAlign.js'
 import { createVerticalAlignAttribute } from '../utils/verticalAlign.js'
 import { parseColwidth } from '../utils/parseColwidth.js'
@@ -16,6 +17,17 @@ export interface TableHeaderOptions {
    * @example { class: 'foo' }
    */
   HTMLAttributes: Record<string, any>
+
+  /**
+   * Wraps the content of each header, so it is clipped in a row with an exact height.
+   * Without this option, an exact row grows with its content like one with a minimum
+   * height. Set `--tt-table-cell-padding-block` to the top and bottom padding of the cell
+   * together, so the content is clipped inside the padding. The content sits one element
+   * deeper, so a selector such as `td > p` no longer matches it.
+   * @default false
+   * @example true
+   */
+  clipToRowHeight: boolean
 }
 
 /**
@@ -28,6 +40,7 @@ export const TableHeader = Node.create<TableHeaderOptions>({
   addOptions() {
     return {
       HTMLAttributes: {},
+      clipToRowHeight: false,
     }
   },
 
@@ -68,16 +81,16 @@ export const TableHeader = Node.create<TableHeaderOptions>({
         getAttrs: node => (isEmptyCellElement(node) ? {} : false),
         getContent: (_node, schema) => fillEmptyCellContent(schema.nodes[this.name]),
       },
-      { tag: 'th' },
+      { tag: 'th', contentElement: findCellContent },
     ]
   },
 
-  renderHTML({ HTMLAttributes }) {
+  renderHTML({ node, HTMLAttributes }) {
     const attributes = mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)
 
     omitDefaultSpanAttribute(attributes, HTMLAttributes, 'colspan')
     omitDefaultSpanAttribute(attributes, HTMLAttributes, 'rowspan')
 
-    return ['th', attributes, 0]
+    return ['th', attributes, renderCellContent(this.options.clipToRowHeight, node.attrs.rowspan)]
   },
 })
