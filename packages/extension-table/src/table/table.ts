@@ -40,6 +40,7 @@ import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllC
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
 import { preserveCellSelectionOnContextMenu } from './utilities/preserveCellSelectionOnContextMenu.js'
+import { runOnCurrentState } from './utilities/runOnCurrentState.js'
 
 type MarkdownTableToken = {
   align?: Array<TableCellAlign | null>
@@ -435,16 +436,8 @@ export const Table = Node.create<TableOptions>({
 
           return true
         },
-      addColumnBefore:
-        () =>
-        ({ state, dispatch }) => {
-          return addColumnBefore(state, dispatch)
-        },
-      addColumnAfter:
-        () =>
-        ({ state, dispatch }) => {
-          return addColumnAfter(state, dispatch)
-        },
+      addColumnBefore: () => runOnCurrentState(addColumnBefore),
+      addColumnAfter: () => runOnCurrentState(addColumnAfter),
       deleteColumn:
         () =>
         ({ state, dispatch }) => {
@@ -500,16 +493,8 @@ export const Table = Node.create<TableOptions>({
         ({ state, dispatch }) => {
           return deleteTable(state, dispatch)
         },
-      mergeCells:
-        () =>
-        ({ state, dispatch }) => {
-          return mergeCells(state, dispatch)
-        },
-      splitCell:
-        () =>
-        ({ state, dispatch }) => {
-          return splitCell(state, dispatch)
-        },
+      mergeCells: () => runOnCurrentState(mergeCells),
+      splitCell: () => runOnCurrentState(splitCell),
       toggleHeaderColumn:
         () =>
         ({ state, dispatch }) => {
@@ -525,15 +510,14 @@ export const Table = Node.create<TableOptions>({
         ({ state, dispatch }) => {
           return toggleHeaderCell(state, dispatch)
         },
-      mergeOrSplit:
-        () =>
-        ({ state, dispatch }) => {
+      mergeOrSplit: () =>
+        runOnCurrentState((state, dispatch) => {
           if (mergeCells(state, dispatch)) {
             return true
           }
 
           return splitCell(state, dispatch)
-        },
+        }),
       setCellAttribute:
         (name, value) =>
         ({ state, dispatch }) => {
