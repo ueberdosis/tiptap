@@ -24,8 +24,6 @@ import {
   fixTables,
   goToNextCell,
   mergeCells,
-  moveTableColumn,
-  moveTableRow,
   setCellAttr,
   splitCell,
   tableEditing,
@@ -41,7 +39,9 @@ import { createLineSelection } from './utilities/createLineSelection.js'
 import { createTable } from './utilities/createTable.js'
 import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllCellsSelected.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
+import { moveLine } from './utilities/moveLine.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
+import { positionInTable } from './utilities/positionInTable.js'
 import { preserveCellSelectionOnContextMenu } from './utilities/preserveCellSelectionOnContextMenu.js'
 import { runOnCurrentState } from './utilities/runOnCurrentState.js'
 
@@ -598,12 +598,16 @@ export const Table = Node.create<TableOptions>({
           return true
         },
       // prosemirror-tables finds the rows to move through the selection, not through `pos`.
-      moveRow: options => runOnCurrentState(moveTableRow(options), options.pos),
-      moveColumn: options => runOnCurrentState(moveTableColumn(options), options.pos),
+      moveRow: options => moveLine(true, options),
+      moveColumn: options => moveLine(false, options),
       selectRow:
         ({ index, pos }) =>
         ({ tr, dispatch }) => {
-          const selection = createLineSelection(tr.doc, { row: index }, pos ?? tr.selection.from)
+          const selection = createLineSelection(
+            tr.doc,
+            { row: index },
+            positionInTable(tr.doc, pos ?? tr.selection.from),
+          )
 
           if (selection && dispatch) {
             tr.setSelection(selection)
@@ -614,7 +618,11 @@ export const Table = Node.create<TableOptions>({
       selectColumn:
         ({ index, pos }) =>
         ({ tr, dispatch }) => {
-          const selection = createLineSelection(tr.doc, { column: index }, pos ?? tr.selection.from)
+          const selection = createLineSelection(
+            tr.doc,
+            { column: index },
+            positionInTable(tr.doc, pos ?? tr.selection.from),
+          )
 
           if (selection && dispatch) {
             tr.setSelection(selection)
