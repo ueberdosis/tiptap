@@ -37,6 +37,7 @@ import type { EditorView, NodeView } from '@tiptap/pm/view'
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
 import { TableView } from './TableView.js'
 import { createColGroup } from './utilities/createColGroup.js'
+import { createLineSelection } from './utilities/createLineSelection.js'
 import { createTable } from './utilities/createTable.js'
 import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllCellsSelected.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
@@ -281,6 +282,22 @@ declare module '@tiptap/core' {
         select?: boolean
         pos?: number
       }) => ReturnType
+
+      /**
+       * Select every cell of a row
+       * @param options The index of the row and a position inside the table (default: the selection)
+       * @returns True if the table has that row, otherwise false
+       * @example editor.commands.selectRow({ index: 0 })
+       */
+      selectRow: (options: { index: number; pos?: number }) => ReturnType
+
+      /**
+       * Select every cell of a column
+       * @param options The index of the column and a position inside the table (default: the selection)
+       * @returns True if the table has that column, otherwise false
+       * @example editor.commands.selectColumn({ index: 1 })
+       */
+      selectColumn: (options: { index: number; pos?: number }) => ReturnType
     }
   }
 }
@@ -583,6 +600,28 @@ export const Table = Node.create<TableOptions>({
       // prosemirror-tables finds the rows to move through the selection, not through `pos`.
       moveRow: options => runOnCurrentState(moveTableRow(options), options.pos),
       moveColumn: options => runOnCurrentState(moveTableColumn(options), options.pos),
+      selectRow:
+        ({ index, pos }) =>
+        ({ tr, dispatch }) => {
+          const selection = createLineSelection(tr.doc, { row: index }, pos ?? tr.selection.from)
+
+          if (selection && dispatch) {
+            tr.setSelection(selection)
+          }
+
+          return !!selection
+        },
+      selectColumn:
+        ({ index, pos }) =>
+        ({ tr, dispatch }) => {
+          const selection = createLineSelection(tr.doc, { column: index }, pos ?? tr.selection.from)
+
+          if (selection && dispatch) {
+            tr.setSelection(selection)
+          }
+
+          return !!selection
+        },
     }
   },
 

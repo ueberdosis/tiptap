@@ -50,7 +50,7 @@ const selectedText = (editor: Editor) => {
 // Inside the cell with the text `a`.
 const IN_TABLE = 12
 
-describe('moving rows and columns', () => {
+describe('moving and selecting rows and columns', () => {
   let editor: Editor | undefined
 
   afterEach(() => {
@@ -82,6 +82,35 @@ describe('moving rows and columns', () => {
 
     expect(editor.commands.moveRow({ from: 2, to: 0, pos: IN_TABLE })).toBe(true)
     expect(grid(editor)).toEqual(['ghi', 'abc', 'def'])
+  })
+
+  it('selects a row and a column', () => {
+    editor = createEditor()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.selectRow({ index: 1 })).toBe(true)
+    expect(selectedText(editor)).toBe('def')
+
+    expect(editor.commands.selectColumn({ index: 2 })).toBe(true)
+    expect(selectedText(editor)).toBe('cfi')
+  })
+
+  it('selects in the table at a given position', () => {
+    editor = createEditor()
+    editor.commands.setTextSelection(1)
+
+    expect(editor.commands.selectColumn({ index: 0, pos: IN_TABLE })).toBe(true)
+    expect(selectedText(editor)).toBe('adg')
+  })
+
+  it('refuses an index outside the table or a position outside a table', () => {
+    editor = createEditor()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.can().selectRow({ index: 3 })).toBe(false)
+    expect(editor.can().selectColumn({ index: -1 })).toBe(false)
+    expect(editor.can().selectRow({ index: 0, pos: 1 })).toBe(false)
+    expect(editor.can().selectRow({ index: 0 })).toBe(true)
   })
 
   it('moves a row in a chain after another command', () => {

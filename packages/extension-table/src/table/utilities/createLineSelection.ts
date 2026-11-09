@@ -1,0 +1,39 @@
+import type { Node as PMNode } from '@tiptap/pm/model'
+import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
+
+/**
+ * Creates a selection of a whole row or column of the table around a position.
+ *
+ * @param doc - The document.
+ * @param line - The index of the row or the column.
+ * @param pos - A position inside the table.
+ * @returns The selection, or `null` when there is no table or no such row or column.
+ */
+export function createLineSelection(
+  doc: PMNode,
+  line: { row: number } | { column: number },
+  pos: number,
+): CellSelection | null {
+  const table = findTable(doc.resolve(pos))
+
+  if (!table) {
+    return null
+  }
+
+  const map = TableMap.get(table.node)
+  const isRow = 'row' in line
+  const index = isRow ? line.row : line.column
+
+  if (!Number.isInteger(index) || index < 0 || index >= (isRow ? map.height : map.width)) {
+    return null
+  }
+
+  const first = isRow ? index * map.width : index
+  const last = isRow ? first + map.width - 1 : (map.height - 1) * map.width + index
+  const $first = doc.resolve(table.start + map.map[first])
+  const $last = doc.resolve(table.start + map.map[last])
+
+  return isRow
+    ? CellSelection.rowSelection($first, $last)
+    : CellSelection.colSelection($first, $last)
+}
