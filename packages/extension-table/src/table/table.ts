@@ -46,6 +46,7 @@ import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdow
 import { positionInTable } from './utilities/positionInTable.js'
 import { preserveCellSelectionOnContextMenu } from './utilities/preserveCellSelectionOnContextMenu.js'
 import { runOnCurrentState } from './utilities/runOnCurrentState.js'
+import { selectAllInCell } from './utilities/selectAllInCell.js'
 import { sortRowsByColumn } from './utilities/sortRowsByColumn.js'
 
 type MarkdownTableToken = {
@@ -813,6 +814,18 @@ export const Table = Node.create<TableOptions>({
         return this.editor.chain().addRowAfter().goToNextCell().run()
       },
       'Shift-Tab': () => this.editor.commands.goToPreviousCell(),
+      // Select all in a cell takes the cell first, then the table, then the document.
+      'Mod-a': () => {
+        const tr = selectAllInCell(this.editor.state)
+
+        if (!tr) {
+          return false
+        }
+
+        this.editor.view.dispatch(tr)
+
+        return true
+      },
       Backspace: deleteTableWhenAllCellsSelected,
       'Mod-Backspace': deleteTableWhenAllCellsSelected,
       Delete: deleteTableWhenAllCellsSelected,
