@@ -47,10 +47,11 @@ describe('getColumnStyles', () => {
       ])
     })
 
-    it('counts a column without a stored width as the minimum cell width', () => {
-      expect(getColumnStyles([75, undefined], 25, 100).cols).toEqual([
-        ['width', '75%'],
-        ['width', '25%'],
+    it('counts a column without a stored width as the average of the others', () => {
+      expect(getColumnStyles([100, undefined, 300], 25, 100).cols).toEqual([
+        ['width', '16.6667%'],
+        ['width', '33.3333%'],
+        ['width', '50%'],
       ])
     })
   })

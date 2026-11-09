@@ -7,6 +7,7 @@ import type { EditorView } from '@tiptap/pm/view'
 import { applyColumnStyles } from './applyColumnStyles.js'
 import { getColumnStyles } from './getColumnStyles.js'
 import { getColumnWidths } from './getColumnWidths.js'
+import { getRelativeShares } from './getRelativeShares.js'
 import { hasUserWidth } from './hasUserWidth.js'
 import { resizeRelativeColumns } from './resizeRelativeColumns.js'
 
@@ -108,7 +109,7 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
 
   // Start from the rendered widths, so the stored proportions become pixels again
   // and the column follows the pointer.
-  const stored = getColumnWidths(target.table).map(width => width || cellMinWidth)
+  const stored = getRelativeShares(getColumnWidths(target.table))
   const scale = tableElement.offsetWidth / stored.reduce((total, width) => total + width, 0)
   const widths = stored.map(width => width * scale)
   const startX = event.clientX
