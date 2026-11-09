@@ -33,6 +33,7 @@ import type { EditorView, NodeView } from '@tiptap/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
 import { TableView } from './TableView.js'
+import { rowResizing } from '../row/rowResizing.js'
 import { createColGroup } from './utilities/createColGroup.js'
 import { createLineSelection } from './utilities/createLineSelection.js'
 import { createTable } from './utilities/createTable.js'
@@ -94,6 +95,15 @@ export interface TableOptions {
    * @example true
    */
   resizable: boolean
+
+  /**
+   * Enables the resizing of rows by dragging the bottom edge of their cells. A dragged row
+   * gets at least the new height, or exactly it when its height was exact.
+   * Needs the `height` attribute of `TableRow`.
+   * @default false
+   * @example true
+   */
+  rowResizable: boolean
 
   /**
    * Controls whether the table should be wrapped in a div with class "tableWrapper" when rendered.
@@ -414,6 +424,7 @@ export const Table = Node.create<TableOptions>({
     return {
       HTMLAttributes: {},
       resizable: false,
+      rowResizable: false,
       renderWrapper: false,
       handleWidth: 5,
       cellMinWidth: 25,
@@ -858,6 +869,15 @@ export const Table = Node.create<TableOptions>({
               // Let Tiptap render the table attributes.
               View: null,
               lastColumnResizable: this.options.lastColumnResizable,
+            }),
+          ]
+        : []),
+      ...(this.options.rowResizable && this.editor.isEditable
+        ? [
+            rowResizing({
+              handleWidth: this.options.handleWidth,
+              injectCSS: this.editor.options.injectCSS,
+              injectNonce: this.editor.options.injectNonce,
             }),
           ]
         : []),

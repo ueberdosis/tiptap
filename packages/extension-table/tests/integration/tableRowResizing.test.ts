@@ -1,0 +1,154 @@
+import { Editor } from '@tiptap/core'
+import Document from '@tiptap/extension-document'
+import Paragraph from '@tiptap/extension-paragraph'
+import { draggedRowHeight, Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import Text from '@tiptap/extension-text'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+
+// jsdom lays nothing out, so every cell and row is given the same 40px tall box.
+const ROW_HEIGHT = 40
+
+const createEditor = (row: string, rowResizable = true) => {
+  const element = document.createElement('div')
+
+  document.body.appendChild(element)
+
+  return new Editor({
+    element,
+    extensions: [
+      Document,
+      Paragraph,
+      Text,
+      Table.configure({ rowResizable }),
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
+    content: `<table><tbody>${row}<tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>`,
+  })
+}
+
+const mouse = (target: EventTarget, type: string, clientY: number, buttons = 0) =>
+  target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientY, buttons }))
+
+const drag = (editor: Editor, toY: number) => {
+  const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+  mouse(paragraph, 'mousemove', ROW_HEIGHT - 2)
+  mouse(paragraph, 'mousedown', ROW_HEIGHT - 2, 1)
+  mouse(window, 'mousemove', toY, 1)
+}
+
+const firstRowHeight = (editor: Editor) => editor.state.doc.firstChild?.firstChild?.attrs.height
+
+describe('row resizing', () => {
+  let editor: Editor | undefined
+
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 100, height: ROW_HEIGHT }),
+    )
+  })
+
+  afterEach(() => {
+    editor?.destroy()
+    editor = undefined
+    document.body.innerHTML = ''
+    vi.restoreAllMocks()
+  })
+
+  it('shows a handle in each cell of the row when the pointer is at its bottom edge', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    mouse(editor.view.dom.querySelector('td p') as HTMLElement, 'mousemove', ROW_HEIGHT - 2)
+
+    const handles = editor.view.dom.querySelectorAll('tr:first-child .row-resize-handle')
+
+    expect(handles).toHaveLength(2)
+    expect(editor.view.dom.classList.contains('row-resize-cursor')).toBe(true)
+  })
+
+  it('shows no handle away from the bottom edge', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    mouse(editor.view.dom.querySelector('td p') as HTMLElement, 'mousemove', 10)
+
+    expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
+  })
+
+  it('shows the dragged height while dragging and writes it on release', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    drag(editor, ROW_HEIGHT + 20)
+
+    const row = editor.view.dom.querySelector('tr') as HTMLElement
+
+    expect(row.getAttribute('data-row-resize-preview')).toBe('atLeast')
+    expect(editor.view.dom.style.getPropertyValue('--tt-table-row-resize-height')).toBe('62px')
+    expect(document.querySelector('style[data-tiptap-style-table-row-resizing]')).not.toBeNull()
+    expect(firstRowHeight(editor)).toBeNull()
+
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
+    expect(editor.view.dom.querySelector('tr[data-row-resize-preview]')).toBeNull()
+    expect(editor.view.dom.style.getPropertyValue('--tt-table-row-resize-height')).toBe('')
+  })
+
+  it('keeps the row as it is when the drag ends where it started', () => {
+    editor = createEditor(
+      '<tr data-height-rule="atLeast" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
+    )
+
+    const before = editor.getHTML()
+
+    // Away and back to where the drag started.
+    drag(editor, ROW_HEIGHT + 2)
+    mouse(window, 'mousemove', ROW_HEIGHT - 2, 1)
+    mouse(window, 'mouseup', ROW_HEIGHT - 2)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 40 })
+    expect(editor.getHTML()).toBe(before)
+    expect((editor.view.dom.querySelector('tr') as HTMLElement).style.height).toBe('40px')
+  })
+
+  it('keeps an exact row exact', () => {
+    editor = createEditor(
+      '<tr data-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
+    )
+
+    drag(editor, ROW_HEIGHT - 12)
+    mouse(window, 'mouseup', ROW_HEIGHT - 12)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: 30 })
+  })
+
+  it('writes nothing for a click on the handle', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    drag(editor, ROW_HEIGHT - 2)
+    mouse(window, 'mouseup', ROW_HEIGHT - 2)
+
+    expect(firstRowHeight(editor)).toBeNull()
+  })
+
+  it('is off by default', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', false)
+
+    mouse(editor.view.dom.querySelector('td p') as HTMLElement, 'mousemove', ROW_HEIGHT - 2)
+
+    expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
+  })
+})
+
+describe('draggedRowHeight', () => {
+  it.each([
+    [null, 50, { rule: 'atLeast', value: 50 }],
+    [{ rule: 'auto' }, 50, { rule: 'atLeast', value: 50 }],
+    [{ rule: 'atLeast', value: 20 }, 50.4, { rule: 'atLeast', value: 50 }],
+    [{ rule: 'exact', value: 20 }, 50, { rule: 'exact', value: 50 }],
+    [{ rule: 'exact', value: 20 }, 2, { rule: 'exact', value: 10 }],
+  ])('turns %j dragged to %d into %j', (current, height, expected) => {
+    expect(draggedRowHeight(current, height)).toEqual(expected)
+  })
+})
