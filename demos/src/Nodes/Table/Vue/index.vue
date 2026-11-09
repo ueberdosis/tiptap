@@ -1,5 +1,83 @@
 <template>
-  <div v-if="editor">
+  <div v-if="editor" class="container">
+    <div class="control-group">
+      <div class="button-group">
+        <button
+          @click="
+            editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+          "
+          :disabled="!editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true })"
+        >
+          Insert table
+        </button>
+        <button
+          @click="editor.chain().focus().addRowBefore().run()"
+          :disabled="!editor.can().addRowBefore()"
+        >
+          Add row before
+        </button>
+        <button
+          @click="editor.chain().focus().addRowAfter().run()"
+          :disabled="!editor.can().addRowAfter()"
+        >
+          Add row after
+        </button>
+        <button
+          @click="editor.chain().focus().addColumnBefore().run()"
+          :disabled="!editor.can().addColumnBefore()"
+        >
+          Add column before
+        </button>
+        <button
+          @click="editor.chain().focus().addColumnAfter().run()"
+          :disabled="!editor.can().addColumnAfter()"
+        >
+          Add column after
+        </button>
+        <button
+          @click="editor.chain().focus().deleteRow().run()"
+          :disabled="!editor.can().deleteRow()"
+        >
+          Delete row
+        </button>
+        <button
+          @click="editor.chain().focus().deleteColumn().run()"
+          :disabled="!editor.can().deleteColumn()"
+        >
+          Delete column
+        </button>
+        <button
+          @click="editor.chain().focus().mergeCells().run()"
+          :disabled="!editor.can().mergeCells()"
+        >
+          Merge cells
+        </button>
+        <button
+          @click="editor.chain().focus().splitCell().run()"
+          :disabled="!editor.can().splitCell()"
+        >
+          Split cell
+        </button>
+        <button
+          @click="editor.chain().focus().toggleHeaderRow().run()"
+          :disabled="!editor.can().toggleHeaderRow()"
+        >
+          Toggle header row
+        </button>
+        <button
+          @click="editor.chain().focus().toggleHeaderColumn().run()"
+          :disabled="!editor.can().toggleHeaderColumn()"
+        >
+          Toggle header column
+        </button>
+        <button
+          @click="editor.chain().focus().deleteTable().run()"
+          :disabled="!editor.can().deleteTable()"
+        >
+          Delete table
+        </button>
+      </div>
+    </div>
     <editor-content :editor="editor" />
   </div>
 </template>
@@ -35,6 +113,7 @@ export default {
         }),
       ],
       content: `
+        <p>Click into the table, or put the cursor here and insert a new one.</p>
         <table>
           <tbody>
             <tr>

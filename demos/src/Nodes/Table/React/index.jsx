@@ -5,8 +5,113 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
+
+const MenuBar = ({ editor }) => {
+  const editorState = useEditorState({
+    editor,
+    selector: ctx => ({
+      canInsertTable: ctx.editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+      canAddRowBefore: ctx.editor.can().addRowBefore(),
+      canAddRowAfter: ctx.editor.can().addRowAfter(),
+      canAddColumnBefore: ctx.editor.can().addColumnBefore(),
+      canAddColumnAfter: ctx.editor.can().addColumnAfter(),
+      canDeleteRow: ctx.editor.can().deleteRow(),
+      canDeleteColumn: ctx.editor.can().deleteColumn(),
+      canMergeCells: ctx.editor.can().mergeCells(),
+      canSplitCell: ctx.editor.can().splitCell(),
+      canToggleHeaderRow: ctx.editor.can().toggleHeaderRow(),
+      canToggleHeaderColumn: ctx.editor.can().toggleHeaderColumn(),
+      canDeleteTable: ctx.editor.can().deleteTable(),
+    }),
+  })
+
+  if (!editor) {
+    return null
+  }
+
+  return (
+    <div className="control-group">
+      <div className="button-group">
+        <button
+          onClick={() =>
+            editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+          }
+          disabled={!editorState.canInsertTable}
+        >
+          Insert table
+        </button>
+        <button
+          onClick={() => editor.chain().focus().addRowBefore().run()}
+          disabled={!editorState.canAddRowBefore}
+        >
+          Add row before
+        </button>
+        <button
+          onClick={() => editor.chain().focus().addRowAfter().run()}
+          disabled={!editorState.canAddRowAfter}
+        >
+          Add row after
+        </button>
+        <button
+          onClick={() => editor.chain().focus().addColumnBefore().run()}
+          disabled={!editorState.canAddColumnBefore}
+        >
+          Add column before
+        </button>
+        <button
+          onClick={() => editor.chain().focus().addColumnAfter().run()}
+          disabled={!editorState.canAddColumnAfter}
+        >
+          Add column after
+        </button>
+        <button
+          onClick={() => editor.chain().focus().deleteRow().run()}
+          disabled={!editorState.canDeleteRow}
+        >
+          Delete row
+        </button>
+        <button
+          onClick={() => editor.chain().focus().deleteColumn().run()}
+          disabled={!editorState.canDeleteColumn}
+        >
+          Delete column
+        </button>
+        <button
+          onClick={() => editor.chain().focus().mergeCells().run()}
+          disabled={!editorState.canMergeCells}
+        >
+          Merge cells
+        </button>
+        <button
+          onClick={() => editor.chain().focus().splitCell().run()}
+          disabled={!editorState.canSplitCell}
+        >
+          Split cell
+        </button>
+        <button
+          onClick={() => editor.chain().focus().toggleHeaderRow().run()}
+          disabled={!editorState.canToggleHeaderRow}
+        >
+          Toggle header row
+        </button>
+        <button
+          onClick={() => editor.chain().focus().toggleHeaderColumn().run()}
+          disabled={!editorState.canToggleHeaderColumn}
+        >
+          Toggle header column
+        </button>
+        <button
+          onClick={() => editor.chain().focus().deleteTable().run()}
+          disabled={!editorState.canDeleteTable}
+        >
+          Delete table
+        </button>
+      </div>
+    </div>
+  )
+}
 
 export default () => {
   const editor = useEditor({
@@ -20,6 +125,7 @@ export default () => {
       }),
     ],
     content: `
+        <p>Click into the table, or put the cursor here and insert a new one.</p>
         <table>
           <tbody>
             <tr>
@@ -56,9 +162,10 @@ export default () => {
       `,
   })
 
-  if (!editor) {
-    return null
-  }
-
-  return <EditorContent editor={editor} />
+  return (
+    <>
+      <MenuBar editor={editor} />
+      <EditorContent editor={editor} />
+    </>
+  )
 }
