@@ -5,6 +5,7 @@ import { columnResizingPluginKey, TableMap } from '@tiptap/pm/tables'
 import type { EditorView } from '@tiptap/pm/view'
 
 import { applyColumnStyles } from './applyColumnStyles.js'
+import { toColumnMinWidths } from './columnMinWidths.js'
 import { getColumnStyles } from './getColumnStyles.js'
 import { getColumnWidths } from './getColumnWidths.js'
 import { getRelativeShares } from './getRelativeShares.js'
@@ -143,7 +144,7 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     applyColumnStyles(
       colgroup as HTMLTableColElement,
       tableElement,
-      getColumnStyles(result.widths, cellMinWidth, result.width),
+      getColumnStyles(result.widths, toColumnMinWidths(cellMinWidth), result.width),
       false,
     )
   }

@@ -33,6 +33,7 @@ import {
 import type { EditorView, NodeView } from '@tiptap/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
+import type { TableViewOptions } from './TableView.js'
 import { TableView } from './TableView.js'
 import { createColGroup } from './utilities/createColGroup.js'
 import { createTable } from './utilities/createTable.js'
@@ -81,11 +82,21 @@ export interface TableOptions {
   handleWidth: number
 
   /**
-   * The minimum width of a cell.
+   * The narrowest a column can be resized to, in pixels. A stored column width below it
+   * renders at it.
    * @default 25
    * @example 50
    */
   cellMinWidth: number
+
+  /**
+   * The minimum width of a column without a stored width, in pixels, such as each column
+   * of a new table. Set it wider than `cellMinWidth` to give new tables room while still
+   * letting columns be resized narrower. `null` uses `cellMinWidth`.
+   * @default null
+   * @example 120
+   */
+  defaultCellMinWidth: number | null
 
   /**
    * The node view to render the table.
@@ -97,6 +108,7 @@ export interface TableOptions {
         cellMinWidth: number,
         view: EditorView,
         HTMLAttributes?: Record<string, any>,
+        options?: TableViewOptions,
       ) => NodeView)
     | null
 
@@ -283,6 +295,7 @@ export const Table = Node.create<TableOptions>({
       renderWrapper: false,
       handleWidth: 5,
       cellMinWidth: 25,
+      defaultCellMinWidth: null,
       // TODO: fix
       View: TableView,
       lastColumnResizable: true,
@@ -321,7 +334,10 @@ export const Table = Node.create<TableOptions>({
   },
 
   renderHTML({ node, HTMLAttributes }) {
-    const { colgroup, tableWidth, tableMinWidth } = createColGroup(node, this.options.cellMinWidth)
+    const { colgroup, tableWidth, tableMinWidth } = createColGroup(node, {
+      cellMinWidth: this.options.cellMinWidth,
+      defaultCellMinWidth: this.options.defaultCellMinWidth ?? this.options.cellMinWidth,
+    })
 
     const userStyles = HTMLAttributes.style as string | undefined
     const isRelative = getRelativeWidth(node) !== null
@@ -631,16 +647,18 @@ export const Table = Node.create<TableOptions>({
 
   addProseMirrorPlugins() {
     const isResizable = this.options.resizable && this.editor.isEditable
+    const { cellMinWidth } = this.options
+    const defaultCellMinWidth = this.options.defaultCellMinWidth ?? cellMinWidth
 
     return [
       ...(isResizable
         ? [
             // Before `columnResizing`, so it takes over the drag in tables with a relative width.
-            relativeColumnResizing({ cellMinWidth: this.options.cellMinWidth }),
+            relativeColumnResizing({ cellMinWidth }),
             columnResizing({
               handleWidth: this.options.handleWidth,
-              cellMinWidth: this.options.cellMinWidth,
-              defaultCellMinWidth: this.options.cellMinWidth,
+              cellMinWidth,
+              defaultCellMinWidth,
               // Let Tiptap render the table attributes.
               View: null,
               lastColumnResizable: this.options.lastColumnResizable,
@@ -664,7 +682,9 @@ export const Table = Node.create<TableOptions>({
     return ({ node, view, HTMLAttributes }) => {
       const mergedAttributes = mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)
 
-      return new View(node, this.options.cellMinWidth, view, mergedAttributes) as NodeView
+      return new View(node, this.options.cellMinWidth, view, mergedAttributes, {
+        defaultCellMinWidth: this.options.defaultCellMinWidth ?? this.options.cellMinWidth,
+      }) as NodeView
     }
   },
 

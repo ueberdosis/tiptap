@@ -2,6 +2,8 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view'
 
 import { applyColumnStyles } from './utilities/applyColumnStyles.js'
+import type { ColumnMinWidths } from './utilities/columnMinWidths.js'
+import { toColumnMinWidths } from './utilities/columnMinWidths.js'
 import { getColumnStyles } from './utilities/getColumnStyles.js'
 import { getColumnWidths } from './utilities/getColumnWidths.js'
 import { getRelativeWidth } from './utilities/getRelativeWidth.js'
@@ -13,7 +15,7 @@ import { hasUserWidth } from './utilities/hasUserWidth.js'
  * @param node - The table node.
  * @param colgroup - The table's `<colgroup>`.
  * @param table - The `<table>` element.
- * @param cellMinWidth - The minimum width of a cell.
+ * @param cellMinWidth - The minimum width of a cell, or both minimum widths.
  * @param overrideCol - (Optional) The index of a column whose width is replaced.
  * @param overrideValue - (Optional) The width to use for that column.
  */
@@ -21,22 +23,35 @@ export function updateColumns(
   node: PMNode,
   colgroup: HTMLTableColElement, // <colgroup> has the same prototype as <col>
   table: HTMLTableElement,
-  cellMinWidth: number,
+  cellMinWidth: number | ColumnMinWidths,
   overrideCol?: number,
   overrideValue?: number,
 ) {
   const widths = getColumnWidths(node, overrideCol, overrideValue)
   const relativeWidth = getRelativeWidth(node)
-  const styles = getColumnStyles(widths, cellMinWidth, relativeWidth)
+  const styles = getColumnStyles(widths, toColumnMinWidths(cellMinWidth), relativeWidth)
 
   // A relative table is shown at its relative width even when its style sets one.
   applyColumnStyles(colgroup, table, styles, relativeWidth === null && hasUserWidth(node))
+}
+
+/**
+ * Options of a `TableView` beyond its first four arguments.
+ */
+export interface TableViewOptions {
+  /**
+   * The minimum width of a column without a stored width, in pixels.
+   * @default cellMinWidth
+   */
+  defaultCellMinWidth?: number
 }
 
 export class TableView implements NodeView {
   node: PMNode
 
   cellMinWidth: number
+
+  defaultCellMinWidth: number
 
   dom: HTMLDivElement
 
@@ -51,9 +66,11 @@ export class TableView implements NodeView {
     cellMinWidth: number,
     _view?: EditorView,
     HTMLAttributes: Record<string, any> = {},
+    options: TableViewOptions = {},
   ) {
     this.node = node
     this.cellMinWidth = cellMinWidth
+    this.defaultCellMinWidth = options.defaultCellMinWidth ?? cellMinWidth
     this.dom = document.createElement('div')
     this.dom.className = 'tableWrapper'
     this.table = this.dom.appendChild(document.createElement('table'))
@@ -78,7 +95,7 @@ export class TableView implements NodeView {
     }
 
     this.colgroup = this.table.appendChild(document.createElement('colgroup'))
-    updateColumns(node, this.colgroup, this.table, cellMinWidth)
+    updateColumns(node, this.colgroup, this.table, this.minWidths())
     this.contentDOM = this.table.appendChild(document.createElement('tbody'))
   }
 
@@ -89,9 +106,13 @@ export class TableView implements NodeView {
     }
 
     this.node = node
-    updateColumns(node, this.colgroup, this.table, this.cellMinWidth)
+    updateColumns(node, this.colgroup, this.table, this.minWidths())
 
     return true
+  }
+
+  private minWidths(): ColumnMinWidths {
+    return { cellMinWidth: this.cellMinWidth, defaultCellMinWidth: this.defaultCellMinWidth }
   }
 
   ignoreMutation(mutation: ViewMutationRecord) {
