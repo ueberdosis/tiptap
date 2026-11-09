@@ -38,6 +38,7 @@ import { createColGroup } from './utilities/createColGroup.js'
 import { createLineSelection } from './utilities/createLineSelection.js'
 import { createTable } from './utilities/createTable.js'
 import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllCellsSelected.js'
+import { duplicateLine } from './utilities/duplicateLine.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import { moveLine } from './utilities/moveLine.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
@@ -319,6 +320,26 @@ declare module '@tiptap/core' {
        * @example editor.commands.selectColumn({ index: 1 })
        */
       selectColumn: (options: { index: number; pos?: number }) => ReturnType
+
+      /**
+       * Insert a copy of a row right after it, with its cells' content and attributes. A row
+       * with a cell that spans rows is not duplicated.
+       * @param options The index of the row, whether to select the copy (default true), and a
+       * position inside the table (default: the selection)
+       * @returns True if the row was duplicated, otherwise false
+       * @example editor.commands.duplicateRow({ index: 0 })
+       */
+      duplicateRow: (options: { index: number; select?: boolean; pos?: number }) => ReturnType
+
+      /**
+       * Insert a copy of a column right after it, with its cells' content, attributes and
+       * widths. A column with a cell that spans columns is not duplicated.
+       * @param options The index of the column, whether to select the copy (default true), and a
+       * position inside the table (default: the selection)
+       * @returns True if the column was duplicated, otherwise false
+       * @example editor.commands.duplicateColumn({ index: 1 })
+       */
+      duplicateColumn: (options: { index: number; select?: boolean; pos?: number }) => ReturnType
     }
   }
 }
@@ -633,6 +654,32 @@ export const Table = Node.create<TableOptions>({
           }
 
           return !!selection
+        },
+      duplicateRow:
+        ({ index, select = true, pos }) =>
+        ({ tr, dispatch }) => {
+          return duplicateLine(
+            tr,
+            { row: index },
+            positionInTable(tr.doc, pos ?? tr.selection.from),
+            {
+              apply: !!dispatch,
+              select,
+            },
+          )
+        },
+      duplicateColumn:
+        ({ index, select = true, pos }) =>
+        ({ tr, dispatch }) => {
+          return duplicateLine(
+            tr,
+            { column: index },
+            positionInTable(tr.doc, pos ?? tr.selection.from),
+            {
+              apply: !!dispatch,
+              select,
+            },
+          )
         },
       selectColumn:
         ({ index, pos }) =>
