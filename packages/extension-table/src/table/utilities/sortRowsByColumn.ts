@@ -1,0 +1,173 @@
+import { Fragment } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Transaction } from '@tiptap/pm/state'
+import { Selection, TextSelection } from '@tiptap/pm/state'
+import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
+
+import { isCellSelection } from './isCellSelection.js'
+
+export type SortDirection = 'asc' | 'desc'
+
+// "Item 2" before "Item 10", and "a" next to "A".
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+
+function isHeaderRow(row: PMNode): boolean {
+  let header = true
+
+  row.forEach(cell => {
+    if (cell.type.spec.tableRole !== 'header_cell') {
+      header = false
+    }
+  })
+
+  return header
+}
+
+/**
+ * Sorts the rows of the table around a position by the text in one column, as Word and
+ * spreadsheets do: whole rows move, so each row keeps its cells together.
+ *
+ * Header rows, whose cells are all header cells, keep their places. Empty cells sort last
+ * in both directions. A table with a cell that spans rows is not sorted, since its rows
+ * cannot move apart.
+ *
+ * @param tr - The transaction to sort in.
+ * @param options - The column, the direction and a position inside the table.
+ * @param apply - Whether to change `tr`, or only check.
+ * @returns Whether the rows can be sorted and their order changes.
+ */
+export function sortRowsByColumn(
+  tr: Transaction,
+  { index, direction, pos }: { index: number; direction: SortDirection; pos: number },
+  apply: boolean,
+): boolean {
+  const table = findTable(tr.doc.resolve(pos))
+
+  if (!table) {
+    return false
+  }
+
+  const map = TableMap.get(table.node)
+
+  if (!Number.isInteger(index) || index < 0 || index >= map.width) {
+    return false
+  }
+
+  const spansRows = map.map.some(cellPos => {
+    const { top, bottom } = map.findCell(cellPos)
+
+    return bottom - top > 1
+  })
+
+  if (spansRows) {
+    return false
+  }
+
+  const rows = Array.from({ length: table.node.childCount }, (_, row) => table.node.child(row))
+  const dataRows = rows.map((_, row) => row).filter(row => !isHeaderRow(rows[row]))
+  const textOf = (row: number) =>
+    table.node.nodeAt(map.map[row * map.width + index])?.textContent.trim() ?? ''
+
+  const sorted = [...dataRows].sort((a, b) => {
+    const textA = textOf(a)
+    const textB = textOf(b)
+
+    if (!textA || !textB) {
+      return Number(!textA) - Number(!textB)
+    }
+
+    const order = collator.compare(textA, textB)
+
+    return direction === 'asc' ? order : -order
+  })
+
+  // The row that ends up at each index.
+  const order = rows.map((_, row) => row)
+
+  dataRows.forEach((slot, rank) => {
+    order[slot] = sorted[rank]
+  })
+
+  if (order.every((row, slot) => row === slot)) {
+    return false
+  }
+
+  if (apply) {
+    const selection = tr.selection
+
+    tr.replaceWith(
+      table.start,
+      table.start + table.node.content.size,
+      Fragment.from(order.map(row => rows[row])),
+    )
+    tr.setSelection(moveSelection(tr.doc, selection, table.start, rows, order))
+  }
+
+  return true
+}
+
+/**
+ * Keeps the selection where it belongs after the sort. Replacing the table's rows would
+ * otherwise put it at the end of the table.
+ *
+ * A cursor or text selection moves with its row, so it stays on its text. A cell selection
+ * stays on the same rows and columns, since it marks a range of the table. Moving only its
+ * corner cells with their rows would select a different range.
+ */
+function moveSelection(
+  doc: PMNode,
+  selection: Selection,
+  tableStart: number,
+  rows: PMNode[],
+  order: number[],
+): Selection {
+  const oldStarts: number[] = []
+  const newStarts: number[] = []
+  let offset = tableStart
+
+  rows.forEach(row => {
+    oldStarts.push(offset)
+    offset += row.nodeSize
+  })
+
+  offset = tableStart
+  order.forEach(row => {
+    newStarts[row] = offset
+    offset += rows[row].nodeSize
+  })
+
+  const tableEnd = offset
+  const move = (pos: number) => {
+    if (pos < tableStart || pos >= tableEnd) {
+      return pos
+    }
+
+    const row = oldStarts.findIndex(
+      (start, index) => pos >= start && pos < start + rows[index].nodeSize,
+    )
+
+    return row < 0 ? pos : newStarts[row] + pos - oldStarts[row]
+  }
+
+  if (isCellSelection(selection)) {
+    const oldMap = TableMap.get(selection.$anchorCell.node(-1))
+    const newMap = TableMap.get(doc.resolve(tableStart).parent)
+    const samePlace = (cellPos: number) => {
+      const { top, left } = oldMap.findCell(cellPos - tableStart)
+
+      return tableStart + newMap.map[top * newMap.width + left]
+    }
+
+    return CellSelection.create(
+      doc,
+      samePlace(selection.$anchorCell.pos),
+      samePlace(selection.$headCell.pos),
+    )
+  }
+
+  if (selection instanceof TextSelection) {
+    return TextSelection.create(doc, move(selection.anchor), move(selection.head))
+  }
+
+  return Selection.near(doc.resolve(move(selection.from)))
+}
