@@ -45,6 +45,13 @@ export interface TableViewOptions {
    * @default cellMinWidth
    */
   defaultCellMinWidth?: number
+
+  /**
+   * Renders the HTML attributes of the table element for a node. With it, a change of the
+   * table's attributes updates the view in place. Without it, the view is created again,
+   * and whatever a subclass added to it is lost.
+   */
+  renderHTMLAttributes?: (node: PMNode) => Record<string, any>
 }
 
 export class TableView implements NodeView {
@@ -62,6 +69,12 @@ export class TableView implements NodeView {
 
   contentDOM: HTMLTableSectionElement
 
+  private renderHTMLAttributes: TableViewOptions['renderHTMLAttributes']
+
+  // What the view set on the table element, so an update replaces only that and keeps
+  // whatever a subclass added.
+  private applied = { attributes: [] as string[], classes: [] as string[], styles: [] as string[] }
+
   constructor(
     node: PMNode,
     cellMinWidth: number,
@@ -72,44 +85,74 @@ export class TableView implements NodeView {
     this.node = node
     this.cellMinWidth = cellMinWidth
     this.defaultCellMinWidth = options.defaultCellMinWidth ?? cellMinWidth
+    this.renderHTMLAttributes = options.renderHTMLAttributes
     this.dom = document.createElement('div')
     this.dom.className = 'tableWrapper'
     this.table = this.dom.appendChild(document.createElement('table'))
-
-    // Apply extension-configured HTMLAttributes to the table element
-    // (e.g. class, data-* set via Table.configure({ HTMLAttributes }))
-    for (const [key, value] of Object.entries(HTMLAttributes)) {
-      if (value !== undefined && value !== null) {
-        if (key === 'style') {
-          this.table.style.cssText = String(value)
-        } else {
-          this.table.setAttribute(key, String(value))
-        }
-      }
-    }
-
-    // Apply user styles from the ProseMirror document node.
-    // This may come from HTML parsing (e.g. <table style="...">) and should
-    // override any style set via extension-configured HTMLAttributes above.
-    if (node.attrs.style) {
-      this.table.style.cssText = node.attrs.style
-    }
-
+    this.applyAttributes(node, HTMLAttributes)
     this.colgroup = this.table.appendChild(document.createElement('colgroup'))
     updateColumns(node, this.colgroup, this.table, this.minWidths())
     this.contentDOM = this.table.appendChild(document.createElement('tbody'))
   }
 
   update(node: PMNode) {
-    // Recreate the view to apply changed table attributes.
-    if (!node.sameMarkup(this.node)) {
+    if (node.type !== this.node.type) {
       return false
+    }
+
+    if (!node.sameMarkup(this.node)) {
+      // Without a way to render the attributes, recreate the view to apply them.
+      if (!this.renderHTMLAttributes) {
+        return false
+      }
+
+      this.applyAttributes(node, this.renderHTMLAttributes(node))
     }
 
     this.node = node
     updateColumns(node, this.colgroup, this.table, this.minWidths())
 
     return true
+  }
+
+  private applyAttributes(node: PMNode, HTMLAttributes: Record<string, any>) {
+    const isSet = (name: string) =>
+      HTMLAttributes[name] !== undefined && HTMLAttributes[name] !== null
+    const attributes = Object.keys(HTMLAttributes).filter(
+      name => name !== 'class' && name !== 'style' && isSet(name),
+    )
+    const classes = isSet('class') ? String(HTMLAttributes.class).split(/\s+/).filter(Boolean) : []
+
+    // Extension-configured HTMLAttributes, such as a class or data-* from
+    // Table.configure({ HTMLAttributes }).
+    this.applied.attributes
+      .filter(name => !attributes.includes(name))
+      .forEach(name => this.table.removeAttribute(name))
+    attributes.forEach(name => this.table.setAttribute(name, String(HTMLAttributes[name])))
+
+    this.table.classList.remove(...this.applied.classes.filter(name => !classes.includes(name)))
+    this.table.classList.add(...classes)
+
+    // A style on the node, for example parsed from <table style="...">, overrides the
+    // configured one. Column widths are added to it by updateColumns.
+    const declarations = document.createElement('div').style
+
+    declarations.cssText = node.attrs.style ?? HTMLAttributes.style ?? ''
+
+    const styles = Array.from(declarations)
+
+    this.applied.styles
+      .filter(name => !styles.includes(name))
+      .forEach(name => this.table.style.removeProperty(name))
+    styles.forEach(name =>
+      this.table.style.setProperty(
+        name,
+        declarations.getPropertyValue(name),
+        declarations.getPropertyPriority(name),
+      ),
+    )
+
+    this.applied = { attributes, classes, styles }
   }
 
   private minWidths(): ColumnMinWidths {

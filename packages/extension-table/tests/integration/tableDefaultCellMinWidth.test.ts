@@ -73,7 +73,7 @@ describe('defaultCellMinWidth', () => {
     editor = createEditor({ cellMinWidth: 25, defaultCellMinWidth: 120, View: RecordingView })
 
     expect(received[1]).toBe(25)
-    expect(received[4]).toEqual({ defaultCellMinWidth: 120 })
+    expect(received[4]).toMatchObject({ defaultCellMinWidth: 120 })
   })
 
   it('gives columnResizing the default minimum while a column is dragged', () => {

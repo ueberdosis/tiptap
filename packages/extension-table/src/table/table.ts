@@ -6,6 +6,7 @@ import {
   callOrReturn,
   findParentNodeClosestToPos,
   getExtensionField,
+  getRenderedAttributes,
   mergeAttributes,
   Node,
 } from '@tiptap/core'
@@ -685,6 +686,11 @@ export const Table = Node.create<TableOptions>({
 
       return new View(node, this.options.cellMinWidth, view, mergedAttributes, {
         defaultCellMinWidth: this.options.defaultCellMinWidth ?? this.options.cellMinWidth,
+        renderHTMLAttributes: next =>
+          mergeAttributes(
+            this.options.HTMLAttributes,
+            getRenderedAttributes(next, this.editor.extensionManager.attributes),
+          ),
       }) as NodeView
     }
   },
