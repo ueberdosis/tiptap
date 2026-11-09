@@ -1,39 +1,5 @@
 <template>
-  <div v-if="editor" class="container">
-    <div class="control-group">
-      <div class="button-group">
-        <button
-          @click="
-            editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
-          "
-        >
-          Insert table
-        </button>
-        <button @click="editor.chain().focus().addColumnBefore().run()">Add column before</button>
-        <button @click="editor.chain().focus().addColumnAfter().run()">Add column after</button>
-        <button @click="editor.chain().focus().deleteColumn().run()">Delete column</button>
-        <button @click="editor.chain().focus().addRowBefore().run()">Add row before</button>
-        <button @click="editor.chain().focus().addRowAfter().run()">Add row after</button>
-        <button @click="editor.chain().focus().deleteRow().run()">Delete row</button>
-        <button @click="editor.chain().focus().deleteTable().run()">Delete table</button>
-        <button @click="editor.chain().focus().mergeCells().run()">Merge cells</button>
-        <button @click="editor.chain().focus().splitCell().run()">Split cell</button>
-        <button @click="editor.chain().focus().toggleHeaderColumn().run()">
-          Toggle header column
-        </button>
-        <button @click="editor.chain().focus().toggleHeaderRow().run()">Toggle header row</button>
-        <button @click="editor.chain().focus().toggleHeaderCell().run()">Toggle header cell</button>
-        <button @click="editor.chain().focus().mergeOrSplit().run()">Merge or split</button>
-        <button @click="editor.chain().focus().setCellAttribute('colspan', 2).run()">
-          Set cell attribute
-        </button>
-        <button @click="editor.chain().focus().fixTables().run()">Fix tables</button>
-        <button @click="editor.chain().focus().goToNextCell().run()">Go to next cell</button>
-        <button @click="editor.chain().focus().goToPreviousCell().run()">
-          Go to previous cell
-        </button>
-      </div>
-    </div>
+  <div v-if="editor">
     <editor-content :editor="editor" />
   </div>
 </template>
@@ -72,14 +38,33 @@ export default {
         <table>
           <tbody>
             <tr>
-              <th>Name</th>
-              <th colspan="3">Description</th>
+              <th colwidth="220">Task</th>
+              <th colwidth="140">Owner</th>
+              <th colspan="2">Dates</th>
             </tr>
             <tr>
-              <td>Cyndi Lauper</td>
-              <td>Singer</td>
-              <td>Songwriter</td>
-              <td>Actress</td>
+              <td colwidth="220">Write the brief</td>
+              <td colwidth="140">Maria</td>
+              <td>Mar 3</td>
+              <td>Mar 7</td>
+            </tr>
+            <tr>
+              <td colwidth="220">Review the designs</td>
+              <td colwidth="140">Jonas</td>
+              <td>Mar 10</td>
+              <td>Mar 12</td>
+            </tr>
+            <tr>
+              <td colwidth="220">Build the prototype</td>
+              <td colwidth="140">Aisha</td>
+              <td>Mar 13</td>
+              <td>Mar 28</td>
+            </tr>
+            <tr>
+              <td colwidth="220">Test with users</td>
+              <td colwidth="140">Tom</td>
+              <td>Mar 31</td>
+              <td>Apr 4</td>
             </tr>
           </tbody>
         </table>

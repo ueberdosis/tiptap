@@ -1,0 +1,111 @@
+import './styles.scss'
+
+import Document from '@tiptap/extension-document'
+import Paragraph from '@tiptap/extension-paragraph'
+import { TableKit } from '@tiptap/extension-table'
+import Text from '@tiptap/extension-text'
+import { Gapcursor } from '@tiptap/extensions'
+import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import React from 'react'
+
+const MenuBar = ({ editor }) => {
+  const editorState = useEditorState({
+    editor,
+    selector: ctx => ({
+      canAddRowBefore: ctx.editor.can().addRowBefore(),
+      canAddRowAfter: ctx.editor.can().addRowAfter(),
+      canAddColumnBefore: ctx.editor.can().addColumnBefore(),
+      canAddColumnAfter: ctx.editor.can().addColumnAfter(),
+      canDeleteRow: ctx.editor.can().deleteRow(),
+      canDeleteColumn: ctx.editor.can().deleteColumn(),
+      canDeleteTable: ctx.editor.can().deleteTable(),
+    }),
+  })
+
+  if (!editor) {
+    return null
+  }
+
+  return (
+    <div className="control-group">
+      <div className="button-group">
+        <button
+          onClick={() => editor.chain().focus().addRowBefore().run()}
+          disabled={!editorState.canAddRowBefore}
+        >
+          Add row before
+        </button>
+        <button
+          onClick={() => editor.chain().focus().addRowAfter().run()}
+          disabled={!editorState.canAddRowAfter}
+        >
+          Add row after
+        </button>
+        <button
+          onClick={() => editor.chain().focus().addColumnBefore().run()}
+          disabled={!editorState.canAddColumnBefore}
+        >
+          Add column before
+        </button>
+        <button
+          onClick={() => editor.chain().focus().addColumnAfter().run()}
+          disabled={!editorState.canAddColumnAfter}
+        >
+          Add column after
+        </button>
+        <button
+          onClick={() => editor.chain().focus().deleteRow().run()}
+          disabled={!editorState.canDeleteRow}
+        >
+          Delete row
+        </button>
+        <button
+          onClick={() => editor.chain().focus().deleteColumn().run()}
+          disabled={!editorState.canDeleteColumn}
+        >
+          Delete column
+        </button>
+        <button
+          onClick={() => editor.chain().focus().deleteTable().run()}
+          disabled={!editorState.canDeleteTable}
+        >
+          Delete table
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default () => {
+  const editor = useEditor({
+    extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
+    content: `
+        <table>
+          <tbody>
+            <tr>
+              <th>Drink</th>
+              <th>Size</th>
+              <th>Price</th>
+            </tr>
+            <tr>
+              <td>Espresso</td>
+              <td>Single</td>
+              <td>€2.40</td>
+            </tr>
+            <tr>
+              <td>Cappuccino</td>
+              <td>Regular</td>
+              <td>€3.60</td>
+            </tr>
+          </tbody>
+        </table>
+      `,
+  })
+
+  return (
+    <>
+      <MenuBar editor={editor} />
+      <EditorContent editor={editor} />
+    </>
+  )
+}
