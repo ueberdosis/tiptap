@@ -1,5 +1,6 @@
 import { getColStyleDeclaration } from './colStyle.js'
 import { getRelativeShares } from './getRelativeShares.js'
+import type { ColumnMinWidths } from './columnMinWidths.js'
 
 export type ColumnStyles = {
   /** One CSS declaration per `<col>`, in column order. */
@@ -17,15 +18,15 @@ export type ColumnStyles = {
  * is as wide as the sum when every column has one. With a relative width, the table takes
  * that share of its container and the stored widths act as proportions, so each column
  * gets its share of their sum. Without a relative width, a column without a stored width
- * counts as `cellMinWidth`. With one, see `getRelativeShares`.
+ * counts as `defaultCellMinWidth`. With one, see `getRelativeShares`.
  *
  * @param widths - The stored width of each column, `undefined` where there is none.
- * @param cellMinWidth - The minimum width of a cell.
+ * @param minWidths - The minimum widths of the columns.
  * @param relativeWidth - The table's width in percent of its container, or `null`.
  */
 export function getColumnStyles(
   widths: Array<number | undefined>,
-  cellMinWidth: number,
+  { cellMinWidth, defaultCellMinWidth }: ColumnMinWidths,
   relativeWidth: number | null,
 ): ColumnStyles {
   if (relativeWidth) {
@@ -44,13 +45,13 @@ export function getColumnStyles(
   let fixedWidth = true
 
   const cols = widths.map(width => {
-    totalWidth += width || cellMinWidth
+    totalWidth += width || defaultCellMinWidth
 
     if (!width) {
       fixedWidth = false
     }
 
-    return getColStyleDeclaration(cellMinWidth, width)
+    return getColStyleDeclaration(cellMinWidth, width, defaultCellMinWidth)
   })
 
   return {
