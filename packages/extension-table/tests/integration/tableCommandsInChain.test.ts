@@ -87,4 +87,29 @@ describe('table commands in a chain', () => {
 
     expect(chained.getJSON()).toEqual(separate.getJSON())
   })
+
+  it('fixTables gives the same table in a chain as on its own', () => {
+    // A row with a missing cell. Only the initial content skips the table fixing
+    // that runs after every transaction.
+    const broken =
+      '<table><tbody>' +
+      '<tr><td><p>a</p></td><td><p>b</p></td><td><p>c</p></td></tr>' +
+      '<tr><td><p>d</p></td></tr>' +
+      '</tbody></table>'
+    const create = () =>
+      new Editor({
+        extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+        content: broken,
+      })
+    const chained = create()
+    const separate = create()
+
+    editors.push(chained, separate)
+
+    chained.chain().insertContentAt(0, '<p>x</p>').fixTables().run()
+    separate.commands.insertContentAt(0, '<p>x</p>')
+    separate.commands.fixTables()
+
+    expect(chained.getJSON()).toEqual(separate.getJSON())
+  })
 })

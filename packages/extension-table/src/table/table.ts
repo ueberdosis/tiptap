@@ -533,15 +533,16 @@ export const Table = Node.create<TableOptions>({
         ({ state, dispatch }) => {
           return goToNextCell(-1)(state, dispatch)
         },
-      fixTables:
-        () =>
-        ({ state, dispatch }) => {
-          if (dispatch) {
-            fixTables(state)
+      fixTables: () =>
+        runOnCurrentState((state, dispatch) => {
+          const tr = fixTables(state)
+
+          if (tr && dispatch) {
+            dispatch(tr)
           }
 
           return true
-        },
+        }),
       setCellSelection:
         position =>
         ({ tr, dispatch }) => {
