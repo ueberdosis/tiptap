@@ -2,6 +2,8 @@ import '../types.js'
 
 import { mergeAttributes, Node } from '@tiptap/core'
 
+import { createRowHeightAttribute } from './rowHeight.js'
+
 export interface TableRowOptions {
   /**
    * The HTML attributes for a table row node.
@@ -25,6 +27,15 @@ export const TableRow = Node.create<TableRowOptions>({
   },
 
   content: '(tableCell | tableHeader)*',
+
+  addAttributes() {
+    return {
+      /**
+       * The row's height as a `RowHeight`, or `null` when the row sets none.
+       */
+      height: createRowHeightAttribute(),
+    }
+  },
 
   tableRole: 'row',
 
