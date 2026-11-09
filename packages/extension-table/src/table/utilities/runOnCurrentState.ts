@@ -11,10 +11,14 @@ import { fixTablesKey } from '@tiptap/pm/tables'
  * assumes that transaction starts empty. In a chain, every command shares one transaction,
  * so the steps of earlier commands would move those positions a second time and break the
  * table. On a fresh state the command sees an empty transaction again.
+ *
+ * With `pos`, the state's selection is placed there instead, for commands that find their
+ * table through the selection.
  */
-export function runOnCurrentState(command: Command) {
+export function runOnCurrentState(command: Command, pos?: number) {
   return ({ tr, dispatch }: CommandProps): boolean => {
-    const state = EditorState.create({ doc: tr.doc, selection: tr.selection })
+    const selection = pos === undefined ? tr.selection : Selection.near(tr.doc.resolve(pos))
+    const state = EditorState.create({ doc: tr.doc, selection })
 
     if (!dispatch) {
       return command(state)

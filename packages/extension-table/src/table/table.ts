@@ -24,6 +24,8 @@ import {
   fixTables,
   goToNextCell,
   mergeCells,
+  moveTableColumn,
+  moveTableRow,
   setCellAttr,
   splitCell,
   tableEditing,
@@ -256,6 +258,29 @@ declare module '@tiptap/core' {
        * @example editor.commands.setCellSelection({ anchorCell: 1, headCell: 2 })
        */
       setCellSelection: (position: { anchorCell: number; headCell?: number }) => ReturnType
+
+      /**
+       * Move a row to another index, with its cells, attributes and content
+       * @param options The index of the row, the index to move it to, whether to select it
+       * afterwards (default true), and a position inside the table (default: the selection)
+       * @returns True if the row was moved, otherwise false
+       * @example editor.commands.moveRow({ from: 0, to: 2 })
+       */
+      moveRow: (options: { from: number; to: number; select?: boolean; pos?: number }) => ReturnType
+
+      /**
+       * Move a column to another index, with its cells, widths and content
+       * @param options The index of the column, the index to move it to, whether to select it
+       * afterwards (default true), and a position inside the table (default: the selection)
+       * @returns True if the column was moved, otherwise false
+       * @example editor.commands.moveColumn({ from: 2, to: 0 })
+       */
+      moveColumn: (options: {
+        from: number
+        to: number
+        select?: boolean
+        pos?: number
+      }) => ReturnType
     }
   }
 }
@@ -555,6 +580,9 @@ export const Table = Node.create<TableOptions>({
 
           return true
         },
+      // prosemirror-tables finds the rows to move through the selection, not through `pos`.
+      moveRow: options => runOnCurrentState(moveTableRow(options), options.pos),
+      moveColumn: options => runOnCurrentState(moveTableColumn(options), options.pos),
     }
   },
 
