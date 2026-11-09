@@ -46,6 +46,7 @@ import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdow
 import { positionInTable } from './utilities/positionInTable.js'
 import { preserveCellSelectionOnContextMenu } from './utilities/preserveCellSelectionOnContextMenu.js'
 import { runOnCurrentState } from './utilities/runOnCurrentState.js'
+import { sortRowsByColumn } from './utilities/sortRowsByColumn.js'
 
 type MarkdownTableToken = {
   align?: Array<TableCellAlign | null>
@@ -364,6 +365,21 @@ declare module '@tiptap/core' {
        * @example editor.commands.duplicateColumn({ index: 1 })
        */
       duplicateColumn: (options: { index: number; select?: boolean; pos?: number }) => ReturnType
+
+      /**
+       * Sort the rows of a table by the text in one column. Whole rows move, header rows
+       * keep their places, and empty cells sort last. Numbers in the text sort by value and
+       * case is ignored. A table with a cell that spans rows is not sorted.
+       * @param options The index of the column, the direction (default 'asc'), and a position
+       * inside the table (default: the selection)
+       * @returns True if the order of the rows changed, otherwise false
+       * @example editor.commands.sortByColumn({ index: 0, direction: 'desc' })
+       */
+      sortByColumn: (options: {
+        index: number
+        direction?: 'asc' | 'desc'
+        pos?: number
+      }) => ReturnType
     }
   }
 }
@@ -764,6 +780,15 @@ export const Table = Node.create<TableOptions>({
           }
 
           return !!selection
+        },
+      sortByColumn:
+        ({ index, direction = 'asc', pos }) =>
+        ({ tr, dispatch }) => {
+          return sortRowsByColumn(
+            tr,
+            { index, direction, pos: pos ?? tr.selection.from },
+            !!dispatch,
+          )
         },
     }
   },
