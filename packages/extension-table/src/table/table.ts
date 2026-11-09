@@ -39,6 +39,7 @@ import { createLineSelection } from './utilities/createLineSelection.js'
 import { createTable } from './utilities/createTable.js'
 import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllCellsSelected.js'
 import { duplicateLine } from './utilities/duplicateLine.js'
+import { getSelectedCells } from './utilities/getSelectedCells.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import { moveLine } from './utilities/moveLine.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
@@ -255,6 +256,14 @@ declare module '@tiptap/core' {
        * @example editor.commands.setCellAttribute('align', 'right')
        */
       setCellAttribute: (name: string, value: any) => ReturnType
+
+      /**
+       * Set several attributes on the selected cells at once, in one step per cell
+       * @param attributes The attributes and their values
+       * @returns True if a selected cell changed, otherwise false
+       * @example editor.commands.setCellAttributes({ align: 'right', colwidth: null })
+       */
+      setCellAttributes: (attributes: Record<string, any>) => ReturnType
 
       /**
        * Moves the selection to the next cell
@@ -608,6 +617,24 @@ export const Table = Node.create<TableOptions>({
         (name, value) =>
         ({ state, dispatch }) => {
           return setCellAttr(name, value)(state, dispatch)
+        },
+      setCellAttributes:
+        attributes =>
+        ({ tr, dispatch }) => {
+          // An attribute the cell type does not define would be dropped, so it changes nothing.
+          const cells = getSelectedCells(tr.selection).filter(({ node }) =>
+            Object.entries(attributes).some(
+              ([name, value]) => name in node.attrs && node.attrs[name] !== value,
+            ),
+          )
+
+          if (dispatch) {
+            cells.forEach(({ node, pos }) => {
+              tr.setNodeMarkup(pos, null, { ...node.attrs, ...attributes })
+            })
+          }
+
+          return cells.length > 0
         },
       goToNextCell:
         () =>
