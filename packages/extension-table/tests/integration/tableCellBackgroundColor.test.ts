@@ -59,6 +59,22 @@ describe('cell background color', () => {
     expect(colors(editor)).toEqual(['#fde68a'])
   })
 
+  it('keeps a custom property with a fallback, so a theme can remap the color', () => {
+    const color = 'var(--tt-highlight-yellow, #faea89)'
+
+    editor = createEditor(`<tr><td style="background-color: ${color}"><p>a</p></td></tr>`)
+
+    expect(colors(editor)).toEqual([color])
+
+    const html = editor.getHTML()
+
+    expect(html).toContain(`<td style="background-color: ${color};">`)
+
+    editor.commands.setContent(html)
+
+    expect(colors(editor)).toEqual([color])
+  })
+
   it('is set and cleared with setCellAttributes', () => {
     editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
     editor.commands.setTextSelection(4)
