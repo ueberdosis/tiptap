@@ -1,0 +1,80 @@
+import { Editor } from '@tiptap/core'
+import Document from '@tiptap/extension-document'
+import Paragraph from '@tiptap/extension-paragraph'
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import Text from '@tiptap/extension-text'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+
+const createEditor = (content: string) =>
+  new Editor({
+    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+    content: `<table><tbody>${content}</tbody></table>`,
+  })
+
+const colors = (editor: Editor) => {
+  const found: unknown[] = []
+
+  editor.state.doc.descendants(node => {
+    if (node.type.name === 'tableCell' || node.type.name === 'tableHeader') {
+      found.push(node.attrs.backgroundColor)
+    }
+  })
+
+  return found
+}
+
+describe('cell background color', () => {
+  let editor: Editor | undefined
+
+  afterEach(() => {
+    editor?.destroy()
+    editor = undefined
+  })
+
+  it('has no color by default and renders as before', () => {
+    editor = createEditor('<tr><th><p>a</p></th><td><p>b</p></td></tr>')
+
+    expect(colors(editor)).toEqual([null, null])
+    expect(editor.getHTML()).toContain('<th><p>a</p></th><td><p>b</p></td>')
+  })
+
+  it('parses the color from the style or from data-background-color', () => {
+    editor = createEditor(
+      '<tr><th style="background-color: #fde68a"><p>a</p></th>' +
+        '<td data-background-color="rgb(1, 2, 3)"><p>b</p></td></tr>',
+    )
+
+    expect(colors(editor)).toEqual(['#fde68a', 'rgb(1, 2, 3)'])
+  })
+
+  it('renders the color inline and round-trips it', () => {
+    editor = createEditor('<tr><td data-background-color="#fde68a"><p>a</p></td></tr>')
+
+    const html = editor.getHTML()
+
+    expect(html).toContain('<td style="background-color: #fde68a;">')
+
+    editor.commands.setContent(html)
+
+    expect(colors(editor)).toEqual(['#fde68a'])
+  })
+
+  it('is set and cleared with setCellAttributes', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+    editor.commands.setTextSelection(4)
+
+    expect(editor.commands.setCellAttributes({ backgroundColor: 'red' })).toBe(true)
+    expect(colors(editor)).toEqual(['red', null])
+
+    expect(editor.commands.setCellAttributes({ backgroundColor: null })).toBe(true)
+    expect(colors(editor)).toEqual([null, null])
+  })
+
+  it('renders nothing for a value that is not a CSS value', () => {
+    editor = createEditor('<tr><td><p>a</p></td></tr>')
+    editor.commands.setTextSelection(4)
+    editor.commands.setCellAttributes({ backgroundColor: 'red; color: blue' })
+
+    expect(editor.getHTML()).toContain('<td><p>a</p></td>')
+  })
+})
