@@ -18,6 +18,12 @@ const MIN_ROW_HEIGHT = 10
 // at least that height instead of clipping half a pixel.
 const ROUNDING_TOLERANCE = 1
 
+/**
+ * The HTML attribute of a table whose rows may be dragged smaller than their content (the
+ * table's `rowResizeBelowContent` attribute).
+ */
+export const ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE = 'data-row-resize-below-content'
+
 const PREVIEW_ATTRIBUTE = 'data-row-resize-preview'
 const PREVIEW_PROPERTY = '--tt-table-row-resize-height'
 
@@ -39,14 +45,6 @@ export interface RowResizingOptions {
    * @default 5
    */
   handleWidth?: number
-
-  /**
-   * Whether a row can be dragged smaller than its content. It then gets an exact height,
-   * which clips the content when the cells have `clipToRowHeight` on. Off, a dragged row is
-   * never smaller than its content.
-   * @default false
-   */
-  belowContent?: boolean
 
   /**
    * Whether to add the small stylesheet that shows the dragged height while dragging.
@@ -88,7 +86,7 @@ export const rowResizingPluginKey = new PluginKey<RowResizeState>('rowResizing')
  * @param current - The row's height before the drag.
  * @param height - The dragged height in pixels.
  * @param contentHeight - The height the row's content needs, in pixels. Only given when a
- *   row may be dragged smaller than its content (`belowContent`).
+ *   row may be dragged smaller than its content (the table's `rowResizeBelowContent`).
  */
 export function draggedRowHeight(
   current: unknown,
@@ -112,7 +110,6 @@ export function draggedRowHeight(
  */
 export function rowResizing({
   handleWidth = 5,
-  belowContent = false,
   injectCSS = true,
   injectNonce,
 }: RowResizingOptions = {}): Plugin {
@@ -147,7 +144,7 @@ export function rowResizing({
 
           return false
         },
-        mousedown: (view, event) => startDrag(view, event, belowContent),
+        mousedown: (view, event) => startDrag(view, event),
         dblclick: (view, event) => resetHeight(view, event),
       },
     },
@@ -280,7 +277,7 @@ function isSameHeight(current: unknown, next: RowHeight): boolean {
   return JSON.stringify(normalizeRowHeight(current)) === JSON.stringify(next)
 }
 
-function startDrag(view: EditorView, event: MouseEvent, belowContent: boolean): boolean {
+function startDrag(view: EditorView, event: MouseEvent): boolean {
   const resizeState = rowResizingPluginKey.getState(view.state)
 
   if (!view.editable || !resizeState || resizeState.activeRow < 0 || resizeState.dragging) {
@@ -296,7 +293,9 @@ function startDrag(view: EditorView, event: MouseEvent, belowContent: boolean): 
 
   const startY = event.clientY
   const startHeight = measureRowHeight(rowDOM, startRow.attrs.height)
-  const contentHeight = belowContent ? measureContentHeight(rowDOM) : null
+  const belowContent = view.state.doc.resolve(resizeState.activeRow).parent.attrs
+    .rowResizeBelowContent
+  const contentHeight = belowContent === true ? measureContentHeight(rowDOM) : null
   const offsetAt = (pointer: MouseEvent) =>
     Math.max(MIN_ROW_HEIGHT - startHeight, pointer.clientY - startY)
   const win = view.dom.ownerDocument.defaultView ?? window
