@@ -4,6 +4,7 @@ import { mergeAttributes, Node } from '@tiptap/core'
 
 import { clipsToRowHeight } from './clipsToRowHeight.js'
 import { copyRowHeightsForWord } from './copyRowHeightsForWord.js'
+import { markClippedCells } from './markClippedCells.js'
 import { createRowHeightAttribute, normalizeRowHeight } from './rowHeight.js'
 import { ROW_EXACT_HEIGHT_PROPERTY } from './rowHeightProperties.js'
 
@@ -65,6 +66,16 @@ export const TableRow = Node.create<TableRowOptions>({
   },
 
   addProseMirrorPlugins() {
-    return [copyRowHeightsForWord(this.editor.schema)]
+    const { schema, extensionManager } = this.editor
+    // The option is on the cell types, but the row's height decides what is clipped.
+    const clipsCells = extensionManager.extensions.some(extension => {
+      const role = schema.nodes[extension.name]?.spec.tableRole
+
+      return (role === 'cell' || role === 'header_cell') && extension.options.clipToRowHeight
+    })
+
+    return clipsCells
+      ? [copyRowHeightsForWord(schema), markClippedCells()]
+      : [copyRowHeightsForWord(schema)]
   },
 })
