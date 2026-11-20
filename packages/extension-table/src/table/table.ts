@@ -34,6 +34,7 @@ import type { EditorView, NodeView } from '@tiptap/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
 import { TableView } from './TableView.js'
+import { normalizeRowHeight } from '../row/rowHeight.js'
 import { ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE, rowResizing } from '../row/rowResizing.js'
 import { createColGroup } from './utilities/createColGroup.js'
 import { createLineSelection } from './utilities/createLineSelection.js'
@@ -263,8 +264,9 @@ declare module '@tiptap/core' {
        * Let the rows of the table around the selection be dragged smaller than their content.
        * A row dragged below its content then gets an exact height, which clips the content
        * when the cells have `clipToRowHeight` on. Off, the default, a dragged row is never
-       * smaller than its content, as in Word. Stored in the table's `rowResizeBelowContent`
-       * attribute. Needs `rowResizable`.
+       * smaller than its content, as in Word. Turning it off gives every exact row of the
+       * table at least its height instead, so a row that clips grows back to its content.
+       * Stored in the table's `rowResizeBelowContent` attribute. Needs `rowResizable`.
        * @param enabled Whether rows may be dragged below their content
        * @returns True if the setting changed, otherwise false
        * @example editor.commands.setRowResizeBelowContent(true)
@@ -699,6 +701,21 @@ export const Table = Node.create<TableOptions>({
 
           if (dispatch) {
             tr.setNodeAttribute(table.pos, 'rowResizeBelowContent', enabled)
+
+            // Turned off, the table's rows are no smaller than their content again. With the
+            // same value, a row taller than its content keeps its height.
+            if (!enabled) {
+              table.node.forEach((row, offset) => {
+                const height = normalizeRowHeight(row.attrs.height)
+
+                if (height?.rule === 'exact') {
+                  tr.setNodeAttribute(table.start + offset, 'height', {
+                    ...height,
+                    rule: 'atLeast',
+                  })
+                }
+              })
+            }
           }
 
           return true

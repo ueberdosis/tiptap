@@ -54,6 +54,57 @@ describe('rowResizeBelowContent', () => {
     expect(setting(editor)).toBe(false)
   })
 
+  it('turned off, gives the exact rows of that table at least their height, in one step', () => {
+    const row = (height: unknown) => ({
+      type: 'tableRow',
+      attrs: { height },
+      content: [{ type: 'tableCell', content: [{ type: 'paragraph' }] }],
+    })
+    const exact = { rule: 'exact', value: 20 }
+    const twoTables = (below: boolean) => ({
+      type: 'doc',
+      content: [
+        {
+          type: 'table',
+          attrs: { rowResizeBelowContent: below },
+          content: [row(exact), row({ rule: 'atLeast', value: 30 }), row(null)],
+        },
+        { type: 'table', content: [row(exact)] },
+      ],
+    })
+    const heights = (editor: Editor) => {
+      const found: unknown[] = []
+
+      editor.state.doc.forEach(table => table.forEach(row => found.push(row.attrs.height)))
+
+      return found
+    }
+
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content: twoTables(false),
+    })
+    editor.commands.setTextSelection(3)
+
+    editor.commands.setRowResizeBelowContent(true)
+    expect(heights(editor)).toEqual([exact, { rule: 'atLeast', value: 30 }, null, exact])
+
+    let transactions = 0
+
+    editor.on('transaction', () => {
+      transactions += 1
+    })
+    editor.commands.setRowResizeBelowContent(false)
+
+    expect(transactions).toBe(1)
+    expect(heights(editor)).toEqual([
+      { rule: 'atLeast', value: 20 },
+      { rule: 'atLeast', value: 30 },
+      null,
+      exact,
+    ])
+  })
+
   it('returns false outside a table', () => {
     editor = createEditor(table())
     editor.commands.setTextSelection(AFTER_TABLE)
