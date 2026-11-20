@@ -98,15 +98,22 @@ export interface TableOptions {
 
   /**
    * Enables the resizing of rows by dragging the bottom edge of their cells. A dragged row
-   * gets at least the new height, or exactly it when its height was exact.
-   * With `clipToRowHeight` on the cells, a row dragged below its content becomes exact, so
-   * the content is clipped.
+   * gets at least the new height, or exactly it when its height was exact, as in Word.
    * A double click on the edge removes the height, so the row fits its content again.
    * Needs the `height` attribute of `TableRow`.
    * @default false
    * @example true
    */
   rowResizable: boolean
+
+  /**
+   * Lets a row be dragged smaller than its content. The row then gets an exact height and
+   * its content is clipped. Off, a dragged row is never smaller than its content, as in
+   * Word. Needs `rowResizable`, and `clipToRowHeight` on `TableCell` and `TableHeader`.
+   * @default false
+   * @example true
+   */
+  rowResizeBelowContent: boolean
 
   /**
    * Controls whether the table should be wrapped in a div with class "tableWrapper" when rendered.
@@ -428,6 +435,7 @@ export const Table = Node.create<TableOptions>({
       HTMLAttributes: {},
       resizable: false,
       rowResizable: false,
+      rowResizeBelowContent: false,
       renderWrapper: false,
       handleWidth: 5,
       cellMinWidth: 25,
@@ -879,6 +887,7 @@ export const Table = Node.create<TableOptions>({
         ? [
             rowResizing({
               handleWidth: this.options.handleWidth,
+              belowContent: this.options.rowResizeBelowContent,
               injectCSS: this.editor.options.injectCSS,
               injectNonce: this.editor.options.injectNonce,
             }),
