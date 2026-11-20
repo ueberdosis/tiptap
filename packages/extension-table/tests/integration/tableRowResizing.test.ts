@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 // jsdom lays nothing out, so every cell and row is given the same 40px tall box.
 const ROW_HEIGHT = 40
 
-const createEditor = (row: string, rowResizable = true) => {
+const createEditor = (row: string, rowResizable = true, clipToRowHeight = false) => {
   const element = document.createElement('div')
 
   document.body.appendChild(element)
@@ -21,8 +21,8 @@ const createEditor = (row: string, rowResizable = true) => {
       Text,
       Table.configure({ rowResizable }),
       TableRow,
-      TableCell,
-      TableHeader,
+      TableCell.configure({ clipToRowHeight }),
+      TableHeader.configure({ clipToRowHeight }),
     ],
     content: `<table><tbody>${row}<tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>`,
   })
@@ -178,5 +178,73 @@ describe('draggedRowHeight', () => {
     [{ rule: 'exact', value: 20 }, 2, { rule: 'exact', value: 10 }],
   ])('turns %j dragged to %d into %j', (current, height, expected) => {
     expect(draggedRowHeight(current, height)).toEqual(expected)
+  })
+
+  it.each([
+    [null, 20, 30, { rule: 'exact', value: 20 }],
+    [{ rule: 'atLeast', value: 50 }, 20, 30, { rule: 'exact', value: 20 }],
+    [null, 35, 30, { rule: 'atLeast', value: 35 }],
+    // Within a pixel of the content, which `scrollHeight` rounds.
+    [null, 29.6, 30, { rule: 'atLeast', value: 30 }],
+  ])(
+    'turns %j dragged to %d with content %d high into %j',
+    (current, height, contentHeight, expected) => {
+      expect(draggedRowHeight(current, height, contentHeight)).toEqual(expected)
+    },
+  )
+})
+
+describe('row resizing with clipToRowHeight', () => {
+  let editor: Editor | undefined
+
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 100, height: ROW_HEIGHT }),
+    )
+    // The content of every cell needs 30px.
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+      configurable: true,
+      get: () => 30,
+    })
+  })
+
+  afterEach(() => {
+    editor?.destroy()
+    editor = undefined
+    document.body.innerHTML = ''
+    vi.restoreAllMocks()
+    delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight
+  })
+
+  it('makes a row exact when it is dragged below its content, and shows it clipped', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, true)
+
+    drag(editor, ROW_HEIGHT - 20)
+
+    const row = editor.view.dom.querySelector('tr') as HTMLElement
+
+    expect(row.getAttribute('data-row-resize-preview')).toBe('exact')
+
+    mouse(window, 'mouseup', ROW_HEIGHT - 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: 22 })
+  })
+
+  it('keeps at least when the row stays taller than its content', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, true)
+
+    drag(editor, ROW_HEIGHT - 5)
+    mouse(window, 'mouseup', ROW_HEIGHT - 5)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 37 })
+  })
+
+  it('keeps at least without clipToRowHeight, where an exact row would clip nothing', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    drag(editor, ROW_HEIGHT - 20)
+    mouse(window, 'mouseup', ROW_HEIGHT - 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 22 })
   })
 })
