@@ -24,12 +24,12 @@ const createEditor = (
       Document,
       Paragraph,
       Text,
-      Table.configure({ rowResizable, rowResizeBelowContent }),
+      Table.configure({ rowResizable }),
       TableRow,
       TableCell.configure({ clipToRowHeight }),
       TableHeader.configure({ clipToRowHeight }),
     ],
-    content: `<table><tbody>${row}<tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>`,
+    content: `<table${rowResizeBelowContent ? ' data-row-resize-below-content' : ''}><tbody>${row}<tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>`,
   })
 }
 
@@ -245,7 +245,7 @@ describe('row resizing below the content', () => {
   })
 
   it.each([
-    ['the option is off', true, false],
+    ['the table does not allow it', true, false],
     ['the cells do not clip', false, true],
   ])('keeps at least, as in Word, when %s', (_, clipToRowHeight, belowContent) => {
     editor = createEditor(

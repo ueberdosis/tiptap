@@ -21,6 +21,7 @@ import {
   deleteColumn,
   deleteRow,
   deleteTable,
+  findTable,
   fixTables,
   goToNextCell,
   mergeCells,
@@ -33,7 +34,7 @@ import type { EditorView, NodeView } from '@tiptap/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
 import { TableView } from './TableView.js'
-import { rowResizing } from '../row/rowResizing.js'
+import { ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE, rowResizing } from '../row/rowResizing.js'
 import { createColGroup } from './utilities/createColGroup.js'
 import { createLineSelection } from './utilities/createLineSelection.js'
 import { createTable } from './utilities/createTable.js'
@@ -105,15 +106,6 @@ export interface TableOptions {
    * @example true
    */
   rowResizable: boolean
-
-  /**
-   * Lets a row be dragged smaller than its content. The row then gets an exact height and
-   * its content is clipped. Off, a dragged row is never smaller than its content, as in
-   * Word. Needs `rowResizable`, and `clipToRowHeight` on `TableCell` and `TableHeader`.
-   * @default false
-   * @example true
-   */
-  rowResizeBelowContent: boolean
 
   /**
    * Controls whether the table should be wrapped in a div with class "tableWrapper" when rendered.
@@ -266,6 +258,18 @@ declare module '@tiptap/core' {
        * @example editor.commands.toggleHeaderRow()
        */
       toggleHeaderRow: () => ReturnType
+
+      /**
+       * Let the rows of the table around the selection be dragged smaller than their content.
+       * A row dragged below its content then gets an exact height, which clips the content
+       * when the cells have `clipToRowHeight` on. Off, the default, a dragged row is never
+       * smaller than its content, as in Word. Stored in the table's `rowResizeBelowContent`
+       * attribute. Needs `rowResizable`.
+       * @param enabled Whether rows may be dragged below their content
+       * @returns True if the setting changed, otherwise false
+       * @example editor.commands.setRowResizeBelowContent(true)
+       */
+      setRowResizeBelowContent: (enabled: boolean) => ReturnType
 
       /**
        * Toggle the header cell
@@ -435,7 +439,6 @@ export const Table = Node.create<TableOptions>({
       HTMLAttributes: {},
       resizable: false,
       rowResizable: false,
-      rowResizeBelowContent: false,
       renderWrapper: false,
       handleWidth: 5,
       cellMinWidth: 25,
@@ -444,6 +447,21 @@ export const Table = Node.create<TableOptions>({
       lastColumnResizable: true,
       allowTableNodeSelection: false,
       markCursorCell: false,
+    }
+  },
+
+  addAttributes() {
+    return {
+      /**
+       * Whether the rows of this table may be dragged smaller than their content. Set it with
+       * `setRowResizeBelowContent`.
+       */
+      rowResizeBelowContent: {
+        default: false,
+        parseHTML: element => element.hasAttribute(ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE),
+        renderHTML: attributes =>
+          attributes.rowResizeBelowContent ? { [ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE]: '' } : {},
+      },
     }
   },
 
@@ -670,6 +688,21 @@ export const Table = Node.create<TableOptions>({
         ({ state, dispatch }) => {
           return toggleHeader('row')(state, dispatch)
         },
+      setRowResizeBelowContent:
+        enabled =>
+        ({ tr, dispatch }) => {
+          const table = findTable(tr.selection.$from)
+
+          if (!table || table.node.attrs.rowResizeBelowContent === enabled) {
+            return false
+          }
+
+          if (dispatch) {
+            tr.setNodeAttribute(table.pos, 'rowResizeBelowContent', enabled)
+          }
+
+          return true
+        },
       toggleHeaderCell:
         () =>
         ({ state, dispatch }) => {
@@ -887,7 +920,6 @@ export const Table = Node.create<TableOptions>({
         ? [
             rowResizing({
               handleWidth: this.options.handleWidth,
-              belowContent: this.options.rowResizeBelowContent,
               injectCSS: this.editor.options.injectCSS,
               injectNonce: this.editor.options.injectNonce,
             }),
