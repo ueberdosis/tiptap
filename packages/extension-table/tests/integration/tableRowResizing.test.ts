@@ -132,6 +132,34 @@ describe('row resizing', () => {
     expect(firstRowHeight(editor)).toBeNull()
   })
 
+  it('gives a row its height from the content back on a double click on the handle', () => {
+    editor = createEditor(
+      '<tr data-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
+    )
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+    // A double click is two clicks, then the double click itself.
+    drag(editor, ROW_HEIGHT - 2)
+    mouse(window, 'mouseup', ROW_HEIGHT - 2)
+    drag(editor, ROW_HEIGHT - 2)
+    mouse(window, 'mouseup', ROW_HEIGHT - 2)
+    mouse(paragraph, 'dblclick', ROW_HEIGHT - 2)
+
+    expect(firstRowHeight(editor)).toBeNull()
+  })
+
+  it('changes nothing for a double click away from the handle', () => {
+    editor = createEditor(
+      '<tr data-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
+    )
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+    mouse(paragraph, 'mousemove', 10)
+    mouse(paragraph, 'dblclick', 10)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: 40 })
+  })
+
   it('is off by default', () => {
     editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', false)
 

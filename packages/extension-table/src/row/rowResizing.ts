@@ -87,7 +87,7 @@ export function draggedRowHeight(
  * While the pointer is near an edge, every cell that ends in that row gets a
  * `div.row-resize-handle` and the editor gets the class `row-resize-cursor`. While dragging,
  * the row shows the new height, and the release writes it to the row's `height` in one
- * transaction.
+ * transaction. A double click on the edge sets the row's `height` to `null`.
  */
 export function rowResizing({
   handleWidth = 5,
@@ -126,6 +126,7 @@ export function rowResizing({
           return false
         },
         mousedown: (view, event) => startDrag(view, event),
+        dblclick: (view, event) => resetHeight(view, event),
       },
     },
   })
@@ -283,6 +284,26 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
   setMeta(view, { setDragging: { startHeight, offset: 0 } })
   win.addEventListener('mouseup', finish)
   win.addEventListener('mousemove', move)
+  event.preventDefault()
+
+  return true
+}
+
+// A double click on the handle gives the row back its height from the content. The two
+// clicks before it are no drag, so they change nothing.
+function resetHeight(view: EditorView, event: MouseEvent): boolean {
+  const resizeState = rowResizingPluginKey.getState(view.state)
+
+  if (!view.editable || !resizeState || resizeState.activeRow < 0 || resizeState.dragging) {
+    return false
+  }
+
+  const row = view.state.doc.nodeAt(resizeState.activeRow)
+
+  if (row && row.attrs.height !== null) {
+    view.dispatch(view.state.tr.setNodeAttribute(resizeState.activeRow, 'height', null))
+  }
+
   event.preventDefault()
 
   return true
