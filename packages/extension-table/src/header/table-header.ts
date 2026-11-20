@@ -24,6 +24,8 @@ export interface TableHeaderOptions {
    * height. Set `--tt-table-cell-padding-block` to the top and bottom padding of the cell
    * together, so the content is clipped inside the padding. The content sits one element
    * deeper, so a selector such as `td > p` no longer matches it.
+   * A cell whose content is cut off gets a `data-clipped` attribute in the editor, so a
+   * stylesheet can show that there is more.
    * @default false
    * @example true
    */
