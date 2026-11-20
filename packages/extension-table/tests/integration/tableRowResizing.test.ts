@@ -81,6 +81,27 @@ describe('row resizing', () => {
     expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
   })
 
+  it('finds the edge from both sides, so the line drawn on it can be grabbed', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    // The cells `a` and `b` of the first row, `c` of the second.
+    const [a, b, c] = editor.view.dom.querySelectorAll('td p')
+    const firstRowHandles = () =>
+      editor!.view.dom.querySelectorAll('tr:first-child .row-resize-handle')
+
+    // Just below the first row's bottom edge, still over its cell.
+    mouse(a, 'mousemove', ROW_HEIGHT + 2)
+    expect(firstRowHandles()).toHaveLength(2)
+
+    // In the top pixels of the cell below the edge.
+    mouse(c, 'mousemove', 2)
+    expect(firstRowHandles()).toHaveLength(2)
+
+    // The table's top border is not the edge of a row.
+    mouse(b, 'mousemove', 2)
+    expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
+  })
+
   it('shows the dragged height while dragging and writes it on release', () => {
     editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
 

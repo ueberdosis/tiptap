@@ -186,9 +186,13 @@ function findRowAtEdge(view: EditorView, event: MouseEvent, handleWidth: number)
     return -1
   }
 
-  const { bottom } = target.getBoundingClientRect()
+  // The zone reaches `handleWidth` to both sides of the edge, as for columns. The line a
+  // stylesheet draws sits on the edge, so its lower half is over the next row's cells.
+  const { top, bottom } = target.getBoundingClientRect()
+  const atBottom = Math.abs(bottom - event.clientY) <= handleWidth
+  const atTop = !atBottom && Math.abs(event.clientY - top) <= handleWidth
 
-  if (bottom - event.clientY > handleWidth || event.clientY > bottom) {
+  if (!atBottom && !atTop) {
     return -1
   }
 
@@ -200,11 +204,13 @@ function findRowAtEdge(view: EditorView, event: MouseEvent, handleWidth: number)
 
   const table = $cell.node(-1)
   const tableStart = $cell.start(-1)
-  const lastRow = TableMap.get(table).findCell($cell.pos - tableStart).bottom - 1
+  const rect = TableMap.get(table).findCell($cell.pos - tableStart)
+  // The row whose bottom edge it is: this cell's last row, or the row above its top edge.
+  const edgeRow = atBottom ? rect.bottom - 1 : rect.top - 1
   let rowPos = -1
 
   table.forEach((_row, offset, index) => {
-    if (index === lastRow) {
+    if (index === edgeRow) {
       rowPos = tableStart + offset
     }
   })
