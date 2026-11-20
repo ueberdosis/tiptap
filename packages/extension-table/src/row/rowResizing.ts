@@ -7,11 +7,16 @@ import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 import type { RowHeight } from './rowHeight.js'
+import { findCellContent } from '../utils/cellContent.js'
 import { normalizeRowHeight } from './rowHeight.js'
 import { ROW_EXACT_HEIGHT_PROPERTY } from './rowHeightProperties.js'
 
 // Keeps a row tall enough to grab its handle again.
 const MIN_ROW_HEIGHT = 10
+
+// `scrollHeight` is rounded to whole pixels, so a row dragged to its content height stays
+// at least that height instead of clipping half a pixel.
+const ROUNDING_TOLERANCE = 1
 
 const PREVIEW_ATTRIBUTE = 'data-row-resize-preview'
 const PREVIEW_PROPERTY = '--tt-table-row-resize-height'
@@ -51,6 +56,8 @@ export interface RowResizingOptions {
 type Dragging = {
   /** The row's height when the drag started, without its borders. */
   startHeight: number
+  /** The height the row's content needs, or `null` when its cells do not clip. */
+  contentHeight: number | null
   /** How far the pointer moved since, in pixels. */
   offset: number
 }
@@ -66,19 +73,25 @@ type RowResizeMeta = { setActiveRow: number } | { setDragging: Dragging | null }
 export const rowResizingPluginKey = new PluginKey<RowResizeState>('rowResizing')
 
 /**
- * The height a dragged row gets, as Word does it: an exact row stays exact, any other row
- * becomes at least the dragged height.
+ * The height a dragged row gets. As in Word, an exact row stays exact and any other row
+ * becomes at least the dragged height. A row dragged below the height of its content
+ * becomes exact, so it is clipped, when `contentHeight` is given.
  *
  * @param current - The row's height before the drag.
  * @param height - The dragged height in pixels.
+ * @param contentHeight - The height the row's content needs, in pixels. Only given when
+ *   the cells clip to the row height, since an exact row clips nothing otherwise.
  */
 export function draggedRowHeight(
   current: unknown,
   height: number,
+  contentHeight: number | null = null,
 ): Exclude<RowHeight, { rule: 'auto' }> {
-  const rule = normalizeRowHeight(current)?.rule === 'exact' ? 'exact' : 'atLeast'
+  const value = Math.round(Math.max(MIN_ROW_HEIGHT, height))
+  const cutsContent = contentHeight !== null && value < contentHeight - ROUNDING_TOLERANCE
+  const rule = normalizeRowHeight(current)?.rule === 'exact' || cutsContent ? 'exact' : 'atLeast'
 
-  return { rule, value: Math.round(Math.max(MIN_ROW_HEIGHT, height)) }
+  return { rule, value }
 }
 
 /**
@@ -229,6 +242,31 @@ function measureRowHeight(row: HTMLElement, stored: unknown): number {
   return rendered - (cell ? cell.offsetHeight - cell.clientHeight : 0)
 }
 
+/**
+ * The height the tallest cell of a row needs for all its content, padding included, or
+ * `null` when no cell clips (`clipToRowHeight` is off). A cell that spans rows is never
+ * clipped, so it does not count.
+ */
+function measureContentHeight(row: HTMLElement): number | null {
+  let tallest: number | null = null
+
+  row.querySelectorAll<HTMLTableCellElement>(':scope > td, :scope > th').forEach(cell => {
+    const content = findCellContent(cell)
+
+    if (cell.rowSpan > 1 || content === cell) {
+      return
+    }
+
+    const style = getComputedStyle(cell)
+    const padding =
+      (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.paddingBottom) || 0)
+
+    tallest = Math.max(tallest ?? 0, content.scrollHeight + padding)
+  })
+
+  return tallest
+}
+
 function isSameHeight(current: unknown, next: RowHeight): boolean {
   return JSON.stringify(normalizeRowHeight(current)) === JSON.stringify(next)
 }
@@ -249,6 +287,7 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
 
   const startY = event.clientY
   const startHeight = measureRowHeight(rowDOM, startRow.attrs.height)
+  const contentHeight = measureContentHeight(rowDOM)
   const offsetAt = (pointer: MouseEvent) =>
     Math.max(MIN_ROW_HEIGHT - startHeight, pointer.clientY - startY)
   const win = view.dom.ownerDocument.defaultView ?? window
@@ -260,7 +299,7 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
       return
     }
 
-    setMeta(view, { setDragging: { startHeight, offset: offsetAt(pointer) } })
+    setMeta(view, { setDragging: { startHeight, contentHeight, offset: offsetAt(pointer) } })
   }
 
   const finish = (pointer: MouseEvent) => {
@@ -271,7 +310,9 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
     const row = activeRow > -1 ? view.state.doc.nodeAt(activeRow) : null
     const tr = view.state.tr.setMeta(rowResizingPluginKey, { setDragging: null })
 
-    const height = row ? draggedRowHeight(row.attrs.height, startHeight + offsetAt(pointer)) : null
+    const height = row
+      ? draggedRowHeight(row.attrs.height, startHeight + offsetAt(pointer), contentHeight)
+      : null
 
     // A click on the handle is no drag, so an auto row stays auto.
     if (row && height && pointer.clientY !== startY && !isSameHeight(row.attrs.height, height)) {
@@ -281,7 +322,7 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
     view.dispatch(tr)
   }
 
-  setMeta(view, { setDragging: { startHeight, offset: 0 } })
+  setMeta(view, { setDragging: { startHeight, contentHeight, offset: 0 } })
   win.addEventListener('mouseup', finish)
   win.addEventListener('mousemove', move)
   event.preventDefault()
@@ -322,8 +363,8 @@ function editorAttributes(state: EditorState): Record<string, string> {
     return { class: 'row-resize-cursor' }
   }
 
-  const { startHeight, offset } = resizeState.dragging
-  const { value } = draggedRowHeight(row.attrs.height, startHeight + offset)
+  const { startHeight, contentHeight, offset } = resizeState.dragging
+  const { value } = draggedRowHeight(row.attrs.height, startHeight + offset, contentHeight)
 
   return { class: 'row-resize-cursor', style: `${PREVIEW_PROPERTY}: ${value}px` }
 }
@@ -367,7 +408,9 @@ function drawHandles(state: EditorState): DecorationSet | null {
   }
 
   if (resizeState.dragging) {
-    const { rule } = draggedRowHeight(row.attrs.height, 0)
+    // The rule shows live, so a row dragged below its content is clipped while dragging.
+    const { startHeight, contentHeight, offset } = resizeState.dragging
+    const { rule } = draggedRowHeight(row.attrs.height, startHeight + offset, contentHeight)
 
     decorations.push(
       Decoration.node(resizeState.activeRow, resizeState.activeRow + row.nodeSize, {
