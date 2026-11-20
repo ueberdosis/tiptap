@@ -41,6 +41,7 @@ import { duplicateLine } from './utilities/duplicateLine.js'
 import { getSelectedCells } from './utilities/getSelectedCells.js'
 import { isCellSelection } from './utilities/isCellSelection.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
+import { markCursorCell } from './utilities/markCursorCell.js'
 import { moveLine } from './utilities/moveLine.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
 import { positionInTable } from './utilities/positionInTable.js'
@@ -142,6 +143,15 @@ export interface TableOptions {
    * @example true
    */
   allowTableNodeSelection: boolean
+
+  /**
+   * Marks the cell that holds the cursor with a `data-cursor-cell` attribute in the
+   * editor, so CSS can style it. Only the innermost cell is marked, and none during a
+   * cell selection. The attribute is not part of the document or its HTML.
+   * @default false
+   * @example true
+   */
+  markCursorCell: boolean
 }
 
 declare module '@tiptap/core' {
@@ -410,6 +420,7 @@ export const Table = Node.create<TableOptions>({
       View: TableView,
       lastColumnResizable: true,
       allowTableNodeSelection: false,
+      markCursorCell: false,
     }
   },
 
@@ -853,6 +864,7 @@ export const Table = Node.create<TableOptions>({
         allowTableNodeSelection: this.options.allowTableNodeSelection,
       }),
       preserveCellSelectionOnContextMenu(),
+      ...(this.options.markCursorCell ? [markCursorCell()] : []),
     ]
   },
 

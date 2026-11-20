@@ -1,0 +1,40 @@
+import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { cellAround } from '@tiptap/pm/tables'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
+
+import { isCellSelection } from './isCellSelection.js'
+
+export const markCursorCellPluginKey = new PluginKey('markCursorCell')
+
+/**
+ * Marks the cell that holds the cursor with `data-cursor-cell`. CSS cannot see where the
+ * cursor is, and `.selectedCell` only exists for a cell selection.
+ *
+ * Only the innermost cell is marked. A cell around a nested table can be matched with
+ * `:has([data-cursor-cell])`. A cell selection marks no cell, since it has `.selectedCell`.
+ */
+export function markCursorCell(): Plugin {
+  return new Plugin({
+    key: markCursorCellPluginKey,
+    props: {
+      decorations(state) {
+        const { selection } = state
+
+        if (isCellSelection(selection)) {
+          return null
+        }
+
+        const $cell = cellAround(selection.$head)
+        const cell = $cell?.nodeAfter
+
+        if (!$cell || !cell) {
+          return null
+        }
+
+        return DecorationSet.create(state.doc, [
+          Decoration.node($cell.pos, $cell.pos + cell.nodeSize, { 'data-cursor-cell': '' }),
+        ])
+      },
+    },
+  })
+}
