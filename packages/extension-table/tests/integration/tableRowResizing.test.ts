@@ -8,7 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 // jsdom lays nothing out, so every cell and row is given the same 40px tall box.
 const ROW_HEIGHT = 40
 
-const createEditor = (row: string, rowResizable = true, clipToRowHeight = false) => {
+const createEditor = (
+  row: string,
+  rowResizable = true,
+  clipToRowHeight = false,
+  rowResizeBelowContent = false,
+) => {
   const element = document.createElement('div')
 
   document.body.appendChild(element)
@@ -19,7 +24,7 @@ const createEditor = (row: string, rowResizable = true, clipToRowHeight = false)
       Document,
       Paragraph,
       Text,
-      Table.configure({ rowResizable }),
+      Table.configure({ rowResizable, rowResizeBelowContent }),
       TableRow,
       TableCell.configure({ clipToRowHeight }),
       TableHeader.configure({ clipToRowHeight }),
@@ -194,7 +199,7 @@ describe('draggedRowHeight', () => {
   )
 })
 
-describe('row resizing with clipToRowHeight', () => {
+describe('row resizing below the content', () => {
   let editor: Editor | undefined
 
   beforeEach(() => {
@@ -217,7 +222,7 @@ describe('row resizing with clipToRowHeight', () => {
   })
 
   it('makes a row exact when it is dragged below its content, and shows it clipped', () => {
-    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, true)
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, true, true)
 
     drag(editor, ROW_HEIGHT - 20)
 
@@ -231,7 +236,7 @@ describe('row resizing with clipToRowHeight', () => {
   })
 
   it('keeps at least when the row stays taller than its content', () => {
-    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, true)
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, true, true)
 
     drag(editor, ROW_HEIGHT - 5)
     mouse(window, 'mouseup', ROW_HEIGHT - 5)
@@ -239,8 +244,16 @@ describe('row resizing with clipToRowHeight', () => {
     expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 37 })
   })
 
-  it('keeps at least without clipToRowHeight, where an exact row would clip nothing', () => {
-    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+  it.each([
+    ['the option is off', true, false],
+    ['the cells do not clip', false, true],
+  ])('keeps at least, as in Word, when %s', (_, clipToRowHeight, belowContent) => {
+    editor = createEditor(
+      '<tr><td><p>a</p></td><td><p>b</p></td></tr>',
+      true,
+      clipToRowHeight,
+      belowContent,
+    )
 
     drag(editor, ROW_HEIGHT - 20)
     mouse(window, 'mouseup', ROW_HEIGHT - 20)

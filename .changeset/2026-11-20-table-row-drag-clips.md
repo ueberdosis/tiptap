@@ -2,4 +2,4 @@
 '@tiptap/extension-table': minor
 ---
 
-With `clipToRowHeight` on, a row dragged below the height of its content gets an exact height, so its content is clipped instead of the row staying as tall as the content.
+The new `rowResizeBelowContent` option lets a row be dragged smaller than its content. The row then gets an exact height, and with `clipToRowHeight` on, its content is clipped. Without it, a dragged row is never smaller than its content, as in Word.
