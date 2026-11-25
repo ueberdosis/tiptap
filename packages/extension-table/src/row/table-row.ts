@@ -66,15 +66,9 @@ export const TableRow = Node.create<TableRowOptions>({
   },
 
   addProseMirrorPlugins() {
-    const { schema, extensionManager } = this.editor
-    // The option is on the cell types, but the row's height decides what is clipped.
-    const clipsCells = extensionManager.extensions.some(extension => {
-      const role = schema.nodes[extension.name]?.spec.tableRole
+    const { schema } = this.editor
 
-      return (role === 'cell' || role === 'header_cell') && extension.options.clipToRowHeight
-    })
-
-    return clipsCells
+    return clipsToRowHeight(schema)
       ? [copyRowHeightsForWord(schema), markClippedCells()]
       : [copyRowHeightsForWord(schema)]
   },
