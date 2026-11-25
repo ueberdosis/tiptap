@@ -44,6 +44,7 @@ import { createBordersAttribute, mergeBorders, normalizeBorders } from '../utils
 import { TableView } from './TableView.js'
 import { normalizeRowHeight } from '../row/rowHeight.js'
 import { ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE, rowResizing } from '../row/rowResizing.js'
+import { cellEdges } from './utilities/cellEdges.js'
 import { createColGroup } from './utilities/createColGroup.js'
 import { createLineSelection } from './utilities/createLineSelection.js'
 import { createTable } from './utilities/createTable.js'
@@ -1054,6 +1055,7 @@ export const Table = Node.create<TableOptions>({
       }),
       preserveCellSelectionOnContextMenu(),
       ...(this.options.markCursorCell ? [markCursorCell()] : []),
+      cellEdges(),
     ]
   },
 
