@@ -2,6 +2,7 @@ import { Editor } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import {
+  CELL_PADDING_VALUES,
   normalizeCellPadding,
   Table,
   TableCell,
@@ -125,6 +126,13 @@ describe('cell padding', () => {
 
     expect(property('--tt-table-cell-padding-top')).toBe('')
     expect(property('--tt-table-cell-padding-left')).toBe('12px')
+  })
+
+  it('reads the own padding, then a style, then the default, per side', () => {
+    expect(CELL_PADDING_VALUES.top).toBe(
+      'var(--tt-table-cell-padding-top, var(--tt-table-style-cell-padding-top, var(--tt-table-default-cell-padding-top, 0px)))',
+    )
+    expect(CELL_PADDING_VALUES.left).toContain('--tt-table-default-cell-padding-left')
   })
 
   it('keeps only sides with a number of at least 0', () => {
