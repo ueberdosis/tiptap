@@ -33,6 +33,12 @@ import {
 import type { EditorView, NodeView } from '@tiptap/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
+import type { CellPadding } from '../cell/cellPadding.js'
+import {
+  cellPaddingStyle,
+  createCellPaddingAttribute,
+  normalizeCellPadding,
+} from '../cell/cellPadding.js'
 import { TableView } from './TableView.js'
 import { normalizeRowHeight } from '../row/rowHeight.js'
 import { ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE, rowResizing } from '../row/rowResizing.js'
@@ -322,6 +328,16 @@ declare module '@tiptap/core' {
       clearCells: () => ReturnType
 
       /**
+       * Set the padding of the cells of the table around the selection, per side in pixels.
+       * Sides left out keep the stylesheet's padding, and `null` removes the table's padding.
+       * A single cell gets its own with `setCellAttribute('padding', { top: 0 })`.
+       * @param padding The padding per side, or `null`
+       * @returns True if the padding changed, otherwise false
+       * @example editor.commands.setTableCellPadding({ top: 4, bottom: 4 })
+       */
+      setTableCellPadding: (padding: CellPadding | null) => ReturnType
+
+      /**
        * Moves the selection to the next cell
        * @returns True if the command was successful, otherwise false
        * @example editor.commands.goToNextCell()
@@ -468,6 +484,12 @@ export const Table = Node.create<TableOptions>({
         renderHTML: attributes =>
           attributes.rowResizeBelowContent ? { [ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE]: '' } : {},
       },
+      /**
+       * The padding of the table's cells, per side in pixels, as Word's `w:tblCellMar`. A
+       * cell's own `padding` overrides it. Rendered as custom properties on the `<table>`
+       * (see `CELL_PADDING_PROPERTIES`).
+       */
+      cellPadding: createCellPaddingAttribute(false),
     }
   },
 
@@ -496,11 +518,16 @@ export const Table = Node.create<TableOptions>({
       return tableWidth ? `width: ${tableWidth}` : `min-width: ${tableMinWidth}`
     }
 
+    const cellPadding = cellPaddingStyle(node.attrs.cellPadding)
+
     const table: DOMOutputSpec = [
       'table',
-      mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, {
-        style: getTableStyle(),
-      }),
+      mergeAttributes(
+        this.options.HTMLAttributes,
+        HTMLAttributes,
+        { style: getTableStyle() },
+        cellPadding ? { style: cellPadding } : {},
+      ),
       colgroup,
       ['tbody', 0],
     ]
@@ -794,6 +821,22 @@ export const Table = Node.create<TableOptions>({
           }
 
           return cells.length > 0
+        },
+      setTableCellPadding:
+        padding =>
+        ({ tr, dispatch }) => {
+          const table = findTable(tr.selection.$from)
+          const next = normalizeCellPadding(padding)
+
+          if (!table || JSON.stringify(next) === JSON.stringify(table.node.attrs.cellPadding)) {
+            return false
+          }
+
+          if (dispatch) {
+            tr.setNodeAttribute(table.pos, 'cellPadding', next)
+          }
+
+          return true
         },
       goToNextCell:
         () =>
