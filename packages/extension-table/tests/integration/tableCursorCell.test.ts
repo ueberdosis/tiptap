@@ -23,7 +23,9 @@ const twoCells = '<table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbo
 
 // The text of each cell marked as the cursor cell.
 const marked = (editor: Editor) =>
-  Array.from(editor.view.dom.querySelectorAll('[data-cursor-cell]')).map(cell => cell.textContent)
+  Array.from(editor.view.dom.querySelectorAll('[data-tt-cursor-cell]')).map(
+    cell => cell.textContent,
+  )
 
 // Positions in `twoCells`: inside `a`, inside `b`, the cells `a` and `b`, and the paragraph `c`.
 const IN_A = 4
@@ -70,7 +72,9 @@ describe('markCursorCell', () => {
     editor.commands.setTextSelection(7)
 
     expect(marked(editor)).toEqual(['x'])
-    expect(editor.view.dom.querySelector('[data-cursor-cell]')?.querySelector('table')).toBeNull()
+    expect(
+      editor.view.dom.querySelector('[data-tt-cursor-cell]')?.querySelector('table'),
+    ).toBeNull()
   })
 
   it('is off by default and never reaches the HTML', () => {
@@ -83,6 +87,6 @@ describe('markCursorCell', () => {
     editor = createEditor(twoCells)
     editor.commands.setTextSelection(IN_A)
 
-    expect(editor.getHTML()).not.toContain('data-cursor-cell')
+    expect(editor.getHTML()).not.toContain('data-tt-cursor-cell')
   })
 })
