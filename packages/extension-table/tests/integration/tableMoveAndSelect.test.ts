@@ -218,3 +218,77 @@ describe('moving and selecting rows and columns', () => {
     expect(editor.state.selection.$head.parent.textContent).toBe('j1')
   })
 })
+
+describe('moving rows and columns with their attributes', () => {
+  // A row attribute, such as a height, belongs to the row and moves with it.
+  const MarkedRow = TableRow.extend({
+    addAttributes() {
+      return { ...this.parent?.(), marker: { default: null } }
+    },
+  })
+
+  const row = (marker: string | null, ...texts: string[]) => ({
+    type: 'tableRow',
+    attrs: { marker },
+    content: texts.map((text, column) => ({
+      type: 'tableCell',
+      attrs: { colwidth: [column === 0 ? 100 : 300] },
+      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+    })),
+  })
+
+  const createMarkedEditor = () =>
+    new Editor({
+      extensions: [Document, Paragraph, Text, Table, MarkedRow, TableCell, TableHeader],
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'table',
+            content: [row('tall', 'ab', 'x'), row(null, 'cd', 'yy'), row(null, 'ef', 'zzz')],
+          },
+        ],
+      },
+    })
+
+  const rows = (editor: Editor) => {
+    const found: Array<{ text: string; marker: unknown; widths: unknown[] }> = []
+
+    editor.state.doc.firstChild!.forEach(tableRow => {
+      const widths: unknown[] = []
+
+      tableRow.forEach(cell => widths.push(cell.attrs.colwidth))
+      found.push({ text: tableRow.textContent, marker: tableRow.attrs.marker, widths })
+    })
+
+    return found
+  }
+
+  it('keeps a row its own attributes when it moves', () => {
+    const editor = createMarkedEditor()
+
+    editor.commands.setTextSelection(3)
+    editor.commands.moveRow({ from: 0, to: 2 })
+
+    expect(rows(editor).map(({ text, marker }) => [text, marker])).toEqual([
+      ['cdyy', null],
+      ['efzzz', null],
+      ['abx', 'tall'],
+    ])
+    editor.destroy()
+  })
+
+  it('moves the widths of a column with the column', () => {
+    const editor = createMarkedEditor()
+
+    editor.commands.setTextSelection(3)
+    editor.commands.moveColumn({ from: 0, to: 1 })
+
+    expect(rows(editor).map(({ widths }) => widths)).toEqual([
+      [[300], [100]],
+      [[300], [100]],
+      [[300], [100]],
+    ])
+    editor.destroy()
+  })
+})
