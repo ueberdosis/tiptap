@@ -57,6 +57,11 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: MoveL
     const target = lineRange(map, isRow, to)
     const size = origin[1] - origin[0] + 1
     const start = landingIndex(origin, target, size, count)
+
+    if (isRow) {
+      keepRowAttributes(tr, table, newIndexOf(origin, start, count))
+    }
+
     const newMap = TableMap.get(tr.doc.nodeAt(table.pos) as PMNode)
     const cellStart = (line: number, across: number) =>
       table.start + newMap.map[isRow ? line * newMap.width + across : across * newMap.width + line]
@@ -98,6 +103,37 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: MoveL
 
     return true
   }
+}
+
+/**
+ * Gives each moved row back its own attributes, such as its height. prosemirror-tables
+ * rebuilds the table from the rows at their old indexes, so without this a row's attributes
+ * stay at the index and go to whichever row lands there. Cells keep theirs, since they move.
+ */
+function keepRowAttributes(
+  tr: CommandProps['tr'],
+  table: { node: PMNode; pos: number; start: number },
+  newIndex: (index: number) => number,
+) {
+  const moved = tr.doc.nodeAt(table.pos)
+
+  if (!moved) {
+    return
+  }
+
+  const rowStarts: number[] = []
+
+  moved.forEach((_row, offset) => rowStarts.push(table.start + offset))
+
+  // Attributes do not change the size of a row, so the positions stay valid.
+  table.node.forEach((row, _offset, index) => {
+    const rowPos = rowStarts[newIndex(index)]
+    const landed = tr.doc.nodeAt(rowPos)
+
+    if (landed && landed.attrs !== row.attrs) {
+      tr.setNodeMarkup(rowPos, null, row.attrs)
+    }
+  })
 }
 
 // The index each row or column has after the group at `origin` moved to `start`.
