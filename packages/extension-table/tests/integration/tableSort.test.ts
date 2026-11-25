@@ -120,6 +120,15 @@ describe('sortByColumn', () => {
     expect(editor.can().sortByColumn({ index: 2 })).toBe(false)
   })
 
+  it('accepts the position of the table itself, as getPos() gives it', () => {
+    editor = createEditor(`<p>before</p>${table(row('b'), row('a'))}`)
+    editor.commands.setTextSelection(2)
+
+    // The table starts right after the paragraph "before".
+    expect(editor.commands.sortByColumn({ index: 0, pos: 8 })).toBe(true)
+    expect(grid(editor)).toEqual(['a', 'b'])
+  })
+
   it('sorts the table at a given position in a chain after another command', () => {
     editor = createEditor(`<p>before</p>${table(row('b'), row('a'))}`)
     editor.commands.setTextSelection(2)
