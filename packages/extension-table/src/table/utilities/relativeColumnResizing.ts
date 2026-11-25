@@ -1,16 +1,18 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Transaction } from '@tiptap/pm/state'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { columnResizingPluginKey, TableMap } from '@tiptap/pm/tables'
 import type { EditorView } from '@tiptap/pm/view'
 
 import { applyColumnStyles } from './applyColumnStyles.js'
 import { toColumnMinWidths } from './columnMinWidths.js'
+import { findTableElement } from './findTableElement.js'
+import { getContentWidth } from './getContentWidth.js'
 import { getColumnStyles } from './getColumnStyles.js'
 import { getColumnWidths } from './getColumnWidths.js'
 import { getRelativeShares } from './getRelativeShares.js'
 import { getRelativeWidth } from './getRelativeWidth.js'
 import { resizeRelativeColumns } from './resizeRelativeColumns.js'
+import { writeColumnWidths } from './writeColumnWidths.js'
 
 const relativeColumnResizingPluginKey = new PluginKey('relativeColumnResizing')
 
@@ -67,22 +69,6 @@ function findDragTarget(view: EditorView): DragTarget | null {
   const column = TableMap.get(table).colCount($cell.pos - tableStart) + cell.attrs.colspan - 1
 
   return { table, tablePos: tableStart - 1, column }
-}
-
-function findTableElement(view: EditorView, tablePos: number): HTMLTableElement | null {
-  let dom: Node | null = view.domAtPos(tablePos + 1).node
-
-  while (dom && dom.nodeName !== 'TABLE') {
-    dom = dom.parentNode
-  }
-
-  return dom as HTMLTableElement | null
-}
-
-function getContentWidth(element: HTMLElement): number {
-  const style = getComputedStyle(element)
-
-  return element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
 }
 
 function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): boolean {
@@ -157,7 +143,9 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     const current = findDragTarget(view)
 
     if (pointer.clientX !== startX && current) {
-      writeWidths(tr, current, resize(pointer))
+      const { widths: next, width } = resize(pointer)
+
+      writeColumnWidths(tr, current.table, current.tablePos, next, width)
     }
 
     view.dispatch(tr)
@@ -174,34 +162,4 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
   event.preventDefault()
 
   return true
-}
-
-function writeWidths(
-  tr: Transaction,
-  { table, tablePos }: DragTarget,
-  { widths, width }: { widths: number[]; width: number },
-) {
-  const map = TableMap.get(table)
-
-  // The table may have changed during the drag, through collaboration for example.
-  if (map.width !== widths.length) {
-    return
-  }
-
-  new Set(map.map).forEach(cellPos => {
-    const cell = table.nodeAt(cellPos)
-
-    if (!cell) {
-      return
-    }
-
-    const { left, right } = map.findCell(cellPos)
-    const colwidth = widths.slice(left, right).map(Math.round)
-
-    tr.setNodeMarkup(tablePos + 1 + cellPos, null, { ...cell.attrs, colwidth })
-  })
-
-  if (width !== table.attrs.width) {
-    tr.setNodeAttribute(tablePos, 'width', width)
-  }
 }
