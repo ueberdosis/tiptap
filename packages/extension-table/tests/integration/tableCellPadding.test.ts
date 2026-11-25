@@ -98,6 +98,35 @@ describe('cell padding', () => {
     expect(tableElement.style.getPropertyValue('--tt-table-cell-padding-right')).toBe('12px')
   })
 
+  it('shows it on a resizable table, and after a change, through TableView', () => {
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ resizable: true }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: table('--tt-table-cell-padding-top: 4px'),
+    })
+
+    const property = (name: string) => element.querySelector('table')!.style.getPropertyValue(name)
+
+    expect(element.querySelector('.tableWrapper > table')).not.toBeNull()
+    expect(property('--tt-table-cell-padding-top')).toBe('4px')
+
+    editor.chain().setTextSelection(IN_TABLE).setTableCellPadding({ left: 12 }).run()
+
+    expect(property('--tt-table-cell-padding-top')).toBe('')
+    expect(property('--tt-table-cell-padding-left')).toBe('12px')
+  })
+
   it('keeps only sides with a number of at least 0', () => {
     expect(normalizeCellPadding({ top: 2, right: -1, bottom: 'x', left: 0 })).toEqual({
       top: 2,
