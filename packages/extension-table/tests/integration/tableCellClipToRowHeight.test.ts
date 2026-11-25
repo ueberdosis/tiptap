@@ -103,4 +103,22 @@ describe('clipToRowHeight', () => {
       '<td rowspan="2"><div data-cell-content="" style="display: flow-root;"><p>a</p></div></td>',
     )
   })
+
+  it('stops the height of an exact row at a table nested in it, when cells clip', () => {
+    const nested =
+      '<table><tbody><tr data-height-rule="exact" style="height: 40px"><td>' +
+      '<table><tbody><tr><td><p>inner</p></td></tr></tbody></table>' +
+      '</td></tr></tbody></table>'
+    const clipping = createEditor(true, nested)
+    const plain = createEditor(false, nested)
+
+    editors.push(clipping, plain)
+
+    const innerRow = (editor: Editor) =>
+      editor.view.dom.querySelector('table table tr') as HTMLElement
+
+    expect(innerRow(clipping).getAttribute('style')).toBe('--tt-table-row-exact-height: initial;')
+    expect(clipping.getHTML()).toContain('<tr style="--tt-table-row-exact-height: initial;"><td>')
+    expect(innerRow(plain).hasAttribute('style')).toBe(false)
+  })
 })

@@ -2,7 +2,9 @@ import '../types.js'
 
 import { mergeAttributes, Node } from '@tiptap/core'
 
-import { createRowHeightAttribute } from './rowHeight.js'
+import { clipsToRowHeight } from './clipsToRowHeight.js'
+import { createRowHeightAttribute, normalizeRowHeight } from './rowHeight.js'
+import { ROW_EXACT_HEIGHT_PROPERTY } from './rowHeightProperties.js'
 
 export interface TableRowOptions {
   /**
@@ -43,7 +45,15 @@ export const TableRow = Node.create<TableRowOptions>({
     return [{ tag: 'tr' }]
   },
 
-  renderHTML({ HTMLAttributes }) {
-    return ['tr', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes), 0]
+  renderHTML({ node, HTMLAttributes }) {
+    // An exact row's height is a custom property, so it inherits into a table nested in the
+    // row's cells. A row without a height of its own resets it, or the nested table's cells
+    // would be clipped to the outer row.
+    const reset =
+      !normalizeRowHeight(node.attrs.height) && clipsToRowHeight(this.editor)
+        ? { style: `${ROW_EXACT_HEIGHT_PROPERTY}: initial` }
+        : {}
+
+    return ['tr', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, reset), 0]
   },
 })
