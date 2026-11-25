@@ -29,7 +29,7 @@ const createEditor = (
       TableCell.configure({ clipToRowHeight }),
       TableHeader.configure({ clipToRowHeight }),
     ],
-    content: `<table${rowResizeBelowContent ? ' data-row-resize-below-content' : ''}><tbody>${row}<tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>`,
+    content: `<table${rowResizeBelowContent ? ' data-tt-row-resize-below-content' : ''}><tbody>${row}<tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>`,
   })
 }
 
@@ -109,7 +109,7 @@ describe('row resizing', () => {
 
     const row = editor.view.dom.querySelector('tr') as HTMLElement
 
-    expect(row.getAttribute('data-row-resize-preview')).toBe('atLeast')
+    expect(row.getAttribute('data-tt-row-resize-preview')).toBe('atLeast')
     expect(editor.view.dom.style.getPropertyValue('--tt-table-row-resize-height')).toBe('62px')
     expect(document.querySelector('style[data-tiptap-style-table-row-resizing]')).not.toBeNull()
     expect(firstRowHeight(editor)).toBeNull()
@@ -117,13 +117,13 @@ describe('row resizing', () => {
     mouse(window, 'mouseup', ROW_HEIGHT + 20)
 
     expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
-    expect(editor.view.dom.querySelector('tr[data-row-resize-preview]')).toBeNull()
+    expect(editor.view.dom.querySelector('tr[data-tt-row-resize-preview]')).toBeNull()
     expect(editor.view.dom.style.getPropertyValue('--tt-table-row-resize-height')).toBe('')
   })
 
   it('keeps the row as it is when the drag ends where it started', () => {
     editor = createEditor(
-      '<tr data-height-rule="atLeast" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
+      '<tr data-tt-height-rule="atLeast" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
     )
 
     const before = editor.getHTML()
@@ -140,7 +140,7 @@ describe('row resizing', () => {
 
   it('keeps an exact row exact', () => {
     editor = createEditor(
-      '<tr data-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
+      '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
     )
 
     drag(editor, ROW_HEIGHT - 12)
@@ -160,7 +160,7 @@ describe('row resizing', () => {
 
   it('gives a row its height from the content back on a double click on the handle', () => {
     editor = createEditor(
-      '<tr data-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
+      '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
     )
     const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
 
@@ -176,7 +176,7 @@ describe('row resizing', () => {
 
   it('changes nothing for a double click away from the handle', () => {
     editor = createEditor(
-      '<tr data-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
+      '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
     )
     const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
 
@@ -249,7 +249,7 @@ describe('row resizing below the content', () => {
 
     const row = editor.view.dom.querySelector('tr') as HTMLElement
 
-    expect(row.getAttribute('data-row-resize-preview')).toBe('exact')
+    expect(row.getAttribute('data-tt-row-resize-preview')).toBe('exact')
 
     mouse(window, 'mouseup', ROW_HEIGHT - 20)
 
