@@ -21,7 +21,7 @@ export interface TableCellOptions {
 
   /**
    * Wraps the content of each cell, so it is clipped in a row with an exact height, inside
-   * the cell's top and bottom padding (see `CELL_PADDING_PROPERTIES`). Without this
+   * the cell's top and bottom padding (see `CELL_PADDING_VALUES`). Without this
    * option, an exact row grows with its content like one with a minimum height. The content
    * sits one element deeper, so a selector such as `td > p` no longer matches it.
    * A cell whose content is cut off gets a `data-tt-clipped` attribute in the editor, so a

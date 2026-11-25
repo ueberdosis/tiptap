@@ -1,6 +1,8 @@
 // Parsing, validating and rendering one attribute, so the three stay in one file.
 import type { Attribute } from '@tiptap/core'
 
+import { CELL_PADDING_PROPERTIES } from './cellPaddingProperties.js'
+
 /**
  * The padding of table cells in pixels, per side. A side left out keeps the padding it
  * inherits: from the table for a cell, from the stylesheet for a table.
@@ -8,38 +10,6 @@ import type { Attribute } from '@tiptap/core'
 export type CellPadding = { top?: number; right?: number; bottom?: number; left?: number }
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
-
-/**
- * The CSS custom properties that carry the padding of table cells, per side.
- *
- * A table's `cellPadding` sets them on the `<table>`, a cell's `padding` on the cell, and
- * they inherit, so a cell overrides only its own sides. The extension ships no padding rule.
- * The stylesheet sets its defaults on `table` and pads the cells with them:
- *
- * ```css
- * .tiptap table {
- *   --tt-table-cell-padding-top: 6px;
- *   --tt-table-cell-padding-right: 8px;
- *   --tt-table-cell-padding-bottom: 6px;
- *   --tt-table-cell-padding-left: 8px;
- * }
- *
- * .tiptap td,
- * .tiptap th {
- *   padding: var(--tt-table-cell-padding-top) var(--tt-table-cell-padding-right)
- *     var(--tt-table-cell-padding-bottom) var(--tt-table-cell-padding-left);
- * }
- * ```
- *
- * A cell in a row with an exact height clips its content at the row height minus the top
- * and bottom properties (see `clipToRowHeight`).
- */
-export const CELL_PADDING_PROPERTIES = {
-  top: '--tt-table-cell-padding-top',
-  right: '--tt-table-cell-padding-right',
-  bottom: '--tt-table-cell-padding-bottom',
-  left: '--tt-table-cell-padding-left',
-} as const
 
 /**
  * Normalizes unknown input into a cell padding: the sides with a number of at least 0.

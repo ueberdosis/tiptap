@@ -1,7 +1,7 @@
 // The wrapper is rendered and parsed here together, so both sides agree on its marker.
 import type { DOMOutputSpec } from '@tiptap/pm/model'
 
-import { CELL_PADDING_PROPERTIES } from '../cell/cellPadding.js'
+import { CELL_PADDING_VALUES } from '../cell/cellPaddingProperties.js'
 import { ROW_EXACT_HEIGHT_VALUE } from '../row/rowHeightProperties.js'
 
 const CELL_CONTENT_ATTRIBUTE = 'data-tt-cell-content'
@@ -15,7 +15,7 @@ const CELL_CONTENT_ATTRIBUTE = 'data-tt-cell-content'
 const WRAPPER_STYLE = 'display: flow-root'
 const CLIP_STYLE = [
   WRAPPER_STYLE,
-  `max-height: calc(${ROW_EXACT_HEIGHT_VALUE} - var(${CELL_PADDING_PROPERTIES.top}, 0px) - var(${CELL_PADDING_PROPERTIES.bottom}, 0px))`,
+  `max-height: calc(${ROW_EXACT_HEIGHT_VALUE} - ${CELL_PADDING_VALUES.top} - ${CELL_PADDING_VALUES.bottom})`,
   'overflow-y: clip',
 ].join('; ')
 
