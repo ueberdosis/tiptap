@@ -77,7 +77,7 @@ function findClippedCells(
 }
 
 /**
- * Marks each cell whose content is cut off by `clipToRowHeight` with `data-clipped`, so
+ * Marks each cell whose content is cut off by `clipToRowHeight` with `data-tt-clipped`, so
  * a stylesheet can show that there is more, for example with a fade. Only cells in rows
  * with an exact height are measured. A cell that spans rows is never clipped.
  *
@@ -99,7 +99,7 @@ export function markClippedCells(): Plugin<DecorationSet> {
         return DecorationSet.create(
           tr.doc,
           clipped.map(pos =>
-            Decoration.node(pos, pos + tr.doc.nodeAt(pos)!.nodeSize, { 'data-clipped': '' }),
+            Decoration.node(pos, pos + tr.doc.nodeAt(pos)!.nodeSize, { 'data-tt-clipped': '' }),
           ),
         )
       },
