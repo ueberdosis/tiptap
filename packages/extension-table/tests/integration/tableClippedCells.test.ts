@@ -45,7 +45,7 @@ const createEditor = (content: object, clipToRowHeight = true) =>
   })
 
 const marked = (editor: Editor) =>
-  Array.from(editor.view.dom.querySelectorAll('[data-clipped]')).map(cell => cell.textContent)
+  Array.from(editor.view.dom.querySelectorAll('[data-tt-clipped]')).map(cell => cell.textContent)
 
 const measured = () => new Promise(resolve => setTimeout(resolve, 50))
 
@@ -65,7 +65,7 @@ describe('clipped cells', () => {
     vi.spyOn(window, 'getComputedStyle').mockImplementation(element => {
       const style = getComputedStyle(element)
 
-      if (!element.hasAttribute('data-cell-content')) {
+      if (!element.hasAttribute('data-tt-cell-content')) {
         return style
       }
 
@@ -141,6 +141,6 @@ describe('clipped cells', () => {
     await measured()
 
     expect(marked(editor)).toEqual(['abc'])
-    expect(editor.getHTML()).not.toContain('data-clipped')
+    expect(editor.getHTML()).not.toContain('data-tt-clipped')
   })
 })
