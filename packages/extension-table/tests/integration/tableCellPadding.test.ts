@@ -136,3 +136,67 @@ describe('cell padding', () => {
     expect(normalizeCellPadding('4px')).toBeNull()
   })
 })
+
+describe('setCellPadding', () => {
+  let editor: Editor | undefined
+
+  // The first cell has its own top and left padding, the second none.
+  const twoCells = () =>
+    createEditor(table('', '--tt-table-cell-padding-top: 4px; --tt-table-cell-padding-left: 2px'))
+  const paddings = (current: Editor) => {
+    const found: unknown[] = []
+
+    tableNode(current).firstChild!.forEach(cell => found.push(cell.attrs.padding))
+
+    return found
+  }
+  const FIRST_CELL = 2
+  const SECOND_CELL = 7
+
+  afterEach(() => {
+    editor?.destroy()
+    editor = undefined
+  })
+
+  it('sets the given sides in each selected cell and keeps the others', () => {
+    editor = twoCells()
+    editor.commands.setCellSelection({ anchorCell: FIRST_CELL, headCell: SECOND_CELL })
+
+    expect(editor.commands.setCellPadding({ left: 12 })).toBe(true)
+    expect(paddings(editor)).toEqual([{ top: 4, left: 12 }, { left: 12 }])
+    expect(editor.can().setCellPadding({ left: 12 })).toBe(false)
+  })
+
+  it('removes a side with null, and the padding when no side is left', () => {
+    editor = twoCells()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    editor.commands.setCellPadding({ left: null })
+    expect(paddings(editor)).toEqual([{ top: 4 }, null])
+
+    editor.commands.setCellPadding({ top: null })
+    expect(paddings(editor)).toEqual([null, null])
+  })
+
+  it('removes the own padding of the selected cells with null', () => {
+    editor = twoCells()
+    editor.commands.setCellSelection({ anchorCell: FIRST_CELL, headCell: SECOND_CELL })
+    editor.commands.setCellPadding({ bottom: 8 })
+
+    expect(editor.commands.setCellPadding(null)).toBe(true)
+    expect(paddings(editor)).toEqual([null, null])
+    expect(editor.can().setCellPadding(null)).toBe(false)
+  })
+
+  it('returns false outside a table, and keeps cell padding when the table padding changes', () => {
+    editor = twoCells()
+    editor.commands.setTextSelection(AFTER_TABLE)
+
+    expect(editor.can().setCellPadding({ top: 1 })).toBe(false)
+
+    editor.commands.setTextSelection(IN_TABLE)
+    editor.commands.setTableCellPadding({ top: 20 })
+
+    expect(paddings(editor)[0]).toEqual({ top: 4, left: 2 })
+  })
+})

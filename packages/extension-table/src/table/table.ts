@@ -16,6 +16,7 @@ import {
   addColumnBefore,
   addRowAfter,
   addRowBefore,
+  cellAround,
   CellSelection,
   columnResizing,
   deleteColumn,
@@ -33,10 +34,11 @@ import {
 import type { EditorView, NodeView } from '@tiptap/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
-import type { CellPadding } from '../cell/cellPadding.js'
+import type { CellPadding, CellPaddingChange } from '../cell/cellPadding.js'
 import {
   cellPaddingStyle,
   createCellPaddingAttribute,
+  mergeCellPadding,
   normalizeCellPadding,
 } from '../cell/cellPadding.js'
 import { TableView } from './TableView.js'
@@ -330,12 +332,23 @@ declare module '@tiptap/core' {
       /**
        * Set the padding of the cells of the table around the selection, per side in pixels.
        * Sides left out keep the stylesheet's padding, and `null` removes the table's padding.
-       * A single cell gets its own with `setCellAttribute('padding', { top: 0 })`.
+       * A cell's own padding stays, as in Word. Give cells their own with `setCellPadding`.
        * @param padding The padding per side, or `null`
        * @returns True if the padding changed, otherwise false
        * @example editor.commands.setTableCellPadding({ top: 4, bottom: 4 })
        */
       setTableCellPadding: (padding: CellPadding | null) => ReturnType
+
+      /**
+       * Change the own padding of the selected cells, or of the cell with the cursor, side by
+       * side: a number sets that side in each cell, `null` removes it so the cell takes the
+       * table's again, and sides left out stay as each cell has them. `null` instead of an
+       * object removes the cells' own padding entirely.
+       * @param padding The sides to change, or `null`
+       * @returns True if a cell's padding changed, otherwise false
+       * @example editor.commands.setCellPadding({ left: 12 })
+       */
+      setCellPadding: (padding: CellPaddingChange | null) => ReturnType
 
       /**
        * Moves the selection to the next cell
@@ -837,6 +850,37 @@ export const Table = Node.create<TableOptions>({
           }
 
           return true
+        },
+      setCellPadding:
+        padding =>
+        ({ tr, dispatch }) => {
+          const changes: Array<{ pos: number; padding: CellPadding | null }> = []
+          const change = (node: ProseMirrorNode, pos: number) => {
+            const next = mergeCellPadding(node.attrs.padding, padding)
+
+            if (JSON.stringify(next) !== JSON.stringify(node.attrs.padding)) {
+              changes.push({ pos, padding: next })
+            }
+          }
+
+          if (tr.selection instanceof CellSelection) {
+            tr.selection.forEachCell(change)
+          } else {
+            const $cell = cellAround(tr.selection.$head)
+
+            if ($cell?.nodeAfter) {
+              change($cell.nodeAfter, $cell.pos)
+            }
+          }
+
+          if (dispatch) {
+            // Attributes do not change the size of a node, so the positions stay valid.
+            changes.forEach(({ pos, padding: next }) => {
+              tr.setNodeAttribute(pos, 'padding', next)
+            })
+          }
+
+          return changes.length > 0
         },
       goToNextCell:
         () =>
