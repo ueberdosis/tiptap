@@ -6,7 +6,7 @@ import {
   ROW_EXACT_HEIGHT_PROPERTY,
 } from '../row/rowHeightProperties.js'
 
-const CELL_CONTENT_ATTRIBUTE = 'data-cell-content'
+const CELL_CONTENT_ATTRIBUTE = 'data-tt-cell-content'
 
 // A cell grows with its content whatever its height, so only an inner element can hold a
 // row at an exact height. Without the property, `calc` is invalid and `max-height` stays

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const content =
   '<table><tbody>' +
-  '<tr data-height-rule="exact" style="height: 40px"><th><p>a</p></th><td><p>b</p></td></tr>' +
+  '<tr data-tt-height-rule="exact" style="height: 40px"><th><p>a</p></th><td><p>b</p></td></tr>' +
   '</tbody></table>'
 
 const createEditor = (clipToRowHeight: boolean, html = content) =>
@@ -26,7 +26,7 @@ const createEditor = (clipToRowHeight: boolean, html = content) =>
   })
 
 const wrapper =
-  '<div data-cell-content="" style="display: flow-root; max-height: calc(var(--tt-table-row-exact-height) - var(--tt-table-cell-padding-block, 0px)); overflow-y: clip;">'
+  '<div data-tt-cell-content="" style="display: flow-root; max-height: calc(var(--tt-table-row-exact-height) - var(--tt-table-cell-padding-block, 0px)); overflow-y: clip;">'
 
 describe('clipToRowHeight', () => {
   const editors: Editor[] = []
@@ -59,8 +59,8 @@ describe('clipToRowHeight', () => {
 
     const cell = editor.view.dom.querySelector('td') as HTMLElement
 
-    expect(cell.firstElementChild?.hasAttribute('data-cell-content')).toBe(true)
-    expect(cell.querySelector('[data-cell-content] > p')?.textContent).toBe('b')
+    expect(cell.firstElementChild?.hasAttribute('data-tt-cell-content')).toBe(true)
+    expect(cell.querySelector('[data-tt-cell-content] > p')?.textContent).toBe('b')
   })
 
   it('parses wrapped cells without the wrapper', () => {
@@ -78,7 +78,7 @@ describe('clipToRowHeight', () => {
   it('keeps the content of a wrapped cell that is empty', () => {
     const editor = createEditor(
       true,
-      `<table><tbody><tr><td><div data-cell-content=""></div></td></tr></tbody></table>`,
+      `<table><tbody><tr><td><div data-tt-cell-content=""></div></td></tr></tbody></table>`,
     )
 
     editors.push(editor)
@@ -92,21 +92,21 @@ describe('clipToRowHeight', () => {
     const editor = createEditor(
       true,
       '<table><tbody>' +
-        '<tr data-height-rule="exact" style="height: 40px"><td rowspan="2"><p>a</p></td><td><p>b</p></td></tr>' +
-        '<tr data-height-rule="exact" style="height: 40px"><td><p>c</p></td></tr>' +
+        '<tr data-tt-height-rule="exact" style="height: 40px"><td rowspan="2"><p>a</p></td><td><p>b</p></td></tr>' +
+        '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>c</p></td></tr>' +
         '</tbody></table>',
     )
 
     editors.push(editor)
 
     expect(editor.getHTML()).toContain(
-      '<td rowspan="2"><div data-cell-content="" style="display: flow-root;"><p>a</p></div></td>',
+      '<td rowspan="2"><div data-tt-cell-content="" style="display: flow-root;"><p>a</p></div></td>',
     )
   })
 
   it('stops the height of an exact row at a table nested in it, when cells clip', () => {
     const nested =
-      '<table><tbody><tr data-height-rule="exact" style="height: 40px"><td>' +
+      '<table><tbody><tr data-tt-height-rule="exact" style="height: 40px"><td>' +
       '<table><tbody><tr><td><p>inner</p></td></tr></tbody></table>' +
       '</td></tr></tbody></table>'
     const clipping = createEditor(true, nested)
