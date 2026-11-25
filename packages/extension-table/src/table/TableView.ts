@@ -1,8 +1,8 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view'
 
-import { cellPaddingStyle } from '../cell/cellPadding.js'
 import { getColStyleDeclaration } from './utilities/colStyle.js'
+import { tableCustomProperties } from './utilities/tableCustomProperties.js'
 
 export function updateColumns(
   node: PMNode,
@@ -120,10 +120,10 @@ export class TableView implements NodeView {
     }
 
     // Set after the styles above, which replace the whole `style`.
-    const cellPadding = cellPaddingStyle(node.attrs.cellPadding)
+    const customProperties = tableCustomProperties(node)
 
-    if (cellPadding) {
-      this.table.style.cssText += `; ${cellPadding}`
+    if (customProperties) {
+      this.table.style.cssText += `; ${customProperties}`
     }
 
     this.colgroup = this.table.appendChild(document.createElement('colgroup'))
