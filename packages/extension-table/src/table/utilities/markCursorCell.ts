@@ -7,11 +7,11 @@ import { isCellSelection } from './isCellSelection.js'
 export const markCursorCellPluginKey = new PluginKey('markCursorCell')
 
 /**
- * Marks the cell that holds the cursor with `data-cursor-cell`. CSS cannot see where the
+ * Marks the cell that holds the cursor with `data-tt-cursor-cell`. CSS cannot see where the
  * cursor is, and `.selectedCell` only exists for a cell selection.
  *
  * Only the innermost cell is marked. A cell around a nested table can be matched with
- * `:has([data-cursor-cell])`. A cell selection marks no cell, since it has `.selectedCell`.
+ * `:has([data-tt-cursor-cell])`. A cell selection marks no cell, since it has `.selectedCell`.
  */
 export function markCursorCell(): Plugin {
   return new Plugin({
@@ -32,7 +32,7 @@ export function markCursorCell(): Plugin {
         }
 
         return DecorationSet.create(state.doc, [
-          Decoration.node($cell.pos, $cell.pos + cell.nodeSize, { 'data-cursor-cell': '' }),
+          Decoration.node($cell.pos, $cell.pos + cell.nodeSize, { 'data-tt-cursor-cell': '' }),
         ])
       },
     },
