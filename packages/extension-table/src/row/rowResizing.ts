@@ -22,9 +22,9 @@ const ROUNDING_TOLERANCE = 1
  * The HTML attribute of a table whose rows may be dragged smaller than their content (the
  * table's `rowResizeBelowContent` attribute).
  */
-export const ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE = 'data-row-resize-below-content'
+export const ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE = 'data-tt-row-resize-below-content'
 
-const PREVIEW_ATTRIBUTE = 'data-row-resize-preview'
+const PREVIEW_ATTRIBUTE = 'data-tt-row-resize-preview'
 const PREVIEW_PROPERTY = '--tt-table-row-resize-height'
 
 // The row shows the dragged height through an attribute and a property on the editor, not

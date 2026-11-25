@@ -32,14 +32,14 @@ describe('rowResizeBelowContent', () => {
     editor = createEditor(table())
 
     expect(setting(editor)).toBe(false)
-    expect(editor.getHTML()).not.toContain('data-row-resize-below-content')
+    expect(editor.getHTML()).not.toContain('data-tt-row-resize-below-content')
   })
 
   it('is parsed from the HTML and rendered back', () => {
-    editor = createEditor(table(' data-row-resize-below-content'))
+    editor = createEditor(table(' data-tt-row-resize-below-content'))
 
     expect(setting(editor)).toBe(true)
-    expect(editor.getHTML()).toContain('data-row-resize-below-content')
+    expect(editor.getHTML()).toContain('data-tt-row-resize-below-content')
   })
 
   it('is set for the table around the selection', () => {
