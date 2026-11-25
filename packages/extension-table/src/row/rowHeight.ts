@@ -53,11 +53,11 @@ function parsePixels(length: string): number | null {
 }
 
 /**
- * Reads a row height from a `<tr>`: the rule from `data-height-rule`, the height from the
+ * Reads a row height from a `<tr>`: the rule from `data-tt-height-rule`, the height from the
  * `height` style or attribute. A height without a rule is a minimum, as it is in CSS.
  */
 function parseRowHeight(element: HTMLElement): RowHeight | null {
-  const rule = element.getAttribute('data-height-rule')
+  const rule = element.getAttribute('data-tt-height-rule')
   const height = (element.style.height || element.getAttribute('height') || '').trim()
 
   if (rule === 'auto' || height === 'auto') {
@@ -84,7 +84,7 @@ function renderRowHeight(attributes: { height?: unknown }): Record<string, strin
 
   if (height.rule === 'auto') {
     return {
-      'data-height-rule': 'auto',
+      'data-tt-height-rule': 'auto',
       style: `height: auto; ${ROW_EXACT_HEIGHT_PROPERTY}: initial`,
     }
   }
@@ -92,7 +92,7 @@ function renderRowHeight(attributes: { height?: unknown }): Record<string, strin
   const exactHeight = height.rule === 'exact' ? `${height.value}px` : 'initial'
 
   return {
-    'data-height-rule': height.rule,
+    'data-tt-height-rule': height.rule,
     style: `height: ${height.value}px; ${ROW_EXACT_HEIGHT_PROPERTY}: ${exactHeight}`,
   }
 }

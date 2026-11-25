@@ -34,7 +34,7 @@ describe('table row height', () => {
     ['the height attribute', '<tr height="24">', { rule: 'atLeast', value: 24 }],
     [
       'an exact height',
-      '<tr data-height-rule="exact" style="height: 40px">',
+      '<tr data-tt-height-rule="exact" style="height: 40px">',
       { rule: 'exact', value: 40 },
     ],
     ['an auto height', '<tr style="height: auto">', { rule: 'auto' }],
@@ -48,15 +48,15 @@ describe('table row height', () => {
   it.each([
     [
       { rule: 'atLeast', value: 40 },
-      '<tr data-height-rule="atLeast" style="height: 40px; --tt-table-row-exact-height: initial;">',
+      '<tr data-tt-height-rule="atLeast" style="height: 40px; --tt-table-row-exact-height: initial;">',
     ],
     [
       { rule: 'exact', value: 40 },
-      '<tr data-height-rule="exact" style="height: 40px; --tt-table-row-exact-height: 40px;">',
+      '<tr data-tt-height-rule="exact" style="height: 40px; --tt-table-row-exact-height: 40px;">',
     ],
     [
       { rule: 'auto' },
-      '<tr data-height-rule="auto" style="height: auto; --tt-table-row-exact-height: initial;">',
+      '<tr data-tt-height-rule="auto" style="height: auto; --tt-table-row-exact-height: initial;">',
     ],
   ])('renders %j', (height, tag) => {
     editor = createEditor('<tr><td><p>a</p></td></tr>')
@@ -84,7 +84,7 @@ describe('table row height', () => {
 
   it('round-trips every rule through HTML', () => {
     editor = createEditor(
-      '<tr data-height-rule="exact" style="height: 40px"><td><p>a</p></td></tr>' +
+      '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td></tr>' +
         '<tr style="height: 30px"><td><p>b</p></td></tr>' +
         '<tr style="height: auto"><td><p>c</p></td></tr>',
     )
