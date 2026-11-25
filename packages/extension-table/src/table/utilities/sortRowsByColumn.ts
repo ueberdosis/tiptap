@@ -32,7 +32,7 @@ function isHeaderRow(row: PMNode): boolean {
  * cannot move apart.
  *
  * @param tr - The transaction to sort in.
- * @param options - The column, the direction and a position inside the table.
+ * @param options - The column, the direction, and the table's position or a position inside it.
  * @param apply - Whether to change `tr`, or only check.
  * @returns Whether the rows can be sorted and their order changes.
  */
@@ -41,7 +41,9 @@ export function sortRowsByColumn(
   { index, direction, pos }: { index: number; direction: SortDirection; pos: number },
   apply: boolean,
 ): boolean {
-  const table = findTable(tr.doc.resolve(pos))
+  // The table's own position, as a node view's `getPos()` gives it, lies just outside it.
+  const atTable = tr.doc.nodeAt(pos)?.type.spec.tableRole === 'table'
+  const table = findTable(tr.doc.resolve(atTable ? pos + 1 : pos))
 
   if (!table) {
     return false
