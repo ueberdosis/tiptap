@@ -39,6 +39,9 @@ import { TableView } from './TableView.js'
 import { createColGroup } from './utilities/createColGroup.js'
 import { createTable } from './utilities/createTable.js'
 import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllCellsSelected.js'
+import { distributeColumns } from './utilities/distributeColumns.js'
+import { fitTableToContents } from './utilities/fitTableToContents.js'
+import { fitTableToPage } from './utilities/fitTableToPage.js'
 import { getRelativeWidth } from './utilities/getRelativeWidth.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
@@ -249,6 +252,31 @@ declare module '@tiptap/core' {
        * @example editor.commands.setCellAttribute('align', 'right')
        */
       setCellAttribute: (name: string, value: any) => ReturnType
+
+      /**
+       * Make the table around the selection as wide as its container, at a relative width of
+       * 100%. The columns keep their proportions.
+       * @returns True if the table's widths changed, otherwise false
+       * @example editor.commands.fitTableToPage()
+       */
+      fitTableToPage: () => ReturnType
+
+      /**
+       * Give every column of the table around the selection the same width. The table keeps
+       * its width. Does nothing in a table without any stored column width.
+       * @returns True if the column widths changed, otherwise false
+       * @example editor.commands.distributeColumns()
+       */
+      distributeColumns: () => ReturnType
+
+      /**
+       * Make each column of the table around the selection as wide as its content, measured
+       * in the browser and stored as its width. A table wider than its container gets a
+       * relative width of 100%, so its content wraps. Needs a rendered editor.
+       * @returns True if the table was measured, otherwise false
+       * @example editor.commands.fitTableToContents()
+       */
+      fitTableToContents: () => ReturnType
 
       /**
        * Moves the selection to the next cell
@@ -592,6 +620,18 @@ export const Table = Node.create<TableOptions>({
         ({ state, dispatch }) => {
           return setCellAttr(name, value)(state, dispatch)
         },
+      fitTableToPage:
+        () =>
+        ({ tr, dispatch }) =>
+          fitTableToPage(tr, !!dispatch),
+      distributeColumns:
+        () =>
+        ({ tr, dispatch }) =>
+          distributeColumns(tr, !!dispatch),
+      fitTableToContents:
+        () =>
+        ({ tr, view, dispatch }) =>
+          fitTableToContents(tr, view, this.options.cellMinWidth, !!dispatch),
       goToNextCell:
         () =>
         ({ state, dispatch }) => {
