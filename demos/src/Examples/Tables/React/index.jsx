@@ -1,30 +1,9 @@
 import './styles.scss'
 
-import { TableCell, TableKit } from '@tiptap/extension-table'
+import { TableKit } from '@tiptap/extension-table'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import React from 'react'
-
-const CustomTableCell = TableCell.extend({
-  addAttributes() {
-    return {
-      // extend the existing attributes …
-      ...this.parent?.(),
-
-      // and add a new one …
-      backgroundColor: {
-        default: null,
-        parseHTML: element => element.getAttribute('data-background-color'),
-        renderHTML: attributes => {
-          return {
-            'data-background-color': attributes.backgroundColor,
-            style: `background-color: ${attributes.backgroundColor}`,
-          }
-        },
-      },
-    }
-  },
-})
 
 export const tableHTML = `
   <table style="width:100%">
@@ -219,12 +198,7 @@ export default () => {
       StarterKit,
       TableKit.configure({
         table: { resizable: true },
-        tableCell: false,
       }),
-      // Default TableCell
-      // TableCell,
-      // Custom TableCell with backgroundColor attribute
-      CustomTableCell,
     ],
     content: `
       <h3>

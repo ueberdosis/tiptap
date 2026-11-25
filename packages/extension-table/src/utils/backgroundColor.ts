@@ -2,8 +2,7 @@
 import { type Attribute, isValidCSSStyleValue } from '@tiptap/core'
 
 /**
- * Reads a cell's background color from its `background-color` style, then from
- * `data-tt-background-color`.
+ * Reads a cell's background color from its `background-color` style.
  *
  * @param element - The table cell or header element
  * @returns The CSS color, or null
@@ -13,7 +12,7 @@ function parseBackgroundColor(element: HTMLElement): string | null {
   const style = /(?:^|;)\s*background-color\s*:\s*([^;]+)/i.exec(
     element.getAttribute('style') ?? '',
   )
-  const color = style?.[1] ?? element.getAttribute('data-tt-background-color')
+  const color = style?.[1] ?? null
 
   return isValidCSSStyleValue(color) ? color.trim() : null
 }

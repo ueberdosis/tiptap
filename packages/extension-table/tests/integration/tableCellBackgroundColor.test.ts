@@ -38,17 +38,17 @@ describe('cell background color', () => {
     expect(editor.getHTML()).toContain('<th><p>a</p></th><td><p>b</p></td>')
   })
 
-  it('parses the color from the style or from data-tt-background-color', () => {
+  it('parses the color from the style', () => {
     editor = createEditor(
       '<tr><th style="background-color: #fde68a"><p>a</p></th>' +
-        '<td data-tt-background-color="rgb(1, 2, 3)"><p>b</p></td></tr>',
+        '<td style="background-color: rgb(1, 2, 3)"><p>b</p></td></tr>',
     )
 
     expect(colors(editor)).toEqual(['#fde68a', 'rgb(1, 2, 3)'])
   })
 
   it('renders the color inline and round-trips it', () => {
-    editor = createEditor('<tr><td data-tt-background-color="#fde68a"><p>a</p></td></tr>')
+    editor = createEditor('<tr><td style="background-color: #fde68a"><p>a</p></td></tr>')
 
     const html = editor.getHTML()
 
