@@ -9,6 +9,8 @@ import { createVerticalAlignAttribute } from '../utils/verticalAlign.js'
 import { parseColwidth } from '../utils/parseColwidth.js'
 import { fillEmptyCellContent, isEmptyCellElement } from '../utils/fillEmptyCellContent.js'
 import { omitDefaultSpanAttribute } from '../utils/omitDefaultSpanAttribute.js'
+import { CELL_BORDER_PROPERTIES } from '../cell/cellBorderProperties.js'
+import { createBordersAttribute } from '../utils/borders.js'
 import { createCellPaddingAttribute } from '../cell/cellPadding.js'
 
 export interface TableHeaderOptions {
@@ -73,6 +75,12 @@ export const TableHeader = Node.create<TableHeaderOptions>({
        * `cellPadding`. Rendered as custom properties (see `CELL_PADDING_PROPERTIES`).
        */
       padding: createCellPaddingAttribute(true),
+      /**
+       * The cell's own borders, per side as CSS border shorthands, as Word's `w:tcBorders`,
+       * where they differ from the table's `borders`. Rendered as custom properties (see
+       * `CELL_BORDER_PROPERTIES` and `CELL_BORDER_VALUES`).
+       */
+      borders: createBordersAttribute(CELL_BORDER_PROPERTIES, true),
     }
   },
 

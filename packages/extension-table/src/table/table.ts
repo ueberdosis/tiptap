@@ -35,10 +35,12 @@ import type { EditorView, NodeView } from '@tiptap/pm/view'
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
 import type { CellPaddingChange } from '../cell/cellPadding.js'
 import {
-  cellPaddingStyle,
   createCellPaddingAttribute,
   mergeCellPadding,
 } from '../cell/cellPadding.js'
+import type { CellBordersChange, TableBorders } from '../cell/cellBorderProperties.js'
+import { CELL_BORDER_PROPERTIES, TABLE_BORDER_PROPERTIES } from '../cell/cellBorderProperties.js'
+import { createBordersAttribute, mergeBorders, normalizeBorders } from '../utils/borders.js'
 import { TableView } from './TableView.js'
 import { normalizeRowHeight } from '../row/rowHeight.js'
 import { ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE, rowResizing } from '../row/rowResizing.js'
@@ -55,6 +57,7 @@ import { moveLine } from './utilities/moveLine.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
 import { positionInTable } from './utilities/positionInTable.js'
 import { setTableAttribute } from './utilities/setTableAttribute.js'
+import { tableCustomProperties } from './utilities/tableCustomProperties.js'
 import { updateSelectedCells } from './utilities/updateSelectedCells.js'
 import { preserveCellSelectionOnContextMenu } from './utilities/preserveCellSelectionOnContextMenu.js'
 import { runOnCurrentState } from './utilities/runOnCurrentState.js'
@@ -355,6 +358,29 @@ declare module '@tiptap/core' {
       setCellPadding: (padding: CellPaddingChange | null) => ReturnType
 
       /**
+       * Set the borders of the table around the selection, as CSS border shorthands, as
+       * Word's `w:tblBorders`: `top`, `bottom`, `start` and `end` for its outer sides,
+       * `insideH` and `insideV` for the sides between cells. Sides left out keep the
+       * stylesheet's borders, and `null` removes the table's borders. A cell's own borders
+       * stay, as in Word. Give cells their own with `setCellBorders`.
+       * @param borders The borders per side, or `null`
+       * @returns True if the borders changed, otherwise false
+       * @example editor.commands.setTableBorders({ top: '2px solid #000', insideH: '1px dotted #999' })
+       */
+      setTableBorders: (borders: TableBorders | null) => ReturnType
+
+      /**
+       * Change the own borders of the selected cells, or of the cell with the cursor, side by
+       * side: a border shorthand sets that side in each cell, `null` removes it so the cell
+       * takes the table's again, and sides left out stay as each cell has them. `null`
+       * instead of an object removes the cells' own borders entirely.
+       * @param borders The sides to change, or `null`
+       * @returns True if a cell's borders changed, otherwise false
+       * @example editor.commands.setCellBorders({ bottom: '2px solid #000' })
+       */
+      setCellBorders: (borders: CellBordersChange | null) => ReturnType
+
+      /**
        * Moves the selection to the next cell
        * @returns True if the command was successful, otherwise false
        * @example editor.commands.goToNextCell()
@@ -507,6 +533,12 @@ export const Table = Node.create<TableOptions>({
        * (see `CELL_PADDING_PROPERTIES`).
        */
       cellPadding: createCellPaddingAttribute(false),
+      /**
+       * The borders of the table, per side as CSS border shorthands, as Word's
+       * `w:tblBorders`. A cell's own `borders` override them. Rendered as custom properties
+       * on the `<table>` (see `TABLE_BORDER_PROPERTIES` and `CELL_BORDER_VALUES`).
+       */
+      borders: createBordersAttribute(TABLE_BORDER_PROPERTIES, false),
     }
   },
 
@@ -535,7 +567,7 @@ export const Table = Node.create<TableOptions>({
       return tableWidth ? `width: ${tableWidth}` : `min-width: ${tableMinWidth}`
     }
 
-    const cellPadding = cellPaddingStyle(node.attrs.cellPadding)
+    const customProperties = tableCustomProperties(node)
 
     const table: DOMOutputSpec = [
       'table',
@@ -543,7 +575,7 @@ export const Table = Node.create<TableOptions>({
         this.options.HTMLAttributes,
         HTMLAttributes,
         { style: getTableStyle() },
-        cellPadding ? { style: cellPadding } : {},
+        customProperties ? { style: customProperties } : {},
       ),
       colgroup,
       ['tbody', 0],
@@ -850,6 +882,21 @@ export const Table = Node.create<TableOptions>({
         ({ tr, dispatch }) =>
           updateSelectedCells(tr, dispatch, 'padding', cell =>
             mergeCellPadding(cell.attrs.padding, padding),
+          ),
+      setTableBorders:
+        borders =>
+        ({ tr, dispatch }) =>
+          setTableAttribute(
+            tr,
+            dispatch,
+            'borders',
+            normalizeBorders(borders, TABLE_BORDER_PROPERTIES),
+          ),
+      setCellBorders:
+        borders =>
+        ({ tr, dispatch }) =>
+          updateSelectedCells(tr, dispatch, 'borders', cell =>
+            mergeBorders(cell.attrs.borders, borders, CELL_BORDER_PROPERTIES),
           ),
       goToNextCell:
         () =>
