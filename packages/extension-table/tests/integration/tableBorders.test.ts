@@ -1,0 +1,293 @@
+import { Editor } from '@tiptap/core'
+import Document from '@tiptap/extension-document'
+import Paragraph from '@tiptap/extension-paragraph'
+import {
+  CELL_BORDER_VALUES,
+  CELL_EDGE_ATTRIBUTE,
+  Table,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from '@tiptap/extension-table'
+import Text from '@tiptap/extension-text'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+
+const createEditor = (content: string, element?: HTMLElement, resizable = false) =>
+  new Editor({
+    element,
+    extensions: [
+      Document,
+      Paragraph,
+      Text,
+      Table.configure({ resizable }),
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
+    content,
+  })
+
+const table = (tableStyle = '', cellStyle = '') =>
+  `<table${tableStyle ? ` style="${tableStyle}"` : ''}><tbody><tr>` +
+  `<td${cellStyle ? ` style="${cellStyle}"` : ''}><p>a</p></td><td><p>b</p></td>` +
+  '</tr></tbody></table><p>after</p>'
+
+const tableNode = (editor: Editor) => editor.state.doc.firstChild!
+const cellBorders = (editor: Editor) => {
+  const found: unknown[] = []
+
+  tableNode(editor).firstChild!.forEach(cell => found.push(cell.attrs.borders))
+
+  return found
+}
+
+const IN_TABLE = 4
+const AFTER_TABLE = 15
+const FIRST_CELL = 2
+const SECOND_CELL = 7
+
+let editor: Editor | undefined
+
+afterEach(() => {
+  editor?.destroy()
+  editor = undefined
+  document.body.innerHTML = ''
+})
+
+describe('table and cell borders', () => {
+  it('has none by default and renders as before', () => {
+    editor = createEditor(table())
+
+    expect(tableNode(editor).attrs.borders).toBeNull()
+    expect(cellBorders(editor)).toEqual([null, null])
+    expect(editor.getHTML()).not.toContain('border')
+  })
+
+  it('parses the borders from their custom properties and renders them back', () => {
+    editor = createEditor(
+      table(
+        '--tt-table-border-top: 2px solid #000; --tt-table-border-inside-h: 1px dotted rgb(0, 0, 0)',
+        '--tt-table-cell-border-start: 3px double red; --tt-table-cell-padding-top: 4px',
+      ),
+    )
+
+    expect(tableNode(editor).attrs.borders).toEqual({
+      top: '2px solid #000',
+      insideH: '1px dotted rgb(0, 0, 0)',
+    })
+    expect(cellBorders(editor)[0]).toEqual({ start: '3px double red' })
+
+    const html = editor.getHTML()
+
+    expect(html).toContain(
+      '--tt-table-border-top: 2px solid #000; --tt-table-border-inside-h: 1px dotted rgb(0, 0, 0)',
+    )
+    expect(html).toContain(
+      '<td style="--tt-table-cell-padding-top: 4px; --tt-table-cell-border-start: 3px double red;">',
+    )
+
+    editor.commands.setContent(html)
+
+    expect(tableNode(editor).attrs.borders).toEqual({
+      top: '2px solid #000',
+      insideH: '1px dotted rgb(0, 0, 0)',
+    })
+    expect(cellBorders(editor)[0]).toEqual({ start: '3px double red' })
+  })
+
+  it('does not take a cell property for a table property', () => {
+    editor = createEditor(table('--tt-table-cell-border-top: 1px solid red'))
+
+    expect(tableNode(editor).attrs.borders).toBeNull()
+  })
+
+  it('drops a value that could end the declaration', () => {
+    editor = createEditor(table())
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setTableBorders({ top: '1px solid red; color: red' })).toBe(false)
+    expect(editor.commands.setTableBorders({ top: '1px solid red', bottom: '"x"' })).toBe(true)
+    expect(tableNode(editor).attrs.borders).toEqual({ top: '1px solid red' })
+  })
+
+  it('shows the table borders on a resizable table, and after a change, through TableView', () => {
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = createEditor(
+      table('--tt-table-border-top: 1px solid red; --tt-table-cell-padding-top: 4px'),
+      element,
+      true,
+    )
+
+    const property = (name: string) => element.querySelector('table')!.style.getPropertyValue(name)
+
+    expect(element.querySelector('.tableWrapper > table')).not.toBeNull()
+    expect(property('--tt-table-border-top')).toBe('1px solid red')
+    expect(property('--tt-table-cell-padding-top')).toBe('4px')
+
+    editor.chain().setTextSelection(IN_TABLE).setTableBorders({ insideV: 'none' }).run()
+
+    expect(property('--tt-table-border-top')).toBe('')
+    expect(property('--tt-table-border-inside-v')).toBe('none')
+  })
+})
+
+describe('setTableBorders', () => {
+  it('sets the borders of the table around the selection, and removes them', () => {
+    editor = createEditor(table())
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setTableBorders({ top: '1px solid #000', insideV: 'none' })).toBe(true)
+    expect(tableNode(editor).attrs.borders).toEqual({ top: '1px solid #000', insideV: 'none' })
+    expect(editor.can().setTableBorders({ top: '1px solid #000', insideV: 'none' })).toBe(false)
+
+    expect(editor.commands.setTableBorders(null)).toBe(true)
+    expect(tableNode(editor).attrs.borders).toBeNull()
+  })
+
+  it('returns false outside a table, and keeps the borders of cells', () => {
+    editor = createEditor(table('', '--tt-table-cell-border-top: 1px solid red'))
+    editor.commands.setTextSelection(AFTER_TABLE)
+
+    expect(editor.can().setTableBorders({ top: '1px solid #000' })).toBe(false)
+
+    editor.commands.setTextSelection(IN_TABLE)
+    editor.commands.setTableBorders({ top: '2px solid #000' })
+
+    expect(cellBorders(editor)[0]).toEqual({ top: '1px solid red' })
+  })
+})
+
+describe('setCellBorders', () => {
+  const twoCells = () =>
+    createEditor(
+      table('', '--tt-table-cell-border-top: 1px solid red; --tt-table-cell-border-end: none'),
+    )
+
+  it('sets the given sides in each selected cell and keeps the others', () => {
+    editor = twoCells()
+    editor.commands.setCellSelection({ anchorCell: FIRST_CELL, headCell: SECOND_CELL })
+
+    expect(editor.commands.setCellBorders({ bottom: '2px solid #000' })).toBe(true)
+    expect(cellBorders(editor)).toEqual([
+      { top: '1px solid red', bottom: '2px solid #000', end: 'none' },
+      { bottom: '2px solid #000' },
+    ])
+    expect(editor.can().setCellBorders({ bottom: '2px solid #000' })).toBe(false)
+  })
+
+  it('removes a side with null, and all own borders with null', () => {
+    editor = twoCells()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    editor.commands.setCellBorders({ top: null })
+    expect(cellBorders(editor)).toEqual([{ end: 'none' }, null])
+
+    expect(editor.commands.setCellBorders(null)).toBe(true)
+    expect(cellBorders(editor)).toEqual([null, null])
+    expect(editor.can().setCellBorders(null)).toBe(false)
+  })
+
+  it('returns false outside a table', () => {
+    editor = twoCells()
+    editor.commands.setTextSelection(AFTER_TABLE)
+
+    expect(editor.can().setCellBorders({ top: '1px solid #000' })).toBe(false)
+  })
+})
+
+describe('CELL_BORDER_VALUES', () => {
+  it('reads the cell, the table, a style, then the default, per side', () => {
+    expect(CELL_BORDER_VALUES.top.edge).toBe(
+      'var(--tt-table-cell-border-top, var(--tt-table-border-top, var(--tt-table-style-cell-border-top, var(--tt-table-default-cell-border-top, none))))',
+    )
+    expect(CELL_BORDER_VALUES.bottom.inside).toContain('--tt-table-border-inside-h')
+    expect(CELL_BORDER_VALUES.start.inside).toContain('--tt-table-border-inside-v')
+    expect(CELL_BORDER_VALUES.end.edge).toContain('--tt-table-border-end')
+  })
+})
+
+describe('cell edges', () => {
+  const edgesOf = (root: ParentNode) =>
+    Array.from(root.querySelectorAll(':scope > tbody > tr')).map(row =>
+      Array.from(row.children).map(cell => cell.getAttribute(CELL_EDGE_ATTRIBUTE)),
+    )
+
+  const mount = (content: string) => {
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = createEditor(content, element)
+
+    return element.querySelector('table')!
+  }
+
+  it('marks the sides of each cell on the edge of a 3 by 3 table', () => {
+    const row = '<tr><td><p>x</p></td><td><p>x</p></td><td><p>x</p></td></tr>'
+
+    expect(edgesOf(mount(`<table><tbody>${row}${row}${row}</tbody></table>`))).toEqual([
+      ['top start', 'top', 'top end'],
+      ['start', null, 'end'],
+      ['bottom start', 'bottom', 'bottom end'],
+    ])
+  })
+
+  it('counts the rows and columns a cell spans', () => {
+    // A cell spanning two rows on the left, one spanning two columns at the bottom right.
+    const element = mount(
+      '<table><tbody>' +
+        '<tr><td rowspan="2"><p>a</p></td><td><p>b</p></td><td><p>c</p></td></tr>' +
+        '<tr><td colspan="2"><p>d</p></td></tr>' +
+        '<tr><td><p>e</p></td><td><p>f</p></td><td><p>g</p></td></tr>' +
+        '</tbody></table>',
+    )
+
+    expect(edgesOf(element)).toEqual([
+      ['top start', 'top', 'top end'],
+      ['end'],
+      ['bottom start', 'bottom', 'bottom end'],
+    ])
+  })
+
+  it('marks a cell spanning the whole table on all sides', () => {
+    const element = mount(
+      '<table><tbody>' +
+        '<tr><td colspan="2" rowspan="2"><p>a</p></td></tr><tr></tr>' +
+        '</tbody></table>',
+    )
+
+    expect(element.querySelector('td')!.getAttribute(CELL_EDGE_ATTRIBUTE)).toBe(
+      'top bottom start end',
+    )
+  })
+
+  it('marks a nested table on its own edges, inside a cell that is not on an edge', () => {
+    const row = '<tr><td><p>x</p></td><td><p>x</p></td><td><p>x</p></td></tr>'
+    const nested = '<table><tbody><tr><td><p>n</p></td><td><p>n</p></td></tr></tbody></table>'
+    const outer = mount(
+      `<table><tbody>${row}<tr><td><p>x</p></td><td>${nested}</td><td><p>x</p></td></tr>${row}</tbody></table>`,
+    )
+    const inner = outer.querySelector('td table')!
+
+    expect(edgesOf(outer)[1][1]).toBeNull()
+    expect(edgesOf(inner)).toEqual([['top bottom start', 'top bottom end']])
+  })
+
+  it('updates the marks when a row is added', () => {
+    mount('<table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table>')
+
+    editor!.chain().setTextSelection(3).addRowAfter().run()
+
+    expect(edgesOf(editor!.view.dom.querySelector('table')!)).toEqual([
+      ['top start', 'top end'],
+      ['bottom start', 'bottom end'],
+    ])
+  })
+
+  it('stays out of getHTML()', () => {
+    mount('<table><tbody><tr><td><p>a</p></td></tr></tbody></table>')
+
+    expect(editor!.getHTML()).not.toContain(CELL_EDGE_ATTRIBUTE)
+  })
+})
