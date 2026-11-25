@@ -116,7 +116,29 @@ describe('table width commands', () => {
       editor.commands.setTextSelection(IN_TABLE)
 
       expect(editor.commands.fitTableToContents()).toBe(true)
-      expect(widths(editor)).toEqual({ width: null, columns: [[30], [70]] })
+      expect(widths(editor)).toEqual({ width: null, columns: [[31], [71]] })
+    })
+
+    it('stores a header word wider than measured, so it does not wrap', () => {
+      editor = createEditor(
+        '<table><tbody><tr><th><p>Quarter</p></th><th><p>Sales</p></th></tr></tbody></table>',
+      )
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(CONTAINER)
+      // A word rarely ends on a whole pixel.
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+      ) {
+        return DOMRect.fromRect({ width: (this.textContent?.length ?? 0) * 7.3, height: 20 })
+      })
+      editor.commands.setTextSelection(IN_TABLE)
+
+      editor.commands.fitTableToContents()
+
+      const quarter = 'Quarter'.length * 7.3
+      const [stored] = widths(editor).columns as number[][]
+
+      expect(stored[0]).toBeGreaterThan(quarter + 0.5)
+      expect(Number.isInteger(stored[0])).toBe(true)
     })
 
     it('makes a table wider than its container 100% wide, so the content wraps', () => {
@@ -126,7 +148,7 @@ describe('table width commands', () => {
 
       editor.commands.fitTableToContents()
 
-      expect(widths(editor)).toEqual({ width: 100, columns: [[75], [125]] })
+      expect(widths(editor)).toEqual({ width: 100, columns: [[76], [126]] })
     })
   })
 })

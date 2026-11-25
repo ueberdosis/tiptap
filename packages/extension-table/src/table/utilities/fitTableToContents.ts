@@ -10,6 +10,9 @@ import { writeColumnWidths } from './writeColumnWidths.js'
 
 const FULL_WIDTH = 100
 
+// Covers the share of a collapsed border a column's measured width can miss.
+const WRAP_ALLOWANCE = 1
+
 /**
  * Makes each column of the table around the selection as wide as its content needs, measured
  * once in the browser and stored as the columns' widths.
@@ -63,8 +66,10 @@ export function fitTableToContents(
     return false
   }
 
+  // Rounded up and given a pixel more: stored widths are whole pixels, and a column a
+  // fraction narrower than its content wraps its last letter onto a new line.
   const widths = getRelativeShares(measured.map(width => width || undefined)).map(width =>
-    Math.max(minWidth, width),
+    Math.max(minWidth, Math.ceil(width) + WRAP_ALLOWANCE),
   )
 
   writeColumnWidths(tr, table.node, table.pos, widths, fits ? null : FULL_WIDTH)
