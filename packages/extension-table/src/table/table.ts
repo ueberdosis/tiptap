@@ -266,7 +266,8 @@ declare module '@tiptap/core' {
        * when the cells have `clipToRowHeight` on. Off, the default, a dragged row is never
        * smaller than its content, as in Word. Turning it off gives every exact row of the
        * table at least its height instead, so a row that clips grows back to its content.
-       * Stored in the table's `rowResizeBelowContent` attribute. Needs `rowResizable`.
+       * Stored in the table's `rowResizeBelowContent` attribute. The command also works
+       * without `rowResizable`, but only rows dragged with it are affected.
        * @param enabled Whether rows may be dragged below their content
        * @returns True if the setting changed, otherwise false
        * @example editor.commands.setRowResizeBelowContent(true)
