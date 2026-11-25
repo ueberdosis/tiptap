@@ -63,8 +63,9 @@ export interface TableOptions {
   resizable: boolean
 
   /**
-   * Controls whether the table should be wrapped in a div with class "tableWrapper" when rendered.
-   * In editable mode with resizable tables, this wrapper is always present via TableView.
+   * Controls whether `renderHTML`, and with it `getHTML()`, wraps the table in a div with class
+   * "tableWrapper". In the editor, `TableView` renders that wrapper whenever `View` is set,
+   * which it is by default, whether or not the table is resizable.
    * @default false
    * @example true
    */
