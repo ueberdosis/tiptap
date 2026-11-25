@@ -16,7 +16,6 @@ import {
   addColumnBefore,
   addRowAfter,
   addRowBefore,
-  cellAround,
   CellSelection,
   columnResizing,
   deleteColumn,
@@ -34,11 +33,10 @@ import {
 import type { EditorView, NodeView } from '@tiptap/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
-import type { CellPadding, CellPaddingChange } from '../cell/cellPadding.js'
+import type { CellPaddingChange } from '../cell/cellPadding.js'
 import {
   cellPaddingStyle,
   createCellPaddingAttribute,
-  isSameCellPadding,
   mergeCellPadding,
 } from '../cell/cellPadding.js'
 import { TableView } from './TableView.js'
@@ -56,6 +54,8 @@ import { markCursorCell } from './utilities/markCursorCell.js'
 import { moveLine } from './utilities/moveLine.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
 import { positionInTable } from './utilities/positionInTable.js'
+import { setTableAttribute } from './utilities/setTableAttribute.js'
+import { updateSelectedCells } from './utilities/updateSelectedCells.js'
 import { preserveCellSelectionOnContextMenu } from './utilities/preserveCellSelectionOnContextMenu.js'
 import { runOnCurrentState } from './utilities/runOnCurrentState.js'
 import { selectAllInCell } from './utilities/selectAllInCell.js'
@@ -841,51 +841,16 @@ export const Table = Node.create<TableOptions>({
         },
       setTableCellPadding:
         padding =>
-        ({ tr, dispatch }) => {
-          const table = findTable(tr.selection.$from)
-          const next = table ? mergeCellPadding(table.node.attrs.cellPadding, padding) : null
-
-          if (!table || isSameCellPadding(next, table.node.attrs.cellPadding)) {
-            return false
-          }
-
-          if (dispatch) {
-            tr.setNodeAttribute(table.pos, 'cellPadding', next)
-          }
-
-          return true
-        },
+        ({ tr, dispatch }) =>
+          setTableAttribute(tr, dispatch, 'cellPadding', table =>
+            mergeCellPadding(table.attrs.cellPadding, padding),
+          ),
       setCellPadding:
         padding =>
-        ({ tr, dispatch }) => {
-          const changes: Array<{ pos: number; padding: CellPadding | null }> = []
-          const change = (node: ProseMirrorNode, pos: number) => {
-            const next = mergeCellPadding(node.attrs.padding, padding)
-
-            if (!isSameCellPadding(next, node.attrs.padding)) {
-              changes.push({ pos, padding: next })
-            }
-          }
-
-          if (tr.selection instanceof CellSelection) {
-            tr.selection.forEachCell(change)
-          } else {
-            const $cell = cellAround(tr.selection.$head)
-
-            if ($cell?.nodeAfter) {
-              change($cell.nodeAfter, $cell.pos)
-            }
-          }
-
-          if (dispatch) {
-            // Attributes do not change the size of a node, so the positions stay valid.
-            changes.forEach(({ pos, padding: next }) => {
-              tr.setNodeAttribute(pos, 'padding', next)
-            })
-          }
-
-          return changes.length > 0
-        },
+        ({ tr, dispatch }) =>
+          updateSelectedCells(tr, dispatch, 'padding', cell =>
+            mergeCellPadding(cell.attrs.padding, padding),
+          ),
       goToNextCell:
         () =>
         ({ state, dispatch }) => {

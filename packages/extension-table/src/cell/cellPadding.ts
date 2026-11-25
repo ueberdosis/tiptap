@@ -78,13 +78,6 @@ export function mergeCellPadding(
 }
 
 /**
- * Whether two cell paddings are the same, whatever the order of their sides.
- */
-export function isSameCellPadding(a: unknown, b: unknown): boolean {
-  return JSON.stringify(normalizeCellPadding(a)) === JSON.stringify(normalizeCellPadding(b))
-}
-
-/**
  * The inline style that sets the custom properties of a cell padding.
  *
  * @param value - A cell padding.
