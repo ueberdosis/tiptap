@@ -66,6 +66,45 @@ export function normalizeCellPadding(value: unknown): CellPadding | null {
 }
 
 /**
+ * A change to a cell padding, per side: a number sets the side, `null` removes it, and a
+ * side left out stays as it is.
+ */
+export type CellPaddingChange = {
+  top?: number | null
+  right?: number | null
+  bottom?: number | null
+  left?: number | null
+}
+
+/**
+ * Applies a change to a cell padding, side by side.
+ *
+ * @param current - The padding before the change.
+ * @param change - The sides to change, or `null` to remove the whole padding.
+ * @returns The padding after the change, or `null` when no side is left.
+ */
+export function mergeCellPadding(
+  current: unknown,
+  change: CellPaddingChange | null,
+): CellPadding | null {
+  if (!change) {
+    return null
+  }
+
+  const merged: Record<string, number | undefined> = { ...normalizeCellPadding(current) }
+
+  SIDES.forEach(side => {
+    if (change[side] === null) {
+      delete merged[side]
+    } else if (change[side] !== undefined) {
+      merged[side] = change[side]
+    }
+  })
+
+  return normalizeCellPadding(merged)
+}
+
+/**
  * The inline style that sets the custom properties of a cell padding.
  *
  * @param value - A cell padding.
