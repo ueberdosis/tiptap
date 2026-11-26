@@ -38,6 +38,34 @@
             Add below
           </button>
           <button
+            @click="
+              editor
+                .chain()
+                .focus()
+                .moveRow({ from: cell.row, to: cell.row - 1, select: false })
+                .run()
+            "
+            :disabled="
+              !cell || !editor.can().moveRow({ from: cell.row, to: cell.row - 1, select: false })
+            "
+          >
+            Move up
+          </button>
+          <button
+            @click="
+              editor
+                .chain()
+                .focus()
+                .moveRow({ from: cell.row, to: cell.row + 1, select: false })
+                .run()
+            "
+            :disabled="
+              !cell || !editor.can().moveRow({ from: cell.row, to: cell.row + 1, select: false })
+            "
+          >
+            Move down
+          </button>
+          <button
             @click="editor.chain().focus().deleteRow().run()"
             :disabled="!editor.can().deleteRow()"
           >
@@ -58,6 +86,36 @@
             :disabled="!editor.can().addColumnAfter()"
           >
             Add right
+          </button>
+          <button
+            @click="
+              editor
+                .chain()
+                .focus()
+                .moveColumn({ from: cell.column, to: cell.column - 1, select: false })
+                .run()
+            "
+            :disabled="
+              !cell ||
+              !editor.can().moveColumn({ from: cell.column, to: cell.column - 1, select: false })
+            "
+          >
+            Move left
+          </button>
+          <button
+            @click="
+              editor
+                .chain()
+                .focus()
+                .moveColumn({ from: cell.column, to: cell.column + 1, select: false })
+                .run()
+            "
+            :disabled="
+              !cell ||
+              !editor.can().moveColumn({ from: cell.column, to: cell.column + 1, select: false })
+            "
+          >
+            Move right
           </button>
           <button
             @click="editor.chain().focus().deleteColumn().run()"
@@ -115,7 +173,19 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
+import { isInTable, selectedRect } from '@tiptap/pm/tables'
 import { Editor, EditorContent } from '@tiptap/vue'
+
+// The index of the cursor's row and column, or null outside a table.
+const getCursorCell = state => {
+  if (!isInTable(state)) {
+    return null
+  }
+
+  const { top, left } = selectedRect(state)
+
+  return { row: top, column: left }
+}
 
 export default {
   components: {
@@ -126,6 +196,12 @@ export default {
     return {
       editor: null,
     }
+  },
+
+  computed: {
+    cell() {
+      return getCursorCell(this.editor.state)
+    },
   },
 
   mounted() {

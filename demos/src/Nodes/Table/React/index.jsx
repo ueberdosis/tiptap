@@ -5,28 +5,57 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
+import { isInTable, selectedRect } from '@tiptap/pm/tables'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
+
+// The index of the cursor's row and column, or null outside a table.
+const getCursorCell = state => {
+  if (!isInTable(state)) {
+    return null
+  }
+
+  const { top, left } = selectedRect(state)
+
+  return { row: top, column: left }
+}
 
 const Sidebar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canInsertTable: ctx.editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
-      canDeleteTable: ctx.editor.can().deleteTable(),
-      canAddRowBefore: ctx.editor.can().addRowBefore(),
-      canAddRowAfter: ctx.editor.can().addRowAfter(),
-      canDeleteRow: ctx.editor.can().deleteRow(),
-      canAddColumnBefore: ctx.editor.can().addColumnBefore(),
-      canAddColumnAfter: ctx.editor.can().addColumnAfter(),
-      canDeleteColumn: ctx.editor.can().deleteColumn(),
-      canMergeCells: ctx.editor.can().mergeCells(),
-      canSplitCell: ctx.editor.can().splitCell(),
-      canToggleHeaderCell: ctx.editor.can().toggleHeaderCell(),
-      canToggleHeaderRow: ctx.editor.can().toggleHeaderRow(),
-      canToggleHeaderColumn: ctx.editor.can().toggleHeaderColumn(),
-    }),
+    selector: ctx => {
+      const cell = getCursorCell(ctx.editor.state)
+
+      return {
+        cell,
+        canInsertTable: ctx.editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+        canDeleteTable: ctx.editor.can().deleteTable(),
+        canAddRowBefore: ctx.editor.can().addRowBefore(),
+        canAddRowAfter: ctx.editor.can().addRowAfter(),
+        canMoveRowUp:
+          !!cell && ctx.editor.can().moveRow({ from: cell.row, to: cell.row - 1, select: false }),
+        canMoveRowDown:
+          !!cell && ctx.editor.can().moveRow({ from: cell.row, to: cell.row + 1, select: false }),
+        canDeleteRow: ctx.editor.can().deleteRow(),
+        canAddColumnBefore: ctx.editor.can().addColumnBefore(),
+        canAddColumnAfter: ctx.editor.can().addColumnAfter(),
+        canMoveColumnLeft:
+          !!cell &&
+          ctx.editor.can().moveColumn({ from: cell.column, to: cell.column - 1, select: false }),
+        canMoveColumnRight:
+          !!cell &&
+          ctx.editor.can().moveColumn({ from: cell.column, to: cell.column + 1, select: false }),
+        canDeleteColumn: ctx.editor.can().deleteColumn(),
+        canMergeCells: ctx.editor.can().mergeCells(),
+        canSplitCell: ctx.editor.can().splitCell(),
+        canToggleHeaderCell: ctx.editor.can().toggleHeaderCell(),
+        canToggleHeaderRow: ctx.editor.can().toggleHeaderRow(),
+        canToggleHeaderColumn: ctx.editor.can().toggleHeaderColumn(),
+      }
+    },
   })
+
+  const { cell } = editorState
 
   return (
     <div className="sidebar-options">
@@ -63,6 +92,30 @@ const Sidebar = ({ editor }) => {
           Add below
         </button>
         <button
+          onClick={() =>
+            editor
+              .chain()
+              .focus()
+              .moveRow({ from: cell.row, to: cell.row - 1, select: false })
+              .run()
+          }
+          disabled={!editorState.canMoveRowUp}
+        >
+          Move up
+        </button>
+        <button
+          onClick={() =>
+            editor
+              .chain()
+              .focus()
+              .moveRow({ from: cell.row, to: cell.row + 1, select: false })
+              .run()
+          }
+          disabled={!editorState.canMoveRowDown}
+        >
+          Move down
+        </button>
+        <button
           onClick={() => editor.chain().focus().deleteRow().run()}
           disabled={!editorState.canDeleteRow}
         >
@@ -83,6 +136,30 @@ const Sidebar = ({ editor }) => {
           disabled={!editorState.canAddColumnAfter}
         >
           Add right
+        </button>
+        <button
+          onClick={() =>
+            editor
+              .chain()
+              .focus()
+              .moveColumn({ from: cell.column, to: cell.column - 1, select: false })
+              .run()
+          }
+          disabled={!editorState.canMoveColumnLeft}
+        >
+          Move left
+        </button>
+        <button
+          onClick={() =>
+            editor
+              .chain()
+              .focus()
+              .moveColumn({ from: cell.column, to: cell.column + 1, select: false })
+              .run()
+          }
+          disabled={!editorState.canMoveColumnRight}
+        >
+          Move right
         </button>
         <button
           onClick={() => editor.chain().focus().deleteColumn().run()}
