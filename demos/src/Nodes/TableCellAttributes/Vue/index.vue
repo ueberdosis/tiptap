@@ -23,6 +23,26 @@
       </div>
       <div class="button-group">
         <button
+          @click="editor.chain().focus().setCellAttribute('verticalAlign', 'top').run()"
+          :disabled="!editor.can().setCellAttribute('verticalAlign', 'top')"
+        >
+          Top
+        </button>
+        <button
+          @click="editor.chain().focus().setCellAttribute('verticalAlign', 'middle').run()"
+          :disabled="!editor.can().setCellAttribute('verticalAlign', 'middle')"
+        >
+          Middle
+        </button>
+        <button
+          @click="editor.chain().focus().setCellAttribute('verticalAlign', 'bottom').run()"
+          :disabled="!editor.can().setCellAttribute('verticalAlign', 'bottom')"
+        >
+          Bottom
+        </button>
+      </div>
+      <div class="button-group">
+        <button
           @click="editor.chain().focus().setCellAttribute('backgroundColor', '#fef3c7').run()"
           :disabled="!editor.can().setCellAttribute('backgroundColor', '#fef3c7')"
         >
@@ -77,7 +97,7 @@ export default {
     this.editor = new Editor({
       extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
       content: `
-        <p>Click a cell or drag across several, then align their text or give them a background color.</p>
+        <p>Click a cell or drag across several, then align their text or give them a background color. Top, Middle and Bottom move the text within the height of its row.</p>
         <table>
           <tbody>
             <tr>
@@ -86,7 +106,7 @@ export default {
               <th>Price</th>
             </tr>
             <tr>
-              <td>Notebook</td>
+              <td>Notebook, A5, dotted pages, with a hard cover and a ribbon to mark the page</td>
               <td>2</td>
               <td>€4.50</td>
             </tr>
