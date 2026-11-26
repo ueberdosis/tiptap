@@ -1,6 +1,8 @@
 # Content taller than its row
 
-A cell grows with its content, so even a row with an exact height grows when its content needs more space. With `clipToRowHeight`, the cell cuts off what does not fit instead.
+A cell grows with its content, so even a row with an exact height grows when its content needs more space. With `clipToRowHeight`, the cell cuts off what does not fit instead, and marks itself so your CSS can show that there is more.
+
+- Content taller than its row: [Demo](https://embed.tiptap.dev/preview/Nodes/TableClippedCells)
 
 ## Cut off content in an exact row
 
@@ -38,6 +40,22 @@ editor.commands.setRowResizeBelowContent(true)
 | `false`, the default | Stays as tall as its content, unless the row was exact before the drag. Turning it off also turns every exact row of the table into an `atLeast` row with the same value, also rows that were loaded or set with a command, so cut-off content shows again |
 
 Each table stores its own setting, in HTML as `data-tt-row-resize-below-content`. It needs `clipToRowHeight` to cut anything off. Turning it on only affects dragging, so it matters only with `rowResizable`. Turning it off changes the exact rows of the table also without `rowResizable`. The extension brings no button for it, so call the command from your own toolbar.
+
+## Show that a cell has more
+
+A cell whose content is cut off gets `data-tt-clipped` in the editor. These rules draw a line at its bottom and show the whole cell while the pointer is over it:
+
+```css
+.tiptap :is(td, th)[data-tt-clipped] {
+  box-shadow: inset 0 -2px 0 #f59e0b;
+}
+
+.tiptap :is(td, th)[data-tt-clipped]:hover > [data-tt-cell-content] {
+  max-height: none;
+}
+```
+
+The cell keeps `data-tt-clipped` while it is shown whole, so the mark does not flicker. The attribute is not in `getHTML()`.
 
 ## Options
 

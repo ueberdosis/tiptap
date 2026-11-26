@@ -85,16 +85,17 @@ Every selector starts with `.tiptap`, the class of the editor element. Cells nee
 
 The editor adds these classes and attributes. They are not in `getHTML()`, except the wrapper with the [`renderWrapper`](./html-and-markdown.md#the-wrapper-in-saved-html) option.
 
-| Name                         | On                                   | When                                                                      |
-| ---------------------------- | ------------------------------------ | ------------------------------------------------------------------------- |
-| `tableWrapper`               | A `<div>` around each `<table>`      | Always in the editor, see [Custom table view](./custom-view.md)           |
-| `selectedCell`               | A `<td>` or `<th>`                   | While it is part of a [cell selection](../cells/select.md)                |
-| `column-resize-handle`       | A `<div>` in a cell                  | While the pointer is near the cell's right border, with `resizable`       |
-| `resize-cursor`              | The editor element                   | While the pointer is near a column border                                 |
-| `row-resize-handle`          | A `<div>` in a cell                  | While the pointer is near the bottom edge of the row, with `rowResizable` |
-| `row-resize-cursor`          | The editor element                   | While the pointer is near the bottom edge of a row                        |
-| `data-tt-row-resize-preview` | The `<tr>` the user drags            | During the drag, set to the rule the row gets, `exact` or `atLeast`       |
-| `data-tt-cursor-cell`        | The `<td>` or `<th>` with the cursor | With `markCursorCell`                                                     |
+| Name                         | On                                   | When                                                                                                  |
+| ---------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `tableWrapper`               | A `<div>` around each `<table>`      | Always in the editor, see [Custom table view](./custom-view.md)                                       |
+| `selectedCell`               | A `<td>` or `<th>`                   | While it is part of a [cell selection](../cells/select.md)                                            |
+| `column-resize-handle`       | A `<div>` in a cell                  | While the pointer is near the cell's right border, with `resizable`                                   |
+| `resize-cursor`              | The editor element                   | While the pointer is near a column border                                                             |
+| `data-tt-clipped`            | A `<td>` or `<th>`                   | When an exact row cuts off its content, see [Content taller than its row](../size/clipped-content.md) |
+| `row-resize-handle`          | A `<div>` in a cell                  | While the pointer is near the bottom edge of the row, with `rowResizable`                             |
+| `row-resize-cursor`          | The editor element                   | While the pointer is near the bottom edge of a row                                                    |
+| `data-tt-row-resize-preview` | The `<tr>` the user drags            | During the drag, set to the rule the row gets, `exact` or `atLeast`                                   |
+| `data-tt-cursor-cell`        | The `<td>` or `<th>` with the cursor | With `markCursorCell`                                                                                 |
 
 To add a class of your own, set the `HTMLAttributes` option of a node, such as `TableKit.configure({ table: { HTMLAttributes: { class: 'report-table' } } })`. It goes on the `<table>` in the editor and in `getHTML()`.
 
