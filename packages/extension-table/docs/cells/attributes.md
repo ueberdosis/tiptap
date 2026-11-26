@@ -28,15 +28,19 @@ editor.isActive('tableCell', { align: 'center' })
 
 ## Set an attribute on several cells
 
-`setCellAttribute(name, value)` sets one attribute on the cell of the cursor, or on every selected cell when the user has selected several. Passing `null` removes the value.
+`setCellAttribute()` sets one attribute and `setCellAttributes()` several in one undo step. Both act on the cell with the cursor, or on every selected cell, and `null` removes a value:
 
-The attribute has to exist on the cell node. Cells have `align`, `colspan`, `rowspan` and `colwidth`, plus the ones you add.
+```ts
+editor.chain().focus().setCellAttribute('align', 'right').run()
+editor.chain().focus().setCellAttributes({ align: 'center' }).run()
+```
 
-Do not set `colspan` and `rowspan` yourself, because [`mergeCells()`](./merge-and-split.md#merge-cells) moves the other cells too.
+| Attribute                        | Set with                                                  |
+| -------------------------------- | --------------------------------------------------------- |
+| `align` and your own             | These two commands                                        |
+| `colspan`, `rowspan`, `colwidth` | [Merging](./merge-and-split.md) and resizing, not by hand |
 
-`setCellAttribute()` returns `false` outside a table, and when the cell already has the value.
-
-So a button that asks `editor.can().setCellAttribute('align', 'right')` is disabled while the cell is right-aligned. For a cell selection, the command compares the selected cell that comes last in the document.
+Both commands return `false` outside a table and when nothing would change, so `editor.can()` disables a button whose value the cell already has. `setCellAttributes()` skips a name the cell does not have, such as a misspelled `allign`.
 
 ## Add your own attribute
 
@@ -109,7 +113,7 @@ The table then renders with `data-striped`, which your CSS can select. `.tiptap`
 
 ## Commands
 
-The command runs on the cell of the cursor, or on every selected cell.
+Both commands run on the cell of the cursor, or on every selected cell.
 
 ### setCellAttribute()
 
@@ -121,3 +125,13 @@ The command runs on the cell of the cursor, or on every selected cell.
 | `value`  | `any`    | The new value, or `null` to remove it                          |
 
 Returns `false` outside a table, and when the cell already has that value.
+
+### setCellAttributes()
+
+Sets several attributes in one step.
+
+| Argument     | Type                  | Description                                                                                 |
+| ------------ | --------------------- | ------------------------------------------------------------------------------------------- |
+| `attributes` | `Record<string, any>` | Attribute names with their new values. `null` removes a value and unknown names are skipped |
+
+Returns `false` outside a table, and when every selected cell already has all of these values.

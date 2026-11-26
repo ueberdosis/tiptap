@@ -61,6 +61,18 @@ TableKit.configure({
 })
 ```
 
+## Clear cells
+
+`clearCells()` empties the selected cells and keeps the cells themselves, so the table keeps its rows and columns. With the cursor in a cell, it empties that cell. With a cell selection, it empties every selected cell. With a text selection inside a cell, it empties the whole cell, not only the selected text.
+
+```ts
+editor.chain().focus().clearCells().run()
+```
+
+Each cleared cell holds one empty paragraph and keeps its attributes, such as alignment, column width and `colspan`. The cursor stays in its cell, and a cell selection stays selected.
+
+The user does the same from the keyboard with Backspace or Delete. When the selection holds every cell of the table, the two keys delete the table instead.
+
 ## Commands
 
 Each command returns `true` when it ran and `false` when it could not run. [Install tables](../install.md#complete-example) has the complete example with the editor.
@@ -97,3 +109,7 @@ Selects the cells in the rectangle from one cell to another. See [Select cells f
 | `headCell`   | `number` | `anchorCell` | The position right before the cell where it ends              |
 
 Returns `true`.
+
+### clearCells()
+
+Empties the selected cells, or the cell of the cursor, and keeps the cells with their attributes. Takes no arguments. Returns `false` outside a table, and when every selected cell is already empty.
