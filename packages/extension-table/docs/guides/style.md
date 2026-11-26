@@ -1,10 +1,10 @@
 # Style tables
 
-The table extensions ship no CSS, so your stylesheet decides how a table looks. This page has a complete stylesheet and lists the classes the editor adds.
+The table extensions ship no CSS, so your stylesheet decides how a table looks. This page has a complete stylesheet and lists the classes and attributes the editor adds.
 
 ## A complete stylesheet
 
-This stylesheet draws the borders and padding, shades header cells and selected cells, and shows the resize handles.
+This stylesheet draws the borders and padding, shades header cells and selected cells, shows the resize handles and outlines the cell with the cursor.
 
 [Install tables](../install.md#complete-example) has a shorter one for a first editor.
 
@@ -40,6 +40,11 @@ This stylesheet draws the borders and padding, shades header cells and selected 
   pointer-events: none;
 }
 
+.tiptap :is(td, th)[data-tt-cursor-cell] {
+  outline: 2px solid #68cef8;
+  outline-offset: -2px;
+}
+
 .tiptap .column-resize-handle {
   position: absolute;
   top: 0;
@@ -62,15 +67,28 @@ This stylesheet draws the borders and padding, shades header cells and selected 
 
 Every selector starts with `.tiptap`, the class of the editor element. Cells need `position: relative`, because the selection shade and the resize handle are placed inside the cell.
 
-## Classes
+## Classes and attributes
 
-The editor adds these classes. They are not in `getHTML()`, except the wrapper with the [`renderWrapper`](./html-and-markdown.md#the-wrapper-in-saved-html) option.
+The editor adds these classes and attributes. They are not in `getHTML()`, except the wrapper with the [`renderWrapper`](./html-and-markdown.md#the-wrapper-in-saved-html) option.
 
-| Name                   | On                              | When                                                                |
-| ---------------------- | ------------------------------- | ------------------------------------------------------------------- |
-| `tableWrapper`         | A `<div>` around each `<table>` | Always in the editor, see [Custom table view](./custom-view.md)     |
-| `selectedCell`         | A `<td>` or `<th>`              | While it is part of a [cell selection](../cells/select.md)          |
-| `column-resize-handle` | A `<div>` in a cell             | While the pointer is near the cell's right border, with `resizable` |
-| `resize-cursor`        | The editor element              | While the pointer is near a column border                           |
+| Name                   | On                                   | When                                                                |
+| ---------------------- | ------------------------------------ | ------------------------------------------------------------------- |
+| `tableWrapper`         | A `<div>` around each `<table>`      | Always in the editor, see [Custom table view](./custom-view.md)     |
+| `selectedCell`         | A `<td>` or `<th>`                   | While it is part of a [cell selection](../cells/select.md)          |
+| `column-resize-handle` | A `<div>` in a cell                  | While the pointer is near the cell's right border, with `resizable` |
+| `resize-cursor`        | The editor element                   | While the pointer is near a column border                           |
+| `data-tt-cursor-cell`  | The `<td>` or `<th>` with the cursor | With `markCursorCell`                                               |
 
 To add a class of your own, set the `HTMLAttributes` option of a node, such as `TableKit.configure({ table: { HTMLAttributes: { class: 'report-table' } } })`. It goes on the `<table>` in the editor and in `getHTML()`.
+
+## Highlight the cell with the cursor
+
+CSS cannot see where the cursor is, so set the Table option `markCursorCell` to `true`:
+
+```ts
+TableKit.configure({
+  table: { markCursorCell: true },
+})
+```
+
+The cell with the cursor then gets `data-tt-cursor-cell`, which the outline rule of the complete stylesheet draws. Only the innermost cell is marked, so to match a cell that holds a table with the cursor in it, use `:has([data-tt-cursor-cell])`. While the user selects cells, no cell is marked, and the selected cells have `selectedCell` instead.

@@ -53,6 +53,7 @@ Options in this table, such as `table: { resizable: true }`, go into `TableKit.c
 | Let users resize columns                     | `table: { resizable: true }`                        | [Table and column widths](./size/widths.md#let-users-resize-columns)                                      |
 | Select a whole row                           | `selectRow({ index })`                              | [Select cells](./cells/select.md#select-a-row-or-column)                                                  |
 | Merge the selected cells                     | `mergeCells()`                                      | [Merge and split cells](./cells/merge-and-split.md#merge-cells)                                           |
+| Highlight the cell with the cursor           | `table: { markCursorCell: true }`                   | [Style tables](./guides/style.md#highlight-the-cell-with-the-cursor)                                      |
 | Give a cell a background color               | `setCellAttributes({ backgroundColor: '#fef3c7' })` | [Cell attributes](./cells/attributes.md#give-a-cell-a-background-color)                                   |
 | Disable a button when its command cannot run | `editor.can().addRowAfter()`                        | [Build a table toolbar](./guides/toolbar.md)                                                              |
 | Look up a keyboard shortcut                  | Tab, Shift-Tab                                      | [Keyboard shortcuts](./api-reference/keyboard-shortcuts.md)                                               |
