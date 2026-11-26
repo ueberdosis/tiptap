@@ -21,6 +21,34 @@
           Align right
         </button>
       </div>
+      <div class="button-group">
+        <button
+          @click="editor.chain().focus().setCellAttribute('backgroundColor', '#fef3c7').run()"
+          :disabled="!editor.can().setCellAttribute('backgroundColor', '#fef3c7')"
+        >
+          Yellow background
+        </button>
+        <button
+          @click="editor.chain().focus().setCellAttribute('backgroundColor', null).run()"
+          :disabled="!editor.can().setCellAttribute('backgroundColor', null)"
+        >
+          Remove background
+        </button>
+        <button
+          @click="
+            editor
+              .chain()
+              .focus()
+              .setCellAttributes({ align: 'center', backgroundColor: '#fef3c7' })
+              .run()
+          "
+          :disabled="
+            !editor.can().setCellAttributes({ align: 'center', backgroundColor: '#fef3c7' })
+          "
+        >
+          Center on yellow
+        </button>
+      </div>
     </div>
     <editor-content :editor="editor" />
   </div>
@@ -49,7 +77,7 @@ export default {
     this.editor = new Editor({
       extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
       content: `
-        <p>Click a cell or drag across several, then align their text.</p>
+        <p>Click a cell or drag across several, then align their text or give them a background color.</p>
         <table>
           <tbody>
             <tr>

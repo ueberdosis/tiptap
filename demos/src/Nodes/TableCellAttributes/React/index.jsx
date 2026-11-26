@@ -15,6 +15,11 @@ const MenuBar = ({ editor }) => {
       canAlignLeft: ctx.editor.can().setCellAttribute('align', 'left'),
       canAlignCenter: ctx.editor.can().setCellAttribute('align', 'center'),
       canAlignRight: ctx.editor.can().setCellAttribute('align', 'right'),
+      canSetBackground: ctx.editor.can().setCellAttribute('backgroundColor', '#fef3c7'),
+      canRemoveBackground: ctx.editor.can().setCellAttribute('backgroundColor', null),
+      canCenterOnYellow: ctx.editor
+        .can()
+        .setCellAttributes({ align: 'center', backgroundColor: '#fef3c7' }),
     }),
   })
 
@@ -44,6 +49,34 @@ const MenuBar = ({ editor }) => {
           Align right
         </button>
       </div>
+      <div className="button-group">
+        <button
+          onClick={() =>
+            editor.chain().focus().setCellAttribute('backgroundColor', '#fef3c7').run()
+          }
+          disabled={!editorState.canSetBackground}
+        >
+          Yellow background
+        </button>
+        <button
+          onClick={() => editor.chain().focus().setCellAttribute('backgroundColor', null).run()}
+          disabled={!editorState.canRemoveBackground}
+        >
+          Remove background
+        </button>
+        <button
+          onClick={() =>
+            editor
+              .chain()
+              .focus()
+              .setCellAttributes({ align: 'center', backgroundColor: '#fef3c7' })
+              .run()
+          }
+          disabled={!editorState.canCenterOnYellow}
+        >
+          Center on yellow
+        </button>
+      </div>
     </div>
   )
 }
@@ -52,7 +85,7 @@ export default () => {
   const editor = useEditor({
     extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
     content: `
-        <p>Click a cell or drag across several, then align their text.</p>
+        <p>Click a cell or drag across several, then align their text or give them a background color.</p>
         <table>
           <tbody>
             <tr>
