@@ -4,6 +4,7 @@ import { mergeAttributes, Node } from '@tiptap/core'
 
 import { createBackgroundColorAttribute } from '../utils/backgroundColor.js'
 import { createAlignAttribute } from '../utils/parseAlign.js'
+import { createVerticalAlignAttribute } from '../utils/verticalAlign.js'
 import { parseColwidth } from '../utils/parseColwidth.js'
 import { fillEmptyCellContent, isEmptyCellElement } from '../utils/fillEmptyCellContent.js'
 import { omitDefaultSpanAttribute } from '../utils/omitDefaultSpanAttribute.js'
@@ -46,6 +47,12 @@ export const TableHeader = Node.create<TableHeaderOptions>({
       },
       align: createAlignAttribute(),
       backgroundColor: createBackgroundColorAttribute(),
+      /**
+       * Where the content sits in the height of the row: `top`, `middle` or `bottom`, as
+       * Word's `w:vAlign`. `null` leaves it to the stylesheet. Rendered as an inline
+       * `vertical-align`.
+       */
+      verticalAlign: createVerticalAlignAttribute(),
     }
   },
 
