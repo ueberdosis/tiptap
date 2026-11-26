@@ -73,8 +73,8 @@ function parseRowHeight(element: HTMLElement): RowHeight | null {
   return { rule: rule === 'exact' ? 'exact' : 'atLeast', value }
 }
 
-// A row's own height always sets or resets the exact height property, so it wins over one
-// a stylesheet sets for the row.
+// A row's own height always sets the exact height property. `none` is not a length, so a
+// row that is at least or auto is never clipped, also not by a table style's exact height.
 function renderRowHeight(attributes: { height?: unknown }): Record<string, string> {
   const height = normalizeRowHeight(attributes.height)
 
@@ -85,11 +85,11 @@ function renderRowHeight(attributes: { height?: unknown }): Record<string, strin
   if (height.rule === 'auto') {
     return {
       'data-tt-height-rule': 'auto',
-      style: `height: auto; ${ROW_EXACT_HEIGHT_PROPERTY}: initial`,
+      style: `height: auto; ${ROW_EXACT_HEIGHT_PROPERTY}: none`,
     }
   }
 
-  const exactHeight = height.rule === 'exact' ? `${height.value}px` : 'initial'
+  const exactHeight = height.rule === 'exact' ? `${height.value}px` : 'none'
 
   return {
     'data-tt-height-rule': height.rule,

@@ -1,15 +1,12 @@
 // The wrapper is rendered and parsed here together, so both sides agree on its marker.
 import type { DOMOutputSpec } from '@tiptap/pm/model'
 
-import {
-  CELL_PADDING_BLOCK_PROPERTY,
-  ROW_EXACT_HEIGHT_PROPERTY,
-} from '../row/rowHeightProperties.js'
+import { CELL_PADDING_BLOCK_PROPERTY, ROW_EXACT_HEIGHT_VALUE } from '../row/rowHeightProperties.js'
 
 const CELL_CONTENT_ATTRIBUTE = 'data-tt-cell-content'
 
 // A cell grows with its content whatever its height, so only an inner element can hold a
-// row at an exact height. Without the property, `calc` is invalid and `max-height` stays
+// row at an exact height. Without an exact height, `calc` is invalid and `max-height` stays
 // `none`. `clip` and not `hidden`, because ProseMirror scrolls any scroll container to show
 // the caret, which would shift the visible text up. `flow-root` keeps the margins of the
 // content inside the wrapper, where they count towards the clipped height. A cell keeps
@@ -17,7 +14,7 @@ const CELL_CONTENT_ATTRIBUTE = 'data-tt-cell-content'
 const WRAPPER_STYLE = 'display: flow-root'
 const CLIP_STYLE = [
   WRAPPER_STYLE,
-  `max-height: calc(var(${ROW_EXACT_HEIGHT_PROPERTY}) - var(${CELL_PADDING_BLOCK_PROPERTY}, 0px))`,
+  `max-height: calc(${ROW_EXACT_HEIGHT_VALUE} - var(${CELL_PADDING_BLOCK_PROPERTY}, 0px))`,
   'overflow-y: clip',
 ].join('; ')
 
