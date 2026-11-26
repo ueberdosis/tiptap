@@ -1,8 +1,8 @@
-# Move rows and columns
+# Move and duplicate rows and columns
 
-Commands move a row or column to another place in the table. They suit a toolbar button or a drag handle, a grip the user drags to reorder rows.
+Commands move a row or column to another place in the table and insert a copy of a row or column. They suit a toolbar button or a drag handle, a grip the user drags to reorder rows.
 
-- Move rows and columns: [Demo](https://embed.tiptap.dev/preview/Nodes/TableMoveRows)
+- Move and duplicate rows and columns: [Demo](https://embed.tiptap.dev/preview/Nodes/TableMoveRows)
 
 The examples call the commands on `editor`, the editor of the [complete example](../install.md#complete-example).
 
@@ -35,7 +35,22 @@ The commands act on the table the selection is in. Pass `pos`, the position of a
 editor.commands.moveRow({ from: 0, to: 2, pos: tablePos, select: false })
 ```
 
-Without `select: false`, the moved row is selected, which puts the selection into that table.
+`duplicateRow()` and `duplicateColumn()` take `pos` the same way. Without `select: false`, the moved row is selected, which puts the selection into that table.
+
+## Duplicate a row or column
+
+`duplicateRow()` inserts a copy of a row right after it, and `duplicateColumn()` inserts a copy of a column. `index` is the index of the row or column to copy, counted from 0. This copies the second row and the first column:
+
+```ts
+editor.chain().focus().duplicateRow({ index: 1 }).run()
+editor.chain().focus().duplicateColumn({ index: 0 }).run()
+```
+
+The copy has the content and attributes of the original. Header cells stay header cells, so the copy of a header row is a second header row. The whole copy is selected afterwards, unless you pass `select: false`, which keeps the selection where it was.
+
+A merged cell can stop a copy. When a cell spans rows 1 and 2, `duplicateRow()` returns `false` for both, because a copy of only one of them would cut the cell in half. `duplicateColumn()` does the same for a cell merged across columns.
+
+A merged cell that spans the other way is copied whole. `duplicateRow()` copies a cell merged across columns into the copy of the row. `duplicateColumn()` copies a cell merged across rows into one cell that spans the same rows.
 
 A position right before a table counts as that table. So a position right before a table nested in a cell means the nested table, not the table around it.
 
@@ -61,3 +76,19 @@ Returns `false` outside a table, for a `pos` outside the document, and for an in
 ### moveColumn()
 
 Moves a column to another index, with its cells, and selects it. Takes the arguments of `moveRow()`, with `from` and `to` as column indexes. Returns `false` in the same cases, for columns.
+
+### duplicateRow()
+
+Inserts a copy of a row right after it, and selects the copy. See [Duplicate a row or column](#duplicate-a-row-or-column).
+
+| Argument | Type      | Default       | Description                                          |
+| -------- | --------- | ------------- | ---------------------------------------------------- |
+| `index`  | `number`  | Required      | The index of the row to copy, counted from 0         |
+| `select` | `boolean` | `true`        | Whether to select the copy                           |
+| `pos`    | `number`  | The selection | The position of the table, or any position inside it |
+
+Returns `false` outside a table, for an `index` with no row, and for a row that a merged cell spans together with another row.
+
+### duplicateColumn()
+
+Inserts a copy of a column right after it, and selects the copy. Takes the arguments of `duplicateRow()`, with `index` as a column index. Returns `false` in the same cases, for columns.

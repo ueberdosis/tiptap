@@ -34,7 +34,7 @@ To mark a button as pressed, such as an alignment button, ask `editor.isActive('
 
 ## Act on the row or column of the cursor
 
-A button that moves the row of the cursor needs its index. `selectedRect(editor.state)` returns the selected cells as a rectangle, where `top` is the index of the first selected row and `left` the index of the first selected column.
+A button that moves or copies the row of the cursor needs its index. `selectedRect(editor.state)` returns the selected cells as a rectangle, where `top` is the index of the first selected row and `left` the index of the first selected column.
 
 Import it from `@tiptap/pm/tables`, which the install already added as a peer dependency.
 
@@ -61,6 +61,8 @@ function moveRowDown() {
 ```
 
 In the bottom row, `top + 1` is not a row of the table, so `moveRow()` returns `false`. A button that asks `can().moveRow({ from: top, to: top + 1 })` is disabled there. A column works the same way with `left` and `moveColumn()`.
+
+To copy the row of the cursor, pass the same index to [`duplicateRow({ index: top })`](../rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column).
 
 ## Offer Delete table
 
@@ -92,4 +94,4 @@ editor.on('transaction', () => {
 The buttons call the commands on these pages.
 
 - [Add and delete rows and columns](../rows-and-columns/add-and-delete.md): the commands that change the shape of a table.
-- [Move rows and columns](../rows-and-columns/move-and-duplicate.md): move rows and columns.
+- [Move and duplicate rows and columns](../rows-and-columns/move-and-duplicate.md): move and copy rows and columns.
