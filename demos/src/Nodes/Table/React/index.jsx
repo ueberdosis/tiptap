@@ -245,7 +245,7 @@ export default () => {
       Text,
       Gapcursor,
       TableKit.configure({
-        table: { resizable: true },
+        table: { resizable: true, markCursorCell: true },
       }),
     ],
     content: `

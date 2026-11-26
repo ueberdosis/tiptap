@@ -234,7 +234,7 @@ export default {
         Text,
         Gapcursor,
         TableKit.configure({
-          table: { resizable: true },
+          table: { resizable: true, markCursorCell: true },
         }),
       ],
       content: `
@@ -315,6 +315,13 @@ export default {
       background-color: var(--gray-1);
       font-weight: bold;
       text-align: left;
+    }
+
+    /* The cell with the cursor, from markCursorCell. The extension leaves it unmarked
+       during a cell selection. Inset, because the table hides what overflows it */
+    [data-tt-cursor-cell] {
+      outline: 2px solid var(--purple);
+      outline-offset: -2px;
     }
 
     .selectedCell:after {

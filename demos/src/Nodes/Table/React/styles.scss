@@ -32,6 +32,13 @@
       text-align: left;
     }
 
+    /* The cell with the cursor, from markCursorCell. The extension leaves it unmarked
+       during a cell selection. Inset, because the table hides what overflows it */
+    [data-tt-cursor-cell] {
+      outline: 2px solid var(--purple);
+      outline-offset: -2px;
+    }
+
     .selectedCell:after {
       background: var(--gray-2);
       content: '';
