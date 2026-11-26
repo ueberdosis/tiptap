@@ -38,10 +38,11 @@ Pass options under `table` in `TableKit.configure()`, such as `TableKit.configur
 
 Each table stores these attributes in the document. Set them with the commands linked in the description, or with `updateAttributes('table', { ... })` while the cursor is in the table.
 
-| Attribute               | Type                                       | Default | Description                                                                                                             | HTML                                                                                                  |
-| ----------------------- | ------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `cellPadding`           | `{ top?, right?, bottom?, left? } \| null` | `null`  | The padding of the table's cells per side, in pixels. See [Cell padding](../cells/padding.md)                           | `--tt-table-cell-padding-top`, `--tt-table-cell-padding-right` and so on, in the `style` of `<table>` |
-| `rowResizeBelowContent` | `boolean`                                  | `false` | Whether the user can drag a row smaller than its content. See [Content taller than its row](../size/clipped-content.md) | `data-tt-row-resize-below-content` on `<table>`, only when `true`                                     |
+| Attribute               | Type                                                          | Default | Description                                                                                                                   | HTML                                                                                                  |
+| ----------------------- | ------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `cellPadding`           | `{ top?, right?, bottom?, left? } \| null`                    | `null`  | The padding of the table's cells per side, in pixels. See [Cell padding](../cells/padding.md)                                 | `--tt-table-cell-padding-top`, `--tt-table-cell-padding-right` and so on, in the `style` of `<table>` |
+| `borders`               | `{ top?, bottom?, start?, end?, insideH?, insideV? } \| null` | `null`  | The table's borders as CSS border shorthands, its outer sides and the lines between cells. See [Borders](../cells/borders.md) | `--tt-table-border-top`, `--tt-table-border-inside-h` and so on, in the `style` of `<table>`          |
+| `rowResizeBelowContent` | `boolean`                                                     | `false` | Whether the user can drag a row smaller than its content. See [Content taller than its row](../size/clipped-content.md)       | `data-tt-row-resize-below-content` on `<table>`, only when `true`                                     |
 
 ## Commands
 
@@ -79,6 +80,8 @@ Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or
 | `setCellAttributes()`        | Sets several attributes on the selected cells at once              | [Attributes](../cells/attributes.md#setcellattributes)                          |
 | `setTableCellPadding()`      | Sets the padding of the cells of the table                         | [Padding](../cells/padding.md#settablecellpadding)                              |
 | `setCellPadding()`           | Changes the own padding of the selected cells, side by side        | [Padding](../cells/padding.md#setcellpadding)                                   |
+| `setTableBorders()`          | Sets the borders of the table                                      | [Borders](../cells/borders.md#settableborders)                                  |
+| `setCellBorders()`           | Changes the own borders of the selected cells, side by side        | [Borders](../cells/borders.md#setcellborders)                                   |
 | `fixTables()`                | Repairs the structure of every table                               | [HTML and Markdown](../guides/html-and-markdown.md#repair-a-broken-table)       |
 
 Keyboard shortcuts are listed on [Keyboard shortcuts](./keyboard-shortcuts.md).

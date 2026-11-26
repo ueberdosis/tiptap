@@ -12,7 +12,7 @@ The padding is the space between the border of a cell and its content. A table c
 editor.chain().focus().setTableCellPadding({ top: 4, right: 12, bottom: 4, left: 12 }).run()
 ```
 
-A number sets that side, `null` removes it, and a side you leave out stays as the table has it. A side the table has not set falls back to a styling system's padding, then to the default of your CSS. `setTableCellPadding(null)` removes all of the table's padding. A value below 0 or not a number is ignored, so it never removes a side. The cells show the padding only with the stylesheet of [Style tables](../guides/style.md#padding), which reads it. The table stores it in its `cellPadding` attribute, and a cell with padding of its own keeps it.
+A number sets that side, `null` removes it, and a side you leave out stays as the table has it. A side the table has not set falls back to a styling system's padding, then to the default of your CSS. `setTableCellPadding(null)` removes all of the table's padding. A value below 0 or not a number is ignored, so it never removes a side. The cells show the padding only with the stylesheet of [Style tables](../guides/style.md#padding-and-borders), which reads it. The table stores it in its `cellPadding` attribute, and a cell with padding of its own keeps it.
 
 ## Set the padding of a cell
 
@@ -35,7 +35,7 @@ Each side of a cell takes the first padding that is set, in this order:
 3. The padding a styling system gives the cell. A styling system is code outside the table extension that gives tables a named look, such as the table styles of a Word document.
 4. The default of your stylesheet.
 
-The stylesheet has to read this order, because the extension only stores the values. [Style tables](../guides/style.md#padding) has the rule that does it. Without it, the commands store the padding, but the cells do not show it.
+The stylesheet has to read this order, because the extension only stores the values. [Style tables](../guides/style.md#padding-and-borders) has the rule that does it. Without it, the commands store the padding, but the cells do not show it.
 
 The padding also sets where a row with an exact height cuts off its content, as [Content taller than its row](../size/clipped-content.md) describes.
 
