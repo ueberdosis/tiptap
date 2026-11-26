@@ -42,6 +42,14 @@ Each table stores these attributes in the document. Set them with the commands l
 | ----------------------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `rowResizeBelowContent` | `boolean` | `false` | Whether the user can drag a row smaller than its content. See [Content taller than its row](../size/clipped-content.md) | `data-tt-row-resize-below-content` on `<table>`, only when `true` |
 
+## Attributes
+
+Each table stores these attributes in the document. Set them with the commands linked in the description, or with `updateAttributes('table', { ... })` while the cursor is in the table.
+
+| Attribute     | Type                                       | Default | Description                                                                                   | HTML                                                                                                  |
+| ------------- | ------------------------------------------ | ------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `cellPadding` | `{ top?, right?, bottom?, left? } \| null` | `null`  | The padding of the table's cells per side, in pixels. See [Cell padding](../cells/padding.md) | `--tt-table-cell-padding-top`, `--tt-table-cell-padding-right` and so on, in the `style` of `<table>` |
+
 ## Commands
 
 Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or `editor.commands.addRowAfter()` in code. `editor.can().addRowAfter()` returns `false` where the command cannot run. Each link goes to the page with the command's arguments and an example.
@@ -75,6 +83,8 @@ Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or
 | `splitCell()`                | Splits a merged cell                                               | [Merge and split](../cells/merge-and-split.md#splitcell)                        |
 | `mergeOrSplit()`             | Merges, or splits when there is nothing to merge                   | [Merge and split](../cells/merge-and-split.md#mergeorsplit)                     |
 | `setCellAttribute()`         | Sets an attribute on the selected cells                            | [Attributes](../cells/attributes.md#setcellattribute)                           |
+| `setTableCellPadding()`      | Sets the padding of the cells of the table                         | [Padding](../cells/padding.md#settablecellpadding)                              |
+| `setCellPadding()`           | Changes the own padding of the selected cells, side by side        | [Padding](../cells/padding.md#setcellpadding)                                   |
 | `setCellAttributes()`        | Sets several attributes on the selected cells at once              | [Attributes](../cells/attributes.md#setcellattributes)                          |
 | `fixTables()`                | Repairs the structure of every table                               | [HTML and Markdown](../guides/html-and-markdown.md#repair-a-broken-table)       |
 

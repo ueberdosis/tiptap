@@ -1,12 +1,12 @@
 # Style tables
 
-The table extensions ship no CSS, so your stylesheet decides how a table looks. This page has a complete stylesheet and lists the classes and attributes the editor adds.
+The table extensions ship no CSS, so your stylesheet decides how a table looks. This page has a complete stylesheet that also draws the padding the commands set, and lists the classes and attributes the editor adds.
 
 ## A complete stylesheet
 
 This stylesheet draws the borders and padding, shades header cells and selected cells, shows the resize handles and outlines the cell with the cursor.
 
-[Install tables](../install.md#complete-example) has a shorter one for a first editor.
+[Install tables](../install.md#complete-example) has a shorter one for a first editor. Use this one once you set [padding](../cells/padding.md) with commands, because only this one reads it.
 
 ```css
 .tiptap table {
@@ -14,6 +14,22 @@ This stylesheet draws the borders and padding, shades header cells and selected 
   table-layout: fixed;
   width: 100%;
   margin: 0;
+
+  /* A nested table does not inherit the padding of the cell it is in */
+  --tt-table-cell-padding-top: initial;
+  --tt-table-cell-padding-right: initial;
+  --tt-table-cell-padding-bottom: initial;
+  --tt-table-cell-padding-left: initial;
+  --tt-table-style-cell-padding-top: initial;
+  --tt-table-style-cell-padding-right: initial;
+  --tt-table-style-cell-padding-bottom: initial;
+  --tt-table-style-cell-padding-left: initial;
+
+  /* Your defaults */
+  --tt-table-default-cell-padding-top: 6px;
+  --tt-table-default-cell-padding-right: 8px;
+  --tt-table-default-cell-padding-bottom: 6px;
+  --tt-table-default-cell-padding-left: 8px;
 }
 
 .tiptap td,
@@ -21,9 +37,24 @@ This stylesheet draws the borders and padding, shades header cells and selected 
   border: 1px solid #d1d5db;
   box-sizing: border-box;
   min-width: 1em;
-  padding: 6px 8px;
   position: relative;
   vertical-align: top;
+  padding-top: var(
+    --tt-table-cell-padding-top,
+    var(--tt-table-style-cell-padding-top, var(--tt-table-default-cell-padding-top, 0px))
+  );
+  padding-right: var(
+    --tt-table-cell-padding-right,
+    var(--tt-table-style-cell-padding-right, var(--tt-table-default-cell-padding-right, 0px))
+  );
+  padding-bottom: var(
+    --tt-table-cell-padding-bottom,
+    var(--tt-table-style-cell-padding-bottom, var(--tt-table-default-cell-padding-bottom, 0px))
+  );
+  padding-left: var(
+    --tt-table-cell-padding-left,
+    var(--tt-table-style-cell-padding-left, var(--tt-table-default-cell-padding-left, 0px))
+  );
 }
 
 .tiptap th {
@@ -80,6 +111,37 @@ This stylesheet draws the borders and padding, shades header cells and selected 
 ```
 
 Every selector starts with `.tiptap`, the class of the editor element. Cells need `position: relative`, because the selection shade and the resize handles are placed inside the cell.
+
+## Padding
+
+The extension stores padding, but your stylesheet draws it. It does so through CSS custom properties in three layers, and each `var()` in the stylesheet takes the first layer that is set:
+
+| Layer   | Who sets it                                                                                                                    | Where                                 | Properties                          |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ----------------------------------- |
+| Own     | The extension, from the `padding` and `cellPadding` attributes                                                                 | Inline, on the cell and the `<table>` | `--tt-table-cell-padding-*`         |
+| Style   | A styling system: code outside the table extension that gives tables a named look, such as the table styles of a Word document | On the cells                          | `--tt-table-style-cell-padding-*`   |
+| Default | Your stylesheet                                                                                                                | On `table`                            | `--tt-table-default-cell-padding-*` |
+
+So a cell's own value wins over the table's, the table's over a style, and a style over your default. [Cell padding](../cells/padding.md#which-padding-a-cell-gets) lists the order with an example.
+
+Custom properties inherit, so a table inside a cell would take the padding of that cell. The `initial` values on `table` stop that. A table's own values are in its inline style, so they still win over the `initial` values.
+
+To change your defaults, change the `--tt-table-default-*` values. A styling system sets the `--tt-table-style-*` properties on each cell, with the value that cell needs at its place in the table, such as a header cell or a cell on the edge, and never on the table.
+
+## Build the rules in code
+
+`@tiptap/extension-table` exports the property names and the `var()` chains, so code that builds the stylesheet, such as CSS-in-JS, uses the same strings as the extension:
+
+| Export                                                                                        | What it holds                                                                                                         |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `CELL_PADDING_VALUES`                                                                         | The padding chain per side, `top`, `right`, `bottom`, `left`. The extension cuts off an exact row with the same value |
+| `CELL_PADDING_PROPERTIES`, `CELL_PADDING_STYLE_PROPERTIES`, `CELL_PADDING_DEFAULT_PROPERTIES` | The property names of each padding layer, per side                                                                    |
+
+```ts
+import { CELL_PADDING_VALUES } from '@tiptap/extension-table'
+
+const cellStyle = { paddingTop: CELL_PADDING_VALUES.top, paddingLeft: CELL_PADDING_VALUES.left }
+```
 
 ## Classes and attributes
 
@@ -157,14 +219,9 @@ The row's own value is in `--tt-table-row-exact-height`, which the row always se
 
 ## Content in clipped cells
 
-With `clipToRowHeight` on, the content of each cell sits in a `<div data-tt-cell-content>`. A rule such as `.tiptap td > p` then no longer matches the paragraphs, so select them through the wrapper too. The wrapper also needs the top and bottom padding of the cell added together in `--tt-table-cell-padding-block`, so it cuts off the content inside the padding. These rules fit the `6px` top and bottom padding of the complete stylesheet:
+With `clipToRowHeight` on, the content of each cell sits in a `<div data-tt-cell-content>`. A rule such as `.tiptap td > p` then no longer matches the paragraphs. Select them through the wrapper too:
 
 ```css
-.tiptap td,
-.tiptap th {
-  --tt-table-cell-padding-block: 12px;
-}
-
 .tiptap :is(td, th) > [data-tt-cell-content] > p {
   margin: 0;
 }

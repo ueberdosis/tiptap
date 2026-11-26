@@ -10,7 +10,7 @@ The extensions bring the table and its commands, but no buttons or menus. You ca
 
 - **Rows and columns.** [Add and delete](./rows-and-columns/add-and-delete.md) them, [move and duplicate](./rows-and-columns/move-and-duplicate.md) them, [sort rows](./rows-and-columns/sort.md) by a column, and mark [header cells](./rows-and-columns/header-cells.md).
 - **Size.** Set [column widths](./size/widths.md) and [row heights](./size/row-heights.md), let the user drag them, and decide what happens to [content taller than its row](./size/clipped-content.md).
-- **Cells.** [Select cells](./cells/select.md), [merge and split](./cells/merge-and-split.md) them, and set [attributes](./cells/attributes.md) such as alignment and background color.
+- **Cells.** [Select cells](./cells/select.md), [merge and split](./cells/merge-and-split.md) them, and set [attributes](./cells/attributes.md) such as alignment and background color, and [padding](./cells/padding.md).
 - **Looks and output.** [Style tables](./guides/style.md) with CSS, build a [table toolbar](./guides/toolbar.md), render tables with a [custom view](./guides/custom-view.md), and read what a table stores in [HTML and Markdown](./guides/html-and-markdown.md).
 
 ## A first look
@@ -56,6 +56,7 @@ Options in this table, such as `table: { resizable: true }`, go into `TableKit.c
 | Cut off content that does not fit            | `tableCell: { clipToRowHeight: true }`                                   | [Content taller than its row](./size/clipped-content.md)                                                  |
 | Select a whole row                           | `selectRow({ index })`                                                   | [Select cells](./cells/select.md#select-a-row-or-column)                                                  |
 | Merge the selected cells                     | `mergeCells()`                                                           | [Merge and split cells](./cells/merge-and-split.md#merge-cells)                                           |
+| Set the padding of a table's cells           | `setTableCellPadding({ top: 4, bottom: 4 })`                             | [Cell padding](./cells/padding.md)                                                                        |
 | Highlight the cell with the cursor           | `table: { markCursorCell: true }`                                        | [Style tables](./guides/style.md#highlight-the-cell-with-the-cursor)                                      |
 | Give a cell a background color               | `setCellAttributes({ backgroundColor: '#fef3c7' })`                      | [Cell attributes](./cells/attributes.md#give-a-cell-a-background-color)                                   |
 | Disable a button when its command cannot run | `editor.can().addRowAfter()`                                             | [Build a table toolbar](./guides/toolbar.md)                                                              |

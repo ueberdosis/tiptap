@@ -15,7 +15,8 @@ The width of a column is stored on its cells in `colwidth`, an array of pixel wi
     "colwidth": [180],
     "align": null,
     "backgroundColor": null,
-    "verticalAlign": null
+    "verticalAlign": null,
+    "padding": null
   },
   "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Design" }] }]
 }
@@ -104,14 +105,14 @@ editor.commands.fixTables()
 
 With the [Markdown](/editor/markdown) extension, tables are read from and written to GitHub Flavored Markdown tables. A Markdown table has a header row and plain cells, so writing a table changes some content, as this table shows:
 
-| Editor table                                | In Markdown                                                           |
-| ------------------------------------------- | --------------------------------------------------------------------- |
-| Header cells                                | Kept. A table without a header row gets an empty one.                 |
-| Alignment (`align`)                         | Kept, taken from the first cell of the column that has one.           |
-| Cell with several paragraphs or line breaks | One line, with `<br>` between the lines. Reading restores the breaks. |
-| Merged cell                                 | One ordinary cell. Rows with fewer cells are padded with empty ones.  |
-| Pipe character in a cell                    | Written as `\|`.                                                      |
-| Row heights and column widths               | Left out.                                                             |
-| `backgroundColor`, `colspan` and `rowspan`  | Left out.                                                             |
+| Editor table                                          | In Markdown                                                           |
+| ----------------------------------------------------- | --------------------------------------------------------------------- |
+| Header cells                                          | Kept. A table without a header row gets an empty one.                 |
+| Alignment (`align`)                                   | Kept, taken from the first cell of the column that has one.           |
+| Cell with several paragraphs or line breaks           | One line, with `<br>` between the lines. Reading restores the breaks. |
+| Merged cell                                           | One ordinary cell. Rows with fewer cells are padded with empty ones.  |
+| Pipe character in a cell                              | Written as `\|`.                                                      |
+| Row heights and column widths                         | Left out.                                                             |
+| `backgroundColor`, `padding`, `colspan` and `rowspan` | Left out.                                                             |
 
 A Markdown table becomes a table with a header row of `tableHeader` cells.
