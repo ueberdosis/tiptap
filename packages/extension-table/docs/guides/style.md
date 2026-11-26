@@ -104,16 +104,22 @@ The attribute follows the selection, also while the editor does not have focus. 
 
 ## Give rows a height in a stylesheet
 
-A row whose `height` is `null` takes its height from your CSS. For a minimum height, set `height` on `tr`. For an exact height that cuts off content with [`clipToRowHeight`](../size/clipped-content.md), also set `--tt-table-row-exact-height`:
+A row whose `height` is `null` takes its height from your CSS, for example from a table style. For a minimum height, set `height` on `tr`. For an exact height that cuts off content with [`clipToRowHeight`](../size/clipped-content.md), also set `--tt-table-style-row-exact-height`. Reset it on every table, so a table nested in a cell does not inherit it:
 
 ```css
-.tiptap tr {
+.tiptap table {
+  --tt-table-style-row-exact-height: initial;
+}
+
+.tiptap table.compact tr {
   height: 32px;
-  --tt-table-row-exact-height: 32px;
+  --tt-table-style-row-exact-height: 32px;
 }
 ```
 
-A height the row stores wins over the stylesheet, because the row writes it as an inline style. So `{ rule: 'auto' }` is not the same as `null`: a row with `auto` stays as tall as its content, even when your stylesheet gives rows a height.
+A height the row stores wins over the stylesheet, because the row writes it as an inline style. So `{ rule: 'auto' }` is not the same as `null`: a row with `auto` stays as tall as its content, and a row with `atLeast` is never cut off, even when your stylesheet gives rows an exact height.
+
+The row's own value is in `--tt-table-row-exact-height`, which the row always sets inline. Do not set it in a stylesheet, as the inline value wins.
 
 ## Content in clipped cells
 

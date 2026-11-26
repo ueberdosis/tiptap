@@ -48,7 +48,7 @@ export const TableRow = Node.create<TableRowOptions>({
   renderHTML({ node, HTMLAttributes }) {
     // An exact row's height is a custom property, so it inherits into a table nested in the
     // row's cells. A row without a height of its own resets it, or the nested table's cells
-    // would be clipped to the outer row.
+    // would be clipped to the outer row. The reset falls through to a table style's height.
     const reset =
       !normalizeRowHeight(node.attrs.height) && clipsToRowHeight(this.editor)
         ? { style: `${ROW_EXACT_HEIGHT_PROPERTY}: initial` }

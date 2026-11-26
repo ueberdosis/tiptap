@@ -55,15 +55,15 @@ The editor reads a cell's width from `colwidth`, such as `colwidth="180,120"`. A
 
 ## Heights in HTML
 
-A row with a height has its rule in `data-tt-height-rule` and the height in its inline style. The style also sets `--tt-table-row-exact-height`, which holds the height of an exact row and which [cell clipping](../size/clipped-content.md) reads:
+A row with a height has its rule in `data-tt-height-rule` and the height in its inline style. The style also sets `--tt-table-row-exact-height`, which holds the height of an exact row and which [cell clipping](../size/clipped-content.md) reads. For the other rules it is `none`, so the row is never cut off:
 
 ```html
-<tr data-tt-height-rule="atLeast" style="height: 60px; --tt-table-row-exact-height: initial;"></tr>
+<tr data-tt-height-rule="atLeast" style="height: 60px; --tt-table-row-exact-height: none;"></tr>
 <tr data-tt-height-rule="exact" style="height: 40px; --tt-table-row-exact-height: 40px;"></tr>
-<tr data-tt-height-rule="auto" style="height: auto; --tt-table-row-exact-height: initial;"></tr>
+<tr data-tt-height-rule="auto" style="height: auto; --tt-table-row-exact-height: none;"></tr>
 ```
 
-A row without a height is a plain `<tr>`. With `clipToRowHeight` on, it is `<tr style="--tt-table-row-exact-height: initial;">`, so a table nested in an exact row is not cut off to the outer row.
+A row without a height is a plain `<tr>`. With `clipToRowHeight` on, it is `<tr style="--tt-table-row-exact-height: initial;">`, so a table nested in an exact row is not cut off to the outer row. A [table style's exact height](./style.md#give-rows-a-height-in-a-stylesheet) still applies to it.
 
 The editor reads the rule from `data-tt-height-rule`. A height without it is `atLeast`, which is how CSS treats the height of a `<tr>`, so HTML from other tools keeps its heights as minimum heights.
 
