@@ -36,6 +36,8 @@ const Sidebar = ({ editor }) => {
           !!cell && ctx.editor.can().moveRow({ from: cell.row, to: cell.row - 1, select: false }),
         canMoveRowDown:
           !!cell && ctx.editor.can().moveRow({ from: cell.row, to: cell.row + 1, select: false }),
+        canDuplicateRow:
+          !!cell && ctx.editor.can().duplicateRow({ index: cell.row, select: false }),
         canDeleteRow: ctx.editor.can().deleteRow(),
         canAddColumnBefore: ctx.editor.can().addColumnBefore(),
         canAddColumnAfter: ctx.editor.can().addColumnAfter(),
@@ -45,6 +47,8 @@ const Sidebar = ({ editor }) => {
         canMoveColumnRight:
           !!cell &&
           ctx.editor.can().moveColumn({ from: cell.column, to: cell.column + 1, select: false }),
+        canDuplicateColumn:
+          !!cell && ctx.editor.can().duplicateColumn({ index: cell.column, select: false }),
         canDeleteColumn: ctx.editor.can().deleteColumn(),
         canMergeCells: ctx.editor.can().mergeCells(),
         canSplitCell: ctx.editor.can().splitCell(),
@@ -116,6 +120,14 @@ const Sidebar = ({ editor }) => {
           Move down
         </button>
         <button
+          onClick={() =>
+            editor.chain().focus().duplicateRow({ index: cell.row, select: false }).run()
+          }
+          disabled={!editorState.canDuplicateRow}
+        >
+          Duplicate
+        </button>
+        <button
           onClick={() => editor.chain().focus().deleteRow().run()}
           disabled={!editorState.canDeleteRow}
         >
@@ -160,6 +172,14 @@ const Sidebar = ({ editor }) => {
           disabled={!editorState.canMoveColumnRight}
         >
           Move right
+        </button>
+        <button
+          onClick={() =>
+            editor.chain().focus().duplicateColumn({ index: cell.column, select: false }).run()
+          }
+          disabled={!editorState.canDuplicateColumn}
+        >
+          Duplicate
         </button>
         <button
           onClick={() => editor.chain().focus().deleteColumn().run()}

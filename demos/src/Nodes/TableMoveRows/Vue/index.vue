@@ -60,6 +60,20 @@
         >
           Move column right
         </button>
+        <button
+          @click="editor.chain().focus().duplicateRow({ index: cell.row, select: false }).run()"
+          :disabled="!cell || !editor.can().duplicateRow({ index: cell.row, select: false })"
+        >
+          Duplicate row
+        </button>
+        <button
+          @click="
+            editor.chain().focus().duplicateColumn({ index: cell.column, select: false }).run()
+          "
+          :disabled="!cell || !editor.can().duplicateColumn({ index: cell.column, select: false })"
+        >
+          Duplicate column
+        </button>
       </div>
     </div>
     <editor-content :editor="editor" />
@@ -107,7 +121,7 @@ export default {
     this.editor = new Editor({
       extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
       content: `
-        <p>Click a cell, then move its row or column. The cursor stays in the cell, so you can click again to move it further.</p>
+        <p>Click a cell, then move its row or column, or duplicate it. The cursor stays in the cell, so you can click again to move it further.</p>
         <table>
           <tbody>
             <tr>

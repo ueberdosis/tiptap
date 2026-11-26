@@ -38,6 +38,10 @@ const MenuBar = ({ editor }) => {
         canMoveColumnRight:
           !!cell &&
           ctx.editor.can().moveColumn({ from: cell.column, to: cell.column + 1, select: false }),
+        canDuplicateRow:
+          !!cell && ctx.editor.can().duplicateRow({ index: cell.row, select: false }),
+        canDuplicateColumn:
+          !!cell && ctx.editor.can().duplicateColumn({ index: cell.column, select: false }),
       }
     },
   })
@@ -99,6 +103,22 @@ const MenuBar = ({ editor }) => {
         >
           Move column right
         </button>
+        <button
+          onClick={() =>
+            editor.chain().focus().duplicateRow({ index: cell.row, select: false }).run()
+          }
+          disabled={!editorState.canDuplicateRow}
+        >
+          Duplicate row
+        </button>
+        <button
+          onClick={() =>
+            editor.chain().focus().duplicateColumn({ index: cell.column, select: false }).run()
+          }
+          disabled={!editorState.canDuplicateColumn}
+        >
+          Duplicate column
+        </button>
       </div>
     </div>
   )
@@ -108,7 +128,7 @@ export default () => {
   const editor = useEditor({
     extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
     content: `
-        <p>Click a cell, then move its row or column. The cursor stays in the cell, so you can click again to move it further.</p>
+        <p>Click a cell, then move its row or column, or duplicate it. The cursor stays in the cell, so you can click again to move it further.</p>
         <table>
           <tbody>
             <tr>

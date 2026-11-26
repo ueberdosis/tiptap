@@ -66,6 +66,12 @@
             Move down
           </button>
           <button
+            @click="editor.chain().focus().duplicateRow({ index: cell.row, select: false }).run()"
+            :disabled="!cell || !editor.can().duplicateRow({ index: cell.row, select: false })"
+          >
+            Duplicate
+          </button>
+          <button
             @click="editor.chain().focus().deleteRow().run()"
             :disabled="!editor.can().deleteRow()"
           >
@@ -116,6 +122,16 @@
             "
           >
             Move right
+          </button>
+          <button
+            @click="
+              editor.chain().focus().duplicateColumn({ index: cell.column, select: false }).run()
+            "
+            :disabled="
+              !cell || !editor.can().duplicateColumn({ index: cell.column, select: false })
+            "
+          >
+            Duplicate
           </button>
           <button
             @click="editor.chain().focus().deleteColumn().run()"
