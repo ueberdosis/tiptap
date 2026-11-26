@@ -1,6 +1,8 @@
 # Select cells
 
-A cell selection holds whole cells that form a rectangle, unlike a text selection, which holds a range of text. Commands such as `mergeCells()` act on it, and your code can make one with `setCellSelection()`.
+A cell selection holds whole cells that form a rectangle, unlike a text selection, which holds a range of text. Commands such as `mergeCells()` act on it, and your code can make one with `selectRow()`, `selectColumn()` or `setCellSelection()`.
+
+- Select cells: [Demo](https://embed.tiptap.dev/preview/Nodes/TableSelectCells)
 
 ## Select cells with the mouse and keyboard
 
@@ -9,6 +11,17 @@ The user makes a cell selection by dragging from one cell into another. Shift-cl
 The editor gives each selected cell the class `selectedCell`, so a selection is visible only when your CSS styles that class. The cells need `position: relative` for a tint drawn with `::after`, as [Style tables](../guides/style.md) shows.
 
 Commands act on the whole cell selection. `mergeCells()` merges it, `setCellAttribute()` sets an attribute on every selected cell, and `addRowAfter()` adds a row below all selected rows. A right-click inside a selection of several cells keeps the selection, so a context menu your app opens on right-click acts on all of them.
+
+## Select a row or column
+
+`selectRow()` selects every cell of a row, and `selectColumn()` every cell of a column. `index` counts from 0, starting at the top row and the left column.
+
+```ts
+editor.chain().focus().selectRow({ index: 0 }).run()
+editor.chain().focus().selectColumn({ index: 1 }).run()
+```
+
+The result is a cell selection, so commands that act on one act on the whole row or column, such as `deleteRow()` or `setCellAttribute()`. Both commands act on the table the selection is in. To select a row in another table, pass `pos`, the position of that table or any position inside it, such as `selectRow({ index: 0, pos: tablePos })`.
 
 ## Select cells from code
 
@@ -51,6 +64,28 @@ TableKit.configure({
 ## Commands
 
 Each command returns `true` when it ran and `false` when it could not run. [Install tables](../install.md#complete-example) has the complete example with the editor.
+
+### selectRow()
+
+Selects every cell of a row. See [Select a row or column](#select-a-row-or-column).
+
+| Argument | Type     | Default       | Description                                          |
+| -------- | -------- | ------------- | ---------------------------------------------------- |
+| `index`  | `number` | Required      | The index of the row, counted from 0                 |
+| `pos`    | `number` | The selection | The position of the table, or any position inside it |
+
+Returns `false` outside a table, and when the table has no row at `index`.
+
+### selectColumn()
+
+Selects every cell of a column. See [Select a row or column](#select-a-row-or-column).
+
+| Argument | Type     | Default       | Description                                          |
+| -------- | -------- | ------------- | ---------------------------------------------------- |
+| `index`  | `number` | Required      | The index of the column, counted from 0              |
+| `pos`    | `number` | The selection | The position of the table, or any position inside it |
+
+Returns `false` outside a table, and when the table has no column at `index`.
 
 ### setCellSelection()
 

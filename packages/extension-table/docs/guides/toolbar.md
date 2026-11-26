@@ -34,11 +34,33 @@ To mark a button as pressed, such as an alignment button, ask `editor.isActive('
 
 ## Act on the row or column of the cursor
 
-A button that acts on the row or column of the cursor needs its index. `selectedRect(editor.state)` returns the selected cells as a rectangle, where `top` is the index of the first selected row and `left` the index of the first selected column.
+A button that moves the row of the cursor needs its index. `selectedRect(editor.state)` returns the selected cells as a rectangle, where `top` is the index of the first selected row and `left` the index of the first selected column.
 
 Import it from `@tiptap/pm/tables`, which the install already added as a peer dependency.
 
 `selectedRect()` throws outside a table, so check `isInTable()` first.
+
+This function moves the row of the cursor down by one:
+
+```ts
+import { isInTable, selectedRect } from '@tiptap/pm/tables'
+
+function moveRowDown() {
+  if (!isInTable(editor.state)) {
+    return false
+  }
+
+  const { top } = selectedRect(editor.state)
+
+  return editor
+    .chain()
+    .focus()
+    .moveRow({ from: top, to: top + 1 })
+    .run()
+}
+```
+
+In the bottom row, `top + 1` is not a row of the table, so `moveRow()` returns `false`. A button that asks `can().moveRow({ from: top, to: top + 1 })` is disabled there. A column works the same way with `left` and `moveColumn()`.
 
 ## Offer Delete table
 
@@ -47,8 +69,6 @@ Import it from `@tiptap/pm/tables`, which the install already added as a peer de
 Compare the selection with the size of the table instead. A selection of every row leaves no row to keep, so Delete row is disabled there, and the same holds for columns. A whole selected row covers every column, so Delete column is disabled then, while Delete row still works:
 
 ```ts
-import { isInTable, selectedRect } from '@tiptap/pm/tables'
-
 editor.on('transaction', () => {
   if (!isInTable(editor.state)) {
     deleteRowButton.disabled = true
@@ -69,6 +89,7 @@ editor.on('transaction', () => {
 
 ## Next steps
 
-The buttons call the commands on this page.
+The buttons call the commands on these pages.
 
 - [Add and delete rows and columns](../rows-and-columns/add-and-delete.md): the commands that change the shape of a table.
+- [Move rows and columns](../rows-and-columns/move-and-duplicate.md): move rows and columns.

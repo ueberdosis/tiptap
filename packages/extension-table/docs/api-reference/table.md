@@ -48,9 +48,13 @@ Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or
 | `deleteTable()`        | Deletes the table                                   | [Add and delete](../rows-and-columns/add-and-delete.md#deletetable)       |
 | `goToNextCell()`       | Moves the cursor to the next cell                   | [Add and delete](../rows-and-columns/add-and-delete.md#gotonextcell)      |
 | `goToPreviousCell()`   | Moves the cursor to the previous cell               | [Add and delete](../rows-and-columns/add-and-delete.md#gotopreviouscell)  |
+| `moveRow()`            | Moves a row to another index                        | [Move](../rows-and-columns/move-and-duplicate.md#moverow)                 |
+| `moveColumn()`         | Moves a column to another index                     | [Move](../rows-and-columns/move-and-duplicate.md#movecolumn)              |
 | `toggleHeaderRow()`    | Turns the first row into header cells, or back      | [Header cells](../rows-and-columns/header-cells.md#toggleheaderrow)       |
 | `toggleHeaderColumn()` | Turns the first column into header cells, or back   | [Header cells](../rows-and-columns/header-cells.md#toggleheadercolumn)    |
 | `toggleHeaderCell()`   | Turns the selected cells into header cells, or back | [Header cells](../rows-and-columns/header-cells.md#toggleheadercell)      |
+| `selectRow()`          | Selects every cell of a row                         | [Select](../cells/select.md#selectrow)                                    |
+| `selectColumn()`       | Selects every cell of a column                      | [Select](../cells/select.md#selectcolumn)                                 |
 | `setCellSelection()`   | Selects cells from code                             | [Select](../cells/select.md#setcellselection)                             |
 | `mergeCells()`         | Merges the selected cells                           | [Merge and split](../cells/merge-and-split.md#mergecells)                 |
 | `splitCell()`          | Splits a merged cell                                | [Merge and split](../cells/merge-and-split.md#splitcell)                  |
