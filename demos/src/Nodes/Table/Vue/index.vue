@@ -1,84 +1,111 @@
 <template>
-  <div v-if="editor" class="container">
-    <div class="control-group">
-      <div class="button-group">
-        <button
-          @click="
-            editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
-          "
-          :disabled="!editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true })"
-        >
-          Insert table
-        </button>
-        <button
-          @click="editor.chain().focus().addRowBefore().run()"
-          :disabled="!editor.can().addRowBefore()"
-        >
-          Add row before
-        </button>
-        <button
-          @click="editor.chain().focus().addRowAfter().run()"
-          :disabled="!editor.can().addRowAfter()"
-        >
-          Add row after
-        </button>
-        <button
-          @click="editor.chain().focus().addColumnBefore().run()"
-          :disabled="!editor.can().addColumnBefore()"
-        >
-          Add column before
-        </button>
-        <button
-          @click="editor.chain().focus().addColumnAfter().run()"
-          :disabled="!editor.can().addColumnAfter()"
-        >
-          Add column after
-        </button>
-        <button
-          @click="editor.chain().focus().deleteRow().run()"
-          :disabled="!editor.can().deleteRow()"
-        >
-          Delete row
-        </button>
-        <button
-          @click="editor.chain().focus().deleteColumn().run()"
-          :disabled="!editor.can().deleteColumn()"
-        >
-          Delete column
-        </button>
-        <button
-          @click="editor.chain().focus().mergeCells().run()"
-          :disabled="!editor.can().mergeCells()"
-        >
-          Merge cells
-        </button>
-        <button
-          @click="editor.chain().focus().splitCell().run()"
-          :disabled="!editor.can().splitCell()"
-        >
-          Split cell
-        </button>
-        <button
-          @click="editor.chain().focus().toggleHeaderRow().run()"
-          :disabled="!editor.can().toggleHeaderRow()"
-        >
-          Toggle header row
-        </button>
-        <button
-          @click="editor.chain().focus().toggleHeaderColumn().run()"
-          :disabled="!editor.can().toggleHeaderColumn()"
-        >
-          Toggle header column
-        </button>
-        <button
-          @click="editor.chain().focus().deleteTable().run()"
-          :disabled="!editor.can().deleteTable()"
-        >
-          Delete table
-        </button>
+  <div v-if="editor" class="col-group">
+    <div class="main">
+      <editor-content :editor="editor" />
+    </div>
+    <div class="sidebar">
+      <div class="sidebar-options">
+        <div class="label-large">Table</div>
+        <div class="button-group" role="group" aria-label="Table">
+          <button
+            @click="
+              editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+            "
+            :disabled="!editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true })"
+          >
+            Insert table
+          </button>
+          <button
+            @click="editor.chain().focus().deleteTable().run()"
+            :disabled="!editor.can().deleteTable()"
+          >
+            Delete table
+          </button>
+        </div>
+
+        <div class="label-large">Rows</div>
+        <div class="button-group" role="group" aria-label="Rows">
+          <button
+            @click="editor.chain().focus().addRowBefore().run()"
+            :disabled="!editor.can().addRowBefore()"
+          >
+            Add above
+          </button>
+          <button
+            @click="editor.chain().focus().addRowAfter().run()"
+            :disabled="!editor.can().addRowAfter()"
+          >
+            Add below
+          </button>
+          <button
+            @click="editor.chain().focus().deleteRow().run()"
+            :disabled="!editor.can().deleteRow()"
+          >
+            Delete
+          </button>
+        </div>
+
+        <div class="label-large">Columns</div>
+        <div class="button-group" role="group" aria-label="Columns">
+          <button
+            @click="editor.chain().focus().addColumnBefore().run()"
+            :disabled="!editor.can().addColumnBefore()"
+          >
+            Add left
+          </button>
+          <button
+            @click="editor.chain().focus().addColumnAfter().run()"
+            :disabled="!editor.can().addColumnAfter()"
+          >
+            Add right
+          </button>
+          <button
+            @click="editor.chain().focus().deleteColumn().run()"
+            :disabled="!editor.can().deleteColumn()"
+          >
+            Delete
+          </button>
+        </div>
+
+        <div class="label-large">Cells</div>
+        <div class="button-group" role="group" aria-label="Cells">
+          <button
+            @click="editor.chain().focus().mergeCells().run()"
+            :disabled="!editor.can().mergeCells()"
+          >
+            Merge
+          </button>
+          <button
+            @click="editor.chain().focus().splitCell().run()"
+            :disabled="!editor.can().splitCell()"
+          >
+            Split
+          </button>
+          <button
+            @click="editor.chain().focus().toggleHeaderCell().run()"
+            :disabled="!editor.can().toggleHeaderCell()"
+          >
+            Header cell
+          </button>
+        </div>
+
+        <div class="label-large">Header</div>
+        <div class="button-group" role="group" aria-label="Header">
+          <button
+            @click="editor.chain().focus().toggleHeaderRow().run()"
+            :disabled="!editor.can().toggleHeaderRow()"
+          >
+            Header row
+          </button>
+          <button
+            @click="editor.chain().focus().toggleHeaderColumn().run()"
+            :disabled="!editor.can().toggleHeaderColumn()"
+          >
+            Header column
+          </button>
+        </div>
       </div>
     </div>
-    <editor-content :editor="editor" />
   </div>
 </template>
 
@@ -113,37 +140,37 @@ export default {
         }),
       ],
       content: `
-        <p>Click into the table, or put the cursor here and insert a new one.</p>
+        <p>Click a cell and use the buttons on the right. Drag across cells to select them, and drag a column border to resize it.</p>
         <table>
           <tbody>
             <tr>
               <th colwidth="220">Task</th>
               <th colwidth="140">Owner</th>
-              <th colspan="2">Dates</th>
+              <th colspan="2" colwidth="100,100">Dates</th>
             </tr>
             <tr>
               <td colwidth="220">Write the brief</td>
               <td colwidth="140">Maria</td>
-              <td>Mar 3</td>
-              <td>Mar 7</td>
+              <td colwidth="100">Mar 3</td>
+              <td colwidth="100">Mar 7</td>
             </tr>
             <tr>
               <td colwidth="220">Review the designs</td>
               <td colwidth="140">Jonas</td>
-              <td>Mar 10</td>
-              <td>Mar 12</td>
+              <td colwidth="100">Mar 10</td>
+              <td colwidth="100">Mar 12</td>
             </tr>
             <tr>
               <td colwidth="220">Build the prototype</td>
               <td colwidth="140">Aisha</td>
-              <td>Mar 13</td>
-              <td>Mar 28</td>
+              <td colwidth="100">Mar 13</td>
+              <td colwidth="100">Mar 28</td>
             </tr>
             <tr>
               <td colwidth="220">Test with users</td>
               <td colwidth="140">Tom</td>
-              <td>Mar 31</td>
-              <td>Apr 4</td>
+              <td colwidth="100">Mar 31</td>
+              <td colwidth="100">Apr 4</td>
             </tr>
           </tbody>
         </table>
@@ -223,6 +250,58 @@ export default {
   &.resize-cursor {
     cursor: ew-resize;
     cursor: col-resize;
+  }
+}
+
+/* Editor on the left, buttons in a sidebar on the right */
+.col-group {
+  display: flex;
+  flex-direction: row;
+  /* The sidebar's border runs down the whole demo, however short the table is */
+  min-height: 100vh;
+
+  @media (max-width: 540px) {
+    flex-direction: column-reverse;
+    min-height: 0;
+  }
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+}
+
+.sidebar {
+  border-left: 1px solid var(--gray-3);
+  flex-grow: 0;
+  flex-shrink: 0;
+  padding: 1rem;
+  width: 15rem;
+
+  @media (min-width: 800px) {
+    width: 20rem;
+  }
+
+  @media (max-width: 540px) {
+    border-bottom: 1px solid var(--gray-3);
+    border-left: unset;
+    width: 100%;
+    padding: 1.5rem;
+  }
+}
+
+.sidebar-options {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: sticky;
+  top: 1rem;
+
+  .label-large:not(:first-child) {
+    margin-top: 0.5rem;
   }
 }
 </style>

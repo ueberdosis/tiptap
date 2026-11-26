@@ -20,26 +20,6 @@
         >
           Align right
         </button>
-        <button
-          @click="editor.chain().focus().setCellAttribute('backgroundColor', '#fef3c7').run()"
-          :disabled="!editor.can().setCellAttribute('backgroundColor', '#fef3c7')"
-        >
-          Yellow background
-        </button>
-        <button
-          @click="editor.chain().focus().setCellAttribute('backgroundColor', null).run()"
-          :disabled="!editor.can().setCellAttribute('backgroundColor', null)"
-        >
-          Remove background
-        </button>
-        <button @click="editor.chain().focus().updateAttributes('table', { noBorder: true }).run()">
-          Hide borders
-        </button>
-        <button
-          @click="editor.chain().focus().updateAttributes('table', { noBorder: false }).run()"
-        >
-          Show borders
-        </button>
       </div>
     </div>
     <editor-content :editor="editor" />
@@ -49,56 +29,10 @@
 <script>
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
-import { Table, TableCell, TableHeader, TableKit } from '@tiptap/extension-table'
+import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 import { Editor, EditorContent } from '@tiptap/vue'
-
-const CustomTable = Table.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      noBorder: {
-        default: false,
-        parseHTML: element => element.hasAttribute('data-no-border'),
-        renderHTML: attributes => (attributes.noBorder ? { 'data-no-border': 'true' } : {}),
-      },
-    }
-  },
-})
-
-const backgroundColor = {
-  default: null,
-  parseHTML: element => element.getAttribute('data-background-color'),
-  renderHTML: attributes => {
-    if (!attributes.backgroundColor) {
-      return {}
-    }
-
-    return {
-      'data-background-color': attributes.backgroundColor,
-      style: `background-color: ${attributes.backgroundColor}`,
-    }
-  },
-}
-
-const CustomTableCell = TableCell.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      backgroundColor,
-    }
-  },
-})
-
-const CustomTableHeader = TableHeader.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      backgroundColor,
-    }
-  },
-})
 
 export default {
   components: {
@@ -113,21 +47,9 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [
-        Document,
-        Paragraph,
-        Text,
-        Gapcursor,
-        TableKit.configure({
-          table: false,
-          tableCell: false,
-          tableHeader: false,
-        }),
-        CustomTable,
-        CustomTableCell,
-        CustomTableHeader,
-      ],
+      extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
       content: `
+        <p>Click a cell or drag across several, then align their text.</p>
         <table>
           <tbody>
             <tr>
@@ -176,13 +98,6 @@ export default {
     overflow: hidden;
     table-layout: fixed;
     width: 100%;
-
-    &[data-no-border] {
-      td,
-      th {
-        border: none;
-      }
-    }
 
     td,
     th {

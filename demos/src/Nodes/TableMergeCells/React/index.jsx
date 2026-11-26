@@ -52,6 +52,7 @@ export default () => {
   const editor = useEditor({
     extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
     content: `
+        <p>Drag across two or more cells to select them, then merge them. Click the Workshop cell, which spans two columns, and split it.</p>
         <table>
           <tbody>
             <tr>

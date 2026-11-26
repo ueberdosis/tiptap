@@ -8,32 +8,30 @@ import { Gapcursor } from '@tiptap/extensions'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
 
-const MenuBar = ({ editor }) => {
+const Sidebar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
     selector: ctx => ({
       canInsertTable: ctx.editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+      canDeleteTable: ctx.editor.can().deleteTable(),
       canAddRowBefore: ctx.editor.can().addRowBefore(),
       canAddRowAfter: ctx.editor.can().addRowAfter(),
+      canDeleteRow: ctx.editor.can().deleteRow(),
       canAddColumnBefore: ctx.editor.can().addColumnBefore(),
       canAddColumnAfter: ctx.editor.can().addColumnAfter(),
-      canDeleteRow: ctx.editor.can().deleteRow(),
       canDeleteColumn: ctx.editor.can().deleteColumn(),
       canMergeCells: ctx.editor.can().mergeCells(),
       canSplitCell: ctx.editor.can().splitCell(),
+      canToggleHeaderCell: ctx.editor.can().toggleHeaderCell(),
       canToggleHeaderRow: ctx.editor.can().toggleHeaderRow(),
       canToggleHeaderColumn: ctx.editor.can().toggleHeaderColumn(),
-      canDeleteTable: ctx.editor.can().deleteTable(),
     }),
   })
 
-  if (!editor) {
-    return null
-  }
-
   return (
-    <div className="control-group">
-      <div className="button-group">
+    <div className="sidebar-options">
+      <div className="label-large">Table</div>
+      <div className="button-group" role="group" aria-label="Table">
         <button
           onClick={() =>
             editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
@@ -43,70 +41,92 @@ const MenuBar = ({ editor }) => {
           Insert table
         </button>
         <button
+          onClick={() => editor.chain().focus().deleteTable().run()}
+          disabled={!editorState.canDeleteTable}
+        >
+          Delete table
+        </button>
+      </div>
+
+      <div className="label-large">Rows</div>
+      <div className="button-group" role="group" aria-label="Rows">
+        <button
           onClick={() => editor.chain().focus().addRowBefore().run()}
           disabled={!editorState.canAddRowBefore}
         >
-          Add row before
+          Add above
         </button>
         <button
           onClick={() => editor.chain().focus().addRowAfter().run()}
           disabled={!editorState.canAddRowAfter}
         >
-          Add row after
-        </button>
-        <button
-          onClick={() => editor.chain().focus().addColumnBefore().run()}
-          disabled={!editorState.canAddColumnBefore}
-        >
-          Add column before
-        </button>
-        <button
-          onClick={() => editor.chain().focus().addColumnAfter().run()}
-          disabled={!editorState.canAddColumnAfter}
-        >
-          Add column after
+          Add below
         </button>
         <button
           onClick={() => editor.chain().focus().deleteRow().run()}
           disabled={!editorState.canDeleteRow}
         >
-          Delete row
+          Delete
+        </button>
+      </div>
+
+      <div className="label-large">Columns</div>
+      <div className="button-group" role="group" aria-label="Columns">
+        <button
+          onClick={() => editor.chain().focus().addColumnBefore().run()}
+          disabled={!editorState.canAddColumnBefore}
+        >
+          Add left
+        </button>
+        <button
+          onClick={() => editor.chain().focus().addColumnAfter().run()}
+          disabled={!editorState.canAddColumnAfter}
+        >
+          Add right
         </button>
         <button
           onClick={() => editor.chain().focus().deleteColumn().run()}
           disabled={!editorState.canDeleteColumn}
         >
-          Delete column
+          Delete
         </button>
+      </div>
+
+      <div className="label-large">Cells</div>
+      <div className="button-group" role="group" aria-label="Cells">
         <button
           onClick={() => editor.chain().focus().mergeCells().run()}
           disabled={!editorState.canMergeCells}
         >
-          Merge cells
+          Merge
         </button>
         <button
           onClick={() => editor.chain().focus().splitCell().run()}
           disabled={!editorState.canSplitCell}
         >
-          Split cell
+          Split
         </button>
+        <button
+          onClick={() => editor.chain().focus().toggleHeaderCell().run()}
+          disabled={!editorState.canToggleHeaderCell}
+        >
+          Header cell
+        </button>
+      </div>
+
+      <div className="label-large">Header</div>
+      <div className="button-group" role="group" aria-label="Header">
         <button
           onClick={() => editor.chain().focus().toggleHeaderRow().run()}
           disabled={!editorState.canToggleHeaderRow}
         >
-          Toggle header row
+          Header row
         </button>
         <button
           onClick={() => editor.chain().focus().toggleHeaderColumn().run()}
           disabled={!editorState.canToggleHeaderColumn}
         >
-          Toggle header column
-        </button>
-        <button
-          onClick={() => editor.chain().focus().deleteTable().run()}
-          disabled={!editorState.canDeleteTable}
-        >
-          Delete table
+          Header column
         </button>
       </div>
     </div>
@@ -125,47 +145,55 @@ export default () => {
       }),
     ],
     content: `
-        <p>Click into the table, or put the cursor here and insert a new one.</p>
+        <p>Click a cell and use the buttons on the right. Drag across cells to select them, and drag a column border to resize it.</p>
         <table>
           <tbody>
             <tr>
               <th colwidth="220">Task</th>
               <th colwidth="140">Owner</th>
-              <th colspan="2">Dates</th>
+              <th colspan="2" colwidth="100,100">Dates</th>
             </tr>
             <tr>
               <td colwidth="220">Write the brief</td>
               <td colwidth="140">Maria</td>
-              <td>Mar 3</td>
-              <td>Mar 7</td>
+              <td colwidth="100">Mar 3</td>
+              <td colwidth="100">Mar 7</td>
             </tr>
             <tr>
               <td colwidth="220">Review the designs</td>
               <td colwidth="140">Jonas</td>
-              <td>Mar 10</td>
-              <td>Mar 12</td>
+              <td colwidth="100">Mar 10</td>
+              <td colwidth="100">Mar 12</td>
             </tr>
             <tr>
               <td colwidth="220">Build the prototype</td>
               <td colwidth="140">Aisha</td>
-              <td>Mar 13</td>
-              <td>Mar 28</td>
+              <td colwidth="100">Mar 13</td>
+              <td colwidth="100">Mar 28</td>
             </tr>
             <tr>
               <td colwidth="220">Test with users</td>
               <td colwidth="140">Tom</td>
-              <td>Mar 31</td>
-              <td>Apr 4</td>
+              <td colwidth="100">Mar 31</td>
+              <td colwidth="100">Apr 4</td>
             </tr>
           </tbody>
         </table>
       `,
   })
 
+  if (!editor) {
+    return null
+  }
+
   return (
-    <>
-      <MenuBar editor={editor} />
-      <EditorContent editor={editor} />
-    </>
+    <div className="col-group">
+      <div className="main">
+        <EditorContent editor={editor} />
+      </div>
+      <div className="sidebar">
+        <Sidebar editor={editor} />
+      </div>
+    </div>
   )
 }

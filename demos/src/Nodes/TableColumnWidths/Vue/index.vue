@@ -52,6 +52,7 @@ export default {
         }),
       ],
       content: `
+        <p>Drag a column border to change one width.</p>
         <table>
           <tbody>
             <tr>

@@ -2,57 +2,11 @@ import './styles.scss'
 
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
-import { Table, TableCell, TableHeader, TableKit } from '@tiptap/extension-table'
+import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
-
-const CustomTable = Table.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      noBorder: {
-        default: false,
-        parseHTML: element => element.hasAttribute('data-no-border'),
-        renderHTML: attributes => (attributes.noBorder ? { 'data-no-border': 'true' } : {}),
-      },
-    }
-  },
-})
-
-const backgroundColor = {
-  default: null,
-  parseHTML: element => element.getAttribute('data-background-color'),
-  renderHTML: attributes => {
-    if (!attributes.backgroundColor) {
-      return {}
-    }
-
-    return {
-      'data-background-color': attributes.backgroundColor,
-      style: `background-color: ${attributes.backgroundColor}`,
-    }
-  },
-}
-
-const CustomTableCell = TableCell.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      backgroundColor,
-    }
-  },
-})
-
-const CustomTableHeader = TableHeader.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      backgroundColor,
-    }
-  },
-})
 
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
@@ -61,8 +15,6 @@ const MenuBar = ({ editor }) => {
       canAlignLeft: ctx.editor.can().setCellAttribute('align', 'left'),
       canAlignCenter: ctx.editor.can().setCellAttribute('align', 'center'),
       canAlignRight: ctx.editor.can().setCellAttribute('align', 'right'),
-      canSetBackground: ctx.editor.can().setCellAttribute('backgroundColor', '#fef3c7'),
-      canRemoveBackground: ctx.editor.can().setCellAttribute('backgroundColor', null),
     }),
   })
 
@@ -91,32 +43,6 @@ const MenuBar = ({ editor }) => {
         >
           Align right
         </button>
-        <button
-          onClick={() =>
-            editor.chain().focus().setCellAttribute('backgroundColor', '#fef3c7').run()
-          }
-          disabled={!editorState.canSetBackground}
-        >
-          Yellow background
-        </button>
-        <button
-          onClick={() => editor.chain().focus().setCellAttribute('backgroundColor', null).run()}
-          disabled={!editorState.canRemoveBackground}
-        >
-          Remove background
-        </button>
-        <button
-          onClick={() => editor.chain().focus().updateAttributes('table', { noBorder: true }).run()}
-        >
-          Hide borders
-        </button>
-        <button
-          onClick={() =>
-            editor.chain().focus().updateAttributes('table', { noBorder: false }).run()
-          }
-        >
-          Show borders
-        </button>
       </div>
     </div>
   )
@@ -124,21 +50,9 @@ const MenuBar = ({ editor }) => {
 
 export default () => {
   const editor = useEditor({
-    extensions: [
-      Document,
-      Paragraph,
-      Text,
-      Gapcursor,
-      TableKit.configure({
-        table: false,
-        tableCell: false,
-        tableHeader: false,
-      }),
-      CustomTable,
-      CustomTableCell,
-      CustomTableHeader,
-    ],
+    extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
     content: `
+        <p>Click a cell or drag across several, then align their text.</p>
         <table>
           <tbody>
             <tr>

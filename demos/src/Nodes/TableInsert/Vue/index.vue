@@ -47,7 +47,7 @@ export default {
     this.editor = new Editor({
       extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
       content: `
-        <p>Put the cursor here and insert a table.</p>
+        <p>Put the cursor in this line and insert a table, with or without a header row. In the table, press Tab to go to the next cell. In the last cell, Tab adds a row.</p>
       `,
     })
   },

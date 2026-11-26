@@ -3,6 +3,14 @@
     <div class="control-group">
       <div class="button-group">
         <button
+          @click="
+            editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+          "
+          :disabled="!editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true })"
+        >
+          Insert table
+        </button>
+        <button
           @click="editor.chain().focus().addRowBefore().run()"
           :disabled="!editor.can().addRowBefore()"
         >
@@ -73,6 +81,7 @@ export default {
     this.editor = new Editor({
       extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
       content: `
+        <p>Click a cell, then add a row or column next to it or delete its row or column. To insert a new table, put the cursor in the last line.</p>
         <table>
           <tbody>
             <tr>
@@ -90,8 +99,14 @@ export default {
               <td>Regular</td>
               <td>€3.60</td>
             </tr>
+            <tr>
+              <td>Flat white</td>
+              <td>Regular</td>
+              <td>€3.40</td>
+            </tr>
           </tbody>
         </table>
+        <p>A new table goes here.</p>
       `,
     })
   },

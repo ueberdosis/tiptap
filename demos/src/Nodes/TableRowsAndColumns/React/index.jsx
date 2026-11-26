@@ -12,6 +12,7 @@ const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
     selector: ctx => ({
+      canInsertTable: ctx.editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
       canAddRowBefore: ctx.editor.can().addRowBefore(),
       canAddRowAfter: ctx.editor.can().addRowAfter(),
       canAddColumnBefore: ctx.editor.can().addColumnBefore(),
@@ -29,6 +30,14 @@ const MenuBar = ({ editor }) => {
   return (
     <div className="control-group">
       <div className="button-group">
+        <button
+          onClick={() =>
+            editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+          }
+          disabled={!editorState.canInsertTable}
+        >
+          Insert table
+        </button>
         <button
           onClick={() => editor.chain().focus().addRowBefore().run()}
           disabled={!editorState.canAddRowBefore}
@@ -80,6 +89,7 @@ export default () => {
   const editor = useEditor({
     extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
     content: `
+        <p>Click a cell, then add a row or column next to it or delete its row or column. To insert a new table, put the cursor in the last line.</p>
         <table>
           <tbody>
             <tr>
@@ -97,8 +107,14 @@ export default () => {
               <td>Regular</td>
               <td>€3.60</td>
             </tr>
+            <tr>
+              <td>Flat white</td>
+              <td>Regular</td>
+              <td>€3.40</td>
+            </tr>
           </tbody>
         </table>
+        <p>A new table goes here.</p>
       `,
   })
 
