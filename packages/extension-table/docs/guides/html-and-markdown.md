@@ -13,7 +13,8 @@ The width of a column is stored on its cells in `colwidth`, an array of pixel wi
     "colspan": 1,
     "rowspan": 1,
     "colwidth": [180],
-    "align": null
+    "align": null,
+    "backgroundColor": null
   },
   "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Design" }] }]
 }
@@ -85,6 +86,6 @@ With the [Markdown](/editor/markdown) extension, tables are read from and writte
 | Merged cell                                 | One ordinary cell. Rows with fewer cells are padded with empty ones.  |
 | Pipe character in a cell                    | Written as `\|`.                                                      |
 | Column widths                               | Left out.                                                             |
-| `colspan` and `rowspan`                     | Left out.                                                             |
+| `backgroundColor`, `colspan` and `rowspan`  | Left out.                                                             |
 
 A Markdown table becomes a table with a header row of `tableHeader` cells.

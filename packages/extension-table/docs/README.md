@@ -10,7 +10,7 @@ The extensions bring the table and its commands, but no buttons or menus. You ca
 
 - **Rows and columns.** [Add and delete](./rows-and-columns/add-and-delete.md) them, [move and duplicate](./rows-and-columns/move-and-duplicate.md) them, and mark [header cells](./rows-and-columns/header-cells.md).
 - **Size.** Set [column widths](./size/widths.md) and let the user drag them.
-- **Cells.** [Select cells](./cells/select.md), [merge and split](./cells/merge-and-split.md) them, and set [attributes](./cells/attributes.md) such as alignment.
+- **Cells.** [Select cells](./cells/select.md), [merge and split](./cells/merge-and-split.md) them, and set [attributes](./cells/attributes.md) such as alignment and background color.
 - **Looks and output.** [Style tables](./guides/style.md) with CSS, build a [table toolbar](./guides/toolbar.md), render tables with a [custom view](./guides/custom-view.md), and read what a table stores in [HTML and Markdown](./guides/html-and-markdown.md).
 
 ## A first look
@@ -39,21 +39,22 @@ editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).ru
 
 Options in this table, such as `table: { resizable: true }`, go into `TableKit.configure()`. Every option and command is on the [Table](./api-reference/table.md) reference page.
 
-| Task                                         | Use                                          | Page                                                                                                      |
-| -------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Add tables to the editor                     | `TableKit`                                   | [Install tables](./install.md)                                                                            |
-| Insert a table                               | `insertTable({ rows, cols, withHeaderRow })` | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#insert-a-table)                    |
-| Add a row below the cursor                   | `addRowAfter()`                              | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#add-rows-and-columns)              |
-| Delete the row of the cursor                 | `deleteRow()`                                | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#delete-rows-and-columns)           |
-| Move a row                                   | `moveRow({ from, to })`                      | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#move-a-row-or-column)      |
-| Insert a copy of a row                       | `duplicateRow({ index })`                    | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
-| Insert a copy of a column                    | `duplicateColumn({ index })`                 | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
-| Make the first row a header row              | `toggleHeaderRow()`                          | [Header cells](./rows-and-columns/header-cells.md#header-row)                                             |
-| Let users resize columns                     | `table: { resizable: true }`                 | [Table and column widths](./size/widths.md#let-users-resize-columns)                                      |
-| Select a whole row                           | `selectRow({ index })`                       | [Select cells](./cells/select.md#select-a-row-or-column)                                                  |
-| Merge the selected cells                     | `mergeCells()`                               | [Merge and split cells](./cells/merge-and-split.md#merge-cells)                                           |
-| Disable a button when its command cannot run | `editor.can().addRowAfter()`                 | [Build a table toolbar](./guides/toolbar.md)                                                              |
-| Look up a keyboard shortcut                  | Tab, Shift-Tab                               | [Keyboard shortcuts](./api-reference/keyboard-shortcuts.md)                                               |
+| Task                                         | Use                                                 | Page                                                                                                      |
+| -------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Add tables to the editor                     | `TableKit`                                          | [Install tables](./install.md)                                                                            |
+| Insert a table                               | `insertTable({ rows, cols, withHeaderRow })`        | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#insert-a-table)                    |
+| Add a row below the cursor                   | `addRowAfter()`                                     | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#add-rows-and-columns)              |
+| Delete the row of the cursor                 | `deleteRow()`                                       | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#delete-rows-and-columns)           |
+| Move a row                                   | `moveRow({ from, to })`                             | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#move-a-row-or-column)      |
+| Insert a copy of a row                       | `duplicateRow({ index })`                           | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
+| Insert a copy of a column                    | `duplicateColumn({ index })`                        | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
+| Make the first row a header row              | `toggleHeaderRow()`                                 | [Header cells](./rows-and-columns/header-cells.md#header-row)                                             |
+| Let users resize columns                     | `table: { resizable: true }`                        | [Table and column widths](./size/widths.md#let-users-resize-columns)                                      |
+| Select a whole row                           | `selectRow({ index })`                              | [Select cells](./cells/select.md#select-a-row-or-column)                                                  |
+| Merge the selected cells                     | `mergeCells()`                                      | [Merge and split cells](./cells/merge-and-split.md#merge-cells)                                           |
+| Give a cell a background color               | `setCellAttributes({ backgroundColor: '#fef3c7' })` | [Cell attributes](./cells/attributes.md#give-a-cell-a-background-color)                                   |
+| Disable a button when its command cannot run | `editor.can().addRowAfter()`                        | [Build a table toolbar](./guides/toolbar.md)                                                              |
+| Look up a keyboard shortcut                  | Tab, Shift-Tab                                      | [Keyboard shortcuts](./api-reference/keyboard-shortcuts.md)                                               |
 
 ## The words these pages use
 

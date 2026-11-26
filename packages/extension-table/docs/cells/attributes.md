@@ -1,6 +1,6 @@
 # Cell attributes
 
-Cell attributes store how a cell looks, such as its text alignment, in the document. Cells and header cells come with `align`, and you add your own by extending the cell node.
+Cell attributes store how a cell looks, such as its text alignment or background color, in the document. Cells and header cells come with `align` and `backgroundColor`, and you add your own by extending the cell node.
 
 - Cell attributes: [Demo](https://embed.tiptap.dev/preview/Nodes/TableCellAttributes)
 
@@ -26,21 +26,34 @@ To show which alignment the cell of the cursor has, such as for a pressed button
 editor.isActive('tableCell', { align: 'center' })
 ```
 
+## Give a cell a background color
+
+`backgroundColor` is a CSS color such as `'#fef3c7'` or `'rgb(254, 243, 199)'`, or `null`, the default, which leaves the color to your CSS. Set it with `setCellAttributes()`, and pass `null` to remove it:
+
+```ts
+editor.chain().focus().setCellAttributes({ backgroundColor: '#fef3c7' }).run()
+editor.chain().focus().setCellAttributes({ backgroundColor: null }).run()
+```
+
+The cell renders the value as an inline `background-color` style, so it shows in `getHTML()` without a stylesheet. The editor reads the color from that style too and keeps it as written, so `#fde68a` stays a hex color.
+
+A value that is not a valid CSS value, such as `'red; color: blue'`, renders nothing.
+
 ## Set an attribute on several cells
 
 `setCellAttribute()` sets one attribute and `setCellAttributes()` several in one undo step. Both act on the cell with the cursor, or on every selected cell, and `null` resets a value to the default of the attribute, so `colspan` and `rowspan` go back to 1. Arrays such as `colwidth` are compared by their content:
 
 ```ts
 editor.chain().focus().setCellAttribute('align', 'right').run()
-editor.chain().focus().setCellAttributes({ align: 'center' }).run()
+editor.chain().focus().setCellAttributes({ align: 'center', backgroundColor: '#fef3c7' }).run()
 ```
 
-| Attribute                        | Set with                                                  |
-| -------------------------------- | --------------------------------------------------------- |
-| `align` and your own             | These two commands                                        |
-| `colspan`, `rowspan`, `colwidth` | [Merging](./merge-and-split.md) and resizing, not by hand |
+| Attribute                               | Set with                                                  |
+| --------------------------------------- | --------------------------------------------------------- |
+| `align`, `backgroundColor` and your own | These two commands                                        |
+| `colspan`, `rowspan`, `colwidth`        | [Merging](./merge-and-split.md) and resizing, not by hand |
 
-Both commands return `false` outside a table and when nothing would change, so `editor.can()` disables a button whose value the cell already has. Both skip a name the cell does not have, such as a misspelled `allign`.
+Both commands return `false` outside a table and when nothing would change, so `editor.can()` disables a button whose value the cell already has. Both skip a name the cell does not have, such as a misspelled `backgroundColour`.
 
 ## Add your own attribute
 
