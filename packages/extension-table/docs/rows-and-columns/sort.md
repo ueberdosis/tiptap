@@ -1,0 +1,59 @@
+# Sort rows
+
+`sortByColumn()` sorts the rows of a table by the text in one column, as a spreadsheet does. Header rows stay where they are.
+
+- Sort rows: [Demo](https://embed.tiptap.dev/preview/Nodes/TableSortRows)
+
+## Sort rows by a column
+
+The examples call the commands on `editor`, the editor of the [complete example](../install.md#complete-example).
+
+Pass the `index` of the column, counted from 0 for the first column, and a `direction`, `'asc'` for A to Z or `'desc'` for Z to A. Without `direction`, the rows sort A to Z. The call acts on the table the selection is in:
+
+```ts
+editor.chain().focus().sortByColumn({ index: 0, direction: 'desc' }).run()
+```
+
+Whole rows move, so each row keeps its cells together. The cursor or a text selection moves with its row and stays on the same text. A cell selection stays on the same rows and columns, so after the sort it holds the cells that moved there.
+
+To sort by the column of the cursor, take its index from the selection. [Build a table toolbar](../guides/toolbar.md) shows how.
+
+## How rows are compared
+
+The sort key is the whole text of the cell in that column, all paragraphs joined. A cell merged across columns gives the same text for each column it spans.
+
+- **Header rows**, whose cells are all header cells, keep their places. The other rows sort around them, so a header row at the top stays at the top, and one in the middle stays there too.
+- **Numbers** in the text compare by value, so "Item 2" comes before "Item 10".
+- **Letters** compare in the sort order of the browser's language, without case and accents, so "Emile" and "émile" count as the same text.
+- **Rows with the same text** keep their order.
+- **Rows with an empty cell** in the column go last, both A to Z and Z to A. A cell that holds only spaces counts as empty.
+
+## When sorting does nothing
+
+`sortByColumn()` returns `false` and changes nothing when the table has a cell that spans several rows, because the rows of that cell cannot move apart. It also returns `false` when the rows are already in that order, or when `index` is not a column of the table.
+
+So a Sort A to Z button that asks `editor.can().sortByColumn({ index: 0 })` is disabled while the table is sorted A to Z.
+
+## A table the cursor is not in
+
+To sort a table that the selection is not in, pass `pos`, the position of the table or any position inside it:
+
+```ts
+editor.commands.sortByColumn({ index: 1, pos: tablePos })
+```
+
+`tablePos` stands for the position of the table, such as the value of `getPos()` in a [custom table view](../guides/custom-view.md).
+
+## Commands
+
+### sortByColumn()
+
+Sorts the rows of a table by the text in one column. See [Sort rows by a column](#sort-rows-by-a-column).
+
+| Argument    | Type                | Default       | Description                                          |
+| ----------- | ------------------- | ------------- | ---------------------------------------------------- |
+| `index`     | `number`            | Required      | The index of the column to sort by, counted from 0   |
+| `direction` | `'asc'` or `'desc'` | `'asc'`       | `'asc'` sorts A to Z, `'desc'` sorts Z to A          |
+| `pos`       | `number`            | The selection | The position of the table, or any position inside it |
+
+Returns `false` outside a table and when `index` is not a column of the table. Also returns `false` when the table has a cell that spans several rows, and when the rows are already in that order.

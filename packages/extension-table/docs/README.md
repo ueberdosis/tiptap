@@ -8,7 +8,7 @@ Tables let the user of your editor put content in rows and columns, merge cells,
 
 The extensions bring the table and its commands, but no buttons or menus. You call the commands from your own toolbar, or use the [Table node](/ui-components/node-components/table-node) UI component, which has menus and handles.
 
-- **Rows and columns.** [Add and delete](./rows-and-columns/add-and-delete.md) them, [move and duplicate](./rows-and-columns/move-and-duplicate.md) them, and mark [header cells](./rows-and-columns/header-cells.md).
+- **Rows and columns.** [Add and delete](./rows-and-columns/add-and-delete.md) them, [move and duplicate](./rows-and-columns/move-and-duplicate.md) them, [sort rows](./rows-and-columns/sort.md) by a column, and mark [header cells](./rows-and-columns/header-cells.md).
 - **Size.** Set [column widths](./size/widths.md) and let the user drag them.
 - **Cells.** [Select cells](./cells/select.md), [merge and split](./cells/merge-and-split.md) them, and set [attributes](./cells/attributes.md) such as alignment and background color.
 - **Looks and output.** [Style tables](./guides/style.md) with CSS, build a [table toolbar](./guides/toolbar.md), render tables with a [custom view](./guides/custom-view.md), and read what a table stores in [HTML and Markdown](./guides/html-and-markdown.md).
@@ -48,6 +48,7 @@ Options in this table, such as `table: { resizable: true }`, go into `TableKit.c
 | Move a row                                   | `moveRow({ from, to })`                             | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#move-a-row-or-column)      |
 | Insert a copy of a row                       | `duplicateRow({ index })`                           | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
 | Insert a copy of a column                    | `duplicateColumn({ index })`                        | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
+| Sort the rows by a column                    | `sortByColumn({ index, direction })`                | [Sort rows](./rows-and-columns/sort.md)                                                                   |
 | Make the first row a header row              | `toggleHeaderRow()`                                 | [Header cells](./rows-and-columns/header-cells.md#header-row)                                             |
 | Let users resize columns                     | `table: { resizable: true }`                        | [Table and column widths](./size/widths.md#let-users-resize-columns)                                      |
 | Select a whole row                           | `selectRow({ index })`                              | [Select cells](./cells/select.md#select-a-row-or-column)                                                  |

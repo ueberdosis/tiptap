@@ -63,6 +63,7 @@ function moveRowDown() {
 In the bottom row, `top + 1` is not a row of the table, so `moveRow()` returns `false`. A button that asks `can().moveRow({ from: top, to: top + 1 })` is disabled there. A column works the same way with `left` and `moveColumn()`.
 
 To copy the row of the cursor, pass the same index to [`duplicateRow({ index: top })`](../rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column).
+To sort by the column of the cursor, pass `left` to [`sortByColumn({ index: left })`](../rows-and-columns/sort.md).
 
 ## Offer Delete table
 

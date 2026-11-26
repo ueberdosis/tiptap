@@ -48,6 +48,7 @@ Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or
 | `deleteTable()`        | Deletes the table                                     | [Add and delete](../rows-and-columns/add-and-delete.md#deletetable)             |
 | `goToNextCell()`       | Moves the cursor to the next cell                     | [Add and delete](../rows-and-columns/add-and-delete.md#gotonextcell)            |
 | `goToPreviousCell()`   | Moves the cursor to the previous cell                 | [Add and delete](../rows-and-columns/add-and-delete.md#gotopreviouscell)        |
+| `sortByColumn()`       | Sorts the rows by the text in one column              | [Sort](../rows-and-columns/sort.md#sortbycolumn)                                |
 | `moveRow()`            | Moves a row to another index                          | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#moverow)         |
 | `moveColumn()`         | Moves a column to another index                       | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#movecolumn)      |
 | `duplicateRow()`       | Inserts a copy of a row after it                      | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicaterow)    |
