@@ -24,6 +24,21 @@ The cut-off line is the row height minus the cell's top and bottom padding. The 
 
 Because the wrapper puts the content one level deeper, select paragraphs as `td > [data-tt-cell-content] > p`, as [Style tables](../guides/style.md#content-in-clipped-cells) shows.
 
+## Let users drag a row below its content
+
+A row dragged with [row resizing](./row-heights.md#let-users-resize-rows) stays as tall as its content. To let the user drag it smaller, turn on `rowResizeBelowContent` for the table with the cursor:
+
+```ts
+editor.commands.setRowResizeBelowContent(true)
+```
+
+| Setting              | A row dragged below its content                                                                                                                                |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `true`               | Gets an exact height, and its cells cut off what does not fit                                                                                                  |
+| `false`, the default | Stays as tall as its content. Turning it off also turns every exact row of the table into an `atLeast` row with the same value, so cut-off content shows again |
+
+Each table stores its own setting, in HTML as `data-tt-row-resize-below-content`. It needs `clipToRowHeight` to cut anything off, and it only affects dragging, so it matters only with `rowResizable`. The extension brings no button for it, so call the command from your own toolbar.
+
 ## Options
 
 Pass `clipToRowHeight` under `tableCell` and `tableHeader` in `TableKit.configure()`, or to `TableCell.configure()` and `TableHeader.configure()`.
@@ -31,3 +46,15 @@ Pass `clipToRowHeight` under `tableCell` and `tableHeader` in `TableKit.configur
 | Option            | Type      | Default | Description                                                                                            |
 | ----------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------ |
 | `clipToRowHeight` | `boolean` | `false` | Wraps the content of each cell in `<div data-tt-cell-content>`, which cuts off content in an exact row |
+
+## Commands
+
+### setRowResizeBelowContent()
+
+Lets the user drag the rows of the table with the cursor below their content, or stops it.
+
+| Argument  | Type      | Description                                                                                              |
+| --------- | --------- | -------------------------------------------------------------------------------------------------------- |
+| `enabled` | `boolean` | `true` allows it. `false` forbids it and turns every exact row into an `atLeast` row with the same value |
+
+Returns `false` outside a table, and when the table already has that setting.

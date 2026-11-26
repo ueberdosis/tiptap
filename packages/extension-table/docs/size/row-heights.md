@@ -1,6 +1,6 @@
 # Row heights
 
-A row is as tall as its content until you give it a height. The height is at least a number of pixels or exactly that many.
+A row is as tall as its content until you give it a height. The height is at least a number of pixels or exactly that many, and the user can drag it with row resizing on.
 
 - Row heights: [Demo](https://embed.tiptap.dev/preview/Nodes/TableRowHeights)
 
@@ -30,3 +30,33 @@ The editor does not check the value, so a height such as `{ rule: 'exact' }` wit
 With cells selected in several rows, the command sets each of those rows. `null` removes the height, and `editor.getAttributes('tableRow').height` reads the height of the row with the cursor. A row you add with `addRowAfter()` or Tab starts without a height.
 
 [HTML and Markdown](../guides/html-and-markdown.md#heights-in-html) shows how a height is stored. `@tiptap/extension-table` exports the TypeScript type `RowHeight`.
+
+## Let users resize rows
+
+Set the Table option `rowResizable` to `true`, and the user can drag the bottom edge of a row:
+
+```ts
+TableKit.configure({
+  table: { rowResizable: true },
+})
+```
+
+The handle and the cursor need the CSS of [Style tables](../guides/style.md). What a drag stores follows Word:
+
+| The user                             | The row gets                                                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Drags a row with an exact height     | The new height, still exact                                                                                                           |
+| Drags any other row                  | `atLeast` the new height, in whole pixels, at least 10                                                                                |
+| Drags a row smaller than its content | Its content height, unless the table allows [dragging below the content](./clipped-content.md#let-users-drag-a-row-below-its-content) |
+| Double-clicks the edge               | `null`, so it fits its content again                                                                                                  |
+
+Dragging works only while the editor is editable. A click on the edge without a drag changes nothing.
+
+## Options
+
+Pass these under `table` in `TableKit.configure()`, or to `Table.configure()`.
+
+| Option         | Type      | Default | Description                                                                           |
+| -------------- | --------- | ------- | ------------------------------------------------------------------------------------- |
+| `rowResizable` | `boolean` | `false` | Lets the user drag the bottom edge of a row, and double-click it to remove the height |
+| `handleWidth`  | `number`  | `5`     | How close to an edge in pixels the pointer has to be. Columns use it too              |

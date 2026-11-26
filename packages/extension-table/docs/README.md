@@ -1,6 +1,6 @@
 # Tables
 
-Tables let the user of your editor put content in rows and columns, merge cells, mark header cells and resize columns. Everything comes from one package, `@tiptap/extension-table`, and [Install tables](./install.md) adds it with TableKit, the extension that registers every table node at once.
+Tables let the user of your editor put content in rows and columns, merge cells, mark header cells and resize columns and rows. Everything comes from one package, `@tiptap/extension-table`, and [Install tables](./install.md) adds it with TableKit, the extension that registers every table node at once.
 
 - Tables: [Demo](https://embed.tiptap.dev/preview/Nodes/Table)
 
@@ -9,7 +9,7 @@ Tables let the user of your editor put content in rows and columns, merge cells,
 The extensions bring the table and its commands, but no buttons or menus. You call the commands from your own toolbar, or use the [Table node](/ui-components/node-components/table-node) UI component, which has menus and handles.
 
 - **Rows and columns.** [Add and delete](./rows-and-columns/add-and-delete.md) them, [move and duplicate](./rows-and-columns/move-and-duplicate.md) them, [sort rows](./rows-and-columns/sort.md) by a column, and mark [header cells](./rows-and-columns/header-cells.md).
-- **Size.** Set [column widths](./size/widths.md) and let the user drag them, give rows a [height](./size/row-heights.md), and decide what happens to [content taller than its row](./size/clipped-content.md).
+- **Size.** Set [column widths](./size/widths.md) and [row heights](./size/row-heights.md), let the user drag them, and decide what happens to [content taller than its row](./size/clipped-content.md).
 - **Cells.** [Select cells](./cells/select.md), [merge and split](./cells/merge-and-split.md) them, and set [attributes](./cells/attributes.md) such as alignment and background color.
 - **Looks and output.** [Style tables](./guides/style.md) with CSS, build a [table toolbar](./guides/toolbar.md), render tables with a [custom view](./guides/custom-view.md), and read what a table stores in [HTML and Markdown](./guides/html-and-markdown.md).
 
@@ -52,6 +52,7 @@ Options in this table, such as `table: { resizable: true }`, go into `TableKit.c
 | Make the first row a header row              | `toggleHeaderRow()`                                                      | [Header cells](./rows-and-columns/header-cells.md#header-row)                                             |
 | Let users resize columns                     | `table: { resizable: true }`                                             | [Table and column widths](./size/widths.md#let-users-resize-columns)                                      |
 | Give a row an exact height                   | `updateAttributes('tableRow', { height: { rule: 'exact', value: 40 } })` | [Row heights](./size/row-heights.md#set-the-height-of-a-row)                                              |
+| Let users resize rows                        | `table: { rowResizable: true }`                                          | [Row heights](./size/row-heights.md#let-users-resize-rows)                                                |
 | Cut off content that does not fit            | `tableCell: { clipToRowHeight: true }`                                   | [Content taller than its row](./size/clipped-content.md)                                                  |
 | Select a whole row                           | `selectRow({ index })`                                                   | [Select cells](./cells/select.md#select-a-row-or-column)                                                  |
 | Merge the selected cells                     | `mergeCells()`                                                           | [Merge and split cells](./cells/merge-and-split.md#merge-cells)                                           |

@@ -55,8 +55,22 @@ This stylesheet draws the borders and padding, shades header cells and selected 
   pointer-events: none;
 }
 
+.tiptap .row-resize-handle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 4px;
+  background-color: #3b82f6;
+  pointer-events: none;
+}
+
 .tiptap.resize-cursor {
   cursor: col-resize;
+}
+
+.tiptap.row-resize-cursor {
+  cursor: row-resize;
 }
 
 .tiptap .tableWrapper {
@@ -65,19 +79,22 @@ This stylesheet draws the borders and padding, shades header cells and selected 
 }
 ```
 
-Every selector starts with `.tiptap`, the class of the editor element. Cells need `position: relative`, because the selection shade and the resize handle are placed inside the cell.
+Every selector starts with `.tiptap`, the class of the editor element. Cells need `position: relative`, because the selection shade and the resize handles are placed inside the cell.
 
 ## Classes and attributes
 
 The editor adds these classes and attributes. They are not in `getHTML()`, except the wrapper with the [`renderWrapper`](./html-and-markdown.md#the-wrapper-in-saved-html) option.
 
-| Name                   | On                                   | When                                                                |
-| ---------------------- | ------------------------------------ | ------------------------------------------------------------------- |
-| `tableWrapper`         | A `<div>` around each `<table>`      | Always in the editor, see [Custom table view](./custom-view.md)     |
-| `selectedCell`         | A `<td>` or `<th>`                   | While it is part of a [cell selection](../cells/select.md)          |
-| `column-resize-handle` | A `<div>` in a cell                  | While the pointer is near the cell's right border, with `resizable` |
-| `resize-cursor`        | The editor element                   | While the pointer is near a column border                           |
-| `data-tt-cursor-cell`  | The `<td>` or `<th>` with the cursor | With `markCursorCell`                                               |
+| Name                         | On                                   | When                                                                      |
+| ---------------------------- | ------------------------------------ | ------------------------------------------------------------------------- |
+| `tableWrapper`               | A `<div>` around each `<table>`      | Always in the editor, see [Custom table view](./custom-view.md)           |
+| `selectedCell`               | A `<td>` or `<th>`                   | While it is part of a [cell selection](../cells/select.md)                |
+| `column-resize-handle`       | A `<div>` in a cell                  | While the pointer is near the cell's right border, with `resizable`       |
+| `resize-cursor`              | The editor element                   | While the pointer is near a column border                                 |
+| `row-resize-handle`          | A `<div>` in a cell                  | While the pointer is near the bottom edge of the row, with `rowResizable` |
+| `row-resize-cursor`          | The editor element                   | While the pointer is near the bottom edge of a row                        |
+| `data-tt-row-resize-preview` | The `<tr>` the user drags            | During the drag, set to the rule the row gets, `exact` or `atLeast`       |
+| `data-tt-cursor-cell`        | The `<td>` or `<th>` with the cursor | With `markCursorCell`                                                     |
 
 To add a class of your own, set the `HTMLAttributes` option of a node, such as `TableKit.configure({ table: { HTMLAttributes: { class: 'report-table' } } })`. It goes on the `<table>` in the editor and in `getHTML()`.
 
@@ -101,6 +118,22 @@ The attribute follows the selection, also while the editor does not have focus. 
   outline-offset: -2px;
 }
 ```
+
+## Show a row's new height while the user drags
+
+While the user drags the bottom edge of a row, the extension shows the new height with a small stylesheet it adds to the page, with the editor option `injectNonce` as its Content Security Policy nonce. An editor created with `injectCSS: false` gets no such stylesheet. To keep the live height there, add these rules:
+
+```css
+.tiptap tr[data-tt-row-resize-preview] {
+  height: var(--tt-table-row-resize-height) !important;
+}
+
+.tiptap tr[data-tt-row-resize-preview='exact'] {
+  --tt-table-row-exact-height: var(--tt-table-row-resize-height) !important;
+}
+```
+
+`--tt-table-row-resize-height` holds the new height on the editor element during the drag. `!important` wins over the height the row stores in its inline style.
 
 ## Give rows a height in a stylesheet
 
