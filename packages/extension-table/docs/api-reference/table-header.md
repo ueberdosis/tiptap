@@ -16,13 +16,14 @@ The node is named `tableHeader` and renders as `<th>`. Its content is `block+`. 
 
 The same as [TableCell](./table-cell.md#attributes).
 
-| Attribute         | Type                                    | Default | HTML                              | Description                                       |
-| ----------------- | --------------------------------------- | ------- | --------------------------------- | ------------------------------------------------- |
-| `colspan`         | `number`                                | `1`     | `colspan`, left out when `1`      | How many columns the cell spans                   |
-| `rowspan`         | `number`                                | `1`     | `rowspan`, left out when `1`      | How many rows the cell spans                      |
-| `colwidth`        | `number[] \| null`                      | `null`  | `colwidth`, comma separated       | The width in pixels of each column the cell spans |
-| `align`           | `'left' \| 'center' \| 'right' \| null` | `null`  | `text-align` in the `style`       | The text alignment                                |
-| `backgroundColor` | `string \| null`                        | `null`  | `background-color` in the `style` | A CSS color                                       |
+| Attribute         | Type                                    | Default | HTML                              | Description                                                                                                             |
+| ----------------- | --------------------------------------- | ------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `colspan`         | `number`                                | `1`     | `colspan`, left out when `1`      | How many columns the cell spans                                                                                         |
+| `rowspan`         | `number`                                | `1`     | `rowspan`, left out when `1`      | How many rows the cell spans                                                                                            |
+| `colwidth`        | `number[] \| null`                      | `null`  | `colwidth`, comma separated       | The width in pixels of each column the cell spans                                                                       |
+| `align`           | `'left' \| 'center' \| 'right' \| null` | `null`  | `text-align` in the `style`       | The text alignment                                                                                                      |
+| `verticalAlign`   | `'top' \| 'middle' \| 'bottom' \| null` | `null`  | `vertical-align` in the `style`   | Where the content sits in the height of the row. See [Cell attributes](../cells/attributes.md#align-content-vertically) |
+| `backgroundColor` | `string \| null`                        | `null`  | `background-color` in the `style` | A CSS color                                                                                                             |
 
 ## Options
 
