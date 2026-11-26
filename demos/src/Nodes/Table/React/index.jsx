@@ -52,6 +52,7 @@ const Sidebar = ({ editor }) => {
         canDeleteColumn: ctx.editor.can().deleteColumn(),
         canMergeCells: ctx.editor.can().mergeCells(),
         canSplitCell: ctx.editor.can().splitCell(),
+        canClearCells: ctx.editor.can().clearCells(),
         canToggleHeaderCell: ctx.editor.can().toggleHeaderCell(),
         canToggleHeaderRow: ctx.editor.can().toggleHeaderRow(),
         canToggleHeaderColumn: ctx.editor.can().toggleHeaderColumn(),
@@ -202,6 +203,12 @@ const Sidebar = ({ editor }) => {
           disabled={!editorState.canSplitCell}
         >
           Split
+        </button>
+        <button
+          onClick={() => editor.chain().focus().clearCells().run()}
+          disabled={!editorState.canClearCells}
+        >
+          Clear
         </button>
         <button
           onClick={() => editor.chain().focus().toggleHeaderCell().run()}

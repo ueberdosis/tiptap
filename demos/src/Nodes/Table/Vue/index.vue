@@ -156,6 +156,12 @@
             Split
           </button>
           <button
+            @click="editor.chain().focus().clearCells().run()"
+            :disabled="!editor.can().clearCells()"
+          >
+            Clear
+          </button>
+          <button
             @click="editor.chain().focus().toggleHeaderCell().run()"
             :disabled="!editor.can().toggleHeaderCell()"
           >
