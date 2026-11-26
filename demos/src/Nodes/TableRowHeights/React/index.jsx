@@ -66,12 +66,13 @@ export default () => {
       Text,
       Gapcursor,
       TableKit.configure({
+        table: { rowResizable: true },
         tableCell: { clipToRowHeight: true },
         tableHeader: { clipToRowHeight: true },
       }),
     ],
     content: `
-        <p>Click a row and give it a height with the buttons.</p>
+        <p>Click a row and give it a height with the buttons. Drag the bottom border of a row to resize it, and double-click the border to remove the height.</p>
         <table>
           <tbody>
             <tr>

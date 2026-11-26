@@ -234,11 +234,11 @@ export default {
         Text,
         Gapcursor,
         TableKit.configure({
-          table: { resizable: true, markCursorCell: true },
+          table: { resizable: true, rowResizable: true, markCursorCell: true },
         }),
       ],
       content: `
-        <p>Click a cell and use the buttons on the right. Drag across cells to select them, and drag a column border to resize it.</p>
+        <p>Click a cell and use the buttons on the right. Drag across cells to select them, and drag a column border or the bottom of a row to resize it.</p>
         <table>
           <tbody>
             <tr>
@@ -345,6 +345,16 @@ export default {
       top: 0;
       width: 4px;
     }
+
+    .row-resize-handle {
+      background-color: var(--purple);
+      bottom: -2px;
+      height: 4px;
+      left: 0;
+      pointer-events: none;
+      position: absolute;
+      right: 0;
+    }
   }
 
   .tableWrapper {
@@ -355,6 +365,11 @@ export default {
   &.resize-cursor {
     cursor: ew-resize;
     cursor: col-resize;
+  }
+
+  &.row-resize-cursor {
+    cursor: ns-resize;
+    cursor: row-resize;
   }
 }
 

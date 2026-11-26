@@ -47,10 +47,25 @@
       position: absolute;
       z-index: 2;
     }
+
+    .row-resize-handle {
+      background-color: var(--purple);
+      bottom: -2px;
+      height: 4px;
+      left: 0;
+      pointer-events: none;
+      position: absolute;
+      right: 0;
+    }
   }
 
   .tableWrapper {
     margin: 1.5rem 0;
     overflow-x: auto;
+  }
+
+  &.row-resize-cursor {
+    cursor: ns-resize;
+    cursor: row-resize;
   }
 }
