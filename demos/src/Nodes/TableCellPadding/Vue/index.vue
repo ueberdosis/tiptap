@@ -142,10 +142,55 @@ export default {
     --tt-table-default-cell-padding-right: 8px;
     --tt-table-default-cell-padding-bottom: 6px;
     --tt-table-default-cell-padding-left: 8px;
+    --tt-table-border-top: initial;
+    --tt-table-border-bottom: initial;
+    --tt-table-border-start: initial;
+    --tt-table-border-end: initial;
+    --tt-table-border-inside-h: initial;
+    --tt-table-border-inside-v: initial;
+    --tt-table-cell-border-top: initial;
+    --tt-table-cell-border-bottom: initial;
+    --tt-table-cell-border-start: initial;
+    --tt-table-cell-border-end: initial;
+    --tt-table-style-cell-border-top: initial;
+    --tt-table-style-cell-border-bottom: initial;
+    --tt-table-style-cell-border-start: initial;
+    --tt-table-style-cell-border-end: initial;
+    --tt-table-default-cell-border-top: 1px solid var(--gray-3);
+    --tt-table-default-cell-border-bottom: 1px solid var(--gray-3);
+    --tt-table-default-cell-border-start: 1px solid var(--gray-3);
+    --tt-table-default-cell-border-end: 1px solid var(--gray-3);
 
     td,
     th {
-      border: 1px solid var(--gray-3);
+      border-top: var(
+        --tt-table-cell-border-top,
+        var(
+          --tt-table-border-inside-h,
+          var(--tt-table-style-cell-border-top, var(--tt-table-default-cell-border-top, none))
+        )
+      );
+      border-bottom: var(
+        --tt-table-cell-border-bottom,
+        var(
+          --tt-table-border-inside-h,
+          var(--tt-table-style-cell-border-bottom, var(--tt-table-default-cell-border-bottom, none))
+        )
+      );
+      border-inline-start: var(
+        --tt-table-cell-border-start,
+        var(
+          --tt-table-border-inside-v,
+          var(--tt-table-style-cell-border-start, var(--tt-table-default-cell-border-start, none))
+        )
+      );
+      border-inline-end: var(
+        --tt-table-cell-border-end,
+        var(
+          --tt-table-border-inside-v,
+          var(--tt-table-style-cell-border-end, var(--tt-table-default-cell-border-end, none))
+        )
+      );
       box-sizing: border-box;
       min-width: 1em;
       padding-top: var(
@@ -166,6 +211,49 @@ export default {
       );
       position: relative;
       vertical-align: top;
+
+      &[data-tt-cell-edge~='top'] {
+        border-top: var(
+          --tt-table-cell-border-top,
+          var(
+            --tt-table-border-top,
+            var(--tt-table-style-cell-border-top, var(--tt-table-default-cell-border-top, none))
+          )
+        );
+      }
+
+      &[data-tt-cell-edge~='bottom'] {
+        border-bottom: var(
+          --tt-table-cell-border-bottom,
+          var(
+            --tt-table-border-bottom,
+            var(
+              --tt-table-style-cell-border-bottom,
+              var(--tt-table-default-cell-border-bottom, none)
+            )
+          )
+        );
+      }
+
+      &[data-tt-cell-edge~='start'] {
+        border-inline-start: var(
+          --tt-table-cell-border-start,
+          var(
+            --tt-table-border-start,
+            var(--tt-table-style-cell-border-start, var(--tt-table-default-cell-border-start, none))
+          )
+        );
+      }
+
+      &[data-tt-cell-edge~='end'] {
+        border-inline-end: var(
+          --tt-table-cell-border-end,
+          var(
+            --tt-table-border-end,
+            var(--tt-table-style-cell-border-end, var(--tt-table-default-cell-border-end, none))
+          )
+        );
+      }
 
       > * {
         margin-bottom: 0;
