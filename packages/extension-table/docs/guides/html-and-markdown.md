@@ -1,10 +1,10 @@
 # Tables in HTML and Markdown
 
-A table is stored in `getJSON()` and `getHTML()` with its column widths as attributes, and Markdown keeps only the text, the header row and the alignment.
+A table is stored in `getJSON()` and `getHTML()` with its column widths and row heights as attributes, and Markdown keeps only the text, the header row and the alignment.
 
 ## What getJSON() stores
 
-The width of a column is stored on its cells in `colwidth`, an array of pixel widths with one entry for each column the cell spans. A cell across two columns has two entries, such as `[180, 120]`, and a cell without a stored width has `null`. This cell is 180 pixels wide:
+The width of a column is stored on its cells in `colwidth`, an array of pixel widths with one entry for each column the cell spans. This cell is 180 pixels wide:
 
 ```json
 {
@@ -21,7 +21,14 @@ The width of a column is stored on its cells in `colwidth`, an array of pixel wi
 }
 ```
 
-[Table and column widths](../size/widths.md) explains how the widths change the table.
+The height of a row is stored on the row:
+
+| Attribute  | Node | Value                                                          |
+| ---------- | ---- | -------------------------------------------------------------- |
+| `colwidth` | cell | `[180]`, `[180, 120]` for a cell across two columns, or `null` |
+| `height`   | row  | `{ rule: 'exact', value: 40 }` or `null`                       |
+
+[Table and column widths](../size/widths.md) and [Row heights](../size/row-heights.md) explain how each value changes the table.
 
 ## Widths in HTML
 
@@ -45,6 +52,22 @@ In `getHTML()`, a cell with a stored width has a `colwidth` attribute, and the t
 The table's style is `width` when every column has a stored width, and `min-width` otherwise. A column without a stored width writes `min-width` instead of `width` on its `<col>`.
 
 The editor reads a cell's width from `colwidth`, such as `colwidth="180,120"`. A cell without one takes the `width` attribute of the matching `<col>`, so HTML from other tools keeps its widths.
+
+## Heights in HTML
+
+A row with a height has its rule in `data-tt-height-rule` and the height in its inline style. The style also sets `--tt-table-row-exact-height`, which holds the height of an exact row and which [cell clipping](../size/clipped-content.md) reads:
+
+```html
+<tr data-tt-height-rule="atLeast" style="height: 60px; --tt-table-row-exact-height: initial;"></tr>
+<tr data-tt-height-rule="exact" style="height: 40px; --tt-table-row-exact-height: 40px;"></tr>
+<tr data-tt-height-rule="auto" style="height: auto; --tt-table-row-exact-height: initial;"></tr>
+```
+
+A row without a height is a plain `<tr>`. With `clipToRowHeight` on, it is `<tr style="--tt-table-row-exact-height: initial;">`, so a table nested in an exact row is not cut off to the outer row.
+
+The editor reads the rule from `data-tt-height-rule`. A height without it is `atLeast`, which is how CSS treats the height of a `<tr>`, so HTML from other tools keeps its heights as minimum heights.
+
+The editor reads pixels and points. A height in another unit, such as `2em`, gives the row `null`.
 
 ## The wrapper in saved HTML
 
@@ -86,7 +109,7 @@ With the [Markdown](/editor/markdown) extension, tables are read from and writte
 | Cell with several paragraphs or line breaks | One line, with `<br>` between the lines. Reading restores the breaks. |
 | Merged cell                                 | One ordinary cell. Rows with fewer cells are padded with empty ones.  |
 | Pipe character in a cell                    | Written as `\|`.                                                      |
-| Column widths                               | Left out.                                                             |
+| Row heights and column widths               | Left out.                                                             |
 | `backgroundColor`, `colspan` and `rowspan`  | Left out.                                                             |
 
 A Markdown table becomes a table with a header row of `tableHeader` cells.

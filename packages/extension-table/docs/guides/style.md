@@ -101,3 +101,31 @@ The attribute follows the selection, also while the editor does not have focus. 
   outline-offset: -2px;
 }
 ```
+
+## Give rows a height in a stylesheet
+
+A row whose `height` is `null` takes its height from your CSS. For a minimum height, set `height` on `tr`. For an exact height that cuts off content with [`clipToRowHeight`](../size/clipped-content.md), also set `--tt-table-row-exact-height`:
+
+```css
+.tiptap tr {
+  height: 32px;
+  --tt-table-row-exact-height: 32px;
+}
+```
+
+A height the row stores wins over the stylesheet, because the row writes it as an inline style. So `{ rule: 'auto' }` is not the same as `null`: a row with `auto` stays as tall as its content, even when your stylesheet gives rows a height.
+
+## Content in clipped cells
+
+With `clipToRowHeight` on, the content of each cell sits in a `<div data-tt-cell-content>`. A rule such as `.tiptap td > p` then no longer matches the paragraphs, so select them through the wrapper too. The wrapper also needs the top and bottom padding of the cell added together in `--tt-table-cell-padding-block`, so it cuts off the content inside the padding. These rules fit the `6px` top and bottom padding of the complete stylesheet:
+
+```css
+.tiptap td,
+.tiptap th {
+  --tt-table-cell-padding-block: 12px;
+}
+
+.tiptap :is(td, th) > [data-tt-cell-content] > p {
+  margin: 0;
+}
+```

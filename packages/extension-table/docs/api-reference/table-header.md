@@ -29,9 +29,10 @@ The same as [TableCell](./table-cell.md#attributes).
 
 Pass options under `tableHeader` in `TableKit.configure()`, or to `TableHeader.configure()`.
 
-| Option           | Type                  | Default | Description                                          |
-| ---------------- | --------------------- | ------- | ---------------------------------------------------- |
-| `HTMLAttributes` | `Record<string, any>` | `{}`    | Attributes for every `<th>` element, such as a class |
+| Option            | Type                  | Default | Description                                                                                                                                                                        |
+| ----------------- | --------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HTMLAttributes`  | `Record<string, any>` | `{}`    | Attributes for every `<th>` element, such as a class                                                                                                                               |
+| `clipToRowHeight` | `boolean`             | `false` | Wraps the content of each header cell in `<div data-tt-cell-content>`, which cuts off content that does not fit in an exact row. See [Clipped content](../size/clipped-content.md) |
 
 ## See also
 
