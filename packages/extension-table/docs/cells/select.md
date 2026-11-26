@@ -23,6 +23,39 @@ editor.chain().focus().selectColumn({ index: 1 }).run()
 
 The result is a cell selection, so commands that act on one act on the whole row or column, such as `deleteRow()` or `setCellAttribute()`. Both commands act on the table the selection is in. To select a row in another table, pass `pos`, the position of that table or any position inside it, such as `selectRow({ index: 0, pos: tablePos })`. As with [moving rows](../rows-and-columns/move-and-duplicate.md#a-table-the-cursor-is-not-in), a position right before a nested table means the nested table, and in a chain `pos` is read in the document as it is at that step.
 
+## Select all in a table
+
+In a table cell, select all widens the selection one step at a time. Select all is Mod-A, which is Cmd-A on macOS and Ctrl-A on other systems:
+
+1. The first Mod-A selects the content of the cell.
+2. The second selects every cell of the table, as a cell selection.
+3. The third selects the whole document.
+
+In an empty cell, the first Mod-A selects every cell of the table, because there is no content to select. With a cell selection of some cells, Mod-A also selects every cell. With a selection that starts outside the table, it selects the whole document.
+
+To make Mod-A in a cell select the whole document right away, extend `Table` and turn off its `Mod-a` shortcut. A shortcut that returns `false` passes the key on, so the editor's own select all runs:
+
+```ts
+import { Table, TableKit } from '@tiptap/extension-table'
+
+const TableWithoutCellSelectAll = Table.extend({
+  addKeyboardShortcuts() {
+    return {
+      ...this.parent?.(),
+      'Mod-a': () => false,
+    }
+  },
+})
+
+const extensions = [
+  // StarterKit and the rest of your extensions
+  TableKit.configure({ table: false }),
+  TableWithoutCellSelectAll,
+]
+```
+
+`...this.parent?.()` keeps the other shortcuts of `Table`, such as Tab. `table: false` leaves the original `Table` out of TableKit, as [Use an extended node](../api-reference/table-kit.md#use-an-extended-node) explains.
+
 ## Select cells from code
 
 `setCellSelection()` selects the cells from `anchorCell` to `headCell`. Both are document positions right before a cell. This example selects every cell of the table the cursor is in:
