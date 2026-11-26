@@ -1,27 +1,28 @@
-# TableRow extension
+# TableRow
 
-TableRow is the node for a row of a table. It holds the cells and header cells of the row, and [TableKit](./table-kit.md) adds it together with the other table nodes.
+TableRow is the node for a row of a table. It holds the cells and header cells of the row.
 
-## Install
+## Import
 
-TableRow is part of the `@tiptap/extension-table` package. [Install tables](../install.md) adds it with [TableKit](./table-kit.md) and has the complete example. To register the node without TableKit, import it from its own entry point:
+[TableKit](./table-kit.md) adds TableRow together with the other table nodes, and [Install tables](../install.md) shows how. To register it alone, import it from its own entry point:
 
 ```ts
 import { TableRow } from '@tiptap/extension-table/row'
 ```
 
-## The node
-
-TableRow is named `tableRow` and renders as `<tr>`. A row holds cells and header cells in any order, so its content is `(tableCell | tableHeader)*`. To allow only ordinary cells, change the content to `tableCell*`, as [Tables without header cells](../structure/header-cells.md#tables-without-header-cells) shows. The commands that add, delete and move between rows are on [Rows and columns](../structure/rows-and-columns.md).
+The node is named `tableRow` and renders as `<tr>`. Its content is `(tableCell | tableHeader)*`, so a row holds cells and header cells in any order. To allow only ordinary cells, see [Tables without header cells](../rows-and-columns/header-cells.md#tables-without-header-cells).
 
 ## Options
 
-Pass these options under `tableRow` in `TableKit.configure()`, or to `TableRow.configure()`.
+Pass options under `tableRow` in `TableKit.configure()`, or to `TableRow.configure()`.
 
 | Option           | Type                  | Default | Description                                          |
 | ---------------- | --------------------- | ------- | ---------------------------------------------------- |
 | `HTMLAttributes` | `Record<string, any>` | `{}`    | Attributes for every `<tr>` element, such as a class |
 
-## Source code
+## See also
 
-[packages/extension-table/src/row/](https://github.com/ueberdosis/tiptap/blob/main/packages/extension-table/src/row)
+Related pages:
+
+- [Table](./table.md) for the table node and the commands.
+- [Add and delete rows and columns](../rows-and-columns/add-and-delete.md) for the commands that work on rows.

@@ -1,10 +1,10 @@
-# Table extension
+# Table
 
-Table is the node that holds the rows of a table. It brings the table commands, the keyboard shortcuts and the options for resizing and rendering. [TableKit](./table-kit.md) adds it together with the row and cell nodes.
+Table is the node that holds the rows of a table. It brings the table commands and the options for resizing and rendering.
 
-## Install
+## Import
 
-Table is part of the `@tiptap/extension-table` package. [Install tables](../install.md) adds it with [TableKit](./table-kit.md) and has the complete example. To register the node without TableKit, import it from its own entry point. A table also needs the row and cell nodes, so register them next to it:
+[TableKit](./table-kit.md) adds Table together with the row and cell nodes, and [Install tables](../install.md) shows how. To register the nodes one by one, import each from its own entry point:
 
 ```ts
 import { Table } from '@tiptap/extension-table/table'
@@ -12,113 +12,50 @@ import { TableRow } from '@tiptap/extension-table/row'
 import { TableCell } from '@tiptap/extension-table/cell'
 import { TableHeader } from '@tiptap/extension-table/header'
 
-const extensions = [Table, TableRow, TableCell, TableHeader]
+const extensions = [Table.configure({ resizable: true }), TableRow, TableCell, TableHeader]
 ```
+
+The node is named `table` and renders as `<table>`. It holds one or more rows.
 
 ## Options
 
-Pass these options under `table` in `TableKit.configure()`, or to `Table.configure()`:
+Pass options under `table` in `TableKit.configure()`, such as `TableKit.configure({ table: { resizable: true } })`, or to `Table.configure()`.
 
-```ts
-TableKit.configure({
-  table: { resizable: true, HTMLAttributes: { class: 'report-table' } },
-})
-```
-
-| Option                    | Type                         | Default     | Description                                                                                                                                        |
-| ------------------------- | ---------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HTMLAttributes`          | `Record<string, any>`        | `{}`        | Attributes for the `<table>` element, in the editor and in `getHTML()`. See [Style tables](../appearance/style.md#classes)                         |
-| `resizable`               | `boolean`                    | `false`     | Lets the user drag column borders to resize columns. See [Column widths](../appearance/column-widths.md#let-users-resize-columns)                  |
-| `cellMinWidth`            | `number`                     | `25`        | The smallest width of a column in pixels. See [How wide a column is](../appearance/column-widths.md#how-wide-a-column-is)                          |
-| `handleWidth`             | `number`                     | `5`         | How close to a border, in pixels, the pointer has to be to start a resize                                                                          |
-| `lastColumnResizable`     | `boolean`                    | `true`      | Whether the right border of the last column can be dragged                                                                                         |
-| `allowTableNodeSelection` | `boolean`                    | `false`     | Lets the table be selected as one node. See [Select the whole table](../structure/select-and-merge-cells.md#select-the-whole-table)                |
-| `renderWrapper`           | `boolean`                    | `false`     | Wraps each table in `<div class="tableWrapper">` in `getHTML()`. See [The wrapper in saved HTML](../appearance/style.md#the-wrapper-in-saved-html) |
-| `View`                    | A node view class, or `null` | `TableView` | The class that renders the table in the editor. See [Custom view](#custom-view)                                                                    |
-
-## Custom view
-
-The `View` option sets the class that renders a table in the editor. The default, `TableView`, renders the `<div class="tableWrapper">` with the `<table>` in it, and keeps the table's `<colgroup>` and width in step with the column widths while the user resizes.
-
-To change what the editor renders around a table, extend `TableView` and pass the constructor's arguments on to it. In the subclass, `this.dom` is the wrapper element and `this.table` the `<table>`. This view adds a class to the wrapper:
-
-```ts
-import { TableKit, TableView } from '@tiptap/extension-table'
-
-class ReportTableView extends TableView {
-  constructor(node, cellMinWidth, view, HTMLAttributes) {
-    super(node, cellMinWidth, view, HTMLAttributes)
-    this.dom.classList.add('report-table-wrapper')
-  }
-}
-
-TableKit.configure({
-  table: { View: ReportTableView },
-})
-```
-
-With `View: null`, the editor shows the table as the same HTML that `getHTML()` returns for it. The editor then has no wrapper unless `renderWrapper` is `true`.
+| Option                    | Type                         | Default     | Description                                                                                                                                            |
+| ------------------------- | ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `HTMLAttributes`          | `Record<string, any>`        | `{}`        | Attributes for the `<table>` element, in the editor and in `getHTML()`. See [Style tables](../guides/style.md)                                         |
+| `resizable`               | `boolean`                    | `false`     | Lets the user drag column borders. See [Let users resize columns](../size/widths.md#let-users-resize-columns)                                          |
+| `cellMinWidth`            | `number`                     | `25`        | The smallest width in pixels the user can drag a column to. See [Table and column widths](../size/widths.md)                                           |
+| `handleWidth`             | `number`                     | `5`         | How close to a border, in pixels, the pointer has to be to start a resize                                                                              |
+| `lastColumnResizable`     | `boolean`                    | `true`      | Whether the right border of the last column can be dragged. See [Table and column widths](../size/widths.md)                                           |
+| `allowTableNodeSelection` | `boolean`                    | `false`     | Keeps a node selection of the whole table as one node, instead of turning it into a selection of all its cells. See [Select cells](../cells/select.md) |
+| `renderWrapper`           | `boolean`                    | `false`     | Wraps each table in `<div class="tableWrapper">` in `getHTML()`. See [HTML and Markdown](../guides/html-and-markdown.md)                               |
+| `View`                    | A node view class, or `null` | `TableView` | The class that renders the table in the editor. See [Custom table view](../guides/custom-view.md)                                                      |
 
 ## Commands
 
-Each command is described on the page of its task. All of them work in a chain, such as `editor.chain().focus().addRowAfter().run()`, and with `editor.can()`, which returns `false` where a command cannot run. [Build a toolbar](../structure/rows-and-columns.md#build-a-toolbar) shows both.
+Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or `editor.commands.addRowAfter()` in code. `editor.can().addRowAfter()` returns `false` where the command cannot run. Each link goes to the page with the command's arguments and an example.
 
-| Command                                     | What it does                                             | Page                                                                              |
-| ------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `insertTable()`                             | Inserts a table                                          | [Rows and columns](../structure/rows-and-columns.md#inserttable)                  |
-| `addRowBefore()`, `addRowAfter()`           | Adds a row above or below                                | [Rows and columns](../structure/rows-and-columns.md#addrowbefore)                 |
-| `addColumnBefore()`, `addColumnAfter()`     | Adds a column left or right                              | [Rows and columns](../structure/rows-and-columns.md#addcolumnbefore)              |
-| `deleteRow()`, `deleteColumn()`             | Deletes the selected rows or columns                     | [Rows and columns](../structure/rows-and-columns.md#deleterow)                    |
-| `deleteTable()`                             | Deletes the table                                        | [Rows and columns](../structure/rows-and-columns.md#deletetable)                  |
-| `goToNextCell()`, `goToPreviousCell()`      | Moves the cursor to the next or previous cell            | [Rows and columns](../structure/rows-and-columns.md#gotonextcell)                 |
-| `mergeCells()`                              | Merges the selected cells                                | [Select and merge cells](../structure/select-and-merge-cells.md#mergecells)       |
-| `splitCell()`                               | Splits a merged cell                                     | [Select and merge cells](../structure/select-and-merge-cells.md#splitcell)        |
-| `mergeOrSplit()`                            | Merges, or splits when there is nothing to merge         | [Select and merge cells](../structure/select-and-merge-cells.md#mergeorsplit)     |
-| `setCellSelection()`                        | Selects cells from code                                  | [Select and merge cells](../structure/select-and-merge-cells.md#setcellselection) |
-| `toggleHeaderRow()`, `toggleHeaderColumn()` | Turns the first row or column into header cells, or back | [Header cells](../structure/header-cells.md#toggleheaderrow)                      |
-| `toggleHeaderCell()`                        | Turns the selected cells into header cells, or back      | [Header cells](../structure/header-cells.md#toggleheadercell)                     |
-| `setCellAttribute()`                        | Sets an attribute on the selected cells                  | [Cell attributes](../appearance/cell-attributes.md#setcellattribute)              |
-| `fixTables()`                               | Repairs the structure of every table                     | [Repair tables](#repair-tables)                                                   |
+| Command                | What it does                                        | Page                                                                      |
+| ---------------------- | --------------------------------------------------- | ------------------------------------------------------------------------- |
+| `insertTable()`        | Inserts a table                                     | [Add and delete](../rows-and-columns/add-and-delete.md#inserttable)       |
+| `addRowBefore()`       | Adds a row above                                    | [Add and delete](../rows-and-columns/add-and-delete.md#addrowbefore)      |
+| `addRowAfter()`        | Adds a row below                                    | [Add and delete](../rows-and-columns/add-and-delete.md#addrowafter)       |
+| `addColumnBefore()`    | Adds a column to the left                           | [Add and delete](../rows-and-columns/add-and-delete.md#addcolumnbefore)   |
+| `addColumnAfter()`     | Adds a column to the right                          | [Add and delete](../rows-and-columns/add-and-delete.md#addcolumnafter)    |
+| `deleteRow()`          | Deletes the selected rows                           | [Add and delete](../rows-and-columns/add-and-delete.md#deleterow)         |
+| `deleteColumn()`       | Deletes the selected columns                        | [Add and delete](../rows-and-columns/add-and-delete.md#deletecolumn)      |
+| `deleteTable()`        | Deletes the table                                   | [Add and delete](../rows-and-columns/add-and-delete.md#deletetable)       |
+| `goToNextCell()`       | Moves the cursor to the next cell                   | [Add and delete](../rows-and-columns/add-and-delete.md#gotonextcell)      |
+| `goToPreviousCell()`   | Moves the cursor to the previous cell               | [Add and delete](../rows-and-columns/add-and-delete.md#gotopreviouscell)  |
+| `toggleHeaderRow()`    | Turns the first row into header cells, or back      | [Header cells](../rows-and-columns/header-cells.md#toggleheaderrow)       |
+| `toggleHeaderColumn()` | Turns the first column into header cells, or back   | [Header cells](../rows-and-columns/header-cells.md#toggleheadercolumn)    |
+| `toggleHeaderCell()`   | Turns the selected cells into header cells, or back | [Header cells](../rows-and-columns/header-cells.md#toggleheadercell)      |
+| `setCellSelection()`   | Selects cells from code                             | [Select](../cells/select.md#setcellselection)                             |
+| `mergeCells()`         | Merges the selected cells                           | [Merge and split](../cells/merge-and-split.md#mergecells)                 |
+| `splitCell()`          | Splits a merged cell                                | [Merge and split](../cells/merge-and-split.md#splitcell)                  |
+| `mergeOrSplit()`       | Merges, or splits when there is nothing to merge    | [Merge and split](../cells/merge-and-split.md#mergeorsplit)               |
+| `setCellAttribute()`   | Sets an attribute on the selected cells             | [Attributes](../cells/attributes.md#setcellattribute)                     |
+| `fixTables()`          | Repairs the structure of every table                | [HTML and Markdown](../guides/html-and-markdown.md#repair-a-broken-table) |
 
-## Keyboard shortcuts
-
-These shortcuts work while the cursor is in a table:
-
-| Shortcut                  | What it does                                                           |
-| ------------------------- | ---------------------------------------------------------------------- |
-| Tab                       | Moves to the next cell. In the last cell, adds a row and moves into it |
-| Shift-Tab                 | Moves to the previous cell                                             |
-| Backspace, Delete         | Deletes the table when every cell of it is selected                    |
-| Mod-Backspace, Mod-Delete | The same as Backspace and Delete                                       |
-
-Mod is Cmd on macOS and Ctrl on other systems.
-
-## Repair tables
-
-A table is broken when its rows have different numbers of cells, or when a merged cell spans past the end of the table. HTML from other tools sometimes has such tables.
-
-After each change to a table, such as typing in it, the editor repairs that table: it adds the missing cells and shortens the spans. A table loaded with `content` or `setContent()` stays as it is until a change touches it.
-
-To repair every table right after loading content, call `fixTables()`:
-
-```ts
-editor.commands.setContent(html)
-editor.commands.fixTables()
-```
-
-`html` stands for the HTML you load. `fixTables()` takes no arguments and always returns `true`.
-
-## Markdown
-
-With the [Markdown](/editor/markdown) extension, tables are read from and written to Markdown tables in the GitHub Flavored Markdown format. A Markdown table becomes a table whose first row holds header cells, and the alignment of a column sets the [`align`](../appearance/cell-attributes.md#align-text-in-a-cell) attribute of its cells.
-
-Markdown tables are simpler than editor tables, so some content changes when you write a table to Markdown:
-
-- **A cell with several paragraphs or line breaks** is written on one line, with `<br>` between the lines.
-- **A merged cell** is written as one ordinary cell, because Markdown tables have no merged cells.
-- **A table without a header row** gets an empty header row, because a Markdown table needs one.
-- **A `|` in a cell** is escaped as `\|`.
-
-## Source code
-
-[packages/extension-table/](https://github.com/ueberdosis/tiptap/blob/main/packages/extension-table/)
+Keyboard shortcuts are listed on [Keyboard shortcuts](./keyboard-shortcuts.md).

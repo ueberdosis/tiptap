@@ -1,0 +1,81 @@
+# Custom table view
+
+The `View` option sets the class that draws a table in the editor. Extend `TableView` to add a class, a toolbar or other elements around a table, or set `View: null` to draw the table as plain HTML.
+
+## Extend TableView
+
+The default `TableView` draws a `<div class="tableWrapper">` with the `<table>` in it. It draws the wrapper in the editor whether or not columns are resizable.
+
+The view also keeps the table's `<colgroup>` and width in step with the column widths. The wrapper lets `overflow-x: auto` scroll a table that is wider than the editor.
+
+To change what the editor draws around a table, extend `TableView` and pass the constructor arguments on with `super()`. In the subclass, `this.dom` is the wrapper element and `this.table` is the `<table>`. This view adds a class to the wrapper:
+
+```ts
+import { TableKit, TableView } from '@tiptap/extension-table'
+
+class ReportTableView extends TableView {
+  constructor(node, cellMinWidth, view, HTMLAttributes) {
+    super(node, cellMinWidth, view, HTMLAttributes)
+    this.dom.classList.add('report-table-wrapper')
+  }
+}
+
+TableKit.configure({
+  table: { View: ReportTableView },
+})
+```
+
+[Install tables](../install.md#complete-example) has the complete editor around `TableKit.configure()`. The Table extension creates the view once for each table and passes these arguments:
+
+| Argument         | Description                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `node`           | The table node.                                                                                         |
+| `cellMinWidth`   | The `cellMinWidth` option of Table.                                                                     |
+| `view`           | The editor view, which finds positions in the document and dispatches changes.                          |
+| `HTMLAttributes` | The attributes of the `<table>`, from the `HTMLAttributes` option and the attributes of the table node. |
+
+## Add controls next to the table
+
+Add controls to `this.dom`, not to `this.table`, because the `<table>` holds the rows the user edits. Elements you add to `this.dom` stay while the user edits the table. They exist in the editor only, so `getHTML()` does not contain them.
+
+This view adds a toolbar after each table, with a button that deletes that table:
+
+```ts
+class TableViewWithToolbar extends TableView {
+  constructor(node, cellMinWidth, view, HTMLAttributes) {
+    super(node, cellMinWidth, view, HTMLAttributes)
+    this.toolbar = this.dom.appendChild(document.createElement('div'))
+    this.toolbar.className = 'table-toolbar'
+    this.toolbar.contentEditable = 'false'
+
+    const button = this.toolbar.appendChild(document.createElement('button'))
+    button.textContent = 'Delete table'
+    button.addEventListener('click', () => {
+      const tablePos = view.posAtDOM(this.dom, 0) - 1
+
+      editor.commands.command(({ tr }) => {
+        tr.delete(tablePos, tablePos + this.node.nodeSize)
+        return true
+      })
+    })
+  }
+
+  stopEvent(event) {
+    return this.toolbar.contains(event.target)
+  }
+}
+```
+
+The button reaches the editor through the `editor` constant, which exists by the time the user clicks. `view.posAtDOM(this.dom, 0)` returns the position inside the table, before its first row, so the table starts one position earlier. `TableView` keeps `this.node` up to date as the user edits the table.
+
+`contentEditable = 'false'` keeps the cursor out of the toolbar. The editor calls `stopEvent()` for each event inside the view, and returning `true` leaves clicks and key presses in the toolbar to your buttons.
+
+## Turn the view off
+
+With `View: null`, the editor draws each table as the same HTML that `getHTML()` returns. That HTML has no wrapper unless the Table option `renderWrapper` is `true`.
+
+```ts
+TableKit.configure({
+  table: { View: null, renderWrapper: true },
+})
+```

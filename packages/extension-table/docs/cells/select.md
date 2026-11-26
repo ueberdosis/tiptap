@@ -1,0 +1,64 @@
+# Select cells
+
+A cell selection holds whole cells that form a rectangle, unlike a text selection, which holds a range of text. Commands such as `mergeCells()` act on it, and your code can make one with `setCellSelection()`.
+
+## Select cells with the mouse and keyboard
+
+The user makes a cell selection by dragging from one cell into another. Shift-click in a second cell does the same while the cursor is in a cell. So does Shift and an arrow key at the edge of a cell.
+
+The editor gives each selected cell the class `selectedCell`, so a selection is visible only when your CSS styles that class. The cells need `position: relative` for a tint drawn with `::after`, as [Style tables](../guides/style.md) shows.
+
+Commands act on the whole cell selection. `mergeCells()` merges it, `setCellAttribute()` sets an attribute on every selected cell, and `addRowAfter()` adds a row below all selected rows. A right-click inside a selection of several cells keeps the selection, so a context menu your app opens on right-click acts on all of them.
+
+## Select cells from code
+
+`setCellSelection()` selects the cells from `anchorCell` to `headCell`. Both are document positions right before a cell. This example selects every cell of the table the cursor is in:
+
+```ts
+import { findParentNode } from '@tiptap/core'
+
+const table = findParentNode(node => node.type.name === 'table')(editor.state.selection)
+
+if (table) {
+  const cellPositions: number[] = []
+
+  table.node.descendants((node, pos) => {
+    if (node.type.name === 'tableCell' || node.type.name === 'tableHeader') {
+      cellPositions.push(table.start + pos)
+      return false
+    }
+  })
+
+  editor.commands.setCellSelection({
+    anchorCell: cellPositions[0],
+    headCell: cellPositions[cellPositions.length - 1],
+  })
+}
+```
+
+`findParentNode()` returns the table as `table.node` and the position where its content starts as `table.start`. The positions that `descendants()` gives count from that start, so `table.start + pos` is the position in the document.
+
+## Select the whole table
+
+By default, a node selection of a table, such as `editor.commands.setNodeSelection(table.pos)`, becomes a cell selection of all its cells. To keep the table selected as one node, for example to drag it or to show a menu for the table, set the `allowTableNodeSelection` option to `true`:
+
+```ts
+TableKit.configure({
+  table: { allowTableNodeSelection: true },
+})
+```
+
+## Commands
+
+Each command returns `true` when it ran and `false` when it could not run. [Install tables](../install.md#complete-example) has the complete example with the editor.
+
+### setCellSelection()
+
+Selects the cells in the rectangle from one cell to another. See [Select cells from code](#select-cells-from-code).
+
+| Argument     | Type     | Default      | Description                                                   |
+| ------------ | -------- | ------------ | ------------------------------------------------------------- |
+| `anchorCell` | `number` | Required     | The position right before the cell where the selection starts |
+| `headCell`   | `number` | `anchorCell` | The position right before the cell where it ends              |
+
+Returns `true`.

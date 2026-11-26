@@ -1,0 +1,74 @@
+# Build a table toolbar
+
+A table toolbar is a set of buttons that call table commands and follow the cursor, so a button is disabled where its command cannot run. You build it from `focus()`, `can()` and, for buttons that act on the row or column of the cursor, `selectedRect()`.
+
+The main demo on the [overview](../README.md) has a toolbar built this way. The examples use the `editor` of the [complete example](../install.md#complete-example).
+
+## Call a command from a button
+
+A button calls its command in a chain that starts with `focus()`, so the cursor returns to the editor after the click. `editor.commands.addRowAfter()` runs the same command without that step.
+
+```ts
+const button = document.querySelector('.add-row-after')
+
+button.addEventListener('click', () => {
+  editor.chain().focus().addRowAfter().run()
+})
+```
+
+`.add-row-after` stands for a button in your page. A command returns `true` when it ran and `false` when it could not, and `run()` at the end of a chain returns the same.
+
+## Disable a button
+
+`editor.can()` runs a command without changing the document and returns `false` where the command would fail, such as outside a table. Ask it on every `transaction` event, which fires on each change and each move of the cursor, so the button follows the cursor in and out of a table:
+
+```ts
+editor.on('transaction', () => {
+  button.disabled = !editor.can().addRowAfter()
+})
+```
+
+`can().insertTable()` is `true` anywhere, so a button that inserts a table needs no check.
+
+To mark a button as pressed, such as an alignment button, ask `editor.isActive('tableCell', { align: 'center' })`. To show the table buttons only while the cursor is in a table, ask `isInTable(editor.state)`, imported from `@tiptap/pm/tables`.
+
+## Act on the row or column of the cursor
+
+A button that acts on the row or column of the cursor needs its index. `selectedRect(editor.state)` returns the selected cells as a rectangle, where `top` is the index of the first selected row and `left` the index of the first selected column.
+
+Import it from `@tiptap/pm/tables`, which the install already added as a peer dependency.
+
+`selectedRect()` throws outside a table, so check `isInTable()` first.
+
+## Offer Delete table
+
+`deleteRow()` and `deleteColumn()` return `false` and change nothing when the selection covers every row or every column. `can()` does not show this, because it returns `true` for them, so a Delete row button stays enabled and a click does nothing.
+
+Compare the selection with the size of the table instead. A selection of every row leaves no row to keep, so Delete row is disabled there, and the same holds for columns. A whole selected row covers every column, so Delete column is disabled then, while Delete row still works:
+
+```ts
+import { isInTable, selectedRect } from '@tiptap/pm/tables'
+
+editor.on('transaction', () => {
+  if (!isInTable(editor.state)) {
+    deleteRowButton.disabled = true
+    deleteColumnButton.disabled = true
+    return
+  }
+
+  const { top, bottom, left, right, map } = selectedRect(editor.state)
+
+  deleteRowButton.disabled = bottom - top === map.height
+  deleteColumnButton.disabled = right - left === map.width
+})
+```
+
+`deleteRowButton` and `deleteColumnButton` stand for your buttons. Where one of them is disabled, a Delete table button is what the user wants.
+
+`deleteTable()` deletes the table the cursor is in and returns `false` outside a table. A user who selects every cell can also press Backspace or Delete, which deletes the table.
+
+## Next steps
+
+The buttons call the commands on this page.
+
+- [Add and delete rows and columns](../rows-and-columns/add-and-delete.md): the commands that change the shape of a table.

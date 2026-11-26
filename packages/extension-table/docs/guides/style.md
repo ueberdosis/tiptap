@@ -1,0 +1,76 @@
+# Style tables
+
+The table extensions ship no CSS, so your stylesheet decides how a table looks. This page has a complete stylesheet and lists the classes the editor adds.
+
+## A complete stylesheet
+
+This stylesheet draws the borders and padding, shades header cells and selected cells, and shows the resize handles.
+
+[Install tables](../install.md#complete-example) has a shorter one for a first editor.
+
+```css
+.tiptap table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  margin: 0;
+}
+
+.tiptap td,
+.tiptap th {
+  border: 1px solid #d1d5db;
+  box-sizing: border-box;
+  min-width: 1em;
+  padding: 6px 8px;
+  position: relative;
+  vertical-align: top;
+}
+
+.tiptap th {
+  background-color: #f3f4f6;
+  font-weight: bold;
+  text-align: left;
+}
+
+.tiptap .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(59, 130, 246, 0.15);
+  pointer-events: none;
+}
+
+.tiptap .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: -2px;
+  width: 4px;
+  background-color: #3b82f6;
+  pointer-events: none;
+}
+
+.tiptap.resize-cursor {
+  cursor: col-resize;
+}
+
+.tiptap .tableWrapper {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+}
+```
+
+Every selector starts with `.tiptap`, the class of the editor element. Cells need `position: relative`, because the selection shade and the resize handle are placed inside the cell.
+
+## Classes
+
+The editor adds these classes. They are not in `getHTML()`, except the wrapper with the [`renderWrapper`](./html-and-markdown.md#the-wrapper-in-saved-html) option.
+
+| Name                   | On                              | When                                                                |
+| ---------------------- | ------------------------------- | ------------------------------------------------------------------- |
+| `tableWrapper`         | A `<div>` around each `<table>` | Always in the editor, see [Custom table view](./custom-view.md)     |
+| `selectedCell`         | A `<td>` or `<th>`              | While it is part of a [cell selection](../cells/select.md)          |
+| `column-resize-handle` | A `<div>` in a cell             | While the pointer is near the cell's right border, with `resizable` |
+| `resize-cursor`        | The editor element              | While the pointer is near a column border                           |
+
+To add a class of your own, set the `HTMLAttributes` option of a node, such as `TableKit.configure({ table: { HTMLAttributes: { class: 'report-table' } } })`. It goes on the `<table>` in the editor and in `getHTML()`.
