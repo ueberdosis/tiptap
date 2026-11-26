@@ -2,7 +2,7 @@ import type { Transaction } from '@tiptap/pm/state'
 import { findTable } from '@tiptap/pm/tables'
 import type { EditorView } from '@tiptap/pm/view'
 
-import { findTableElement } from './findTableElement.js'
+import type { FindTableElements } from './findTableElements.js'
 import { getContentWidth } from './getContentWidth.js'
 import { getRelativeShares } from './getRelativeShares.js'
 import { measureContentWidths } from './measureContentWidths.js'
@@ -24,6 +24,7 @@ const WRAP_ALLOWANCE = 1
  *
  * @param tr - The transaction to change.
  * @param view - The editor view, to measure the rendered table.
+ * @param findElements - Finds the elements the table is drawn in.
  * @param minWidth - The narrowest a column may get, in pixels.
  * @param apply - Whether to change `tr`, or only check.
  * @returns Whether there is a rendered table to fit.
@@ -31,6 +32,7 @@ const WRAP_ALLOWANCE = 1
 export function fitTableToContents(
   tr: Transaction,
   view: EditorView,
+  findElements: FindTableElements,
   minWidth: number,
   apply: boolean,
 ): boolean {
@@ -42,10 +44,11 @@ export function fitTableToContents(
 
   // Measured in the view, which shows the document before this transaction's steps.
   const renderedPos = tr.mapping.invert().map(table.pos)
-  const element = findTableElement(view, renderedPos)
-  const containerWidth = element?.parentElement ? getContentWidth(element.parentElement) : 0
+  const elements = findElements(view, renderedPos)
+  const container = elements[0]?.parentElement
+  const containerWidth = container ? getContentWidth(container) : 0
 
-  if (!element || !containerWidth) {
+  if (!containerWidth) {
     return false
   }
 
@@ -53,14 +56,14 @@ export function fitTableToContents(
     return true
   }
 
-  const natural = measureContentWidths(table.node, element, 'max-content')
+  const natural = measureContentWidths(table.node, elements, 'max-content')
 
   if (!natural) {
     return false
   }
 
   const fits = natural.reduce((total, width) => total + width, 0) <= containerWidth
-  const measured = fits ? natural : measureContentWidths(table.node, element, containerWidth)
+  const measured = fits ? natural : measureContentWidths(table.node, elements, containerWidth)
 
   if (!measured) {
     return false

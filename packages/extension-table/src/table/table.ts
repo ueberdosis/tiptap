@@ -40,6 +40,8 @@ import { createColGroup } from './utilities/createColGroup.js'
 import { createTable } from './utilities/createTable.js'
 import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllCellsSelected.js'
 import { distributeColumns } from './utilities/distributeColumns.js'
+import type { FindTableElements } from './utilities/findTableElements.js'
+import { findTableElements } from './utilities/findTableElements.js'
 import { fitTableToContents } from './utilities/fitTableToContents.js'
 import { fitTableToPage } from './utilities/fitTableToPage.js'
 import { getRelativeWidth } from './utilities/getRelativeWidth.js'
@@ -308,6 +310,25 @@ declare module '@tiptap/core' {
       setCellSelection: (position: { anchorCell: number; headCell?: number }) => ReturnType
     }
   }
+
+  interface Storage {
+    table: TableStorage
+  }
+}
+
+/**
+ * What the table extension keeps at runtime, in `editor.storage.table`.
+ */
+export interface TableStorage {
+  /**
+   * Finds every `<table>` element a table node is drawn in, in order. `fitTableToContents`
+   * measures the rows of all of them as one table.
+   *
+   * By default it is the one element the editor view draws for the node. An extension that
+   * draws a table in several elements, such as one per page, replaces it. Each row of the
+   * table must be in one of the elements. A row may be repeated or split across them.
+   */
+  findTableElements: FindTableElements
 }
 
 /**
@@ -330,6 +351,12 @@ export const Table = Node.create<TableOptions>({
       View: TableView,
       lastColumnResizable: true,
       allowTableNodeSelection: false,
+    }
+  },
+
+  addStorage() {
+    return {
+      findTableElements,
     }
   },
 
@@ -631,7 +658,13 @@ export const Table = Node.create<TableOptions>({
       fitTableToContents:
         () =>
         ({ tr, view, dispatch }) =>
-          fitTableToContents(tr, view, this.options.cellMinWidth, !!dispatch),
+          fitTableToContents(
+            tr,
+            view,
+            this.storage.findTableElements,
+            this.options.cellMinWidth,
+            !!dispatch,
+          ),
       goToNextCell:
         () =>
         ({ state, dispatch }) => {

@@ -150,5 +150,33 @@ describe('table width commands', () => {
 
       expect(widths(editor)).toEqual({ width: 100, columns: [[76], [126]] })
     })
+
+    it('measures every part of a table drawn in several elements', () => {
+      editor = createEditor(
+        '<table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr>' +
+          '<tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table><p>after</p>',
+      )
+      layOut()
+
+      // Two pages: the first row on one, the second on the next, below a repeated first row.
+      const part = (...rows: string[][]) => {
+        const element = document.createElement('table')
+
+        element.innerHTML = `<tbody>${rows
+          .map(row => `<tr>${row.map(text => `<td><p>${text}</p></td>`).join('')}</tr>`)
+          .join('')}</tbody>`
+        document.body.appendChild(document.createElement('div')).appendChild(element)
+
+        return element
+      }
+      const parts = [part(['abc', 'abcdefg']), part(['abc', 'abcdefg'], ['x', 'xxxxxxxxx'])]
+
+      editor.storage.table.findTableElements = () => parts
+      editor.commands.setTextSelection(IN_TABLE)
+
+      expect(editor.can().fitTableToContents()).toBe(true)
+      expect(editor.commands.fitTableToContents()).toBe(true)
+      expect(widths(editor)).toEqual({ width: null, columns: [[31], [91]] })
+    })
   })
 })
