@@ -15,7 +15,8 @@ This stylesheet draws the borders and padding, shades header cells and selected 
   width: 100%;
   margin: 0;
 
-  /* A nested table does not inherit the padding of the cell it is in */
+  /* A nested table does not inherit the padding or the row height of the cell it is in */
+  --tt-table-style-row-exact-height: initial;
   --tt-table-cell-padding-top: initial;
   --tt-table-cell-padding-right: initial;
   --tt-table-cell-padding-bottom: initial;
@@ -200,13 +201,9 @@ While the user drags the bottom edge of a row, the extension shows the new heigh
 
 ## Give rows a height in a stylesheet
 
-A row whose `height` is `null` takes its height from your CSS, for example from a table style. For a minimum height, set `height` on `tr`. For an exact height that cuts off content with [`clipToRowHeight`](../size/clipped-content.md), also set `--tt-table-style-row-exact-height`. Select the rows with `> tbody > tr`, so the rows of a table nested in a cell do not match, and reset the property on every table, so the nested table does not inherit it either:
+A row whose `height` is `null` takes its height from your CSS, for example from a table style. For a minimum height, set `height` on `tr`. For an exact height that cuts off content with [`clipToRowHeight`](../size/clipped-content.md), also set `--tt-table-style-row-exact-height`. Select the rows with `> tbody > tr`, so the rows of a table nested in a cell do not match. The [complete stylesheet](#a-complete-stylesheet) resets the property on every table, so the nested table does not inherit it either:
 
 ```css
-.tiptap table {
-  --tt-table-style-row-exact-height: initial;
-}
-
 .tiptap table.compact > tbody > tr {
   height: 32px;
   --tt-table-style-row-exact-height: 32px;
