@@ -252,6 +252,13 @@ describe('row resizing', () => {
 
     expect(events).toContain('mousemove')
     expect(events).toContain('mouseup')
+
+    const dispatched = vi.spyOn(editor.view, 'dispatch')
+
+    mouse(window, 'mousemove', ROW_HEIGHT + 30, 1)
+    mouse(window, 'mouseup', ROW_HEIGHT + 30)
+
+    expect(dispatched).not.toHaveBeenCalled()
   })
 
   it('goes on with the drag when a plugin is registered mid-drag', () => {
@@ -264,6 +271,92 @@ describe('row resizing', () => {
 
     expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
     expect(editor.view.dom.querySelector('tr[data-tt-row-resize-preview]')).toBeNull()
+  })
+
+  it('ends the drag when the pointer was released outside the window', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    drag(editor, ROW_HEIGHT + 20)
+    // No mouseup reaches the page, the next move has no button pressed.
+    mouse(window, 'mousemove', ROW_HEIGHT + 20, 0)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
+
+    mouse(window, 'mousemove', ROW_HEIGHT + 40, 0)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
+  })
+
+  it('draws the handle on every cell that ends in the row, also one that spans into it', () => {
+    editor = createEditor(
+      '<tr><td rowspan="2"><p>a</p></td><td><p>b</p></td></tr><tr><td><p>e</p></td></tr>',
+    )
+
+    // The bottom edge of `b` is the first row's: `a` goes on below it.
+    const [a, b] = editor.view.dom.querySelectorAll('td p')
+
+    mouse(b, 'mousemove', ROW_HEIGHT - 2)
+    expect(editor.view.dom.querySelectorAll('.row-resize-handle')).toHaveLength(1)
+
+    // The bottom edge of `a` is the second row's, which `a` and `e` end in.
+    mouse(a, 'mousemove', ROW_HEIGHT - 2)
+    expect(editor.view.dom.querySelectorAll('.row-resize-handle')).toHaveLength(2)
+
+    mouse(a, 'mousedown', ROW_HEIGHT - 2, 1)
+    mouse(window, 'mousemove', ROW_HEIGHT + 20, 1)
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    const rows = editor.state.doc.firstChild!.content.content
+
+    expect(rows.map(row => row.attrs.height)).toEqual([null, { rule: 'atLeast', value: 62 }, null])
+  })
+
+  it('resizes the row of a nested table, not the row around it', () => {
+    editor = createEditor(
+      '<tr><td><table><tbody><tr><td><p>inner</p></td></tr></tbody></table></td>' +
+        '<td><p>b</p></td></tr>',
+    )
+
+    const inner = editor.view.dom.querySelector('td td p') as HTMLElement
+
+    mouse(inner, 'mousemove', ROW_HEIGHT - 2)
+    mouse(inner, 'mousedown', ROW_HEIGHT - 2, 1)
+    mouse(window, 'mousemove', ROW_HEIGHT + 20, 1)
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    const outerRow = editor.state.doc.firstChild!.firstChild!
+    const innerRow = outerRow.firstChild!.firstChild!.firstChild!
+
+    expect(outerRow.attrs.height).toBeNull()
+    expect(innerRow.attrs.height).toEqual({ rule: 'atLeast', value: 62 })
+  })
+
+  it('adds no stylesheet with injectCSS turned off, and still writes the height', () => {
+    document.querySelector('style[data-tiptap-style-table-row-resizing]')?.remove()
+
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      injectCSS: false,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ rowResizable: true }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: '<table><tbody><tr><td><p>a</p></td></tr></tbody></table>',
+    })
+
+    drag(editor, ROW_HEIGHT + 20)
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(document.querySelector('style[data-tiptap-style-table-row-resizing]')).toBeNull()
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
   })
 
   it('leaves the drag to the column when the pointer is on the corner of a cell', () => {
