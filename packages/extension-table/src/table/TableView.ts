@@ -143,8 +143,9 @@ export class TableView implements NodeView {
     )
     this.table.classList.add(...classes)
 
-    // A style on the node, for example parsed from <table style="...">, goes after the
-    // configured one, so it wins where both set a property. updateColumns adds the widths.
+    // A style on the node, for example parsed from <table style="...">, goes last, so it wins
+    // over the configured one. If the node's style is rendered, HTMLAttributes already holds
+    // it, and the repeat changes nothing. updateColumns adds the widths.
     const declarations = document.createElement('div').style
 
     declarations.cssText = [HTMLAttributes.style, node.attrs.style].filter(Boolean).join('; ')
