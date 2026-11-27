@@ -43,21 +43,21 @@ describe('table width commands', () => {
     vi.restoreAllMocks()
   })
 
-  describe('fitTableToPage', () => {
+  describe('fitTableToContainer', () => {
     it('makes a pixel table 100% wide and keeps the proportions', () => {
       editor = createEditor(table('', cell('a', [100]), cell('b', [300])))
       editor.commands.setTextSelection(IN_TABLE)
 
-      expect(editor.commands.fitTableToPage()).toBe(true)
+      expect(editor.commands.fitTableToContainer()).toBe(true)
       expect(widths(editor)).toEqual({ width: 100, columns: [[100], [300]] })
-      expect(editor.can().fitTableToPage()).toBe(false)
+      expect(editor.can().fitTableToContainer()).toBe(false)
     })
 
     it('gives a column without a width the average share', () => {
       editor = createEditor(table(' style="width: 60%"', cell('a', [20]), cell('b')))
       editor.commands.setTextSelection(IN_TABLE)
 
-      editor.commands.fitTableToPage()
+      editor.commands.fitTableToContainer()
 
       expect(widths(editor)).toEqual({ width: 100, columns: [[20], [20]] })
     })
