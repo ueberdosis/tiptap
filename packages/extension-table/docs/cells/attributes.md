@@ -35,7 +35,7 @@ editor.chain().focus().setCellAttributes({ backgroundColor: '#fef3c7' }).run()
 editor.chain().focus().setCellAttributes({ backgroundColor: null }).run()
 ```
 
-The cell renders the value as an inline `background-color` style, so it shows in `getHTML()` without a stylesheet. The editor reads the color from that style too and keeps it as written, so `#fde68a` stays a hex color. It reads only `background-color`, not the `background` shorthand. When the style has `background-color` more than once, the last one wins, as in CSS.
+The cell renders the value as an inline `background-color` style, so it shows in `getHTML()` without a stylesheet. The editor reads the color from that style too and keeps it as written, so `#fde68a` stays a hex color. It reads only `background-color`, not the `background` shorthand. When the style has `background-color` more than once, the editor keeps the last value that is not rejected.
 
 An empty value, or one with `;`, `{` or `}`, such as `'red; color: blue'`, renders nothing. Any other string goes into the style as it is, without a check that it is a color.
 
@@ -44,7 +44,7 @@ An empty value, or one with `;`, `{` or `}`, such as `'red; color: blue'`, rende
 HTML pasted from Word, Google Docs or a web page can carry a cell's background color in its `style`, and the editor keeps it. To drop it, extend `TableCell` and `TableHeader` and give the attribute a `parseHTML` that returns `null`. A color set with a command still renders:
 
 ```ts
-import { TableCell, TableHeader, TableKit } from '@tiptap/extension-table'
+import { TableCell, TableHeader } from '@tiptap/extension-table'
 
 const CustomTableCell = TableCell.extend({
   addAttributes() {
