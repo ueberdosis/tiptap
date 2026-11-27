@@ -23,7 +23,7 @@ const FULL_WIDTH = 100
  * @param view - The editor view, to measure the rendered table.
  * @param measureColumns - Measures the content widths of the table's columns.
  * @param minWidth - The narrowest a column may get, in pixels.
- * @param apply - Whether to change `tr`, or only check. A check lays nothing out, so it
+ * @param apply - Whether to change `tr`, or only check. A check measures no columns, so it
  *   stays cheap, and is true also when the widths would not change.
  * @returns Whether there is a table whose columns can be measured.
  */
