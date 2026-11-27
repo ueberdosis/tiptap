@@ -200,4 +200,28 @@ describe('TableView updates', () => {
     expect(table.style.border).toBe('')
     expect(table.style.borderTopWidth).toBe('')
   })
+
+  it('keeps a configured style next to a style on the node', () => {
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        NodeStyleTable.configure({ HTMLAttributes: { style: 'background: yellow' } }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: '<table><tbody><tr><td><p>a</p></td></tr></tbody></table>',
+    })
+
+    setTableAttribute(editor, 'style', 'color: red')
+
+    const table = tableElement(editor)
+
+    expect(table.style.color).toBe('red')
+    expect(table.style.background).toContain('yellow')
+    expect(editor.getHTML()).toContain('background: yellow')
+  })
 })
