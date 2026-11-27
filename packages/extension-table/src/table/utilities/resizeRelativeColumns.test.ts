@@ -32,4 +32,15 @@ describe('resizeRelativeColumns', () => {
       width: 42.5,
     })
   })
+
+  it('does not grow the table past its container', () => {
+    expect(resizeRelativeColumns({ ...base, column: 2, delta: 600 })).toEqual({
+      widths: [200, 200, 600],
+      width: 100,
+    })
+  })
+
+  it('only lets a table wider than its container shrink', () => {
+    expect(resizeRelativeColumns({ ...base, width: 120, column: 2, delta: 100 }).width).toBe(120)
+  })
 })

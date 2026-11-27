@@ -1,3 +1,5 @@
+const FULL_WIDTH = 100
+
 export type RelativeResize = {
   /** The rendered width of each column, in pixels, when the drag started. */
   widths: number[]
@@ -18,7 +20,8 @@ export type RelativeResize = {
  * with a relative width.
  *
  * An inner border moves width between the column and its right neighbour, so the table
- * keeps its width. The last column's border changes the table's width instead.
+ * keeps its width. The last column's border changes the table's width instead, up to the
+ * width of the container.
  *
  * @returns The new pixel width of each column and the table's new width in percent.
  */
@@ -33,7 +36,10 @@ export function resizeRelativeColumns({
   const next = widths.slice()
 
   if (column === widths.length - 1) {
-    next[column] = Math.max(minWidth, widths[column] + delta)
+    // The last border stops at the container's edge. A table already wider only shrinks.
+    const room = Math.max(0, ((FULL_WIDTH - width) / 100) * containerWidth)
+
+    next[column] = Math.max(minWidth, widths[column] + Math.min(delta, room))
 
     const grown = ((next[column] - widths[column]) / containerWidth) * 100
 
