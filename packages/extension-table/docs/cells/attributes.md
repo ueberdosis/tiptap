@@ -39,6 +39,29 @@ The cell renders the value as an inline `background-color` style, so it shows in
 
 A value that is not a valid CSS value, such as `'red; color: blue'`, renders nothing.
 
+## Ignore a value in pasted HTML
+
+HTML pasted from Word, Google Docs or a web page can carry a cell's background color in its `style`, and the editor keeps it. To drop it, extend `TableCell` and give the attribute a `parseHTML` that returns `null`. A color set with a command still renders:
+
+```ts
+import { TableCell } from '@tiptap/extension-table'
+
+const CustomTableCell = TableCell.extend({
+  addAttributes() {
+    const attributes = this.parent?.() ?? {}
+
+    return {
+      ...attributes,
+      backgroundColor: { ...attributes.backgroundColor, parseHTML: () => null },
+    }
+  },
+})
+```
+
+Use it in place of `TableCell`, as in [Add your own attribute](#add-your-own-attribute). Every attribute the table nodes read from HTML works the same way.
+
+HTML you saved with `getHTML()` loads through the same `parseHTML`, so it loses the color too. Save the document as JSON if you need both.
+
 ## Set an attribute on several cells
 
 `setCellAttribute()` sets one attribute and `setCellAttributes()` several in one undo step. Both act on the cell with the cursor, or on every selected cell, and `null` resets a value to the default of the attribute, so `colspan` and `rowspan` go back to 1. Arrays such as `colwidth` are compared by their content:
