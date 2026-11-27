@@ -1,22 +1,28 @@
-import type { Editor } from '@tiptap/core'
+import type { Schema } from '@tiptap/pm/model'
+
+const cache = new WeakMap<Schema, boolean>()
 
 /**
- * Whether the editor's table cells clip their content to the row height: whether a cell or
+ * Whether the schema's table cells clip their content to the row height: whether a cell or
  * header type has the `clipToRowHeight` option on. The option is on the cell types, but the
  * row decides what they clip to.
  *
- * @param editor - The editor, or `undefined` when there is none, such as in `generateHTML`.
+ * It reads the schema, not the editor, so it also works in `generateHTML()`, where there is
+ * no editor. `TableRow` copies the option into the node specs for that.
+ *
+ * @param schema - The schema the table is in.
  */
-export function clipsToRowHeight(editor: Editor | undefined): boolean {
-  if (!editor) {
-    return false
+export function clipsToRowHeight(schema: Schema): boolean {
+  let clips = cache.get(schema)
+
+  if (clips === undefined) {
+    clips = Object.values(schema.nodes).some(type => {
+      const role = type.spec.tableRole
+
+      return (role === 'cell' || role === 'header_cell') && type.spec.clipToRowHeight === true
+    })
+    cache.set(schema, clips)
   }
 
-  const { schema, extensionManager } = editor
-
-  return extensionManager.extensions.some(extension => {
-    const role = schema.nodes[extension.name]?.spec.tableRole
-
-    return (role === 'cell' || role === 'header_cell') && extension.options.clipToRowHeight
-  })
+  return clips
 }
