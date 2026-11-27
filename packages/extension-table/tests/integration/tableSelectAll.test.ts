@@ -159,6 +159,29 @@ describe('select all in a table cell', () => {
     expect(editor.state.selection).toBeInstanceOf(AllSelection)
   })
 
+  it('goes from some cells of a nested table to the whole nested table', () => {
+    editor = createEditor(
+      '<table><tbody><tr>' +
+        '<td><table><tbody><tr><td><p>inner</p></td><td><p>x</p></td></tr></tbody></table></td>' +
+        '<td><p>outer</p></td>' +
+        '</tr></tbody></table>',
+    )
+    // The cell with "inner" is the first of the two cells of the nested table.
+    editor.commands.setCellSelection({ anchorCell: 5, headCell: 5 })
+
+    expect(selectedCellCount(editor)).toBe(1)
+
+    selectAll(editor)
+
+    expect(selectedCellCount(editor)).toBe(2)
+    expect((editor.state.selection as CellSelection).$anchorCell.depth).toBe(5)
+
+    selectAll(editor)
+
+    expect(selectedCellCount(editor)).toBe(2)
+    expect((editor.state.selection as CellSelection).$anchorCell.depth).toBe(2)
+  })
+
   it('selects the document outside a table', () => {
     editor = createEditor()
     editor.commands.setTextSelection(BEFORE_TABLE)
