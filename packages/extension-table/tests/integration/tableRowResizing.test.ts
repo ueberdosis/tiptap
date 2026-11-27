@@ -1,7 +1,14 @@
 import { Editor } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
-import { draggedRowHeight, Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import {
+  draggedRowHeight,
+  rowResizingPluginKey,
+  Table,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { columnResizingPluginKey } from '@tiptap/pm/tables'
@@ -271,6 +278,24 @@ describe('row resizing', () => {
 
     expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
     expect(editor.view.dom.querySelector('tr[data-tt-row-resize-preview]')).toBeNull()
+  })
+
+  it('ends the drag when row resizing is removed mid-drag, also when it comes back', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    const plugin = editor.state.plugins.find(({ spec }) => spec.key === rowResizingPluginKey)!
+
+    drag(editor, ROW_HEIGHT + 20)
+    editor.unregisterPlugin(rowResizingPluginKey)
+    editor.registerPlugin(plugin)
+
+    const dispatched = vi.spyOn(editor.view, 'dispatch')
+
+    mouse(window, 'mousemove', ROW_HEIGHT + 30, 1)
+    mouse(window, 'mouseup', ROW_HEIGHT + 30)
+
+    expect(dispatched).not.toHaveBeenCalled()
+    expect(firstRowHeight(editor)).toBeNull()
   })
 
   it('ends the drag when the pointer was released outside the window', () => {
