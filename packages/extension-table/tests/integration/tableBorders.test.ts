@@ -371,6 +371,35 @@ describe('cell edges', () => {
     ])
   })
 
+  it('marks the first cell of a row as start in a right-to-left document too', () => {
+    // `start` and `end` are logical, and the stylesheet draws them with
+    // `border-inline-start` and `border-inline-end`, so the first cell's border is on the right.
+    document.body.dir = 'rtl'
+
+    const element = mount(
+      '<table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table>',
+    )
+
+    expect(edgesOf(element)).toEqual([['top bottom start', 'top bottom end']])
+    document.body.dir = ''
+  })
+
+  it('marks a cell merged from the last column on the end', () => {
+    const row = '<tr><td><p>x</p></td><td><p>x</p></td></tr>'
+
+    mount(`<table><tbody>${row}${row}${row}</tbody></table>`)
+
+    // The second cells of the first two rows.
+    editor!.commands.setCellSelection({ anchorCell: 7, headCell: 19 })
+    editor!.commands.mergeCells()
+
+    expect(edgesOf(editor!.view.dom.querySelector('table')!)).toEqual([
+      ['top start', 'top end'],
+      ['start'],
+      ['bottom start', 'bottom end'],
+    ])
+  })
+
   it('stays out of getHTML()', () => {
     mount('<table><tbody><tr><td><p>a</p></td></tr></tbody></table>')
 
