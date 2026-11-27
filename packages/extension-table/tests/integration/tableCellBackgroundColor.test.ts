@@ -47,6 +47,30 @@ describe('cell background color', () => {
     expect(colors(editor)).toEqual(['#fde68a', 'rgb(1, 2, 3)'])
   })
 
+  it('takes the last background-color in the style, as CSS does', () => {
+    editor = createEditor(
+      '<tr><td style="background-color: red; background-color: blue"><p>a</p></td></tr>',
+    )
+
+    expect(colors(editor)).toEqual(['blue'])
+  })
+
+  it('reads the color next to other declarations, and ignores an empty one', () => {
+    editor = createEditor(
+      '<tr><td style="text-align: right; background-color: #fde68a"><p>a</p></td>' +
+        '<td style="background-color: ; color: red"><p>b</p></td></tr>',
+    )
+
+    expect(colors(editor)).toEqual(['#fde68a', null])
+    expect(editor.state.doc.firstChild?.firstChild?.firstChild?.attrs.align).toBe('right')
+  })
+
+  it('renders the color of a header cell', () => {
+    editor = createEditor('<tr><th style="background-color: #fde68a"><p>a</p></th></tr>')
+
+    expect(editor.getHTML()).toContain('<th style="background-color: #fde68a;">')
+  })
+
   it('renders the color inline and round-trips it', () => {
     editor = createEditor('<tr><td style="background-color: #fde68a"><p>a</p></td></tr>')
 
