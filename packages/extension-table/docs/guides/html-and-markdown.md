@@ -65,9 +65,9 @@ A row with a height has its rule in `data-tt-height-rule` and the height in its 
 
 A row without a height is a plain `<tr>`. With `clipToRowHeight` on, it is `<tr style="--tt-table-row-exact-height: initial;">`, so a table nested in an exact row is not cut off to the outer row. A [table style's exact height](./style.md#give-rows-a-height-in-a-stylesheet) still applies to it.
 
-The editor reads the rule from `data-tt-height-rule`. A height without it is `atLeast`, which is how CSS treats the height of a `<tr>`, so HTML from other tools keeps its heights as minimum heights.
+The editor reads the rule from `data-tt-height-rule`, or from `mso-height-rule: exactly` in the row's style, which is how Word writes an exact row. A height without a rule is `atLeast`, which is how CSS treats the height of a `<tr>`, so HTML from other tools keeps its heights as minimum heights.
 
-The editor reads pixels and points. A height in another unit, such as `2em`, gives the row `null`.
+The editor reads pixels, points, inches, centimeters and millimeters, and stores the height in pixels. A height in another unit, such as `2em`, gives the row `null`.
 
 ## The wrapper in saved HTML
 

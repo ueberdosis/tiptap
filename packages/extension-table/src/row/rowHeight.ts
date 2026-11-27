@@ -13,8 +13,18 @@ import { ROW_EXACT_HEIGHT_PROPERTY } from './rowHeightProperties.js'
  */
 export type RowHeight = { rule: 'auto' } | { rule: 'atLeast' | 'exact'; value: number }
 
-// Word and Google Docs write row heights in points.
-const PIXELS_PER_POINT = 4 / 3
+// Word and Google Docs write row heights in points or centimeters. A CSS inch is 96 pixels.
+const PIXELS_PER_UNIT: Record<string, number> = {
+  px: 1,
+  pt: 96 / 72,
+  in: 96,
+  cm: 96 / 2.54,
+  mm: 96 / 25.4,
+}
+
+// Word writes an exact height as `mso-height-rule: exactly`. A browser drops `mso-*` from
+// `element.style`, so it is read from the raw `style` attribute.
+const WORD_EXACT_RULE = /(?:^|;)\s*mso-height-rule\s*:\s*exactly\s*(?:;|$)/i
 
 /**
  * Normalizes unknown input into a valid row height.
@@ -41,23 +51,25 @@ export function normalizeRowHeight(value: unknown): RowHeight | null {
 }
 
 function parsePixels(length: string): number | null {
-  const match = /^(\d+(?:\.\d+)?)(px|pt)?$/i.exec(length)
+  const match = /^(\d+(?:\.\d+)?)(px|pt|in|cm|mm)?$/i.exec(length)
 
   if (!match) {
     return null
   }
 
-  const value = parseFloat(match[1]) * (match[2]?.toLowerCase() === 'pt' ? PIXELS_PER_POINT : 1)
+  const value = parseFloat(match[1]) * PIXELS_PER_UNIT[match[2]?.toLowerCase() ?? 'px']
 
   return value > 0 ? Math.round(value * 100) / 100 : null
 }
 
 /**
- * Reads a row height from a `<tr>`: the rule from `data-tt-height-rule`, the height from the
- * `height` style or attribute. A height without a rule is a minimum, as it is in CSS.
+ * Reads a row height from a `<tr>`: the rule from `data-tt-height-rule` or Word's
+ * `mso-height-rule`, the height from the `height` style or attribute. A height without a
+ * rule is a minimum, as it is in CSS.
  */
 function parseRowHeight(element: HTMLElement): RowHeight | null {
-  const rule = element.getAttribute('data-tt-height-rule')
+  const wordRule = WORD_EXACT_RULE.test(element.getAttribute('style') ?? '') ? 'exact' : null
+  const rule = element.getAttribute('data-tt-height-rule') ?? wordRule
   const height = (element.style.height || element.getAttribute('height') || '').trim()
 
   if (rule === 'auto' || height === 'auto') {

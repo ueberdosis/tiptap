@@ -38,11 +38,36 @@ describe('table row height', () => {
       { rule: 'exact', value: 40 },
     ],
     ['an auto height', '<tr style="height: auto">', { rule: 'auto' }],
+    ['an auto rule without a height', '<tr data-tt-height-rule="auto">', { rule: 'auto' }],
+    ['a point height attribute', '<tr height="30pt">', { rule: 'atLeast', value: 40 }],
+    ['a centimeter height', '<tr style="height: 1cm">', { rule: 'atLeast', value: 37.8 }],
+    ['a millimeter height', '<tr style="height: 10mm">', { rule: 'atLeast', value: 37.8 }],
+    ['an inch height', '<tr style="height: 0.5in">', { rule: 'atLeast', value: 48 }],
+    [
+      "Word's exact height",
+      '<tr style="height: 1cm; mso-height-rule: exactly">',
+      { rule: 'exact', value: 37.8 },
+    ],
+    [
+      "Word's at least height",
+      '<tr style="height: 1cm; mso-height-rule: atleast">',
+      { rule: 'atLeast', value: 37.8 },
+    ],
+    ['a height of 0 as none', '<tr style="height: 0px">', null],
     ['a height in another unit as none', '<tr style="height: 2em">', null],
   ])('parses %s', (_, tag, height) => {
     editor = createEditor(`${tag}<td><p>a</p></td></tr>`)
 
     expect(firstRow(editor)?.attrs.height).toEqual(height)
+  })
+
+  it('parses an exact row from the Word clipboard', () => {
+    editor = createEditor(
+      '<tr style="mso-yfti-irow:0;height:1.0cm;mso-height-rule:exactly">' +
+        '<td valign=top style="height:1.0cm;mso-height-rule:exactly"><p>x</p></td></tr>',
+    )
+
+    expect(firstRow(editor)?.attrs.height).toEqual({ rule: 'exact', value: 37.8 })
   })
 
   it.each([
