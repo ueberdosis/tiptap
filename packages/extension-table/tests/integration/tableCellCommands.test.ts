@@ -33,6 +33,7 @@ const cells = (editor: Editor) => {
 // Positions in `content`: inside the cell with the text `a`, and the cells `a` and `d`.
 const IN_FIRST_CELL = 12
 const FIRST_CELL = 10
+const SECOND_ROW_FIRST_CELL = 22
 const LAST_CELL = 27
 
 describe('cell commands', () => {
@@ -122,9 +123,7 @@ describe('cell commands', () => {
 
     it('empties every cell of a row', () => {
       editor = createEditor()
-      editor.commands.setTextSelection(IN_FIRST_CELL)
-
-      editor.commands.setCellSelection({ anchorCell: 22, headCell: LAST_CELL })
+      editor.commands.setCellSelection({ anchorCell: SECOND_ROW_FIRST_CELL, headCell: LAST_CELL })
 
       expect(editor.commands.clearCells()).toBe(true)
       expect(cells(editor).map(cell => cell.text)).toEqual(['a', 'b', '', ''])
@@ -138,6 +137,50 @@ describe('cell commands', () => {
 
       expect(cells(editor).map(cell => cell.text)).toEqual(['', '', '', ''])
       expect(editor.state.doc.firstChild?.textContent).toBe('x')
+    })
+
+    it('keeps the cell selection', () => {
+      editor = createEditor()
+      editor.commands.setCellSelection({ anchorCell: FIRST_CELL, headCell: LAST_CELL })
+
+      editor.commands.clearCells()
+
+      // Each cleared cell is 4 long: the cell and its empty paragraph.
+      expect(editor.state.selection.toJSON()).toEqual({
+        type: 'cell',
+        anchor: FIRST_CELL,
+        head: LAST_CELL - 3,
+      })
+    })
+
+    it('empties header cells and merged cells, and leaves one empty paragraph', () => {
+      editor = createEditor(
+        '<table><tbody>' +
+          '<tr><th colspan="2"><p>title</p><p>more</p></th></tr>' +
+          '<tr><td><p>a</p></td><td><p>b</p></td></tr>' +
+          '</tbody></table>',
+      )
+      editor.commands.setTextSelection(3)
+
+      expect(editor.commands.clearCells()).toBe(true)
+
+      const header = editor.state.doc.firstChild?.firstChild?.firstChild
+
+      expect(header?.type.name).toBe('tableHeader')
+      expect(header?.attrs.colspan).toBe(2)
+      expect(header?.childCount).toBe(1)
+      expect(header?.textContent).toBe('')
+      expect(cells(editor).map(cell => cell.text)).toEqual(['', 'a', 'b'])
+    })
+
+    it('is undone in one step', () => {
+      editor = createEditor()
+      editor.commands.setCellSelection({ anchorCell: FIRST_CELL, headCell: LAST_CELL })
+      editor.commands.clearCells()
+
+      editor.commands.undo()
+
+      expect(cells(editor).map(cell => cell.text)).toEqual(['a', 'b', 'c', 'd'])
     })
 
     it('returns false for empty cells or outside a table', () => {
