@@ -164,6 +164,72 @@ describe('table width commands', () => {
       expect(widths(editor)).toEqual({ width: null, columns: [[41, 121]] })
     })
 
+    it('removes the copy when measuring fails', () => {
+      editor = createEditor(table('', cell('abc'), cell('abcdefg')))
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200)
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => {
+        throw new Error('no layout')
+      })
+      editor.commands.setTextSelection(IN_TABLE)
+
+      expect(() => editor!.commands.fitTableToContents()).toThrow('no layout')
+      expect(document.querySelectorAll('table')).toHaveLength(1)
+    })
+
+    it('can check without measuring the columns', () => {
+      editor = createEditor(table('', cell('abc', [50]), cell('abcdefg', [50])))
+      layOut()
+      editor.commands.setTextSelection(IN_TABLE)
+
+      const measure = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+
+      measure.mockClear()
+
+      expect(editor.can().fitTableToContents()).toBe(true)
+      expect(measure).not.toHaveBeenCalled()
+      expect(widths(editor)).toEqual({ width: null, columns: [[50], [50]] })
+    })
+
+    it('cannot fit a table it cannot measure', () => {
+      // Without layout, the container has no width.
+      editor = createEditor(table('', cell('abc'), cell('abcdefg')))
+      editor.commands.setTextSelection(IN_TABLE)
+
+      expect(editor.can().fitTableToContents()).toBe(false)
+    })
+
+    it('measures a cell that a cell above spans into in its own column', () => {
+      editor = createEditor(
+        '<table><tbody><tr><td rowspan="2"><p>a</p></td><td><p>abcdef</p></td></tr>' +
+          '<tr><td><p>abc</p></td></tr></tbody></table><p>after</p>',
+      )
+      layOut()
+      editor.commands.setTextSelection(IN_TABLE)
+
+      editor.commands.fitTableToContents()
+
+      // "abc" is in the second column, under "abcdef", not in the first.
+      expect(widths(editor)).toEqual({ width: null, columns: [[25], [61]] })
+    })
+
+    it('fits a table after earlier steps in the same chain', () => {
+      editor = createEditor(table('', cell('abc'), cell('abcdefg')))
+      layOut()
+      editor.commands.setTextSelection(IN_TABLE)
+
+      editor
+        .chain()
+        .insertContentAt(0, '<p>before</p>', { updateSelection: false })
+        .fitTableToContents()
+        .run()
+
+      const fitted = editor.state.doc.child(1)
+
+      expect(fitted.type.name).toBe('table')
+      expect(fitted.firstChild?.firstChild?.attrs.colwidth).toEqual([31])
+      expect(fitted.firstChild?.lastChild?.attrs.colwidth).toEqual([71])
+    })
+
     it('fits from the widths an extension measured for it', () => {
       editor = createEditor(table('', cell('a'), cell('b')))
       editor.storage.table.measureTableColumns = () => ({
