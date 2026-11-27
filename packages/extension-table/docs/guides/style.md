@@ -104,14 +104,14 @@ The attribute follows the selection, also while the editor does not have focus. 
 
 ## Give rows a height in a stylesheet
 
-A row whose `height` is `null` takes its height from your CSS, for example from a table style. For a minimum height, set `height` on `tr`. For an exact height that cuts off content with [`clipToRowHeight`](../size/clipped-content.md), also set `--tt-table-style-row-exact-height`. Reset it on every table, so a table nested in a cell does not inherit it:
+A row whose `height` is `null` takes its height from your CSS, for example from a table style. For a minimum height, set `height` on `tr`. For an exact height that cuts off content with [`clipToRowHeight`](../size/clipped-content.md), also set `--tt-table-style-row-exact-height`. Select the rows with `> tbody > tr`, so the rows of a table nested in a cell do not match, and reset the property on every table, so the nested table does not inherit it either:
 
 ```css
 .tiptap table {
   --tt-table-style-row-exact-height: initial;
 }
 
-.tiptap table.compact tr {
+.tiptap table.compact > tbody > tr {
   height: 32px;
   --tt-table-style-row-exact-height: 32px;
 }
