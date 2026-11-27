@@ -16,7 +16,7 @@ const FULL_WIDTH = 100
  * @param apply - Whether to change `tr`, or only check.
  * @returns Whether there is a table and its widths change.
  */
-export function fitTableToPage(tr: Transaction, apply: boolean): boolean {
+export function fitTableToContainer(tr: Transaction, apply: boolean): boolean {
   const table = findTable(tr.selection.$from)
 
   if (!table) {

@@ -40,13 +40,13 @@ import { createColGroup } from './utilities/createColGroup.js'
 import { createTable } from './utilities/createTable.js'
 import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllCellsSelected.js'
 import { distributeColumns } from './utilities/distributeColumns.js'
+import { fitTableToContainer } from './utilities/fitTableToContainer.js'
 import { fitTableToContents } from './utilities/fitTableToContents.js'
-import type { MeasureTableColumns } from './utilities/measureTableColumns.js'
-import { measureTableColumns } from './utilities/measureTableColumns.js'
-import { fitTableToPage } from './utilities/fitTableToPage.js'
 import { getRelativeWidth } from './utilities/getRelativeWidth.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
+import type { MeasureTableColumns } from './utilities/measureTableColumns.js'
+import { measureTableColumns } from './utilities/measureTableColumns.js'
 import { parseTableWidth } from './utilities/parseTableWidth.js'
 import { preserveCellSelectionOnContextMenu } from './utilities/preserveCellSelectionOnContextMenu.js'
 import { relativeColumnResizing } from './utilities/relativeColumnResizing.js'
@@ -259,9 +259,9 @@ declare module '@tiptap/core' {
        * Make the table around the selection as wide as its container, at a relative width of
        * 100%. The columns keep their proportions.
        * @returns True if the table's widths changed, otherwise false
-       * @example editor.commands.fitTableToPage()
+       * @example editor.commands.fitTableToContainer()
        */
-      fitTableToPage: () => ReturnType
+      fitTableToContainer: () => ReturnType
 
       /**
        * Give every column of the table around the selection the same width. The table keeps
@@ -648,10 +648,10 @@ export const Table = Node.create<TableOptions>({
         ({ state, dispatch }) => {
           return setCellAttr(name, value)(state, dispatch)
         },
-      fitTableToPage:
+      fitTableToContainer:
         () =>
         ({ tr, dispatch }) =>
-          fitTableToPage(tr, !!dispatch),
+          fitTableToContainer(tr, !!dispatch),
       distributeColumns:
         () =>
         ({ tr, dispatch }) =>
