@@ -35,16 +35,16 @@ editor.chain().focus().setCellAttributes({ backgroundColor: '#fef3c7' }).run()
 editor.chain().focus().setCellAttributes({ backgroundColor: null }).run()
 ```
 
-The cell renders the value as an inline `background-color` style, so it shows in `getHTML()` without a stylesheet. The editor reads the color from that style too and keeps it as written, so `#fde68a` stays a hex color.
+The cell renders the value as an inline `background-color` style, so it shows in `getHTML()` without a stylesheet. The editor reads the color from that style too and keeps it as written, so `#fde68a` stays a hex color. It reads only `background-color`, not the `background` shorthand. When the style has `background-color` more than once, the last one wins, as in CSS.
 
-A value that is not a valid CSS value, such as `'red; color: blue'`, renders nothing.
+An empty value, or one with `;`, `{` or `}`, such as `'red; color: blue'`, renders nothing. Any other string goes into the style as it is, without a check that it is a color.
 
 ## Ignore a value in pasted HTML
 
-HTML pasted from Word, Google Docs or a web page can carry a cell's background color in its `style`, and the editor keeps it. To drop it, extend `TableCell` and give the attribute a `parseHTML` that returns `null`. A color set with a command still renders:
+HTML pasted from Word, Google Docs or a web page can carry a cell's background color in its `style`, and the editor keeps it. To drop it, extend `TableCell` and `TableHeader` and give the attribute a `parseHTML` that returns `null`. A color set with a command still renders:
 
 ```ts
-import { TableCell } from '@tiptap/extension-table'
+import { TableCell, TableHeader, TableKit } from '@tiptap/extension-table'
 
 const CustomTableCell = TableCell.extend({
   addAttributes() {
@@ -56,9 +56,23 @@ const CustomTableCell = TableCell.extend({
     }
   },
 })
+
+const CustomTableHeader = TableHeader.extend({
+  addAttributes() {
+    const attributes = this.parent?.() ?? {}
+
+    return {
+      ...attributes,
+      backgroundColor: { ...attributes.backgroundColor, parseHTML: () => null },
+    }
+  },
+})
+
+// In the extensions of the editor:
+// [StarterKit, TableKit.configure({ tableCell: false, tableHeader: false }), CustomTableCell, CustomTableHeader]
 ```
 
-Use it in place of `TableCell`, as in [Add your own attribute](#add-your-own-attribute). Every attribute the table nodes read from HTML works the same way.
+`tableCell: false` and `tableHeader: false` leave the original nodes out of [TableKit](../api-reference/table-kit.md#use-an-extended-node), so the editor has only yours. The same override drops `align` or `colwidth` from HTML.
 
 HTML you saved with `getHTML()` loads through the same `parseHTML`, so it loses the color too. Save the document as JSON if you need both.
 
