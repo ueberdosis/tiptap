@@ -30,6 +30,8 @@ const exact = { rule: 'exact', value: 48 }
 
 const table = (...rows: object[]) => ({ type: 'table', content: rows })
 
+const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
+
 const doc = (...rows: object[]) => ({ type: 'doc', content: [table(...rows)] })
 
 const createEditor = (content: object, clipToRowHeight = true, styleExact = false) =>
@@ -303,6 +305,77 @@ describe('clipped cells', () => {
     await measured()
 
     expect(marked(editor)).toEqual(['xabc'])
+  })
+
+  it('measures only the tables a change is in', async () => {
+    editor = createEditor({
+      type: 'doc',
+      content: [
+        paragraph('text'),
+        table(row(exact, cell('abc'), cell('a'))),
+        table(row(exact, cell('defg'), cell('d'))),
+      ],
+    })
+    await measured()
+
+    expect(marked(editor)).toEqual(['abc', 'defg'])
+
+    const [first, second] = Array.from(editor.view.dom.querySelectorAll('table'))
+
+    // Outside any table, also before them, so their positions move.
+    reads.length = 0
+    editor.commands.insertContentAt(1, 'more ')
+    await measured()
+
+    expect(reads).toEqual([])
+    expect(marked(editor)).toEqual(['abc', 'defg'])
+
+    // In the first table.
+    editor.commands.insertContentAt(editor.state.doc.firstChild!.nodeSize + 4, 'x')
+    await measured()
+
+    expect(reads.length).toBeGreaterThan(0)
+    expect(reads.every(element => first.contains(element))).toBe(true)
+    expect(reads.some(element => second.contains(element))).toBe(false)
+    expect(marked(editor)).toEqual(['xabc', 'defg'])
+  })
+
+  it('marks both copies of a table node that is in the document twice', async () => {
+    editor = createEditor(doc(row(exact, cell('abc'))))
+    await measured()
+
+    const tableNode = editor.state.doc.firstChild!
+
+    editor.view.dispatch(editor.state.tr.insert(editor.state.doc.content.size, tableNode))
+    await measured()
+
+    expect(marked(editor)).toEqual(['abc', 'abc'])
+
+    // The copy is measured on its own, so a change of its size is seen too.
+    const wrappers = editor.view.dom.querySelectorAll('[data-tt-cell-content]')
+
+    expect(observers[0].observed.has(wrappers[1])).toBe(true)
+
+    // Deleting the copy stops watching it.
+    editor.view.dispatch(editor.state.tr.delete(tableNode.nodeSize, 2 * tableNode.nodeSize))
+    await measured()
+
+    // Which of the two elements stays is the view's choice, as both show the same node.
+    const [kept] = editor.view.dom.querySelectorAll('[data-tt-cell-content]')
+    const removed = kept === wrappers[0] ? wrappers[1] : wrappers[0]
+
+    expect(observers[0].observed.has(kept)).toBe(true)
+    expect(observers[0].observed.has(removed)).toBe(false)
+  })
+
+  it('reads no cell of a table without exact rows', async () => {
+    editor = createEditor(
+      doc(row(null, cell('abc')), row({ rule: 'atLeast', value: 48 }, cell('d'))),
+    )
+    await measured()
+
+    expect(reads.some(element => element.tagName === 'TD' || element.closest('td'))).toBe(false)
+    expect(marked(editor)).toEqual([])
   })
 
   it('never reaches the HTML', async () => {

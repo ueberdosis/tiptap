@@ -1,4 +1,5 @@
 // Measuring and marking share the plugin's state, so they stay in one file.
+import type { Node as PMNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
@@ -35,40 +36,44 @@ function hasStyleExactHeight(row: Element): boolean {
   return value !== '' && value !== 'none' && value !== 'initial'
 }
 
+function isExactRow(row: PMNode, dom: Node | null): boolean {
+  const height = normalizeRowHeight(row.attrs.height)
+
+  if (height) {
+    return height.rule === 'exact'
+  }
+
+  return dom instanceof Element && hasStyleExactHeight(dom)
+}
+
 /**
- * Measures the cells of every row that can be exact and returns the positions of those
- * whose content is clipped. A row without a height of its own can be exact through a table
- * style, which only the wrapper's computed `max-height` shows. Calls `observe` with each element whose size can
- * change what is clipped.
+ * Measures the cells of a table's exact rows, nested tables included, and returns the
+ * offsets from the table's position of those whose content is clipped. Calls `observe` with
+ * each element whose size can change what is clipped.
  */
-function findClippedCells(
+function measureTable(
   view: EditorView,
+  table: PMNode,
+  tablePos: number,
   wasClipped: (pos: number) => boolean,
   observe: (element: Element) => void,
 ): number[] {
   const clipped: number[] = []
 
-  view.state.doc.descendants((node, pos) => {
+  table.descendants((node, offset) => {
     if (node.isTextblock) {
       return false
     }
 
-    if (node.type.spec.tableRole !== 'row') {
+    const rowPos = tablePos + 1 + offset
+
+    // A row that is not exact can still hold a nested table with exact rows.
+    if (node.type.spec.tableRole !== 'row' || !isExactRow(node, view.nodeDOM(rowPos))) {
       return true
     }
 
-    // A row's own at least or auto height turns off a style's exact height.
-    const height = normalizeRowHeight(node.attrs.height)
-    const rowDOM = view.nodeDOM(pos)
-
-    if (
-      height ? height.rule !== 'exact' : !(rowDOM instanceof Element && hasStyleExactHeight(rowDOM))
-    ) {
-      return true
-    }
-
-    node.forEach((cell, offset) => {
-      const cellPos = pos + 1 + offset
+    node.forEach((cell, cellOffset) => {
+      const cellPos = rowPos + 1 + cellOffset
       const dom = view.nodeDOM(cellPos)
 
       // A cell that spans rows is not clipped (see `renderCellContent`).
@@ -88,7 +93,7 @@ function findClippedCells(
       Array.from(content.children).forEach(observe)
 
       if (isClipped(content) ?? wasClipped(cellPos)) {
-        clipped.push(cellPos)
+        clipped.push(cellPos - tablePos)
       }
     })
 
@@ -98,14 +103,33 @@ function findClippedCells(
   return clipped
 }
 
+// The outermost table around an element of the editor, which is measured as a whole.
+function findOutermostTable(view: EditorView, element: Element): PMNode | null {
+  if (!view.dom.contains(element)) {
+    return null
+  }
+
+  const $pos = view.state.doc.resolve(view.posAtDOM(element, 0))
+
+  for (let depth = 1; depth <= $pos.depth; depth += 1) {
+    if ($pos.node(depth).type.spec.tableRole === 'table') {
+      return $pos.node(depth)
+    }
+  }
+
+  return null
+}
+
 /**
  * Marks each cell whose content is cut off by `clipToRowHeight` with `data-tt-clipped`, so
  * a stylesheet can show that there is more, for example with a fade. Cells in rows with an
  * exact height of their own or from a table style are marked. A cell that spans rows is
  * never clipped.
  *
- * Cells are measured after every change of the document and whenever their content
- * changes size, for example when a column gets narrower or a font loads.
+ * After a change of the document, only the tables the change is in are measured again. A
+ * table without exact rows reads only the computed style of its rows, to find rows a table
+ * style makes exact, and no cell. A table is also measured again when the content of its
+ * clipped cells changes size, for example when a column gets narrower or a font loads.
  */
 export function markClippedCells(): Plugin<DecorationSet> {
   return new Plugin<DecorationSet>({
@@ -132,27 +156,100 @@ export function markClippedCells(): Plugin<DecorationSet> {
     },
     view(view) {
       let frame: number | null = null
+      // The clipped cells of each table measured so far, as offsets from the table. A change
+      // inside a table gives it a new node, so a table with the same node needs no measuring.
+      const measured = new WeakMap<PMNode, number[]>()
+      // Elements that changed size since the last measurement.
+      const resized = new Set<Element>()
       const observer =
-        typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => schedule())
+        typeof ResizeObserver === 'undefined'
+          ? null
+          : new ResizeObserver(entries => {
+              entries.forEach(entry => resized.add(entry.target))
+              schedule()
+            })
       // An observer reports each element once when it starts to watch it, so watching the
       // same elements anew after every measurement would measure again in every frame.
-      let observed = new Set<Element>()
+      const observed = new Set<Element>()
+
+      const unobserve = (element: Element) => {
+        observer?.unobserve(element)
+        observed.delete(element)
+      }
+
+      // Watches the elements of a table that was measured again, and stops watching the ones
+      // it no longer has.
+      const watch = (tableDOM: Node | null, seen: Set<Element>) => {
+        observed.forEach(element => {
+          if (tableDOM?.contains(element) && !seen.has(element)) {
+            unobserve(element)
+          }
+        })
+        seen.forEach(element => {
+          if (!observed.has(element)) {
+            observer?.observe(element)
+            observed.add(element)
+          }
+        })
+      }
 
       const measure = () => {
         frame = null
 
+        resized.forEach(element => {
+          const table = findOutermostTable(view, element)
+
+          if (table) {
+            measured.delete(table)
+          }
+        })
+        resized.clear()
+
         const current = markClippedCellsPluginKey.getState(view.state) ?? DecorationSet.empty
         const before = new Set(current.find().map(decoration => decoration.from))
-        const seen = new Set<Element>()
-        const clipped = findClippedCells(
-          view,
-          pos => before.has(pos),
-          element => seen.add(element),
-        )
+        const clipped: number[] = []
+        // The same node can be in the document twice, for example after a table was
+        // duplicated. Each copy after the first is measured on its own.
+        const tables = new Set<PMNode>()
 
-        seen.forEach(element => !observed.has(element) && observer?.observe(element))
-        observed.forEach(element => !seen.has(element) && observer?.unobserve(element))
-        observed = seen
+        view.state.doc.descendants((node, pos) => {
+          if (node.isTextblock) {
+            return false
+          }
+
+          if (node.type.spec.tableRole !== 'table') {
+            return true
+          }
+
+          const duplicate = tables.has(node)
+          let offsets = duplicate ? undefined : measured.get(node)
+
+          tables.add(node)
+
+          if (!offsets) {
+            const seen = new Set<Element>()
+
+            offsets = measureTable(
+              view,
+              node,
+              pos,
+              cellPos => before.has(cellPos),
+              element => seen.add(element),
+            )
+            watch(view.nodeDOM(pos), seen)
+
+            if (!duplicate) {
+              measured.set(node, offsets)
+            }
+          }
+
+          offsets.forEach(offset => clipped.push(pos + offset))
+
+          return false
+        })
+
+        // The elements of a table that is gone.
+        observed.forEach(element => !view.dom.contains(element) && unobserve(element))
 
         if (clipped.length === before.size && clipped.every(pos => before.has(pos))) {
           return
