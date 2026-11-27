@@ -26,6 +26,8 @@ In an empty cell, or with a cell selection of some cells, the first Mod-A select
 
 A text selection that starts outside the table, or that runs from one cell into another, goes straight to the whole document. So does a cell selection that already covers every row and column.
 
+In a table nested in a cell of another table, a cell selection of the whole inner table goes on to every cell of the outer table. Mod-A goes out one table per press, and selects the whole document after the outermost one.
+
 ## Delete a table
 
 Backspace and Delete delete the table only when the user selected every cell of it. With some cells selected, the keys do what they do everywhere else and clear the selected cells. Cells of a nested table do not count.
