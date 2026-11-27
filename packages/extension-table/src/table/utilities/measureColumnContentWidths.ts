@@ -36,10 +36,15 @@ function getCellColumns(element: HTMLTableElement): Map<HTMLTableCellElement, nu
 /**
  * Measures how wide each cell's content is at its narrowest and without wrapping.
  *
- * Copies of the cells are laid out next to the table, hidden, each in a column of its own,
- * so the same stylesheet applies and the editor does not see the change. Laid out at
- * `max-content`, a column is as wide as its content without wrapping. Laid out at no width,
- * it is as wide as its widest word.
+ * Copies of the cells are laid out next to the table, hidden, side by side in one row, so
+ * the same stylesheet applies. Laid out at `max-content`, a column is as wide as its content
+ * without wrapping. Laid out at no width, it is as wide as its widest word. The caller keeps
+ * the editor from reading the copy as a change.
+ *
+ * Because the copies share one row, a style that depends on a cell's row or position, such
+ * as `tr:first-child td` or `td:nth-child(2)`, does not apply to them. The copies are deep
+ * clones without `id` attributes, so an `<iframe>` or `<video>` in a cell loads again
+ * for the measurement.
  *
  * @param element - The rendered `<table>` element.
  * @param cells - The cells to measure, all inside `element`.
@@ -54,6 +59,9 @@ export function measureCellContentWidths(
   const copies = cells.map(cell => {
     const clone = cell.cloneNode(true) as HTMLTableCellElement
 
+    // Two elements with the same id would break whatever looks one up while the copy exists.
+    clone.removeAttribute('id')
+    clone.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'))
     clone.colSpan = 1
     clone.rowSpan = 1
     row.appendChild(clone)

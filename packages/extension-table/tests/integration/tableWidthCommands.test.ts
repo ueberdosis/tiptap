@@ -11,14 +11,14 @@ const cell = (text: string, colwidth: number[] | null = null) =>
 const table = (attributes: string, ...cells: string[]) =>
   `<table${attributes}><tbody><tr>${cells.join('')}</tr></tbody></table><p>after</p>`
 
-const createEditor = (content: string) => {
+const createEditor = (content: string, table = Table) => {
   const element = document.createElement('div')
 
   document.body.appendChild(element)
 
   return new Editor({
     element,
-    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+    extensions: [Document, Paragraph, Text, table, TableRow, TableCell, TableHeader],
     content,
   })
 }
@@ -162,6 +162,31 @@ describe('table width commands', () => {
 
       // 160px of title over 20px and 60px of columns: the 80px more go 1 to 3.
       expect(widths(editor)).toEqual({ width: null, columns: [[41, 121]] })
+    })
+
+    it('measures without the editor seeing the copy, also without a node view', async () => {
+      editor = createEditor(
+        table('', cell('abc'), cell('abcdefg')),
+        Table.configure({ View: null }),
+      )
+      layOut()
+      editor.commands.setTextSelection(IN_TABLE)
+
+      const transactions: unknown[] = []
+
+      editor.on('transaction', ({ transaction }) => transactions.push(transaction))
+      editor.commands.fitTableToContents()
+
+      expect(widths(editor)).toEqual({ width: null, columns: [[31], [71]] })
+
+      const rendered = editor.view.dom.querySelector('table')
+
+      await new Promise(resolve => setTimeout(resolve, 50))
+
+      // Had the editor read the copy as a change, it would draw the table again.
+      expect(editor.view.dom.querySelector('table')).toBe(rendered)
+      expect(transactions).toHaveLength(1)
+      expect(editor.view.dom.querySelectorAll('table')).toHaveLength(1)
     })
 
     it('removes the copy when measuring fails', () => {
