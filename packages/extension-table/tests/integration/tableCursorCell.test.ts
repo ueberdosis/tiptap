@@ -77,6 +77,32 @@ describe('markCursorCell', () => {
     ).toBeNull()
   })
 
+  it('marks a header cell', () => {
+    editor = createEditor('<table><tbody><tr><th><p>h</p></th></tr></tbody></table>')
+    editor.commands.setTextSelection(4)
+
+    const cell = editor.view.dom.querySelector('[data-tt-cursor-cell]')
+
+    expect(cell?.tagName).toBe('TH')
+    expect(cell?.textContent).toBe('h')
+  })
+
+  it('moves the mark from a nested cell to the cell around its table', () => {
+    editor = createEditor(
+      '<table><tbody><tr>' +
+        '<td><table><tbody><tr><td><p>x</p></td></tr></tbody></table><p>y</p></td>' +
+        '</tr></tbody></table>',
+    )
+    // Inside `x`, then inside `y` after the inner table, which ends at 12.
+    editor.commands.setTextSelection(7)
+
+    expect(marked(editor)).toEqual(['x'])
+
+    editor.commands.setTextSelection(13)
+
+    expect(marked(editor)).toEqual(['xy'])
+  })
+
   it('is off by default and never reaches the HTML', () => {
     editor = createEditor(twoCells, false)
     editor.commands.setTextSelection(IN_A)

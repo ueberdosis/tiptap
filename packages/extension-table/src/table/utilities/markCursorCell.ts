@@ -4,11 +4,14 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 import { isCellSelection } from './isCellSelection.js'
 
-export const markCursorCellPluginKey = new PluginKey('markCursorCell')
+const markCursorCellPluginKey = new PluginKey('markCursorCell')
 
 /**
  * Marks the cell that holds the cursor with `data-tt-cursor-cell`. CSS cannot see where the
  * cursor is, and `.selectedCell` only exists for a cell selection.
+ *
+ * The mark follows the selection, also while the editor is not focused, so a toolbar can show
+ * which cell it acts on. A stylesheet that wants it only with focus uses `.tiptap:focus-within`.
  *
  * Only the innermost cell is marked. A cell around a nested table can be matched with
  * `:has([data-tt-cursor-cell])`. A cell selection marks no cell, since it has `.selectedCell`.

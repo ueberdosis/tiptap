@@ -92,3 +92,12 @@ TableKit.configure({
 ```
 
 The cell with the cursor then gets `data-tt-cursor-cell`, which the outline rule of the complete stylesheet draws. Only the innermost cell is marked, so to match a cell that holds a table with the cursor in it, use `:has([data-tt-cursor-cell])`. While the user selects cells, no cell is marked, and the selected cells have `selectedCell` instead.
+
+The attribute follows the selection, also while the editor does not have focus. So the cell stays marked while the user clicks a toolbar button that acts on it. To show the highlight only while the user types in the editor, put `:focus-within` on the editor element:
+
+```css
+.tiptap:focus-within :is(td, th)[data-tt-cursor-cell] {
+  outline: 2px solid #68cef8;
+  outline-offset: -2px;
+}
+```
