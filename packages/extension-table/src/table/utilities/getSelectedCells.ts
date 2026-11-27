@@ -6,7 +6,8 @@ import { isCellSelection } from './isCellSelection.js'
 
 /**
  * The cells a command on "the selected cells" acts on: every cell of a cell selection, or
- * the cell around any other selection.
+ * the cell around the head of any other selection. A text selection across several cells
+ * counts only the cell its head is in.
  *
  * @returns Each cell with its position, empty outside a table.
  */
