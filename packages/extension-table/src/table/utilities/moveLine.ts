@@ -9,10 +9,9 @@ import {
   TableMap,
 } from '@tiptap/pm/tables'
 
+import type { TableMoveOptions } from '../table.js'
 import { positionInTable } from './positionInTable.js'
 import { runOnCurrentState } from './runOnCurrentState.js'
-
-export type MoveLineOptions = { from: number; to: number; select?: boolean; pos?: number }
 
 /**
  * Moves a row or column with prosemirror-tables, after checking the indexes, which it would
@@ -24,7 +23,7 @@ export type MoveLineOptions = { from: number; to: number; select?: boolean; pos?
  * selects the target index, which is not where that group lands. It replaces the whole
  * table, so without help a cursor would stay at its offset and end up in another cell.
  */
-export function moveLine(isRow: boolean, { from, to, select = true, pos }: MoveLineOptions) {
+export function moveLine(isRow: boolean, { from, to, select = true, pos }: TableMoveOptions) {
   return (props: CommandProps): boolean => {
     const { tr, dispatch } = props
     const tablePos = positionInTable(tr.doc, pos ?? tr.selection.from)
