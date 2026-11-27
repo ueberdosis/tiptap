@@ -59,12 +59,16 @@ const isStyleExact = (element: Element) =>
 // Every element whose layout or style was read since the counter was last cleared.
 const reads: Element[] = []
 
-let frames: FrameRequestCallback[] = []
+let frames = new Map<number, FrameRequestCallback>()
+let lastFrame = 0
 
 // Runs the frames the plugin asked for.
 const measured = async () => {
-  while (frames.length) {
-    frames.shift()!(0)
+  while (frames.size) {
+    const [[id, callback]] = frames
+
+    frames.delete(id)
+    callback(0)
   }
 }
 
@@ -104,13 +108,16 @@ describe('clipped cells', () => {
     clipHeight = '40px'
     expanded = false
     reads.length = 0
-    frames = []
+    frames = new Map()
     observers.length = 0
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
-      frames.push(callback),
-    )
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      lastFrame += 1
+      frames.set(lastFrame, callback)
+
+      return lastFrame
+    })
     vi.stubGlobal('cancelAnimationFrame', (id: number) => {
-      frames.splice(id - 1, 1)
+      frames.delete(id)
     })
     vi.stubGlobal('ResizeObserver', FakeResizeObserver)
     Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
@@ -258,7 +265,7 @@ describe('clipped cells', () => {
     editor.destroy()
 
     expect(observer.disconnected).toBe(true)
-    expect(frames).toHaveLength(0)
+    expect(frames.size).toBe(0)
   })
 
   it('marks header cells', async () => {
