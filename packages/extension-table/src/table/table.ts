@@ -147,7 +147,8 @@ export interface TableOptions {
   /**
    * Marks the cell that holds the cursor with a `data-tt-cursor-cell` attribute in the
    * editor, so CSS can style it. Only the innermost cell is marked, and none during a
-   * cell selection. The attribute is not part of the document or its HTML.
+   * cell selection. The attribute is not part of the document or its HTML. It stays while
+   * the editor is not focused, so a toolbar can show the cell it acts on.
    * @default false
    * @example true
    */
