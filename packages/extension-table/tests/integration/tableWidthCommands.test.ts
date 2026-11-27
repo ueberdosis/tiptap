@@ -150,6 +150,20 @@ describe('table width commands', () => {
       expect(widths(editor)).toEqual({ width: 100, columns: [[73], [130]] })
     })
 
+    it('widens the columns under a cell that spans them where it is wider', () => {
+      editor = createEditor(
+        '<table><tbody><tr><td colspan="2"><p>a spanning title</p></td></tr>' +
+          '<tr><td><p>ab</p></td><td><p>abcdef</p></td></tr></tbody></table><p>after</p>',
+      )
+      layOut()
+      editor.commands.setTextSelection(IN_TABLE)
+
+      editor.commands.fitTableToContents()
+
+      // 160px of title over 20px and 60px of columns: the 80px more go 1 to 3.
+      expect(widths(editor)).toEqual({ width: null, columns: [[41, 121]] })
+    })
+
     it('fits from the widths an extension measured for it', () => {
       editor = createEditor(table('', cell('a'), cell('b')))
       editor.storage.table.measureTableColumns = () => ({

@@ -83,30 +83,69 @@ export function measureCellContentWidths(
 }
 
 /**
- * Measures the content widths of the columns of a rendered table: for each column, the
- * widest of its cells that span only that column.
+ * Widens the columns a cell spans where the cell is wider than they are together, in
+ * proportion to their widths, or evenly where they have none.
+ */
+function spreadOver(
+  widths: Array<number | undefined>,
+  column: number,
+  colSpan: number,
+  needed: number,
+) {
+  const spanned = Array.from({ length: colSpan }, (_, index) => column + index)
+  const total = spanned.reduce((sum, index) => sum + (widths[index] ?? 0), 0)
+
+  if (needed <= total) {
+    return
+  }
+
+  spanned.forEach(index => {
+    const share = total > 0 ? (widths[index] ?? 0) / total : 1 / colSpan
+
+    widths[index] = (widths[index] ?? 0) + (needed - total) * share
+  })
+}
+
+/**
+ * Measures the content widths of the columns of a rendered table, as a browser lays the
+ * table out: each column is as wide as the widest of its cells, and a cell that spans
+ * several columns widens them where it is wider than they are together.
  *
  * @param element - The rendered `<table>` element.
  * @returns The narrowest and the unwrapped width of each column, `undefined` for a column
- *   without a cell of its own.
+ *   no cell gives a width.
  */
 export function measureColumnContentWidths(element: HTMLTableElement): {
   min: Array<number | undefined>
   max: Array<number | undefined>
 } {
   const columns = getCellColumns(element)
-  const own = [...columns.keys()].filter(cell => cell.colSpan === 1)
-  const widths = measureCellContentWidths(element, own)
+  const cells = [...columns.keys()]
+  const widths = measureCellContentWidths(element, cells)
   const columnCount = Math.max(0, ...[...columns].map(([cell, column]) => column + cell.colSpan))
   const min: Array<number | undefined> = Array.from({ length: columnCount }, () => undefined)
   const max: Array<number | undefined> = Array.from({ length: columnCount }, () => undefined)
+  const measured = cells.map((cell, index) => ({
+    cell,
+    column: columns.get(cell) ?? 0,
+    ...widths[index],
+  }))
 
-  own.forEach((cell, index) => {
-    const column = columns.get(cell) ?? 0
+  measured
+    .filter(({ cell }) => cell.colSpan === 1)
+    .forEach(({ column, min: narrowest, max: widest }) => {
+      min[column] = Math.max(min[column] ?? 0, narrowest)
+      max[column] = Math.max(max[column] ?? 0, widest)
+    })
 
-    min[column] = Math.max(min[column] ?? 0, widths[index].min)
-    max[column] = Math.max(max[column] ?? 0, widths[index].max)
-  })
+  // The narrower spans first, so a wide one spreads over what they left.
+  measured
+    .filter(({ cell }) => cell.colSpan > 1)
+    .sort((left, right) => left.cell.colSpan - right.cell.colSpan)
+    .forEach(({ cell, column, min: narrowest, max: widest }) => {
+      spreadOver(min, column, cell.colSpan, narrowest)
+      spreadOver(max, column, cell.colSpan, widest)
+    })
 
   return { min, max }
 }

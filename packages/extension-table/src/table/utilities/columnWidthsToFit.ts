@@ -11,7 +11,7 @@ export type TableColumnMeasurement = {
   containerWidth: number
   /**
    * The narrowest each column can get without its content overflowing: its widest word.
-   * `undefined` for a column without a cell of its own, only cells that span it with others.
+   * `undefined` for a column no cell gives a width.
    */
   min: Array<number | undefined>
   /** The width each column's content needs without wrapping, `undefined` as in `min`. */
@@ -25,7 +25,7 @@ export type TableColumnMeasurement = {
  * A table whose columns fit the container gets them at the width their content needs. A
  * wider table is shared out as the browser lays out a table of that width: every column
  * gets its narrowest width, and the rest of the container goes to the columns in proportion
- * to how much wider their content is than that. A column without a width of its own gets
+ * to how much wider their content is than that. A column without a width gets
  * the average.
  *
  * @param measurement - The content widths of the columns and the container's width.
