@@ -13,11 +13,11 @@ const content =
   '<tr><td><p>c</p></td><td><p>d</p></td></tr>' +
   '</tbody></table>'
 
-const createEditor = () =>
+const createEditor = (html = content) =>
   new Editor({
     element: document.createElement('div'),
     extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
-    content,
+    content: html,
   })
 
 // Inside "alpha", inside the empty second cell, and inside the paragraph before the table.
@@ -88,6 +88,75 @@ describe('select all in a table cell', () => {
     selectAll(editor)
 
     expect(selectedCellCount(editor)).toBe(4)
+  })
+
+  it('goes from a cell selection of the whole table to the document', () => {
+    editor = createEditor()
+    editor.commands.setCellSelection({ anchorCell: 10, headCell: 31 })
+    selectAll(editor)
+
+    selectAll(editor)
+
+    expect(editor.state.selection).toBeInstanceOf(AllSelection)
+  })
+
+  it('goes from a text selection across two cells to the document', () => {
+    editor = createEditor()
+    // From "alpha" into "c" in the second row.
+    editor.commands.setTextSelection({ from: IN_ALPHA, to: 34 })
+
+    selectAll(editor)
+
+    expect(editor.state.selection).toBeInstanceOf(AllSelection)
+  })
+
+  it('treats header cells like other cells', () => {
+    editor = createEditor(
+      '<table><tbody><tr><th><p>head</p></th></tr><tr><td><p>body</p></td></tr></tbody></table>',
+    )
+    // Inside "head".
+    editor.commands.setTextSelection(5)
+
+    selectAll(editor)
+
+    const { from, to } = editor.state.selection
+
+    expect(editor.state.doc.textBetween(from, to)).toBe('head')
+
+    selectAll(editor)
+
+    expect(selectedCellCount(editor)).toBe(2)
+  })
+
+  it('climbs one table at a time out of a nested table', () => {
+    editor = createEditor(
+      '<table><tbody><tr>' +
+        '<td><table><tbody><tr><td><p>inner</p></td><td><p>x</p></td></tr></tbody></table></td>' +
+        '<td><p>outer</p></td>' +
+        '</tr></tbody></table>',
+    )
+    // Inside "inner": outer table, row and cell, then inner table, row and cell, then paragraph.
+    editor.commands.setTextSelection(8)
+
+    selectAll(editor)
+
+    const { from, to } = editor.state.selection
+
+    expect(editor.state.doc.textBetween(from, to)).toBe('inner')
+
+    selectAll(editor)
+
+    expect(selectedCellCount(editor)).toBe(2)
+    expect((editor.state.selection as CellSelection).$anchorCell.depth).toBe(5)
+
+    selectAll(editor)
+
+    expect(selectedCellCount(editor)).toBe(2)
+    expect((editor.state.selection as CellSelection).$anchorCell.depth).toBe(2)
+
+    selectAll(editor)
+
+    expect(editor.state.selection).toBeInstanceOf(AllSelection)
   })
 
   it('selects the document outside a table', () => {
