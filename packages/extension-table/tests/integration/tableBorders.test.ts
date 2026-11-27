@@ -243,6 +243,43 @@ describe('setCellBorders', () => {
   })
 })
 
+describe('a value stored in another form', () => {
+  let editor: Editor | undefined
+
+  afterEach(() => {
+    editor?.destroy()
+    editor = undefined
+  })
+
+  // As JSON saved elsewhere can have it: the sides in another order, extra spaces.
+  const store = (current: Editor, pos: number, name: string, value: unknown) =>
+    current.commands.command(({ tr }) => {
+      tr.setNodeAttribute(pos, name, value)
+
+      return true
+    })
+
+  it('is no change for the table commands', () => {
+    editor = createEditor(table())
+    store(editor, 0, 'cellPadding', { left: 4, top: 2 })
+    store(editor, 0, 'borders', { insideH: '1px  solid red', top: '2px solid' })
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.can().setTableCellPadding({ top: 2, left: 4 })).toBe(false)
+    expect(editor.can().setTableBorders({ top: '2px solid' })).toBe(false)
+  })
+
+  it('is no change for the cell commands', () => {
+    editor = createEditor(table())
+    store(editor, FIRST_CELL, 'padding', { left: 4, top: 2 })
+    store(editor, FIRST_CELL, 'borders', { start: '1px  solid', top: '2px solid' })
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.can().setCellPadding({ top: 2, left: 4 })).toBe(false)
+    expect(editor.can().setCellBorders({ top: '2px solid' })).toBe(false)
+  })
+})
+
 describe('CELL_BORDER_VALUES', () => {
   it('reads the cell, the table, a style, then the default, per side', () => {
     expect(CELL_BORDER_VALUES.top.edge).toBe(

@@ -1,3 +1,4 @@
+import type { CommandProps } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { cellAround, CellSelection } from '@tiptap/pm/tables'
@@ -6,20 +7,23 @@ import { cellAround, CellSelection } from '@tiptap/pm/tables'
  * Sets an attribute of each selected cell, or of the cell with the cursor, to a value
  * computed from the cell.
  *
- * @param next - The new value for a cell.
+ * @param normalize - Brings a value into one form, so a value stored with its keys in
+ *   another order is no change.
+ * @param next - The new value for a cell, in the form `normalize` gives.
  * @returns True if a cell's attribute changed, otherwise false.
  */
 export function updateSelectedCells(
   tr: Transaction,
-  dispatch: unknown,
+  dispatch: CommandProps['dispatch'],
   name: string,
+  normalize: (value: unknown) => unknown,
   next: (cell: PMNode) => unknown,
 ): boolean {
   const changes: Array<{ pos: number; value: unknown }> = []
   const change = (cell: PMNode, pos: number) => {
     const value = next(cell)
 
-    if (JSON.stringify(value) !== JSON.stringify(cell.attrs[name])) {
+    if (JSON.stringify(value) !== JSON.stringify(normalize(cell.attrs[name]))) {
       changes.push({ pos, value })
     }
   }
