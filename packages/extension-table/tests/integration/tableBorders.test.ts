@@ -10,7 +10,10 @@ import {
   TableRow,
 } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
+import { EditorState } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+
+import { cellEdges } from '../../src/table/utilities/cellEdges.js'
 
 const createEditor = (content: string, element?: HTMLElement, resizable = false) =>
   new Editor({
@@ -372,5 +375,61 @@ describe('cell edges', () => {
     mount('<table><tbody><tr><td><p>a</p></td></tr></tbody></table>')
 
     expect(editor!.getHTML()).not.toContain(CELL_EDGE_ATTRIBUTE)
+  })
+})
+
+describe('cell edges after a change', () => {
+  const twoTables =
+    '<table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table>' +
+    '<table><tbody><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>' +
+    '<p>after</p>'
+
+  // The plugin on a state of its own, without an editor view.
+  const createState = (content: string) => {
+    const source = createEditor(content)
+    const plugin = cellEdges()
+    const state = EditorState.create({ doc: source.state.doc, plugins: [plugin] })
+
+    source.destroy()
+
+    return { state, marks: (current: EditorState) => plugin.getState(current)!.find() }
+  }
+
+  const textPos = (state: EditorState, text: string) => {
+    let found = -1
+
+    state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === text) {
+        found = pos
+      }
+    })
+
+    return found
+  }
+
+  it('marks nothing again for a change outside the tables', () => {
+    const { state, marks } = createState(twoTables)
+    const next = state.apply(state.tr.insertText('x', textPos(state, 'after')))
+
+    // `find()` copies the decorations, their type is the one the plugin created.
+    expect(marks(next)).toHaveLength(4)
+    marks(next).forEach((mark, index) => expect(mark.type).toBe(marks(state)[index].type))
+  })
+
+  it('marks only the table a change is in again', () => {
+    const { state, marks } = createState(twoTables)
+    const next = state.apply(state.tr.insertText('x', textPos(state, 'c')))
+    const [a, b, c, d] = marks(next)
+
+    expect(a.type).toBe(marks(state)[0].type)
+    expect(b.type).toBe(marks(state)[1].type)
+    expect(c.type).not.toBe(marks(state)[2].type)
+    expect(d.type).not.toBe(marks(state)[3].type)
+    expect(marks(next).map(mark => (mark as { type: { attrs: object } }).type.attrs)).toEqual([
+      { [CELL_EDGE_ATTRIBUTE]: 'top bottom start' },
+      { [CELL_EDGE_ATTRIBUTE]: 'top bottom end' },
+      { [CELL_EDGE_ATTRIBUTE]: 'top bottom start' },
+      { [CELL_EDGE_ATTRIBUTE]: 'top bottom end' },
+    ])
   })
 })

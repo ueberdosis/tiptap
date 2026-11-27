@@ -1,4 +1,5 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Transaction } from '@tiptap/pm/state'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { TableMap } from '@tiptap/pm/tables'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
@@ -46,44 +47,104 @@ function findEdges(table: PMNode) {
   return found
 }
 
-function decorateEdges(doc: PMNode) {
-  const decorations: Decoration[] = []
+// Adds the marks of a table at `pos` and of the tables nested in it.
+function decorateTable(table: PMNode, pos: number, decorations: Decoration[]) {
+  findEdges(table).forEach(({ offset, edges }) => {
+    const cell = table.nodeAt(offset)
 
-  doc.descendants((node, pos) => {
-    if (node.type.spec.tableRole !== 'table') {
-      return !node.isTextblock
+    if (cell) {
+      const from = pos + 1 + offset
+
+      decorations.push(
+        Decoration.node(from, from + cell.nodeSize, { [CELL_EDGE_ATTRIBUTE]: edges }),
+      )
     }
-
-    findEdges(node).forEach(({ offset, edges }) => {
-      const cell = node.nodeAt(offset)
-
-      if (cell) {
-        const from = pos + 1 + offset
-
-        decorations.push(
-          Decoration.node(from, from + cell.nodeSize, { [CELL_EDGE_ATTRIBUTE]: edges }),
-        )
-      }
-    })
-
-    // Go on into the cells, for tables nested in them.
-    return true
   })
 
-  return DecorationSet.create(doc, decorations)
+  decorateTablesIn(table, pos + 1, decorations)
+}
+
+// Adds the marks of the tables in a node whose content starts at `start`.
+function decorateTablesIn(node: PMNode, start: number, decorations: Decoration[]) {
+  node.descendants((child, offset) => {
+    if (child.type.spec.tableRole === 'table') {
+      decorateTable(child, start + offset, decorations)
+
+      return false
+    }
+
+    return !child.isTextblock
+  })
+}
+
+// The ranges of the new document that the transaction changed. A span changed by an
+// attribute step, whose step map is empty, leaves the table broken until `fixTables`
+// repairs it with steps that have one.
+function changedRanges(tr: Transaction): Array<{ from: number; to: number }> {
+  const ranges: Array<{ from: number; to: number }> = []
+
+  tr.mapping.maps.forEach((map, index) => {
+    const after = tr.mapping.slice(index + 1)
+
+    map.forEach((_oldStart, _oldEnd, newStart, newEnd) => {
+      ranges.push({ from: after.map(newStart, -1), to: after.map(newEnd, 1) })
+    })
+  })
+
+  return ranges
+}
+
+// Maps the marks through the transaction and marks again only the outermost tables a
+// change is in, so a change outside any table marks nothing again.
+function updateEdges(tr: Transaction, decorations: DecorationSet): DecorationSet {
+  const tables = new Map<number, PMNode>()
+
+  changedRanges(tr).forEach(({ from, to }) => {
+    tr.doc.nodesBetween(from, to, (node, pos) => {
+      if (node.type.spec.tableRole !== 'table') {
+        return !node.isTextblock
+      }
+
+      tables.set(pos, node)
+
+      return false
+    })
+  })
+
+  let mapped = decorations.map(tr.mapping, tr.doc)
+
+  if (!tables.size) {
+    return mapped
+  }
+
+  const added: Decoration[] = []
+
+  tables.forEach((table, pos) => {
+    mapped = mapped.remove(mapped.find(pos, pos + table.nodeSize))
+    decorateTable(table, pos, added)
+  })
+
+  return mapped.add(tr.doc, added)
 }
 
 /**
  * Marks the sides of each cell on the edge of its table in `data-tt-cell-edge`, so a
  * stylesheet can give them the table's outer borders and the other sides its inside
- * borders (see `CELL_BORDER_VALUES`). Tables nested in cells get their own marks.
+ * borders (see `CELL_BORDER_VALUES`). Tables nested in cells get their own marks. After a
+ * change, only the tables the change is in are marked again.
  */
 export function cellEdges() {
   return new Plugin<DecorationSet>({
     key: cellEdgesPluginKey,
     state: {
-      init: (_, state) => decorateEdges(state.doc),
-      apply: (tr, decorations) => (tr.docChanged ? decorateEdges(tr.doc) : decorations),
+      init: (_, state) => {
+        const decorations: Decoration[] = []
+
+        decorateTablesIn(state.doc, 0, decorations)
+
+        return DecorationSet.create(state.doc, decorations)
+      },
+      apply: (tr, decorations) => (tr.docChanged ? updateEdges(tr, decorations) : decorations),
     },
     props: {
       decorations: state => cellEdgesPluginKey.getState(state),
