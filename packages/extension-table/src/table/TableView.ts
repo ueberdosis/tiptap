@@ -69,11 +69,15 @@ export class TableView implements NodeView {
 
   contentDOM: HTMLTableSectionElement
 
-  private renderHTMLAttributes: TableViewOptions['renderHTMLAttributes']
+  protected renderHTMLAttributes: TableViewOptions['renderHTMLAttributes']
 
   // What the view set on the table element, so an update replaces only that and keeps
-  // whatever a subclass added.
-  private applied = { attributes: [] as string[], classes: [] as string[], styles: [] as string[] }
+  // whatever a subclass added. A name both set is removed when the view drops it.
+  private appliedToTable = {
+    attributes: [] as string[],
+    classes: [] as string[],
+    styles: [] as string[],
+  }
 
   constructor(
     node: PMNode,
@@ -115,7 +119,11 @@ export class TableView implements NodeView {
     return true
   }
 
-  private applyAttributes(node: PMNode, HTMLAttributes: Record<string, any>) {
+  /**
+   * Sets the HTML attributes, classes and styles of a node on the table element, and
+   * removes the ones it set before that are no longer there.
+   */
+  protected applyAttributes(node: PMNode, HTMLAttributes: Record<string, any>) {
     const isSet = (name: string) =>
       HTMLAttributes[name] !== undefined && HTMLAttributes[name] !== null
     const attributes = Object.keys(HTMLAttributes).filter(
@@ -125,12 +133,14 @@ export class TableView implements NodeView {
 
     // Extension-configured HTMLAttributes, such as a class or data-* from
     // Table.configure({ HTMLAttributes }).
-    this.applied.attributes
+    this.appliedToTable.attributes
       .filter(name => !attributes.includes(name))
       .forEach(name => this.table.removeAttribute(name))
     attributes.forEach(name => this.table.setAttribute(name, String(HTMLAttributes[name])))
 
-    this.table.classList.remove(...this.applied.classes.filter(name => !classes.includes(name)))
+    this.table.classList.remove(
+      ...this.appliedToTable.classes.filter(name => !classes.includes(name)),
+    )
     this.table.classList.add(...classes)
 
     // A style on the node, for example parsed from <table style="...">, goes after the
@@ -141,7 +151,7 @@ export class TableView implements NodeView {
 
     const styles = Array.from(declarations)
 
-    this.applied.styles
+    this.appliedToTable.styles
       .filter(name => !styles.includes(name))
       .forEach(name => this.table.style.removeProperty(name))
     styles.forEach(name =>
@@ -152,7 +162,7 @@ export class TableView implements NodeView {
       ),
     )
 
-    this.applied = { attributes, classes, styles }
+    this.appliedToTable = { attributes, classes, styles }
   }
 
   private minWidths(): ColumnMinWidths {
