@@ -1,7 +1,9 @@
 import { Editor } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
+import Image from '@tiptap/extension-image'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import { NodeSelection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
 import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -99,6 +101,87 @@ describe('sortByColumn', () => {
 
     expect(grid(editor)).toEqual(['a|2', 'b|3', 'c|1'])
     expect(texts).toEqual(['a', 'b'])
+  })
+
+  it('keeps a cell selection in another table unchanged', () => {
+    editor = createEditor(`${table(row('b'), row('a'))}${table(row('y'), row('x'))}`)
+    // The first table ends at 16, so the second one's cells sit at 18 and 25.
+    editor.commands.setCellSelection({ anchorCell: 18, headCell: 25 })
+    const before = editor.state.selection
+
+    expect(editor.commands.sortByColumn({ index: 0, pos: IN_TABLE })).toBe(true)
+
+    expect(grid(editor)).toEqual(['a', 'b', 'y', 'x'])
+    expect(editor.state.selection).toBeInstanceOf(CellSelection)
+    expect(editor.state.selection.eq(before)).toBe(true)
+  })
+
+  it('keeps a node selection on the node it selected', () => {
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Image.configure({ inline: true }),
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: table(row('b<img src="b.png">'), row('a<img src="a.png">')),
+    })
+    // The image after "b" in the first row.
+    editor.commands.setNodeSelection(IN_TABLE + 1)
+
+    editor.commands.sortByColumn({ index: 0 })
+
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection)
+    expect((editor.state.selection as NodeSelection).node.attrs.src).toBe('b.png')
+  })
+
+  it('moves the rows themselves, so their attributes and cells stay as they were', () => {
+    editor = createEditor(table(row('b', '1'), row('a', '2')))
+    editor.commands.setTextSelection(IN_TABLE)
+    const [rowB, rowA] = [0, 1].map(index => editor!.state.doc.firstChild!.child(index))
+
+    editor.commands.sortByColumn({ index: 0 })
+
+    expect(editor.state.doc.firstChild!.child(0)).toBe(rowA)
+    expect(editor.state.doc.firstChild!.child(1)).toBe(rowB)
+  })
+
+  it('sorts around a header row in the middle', () => {
+    editor = createEditor(table(row('d'), row('c'), header('H'), row('b'), row('a')))
+    editor.commands.setTextSelection(IN_TABLE)
+
+    editor.commands.sortByColumn({ index: 0 })
+
+    expect(grid(editor)).toEqual(['a', 'b', 'H', 'c', 'd'])
+  })
+
+  it('sorts by a cell that spans columns with its text in each column', () => {
+    editor = createEditor(
+      table(
+        '<tr><td colspan="2"><p>b</p></td></tr>',
+        '<tr><td><p>x</p></td><td><p>a</p></td></tr>',
+      ),
+    )
+    editor.commands.setTextSelection(IN_TABLE)
+
+    editor.commands.sortByColumn({ index: 1 })
+
+    expect(grid(editor)).toEqual(['x|a', 'b'])
+  })
+
+  it('keeps rows with the same text in their order in both directions', () => {
+    editor = createEditor(table(row('a', '1'), row('b', '2'), row('a', '3')))
+    editor.commands.setTextSelection(IN_TABLE)
+
+    editor.commands.sortByColumn({ index: 0 })
+    expect(grid(editor)).toEqual(['a|1', 'a|3', 'b|2'])
+
+    editor.commands.sortByColumn({ index: 0, direction: 'desc' })
+    expect(grid(editor)).toEqual(['b|2', 'a|1', 'a|3'])
   })
 
   it('refuses a table with a cell that spans rows, and an order that does not change', () => {

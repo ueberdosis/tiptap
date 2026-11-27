@@ -1,7 +1,7 @@
 import { Fragment } from '@tiptap/pm/model'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
-import { Selection, TextSelection } from '@tiptap/pm/state'
+import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state'
 import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
 
 import { isCellSelection } from './isCellSelection.js'
@@ -151,6 +151,11 @@ function moveSelection(
     return row < 0 ? pos : newStarts[row] + pos - oldStarts[row]
   }
 
+  // A cell selection in another table, even one nested in a row, only moves with its row.
+  if (isCellSelection(selection) && selection.$anchorCell.start(-1) !== tableStart) {
+    return CellSelection.create(doc, move(selection.$anchorCell.pos), move(selection.$headCell.pos))
+  }
+
   if (isCellSelection(selection)) {
     const oldMap = TableMap.get(selection.$anchorCell.node(-1))
     const newMap = TableMap.get(doc.resolve(tableStart).parent)
@@ -169,6 +174,10 @@ function moveSelection(
 
   if (selection instanceof TextSelection) {
     return TextSelection.create(doc, move(selection.anchor), move(selection.head))
+  }
+
+  if (selection instanceof NodeSelection) {
+    return NodeSelection.create(doc, move(selection.from))
   }
 
   return Selection.near(doc.resolve(move(selection.from)))
