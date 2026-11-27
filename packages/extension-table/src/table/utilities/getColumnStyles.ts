@@ -1,6 +1,6 @@
 import { getColStyleDeclaration } from './colStyle.js'
-import { getRelativeShares } from './getRelativeShares.js'
 import type { ColumnMinWidths } from './columnMinWidths.js'
+import { getRelativeShares } from './getRelativeShares.js'
 
 export type ColumnStyles = {
   /** One CSS declaration per `<col>`, in column order. */
