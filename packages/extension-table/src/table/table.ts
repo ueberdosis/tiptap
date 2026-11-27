@@ -34,13 +34,10 @@ import type { EditorView, NodeView } from '@tiptap/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
 import type { CellPaddingChange } from '../cell/cellPadding.js'
-import {
-  createCellPaddingAttribute,
-  mergeCellPadding,
-} from '../cell/cellPadding.js'
-import type { CellBordersChange, TableBorders } from '../cell/cellBorderProperties.js'
+import { createCellPaddingAttribute, mergeCellPadding } from '../cell/cellPadding.js'
+import type { CellBordersChange, TableBordersChange } from '../cell/cellBorderProperties.js'
 import { CELL_BORDER_PROPERTIES, TABLE_BORDER_PROPERTIES } from '../cell/cellBorderProperties.js'
-import { createBordersAttribute, mergeBorders, normalizeBorders } from '../utils/borders.js'
+import { createBordersAttribute, mergeBorders } from '../utils/borders.js'
 import { TableView } from './TableView.js'
 import { normalizeRowHeight } from '../row/rowHeight.js'
 import { ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE, rowResizing } from '../row/rowResizing.js'
@@ -361,20 +358,23 @@ declare module '@tiptap/core' {
       /**
        * Set the borders of the table around the selection, as CSS border shorthands, as
        * Word's `w:tblBorders`: `top`, `bottom`, `start` and `end` for its outer sides,
-       * `insideH` and `insideV` for the sides between cells. Sides left out keep the
-       * stylesheet's borders, and `null` removes the table's borders. A cell's own borders
-       * stay, as in Word. Give cells their own with `setCellBorders`.
-       * @param borders The borders per side, or `null`
+       * `insideH` and `insideV` for the sides between cells. It changes side by side, as
+       * `setCellBorders` does for cells: a shorthand sets that side, `null` removes it so the
+       * cells fall back to the stylesheet, and sides left out stay as they are. Invalid
+       * shorthands are ignored. `null` instead of an object removes the table's borders. A
+       * cell's own borders stay, as in Word. Give cells their own with `setCellBorders`.
+       * @param borders The sides to change, or `null`
        * @returns True if the borders changed, otherwise false
        * @example editor.commands.setTableBorders({ top: '2px solid #000', insideH: '1px dotted #999' })
        */
-      setTableBorders: (borders: TableBorders | null) => ReturnType
+      setTableBorders: (borders: TableBordersChange | null) => ReturnType
 
       /**
        * Change the own borders of the selected cells, or of the cell with the cursor, side by
        * side: a border shorthand sets that side in each cell, `null` removes it so the cell
-       * takes the table's again, and sides left out stay as each cell has them. `null`
-       * instead of an object removes the cells' own borders entirely.
+       * takes the table's again, and sides left out stay as each cell has them. Invalid
+       * shorthands are ignored. `null` instead of an object removes the cells' own borders
+       * entirely.
        * @param borders The sides to change, or `null`
        * @returns True if a cell's borders changed, otherwise false
        * @example editor.commands.setCellBorders({ bottom: '2px solid #000' })
@@ -887,11 +887,8 @@ export const Table = Node.create<TableOptions>({
       setTableBorders:
         borders =>
         ({ tr, dispatch }) =>
-          setTableAttribute(
-            tr,
-            dispatch,
-            'borders',
-            normalizeBorders(borders, TABLE_BORDER_PROPERTIES),
+          setTableAttribute(tr, dispatch, 'borders', table =>
+            mergeBorders(table.attrs.borders, borders, TABLE_BORDER_PROPERTIES),
           ),
       setCellBorders:
         borders =>
