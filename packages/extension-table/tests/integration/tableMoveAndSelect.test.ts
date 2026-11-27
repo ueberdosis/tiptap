@@ -261,8 +261,20 @@ describe('moving and selecting rows and columns', () => {
     expect(editor.commands.moveRow({ from: 1, to: 0, select: false, pos: 0 })).toBe(true)
     expect(selectedText(editor)).toBe('n1n2')
 
+    const outerRows = () => {
+      const rows: string[] = []
+
+      editor!.state.doc.child(0).forEach(row => rows.push(row.textContent))
+
+      return rows
+    }
+
+    expect(outerRows()).toEqual(['xn1n2y', 'ab'])
+
     editor.commands.setNodeSelection(cellPos('n1') + 1)
-    editor.commands.moveRow({ from: 0, to: 1, select: false, pos: 0 })
+
+    expect(editor.commands.moveRow({ from: 0, to: 1, select: false, pos: 0 })).toBe(true)
+    expect(outerRows()).toEqual(['ab', 'xn1n2y'])
 
     expect(editor.state.selection).toBeInstanceOf(NodeSelection)
     expect((editor.state.selection as NodeSelection).node.textContent).toBe('n1')
