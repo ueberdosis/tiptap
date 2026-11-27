@@ -17,6 +17,13 @@ const BorderedTable = Table.extend({
   },
 })
 
+// Another extension may give the table a `style` attribute.
+const NodeStyleTable = BorderedTable.extend({
+  addAttributes() {
+    return { ...this.parent?.(), style: { default: null } }
+  },
+})
+
 const createEditor = (table = BorderedTable) =>
   new Editor({
     element: document.createElement('div'),
@@ -162,5 +169,35 @@ describe('TableView updates', () => {
 
     expect(tableElement(editor)).not.toBe(table)
     expect(tableElement(editor).getAttribute('data-no-border')).toBe('true')
+  })
+
+  it('updates a style on the node in place', () => {
+    editor = createEditor(NodeStyleTable)
+
+    const table = tableElement(editor)
+
+    setTableAttribute(editor, 'style', 'width: 50%')
+    setTableAttribute(editor, 'style', 'color: red')
+
+    expect(tableElement(editor)).toBe(table)
+    expect(table.style.color).toBe('red')
+    // The width is the columns' again.
+    expect(table.style.width).toBe('400px')
+  })
+
+  it('removes every part of a shorthand it set', () => {
+    editor = createEditor(NodeStyleTable)
+
+    const table = tableElement(editor)
+
+    setTableAttribute(editor, 'style', 'border: 1px solid red')
+
+    expect(table.style.borderTopWidth).toBe('1px')
+
+    setTableAttribute(editor, 'style', null)
+
+    expect(tableElement(editor)).toBe(table)
+    expect(table.style.border).toBe('')
+    expect(table.style.borderTopWidth).toBe('')
   })
 })
