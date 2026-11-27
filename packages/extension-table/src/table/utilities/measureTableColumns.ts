@@ -30,18 +30,30 @@ export const measureTableColumns: MeasureTableColumns = (view, tablePos) => {
     return null
   }
 
-  // The copy that is measured sits next to the table, inside the editor. Without pausing
-  // the DOM observer, the editor reads it as a change and draws the table again.
+  // The copy that is measured sits next to the table, inside the editor, so its changes are
+  // taken from the DOM observer before the editor reads them as an edit. Pausing the observer
+  // instead would restart it where the editor had stopped it, for example during an update.
   const { domObserver } = view as unknown as DOMObserverView
-
-  domObserver.stop()
+  const unread = domObserver.observer?.takeRecords() ?? []
 
   try {
     return { containerWidth, ...measureColumnContentWidths(element) }
   } finally {
-    domObserver.start()
+    domObserver.observer?.takeRecords()
+
+    // Changes from before the measurement go back to the editor, as its own stop() hands them on.
+    if (unread.length) {
+      domObserver.queue.push(...unread)
+      domObserver.flushSoon()
+    }
   }
 }
 
 // The editor view's DOM observer is not part of its public types.
-type DOMObserverView = { domObserver: { stop: () => void; start: () => void } }
+type DOMObserverView = {
+  domObserver: {
+    observer: MutationObserver | null
+    queue: MutationRecord[]
+    flushSoon: () => void
+  }
+}

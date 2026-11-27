@@ -33,6 +33,12 @@ const widths = (editor: Editor) => {
 
 const IN_TABLE = 4
 
+// The parts of the editor view's DOM observer the tests use. They are not public.
+type DOMObserver = { stop: () => void; start: () => void }
+
+// The text node of the paragraph after the table.
+const lastText = (editor: Editor) => editor.view.dom.lastElementChild!.firstChild as CharacterData
+
 describe('table width commands', () => {
   let editor: Editor | undefined
 
@@ -208,6 +214,44 @@ describe('table width commands', () => {
 
       expect(() => editor!.commands.fitTableToContents()).toThrow('no layout')
       expect(document.querySelectorAll('table')).toHaveLength(1)
+    })
+
+    it('keeps the DOM observer stopped while the editor has stopped it', async () => {
+      editor = createEditor(
+        table('', cell('abc'), cell('abcdefg')),
+        Table.configure({ View: null }),
+      )
+      layOut()
+      editor.commands.setTextSelection(IN_TABLE)
+
+      // As while the editor updates its DOM, where a node view may check the command.
+      const { domObserver } = editor.view as unknown as { domObserver: DOMObserver }
+
+      domObserver.stop()
+      editor.can().fitTableToContents()
+
+      // A change the editor reads only while its observer runs.
+      lastText(editor).data = 'changed'
+      await new Promise(resolve => setTimeout(resolve, 50))
+      domObserver.start()
+
+      expect(editor.state.doc.lastChild?.textContent).toBe('after')
+    })
+
+    it('leaves the editor the changes from before the measurement', async () => {
+      editor = createEditor(
+        table('', cell('abc'), cell('abcdefg')),
+        Table.configure({ View: null }),
+      )
+      layOut()
+      editor.commands.setTextSelection(IN_TABLE)
+
+      lastText(editor).data = 'changed'
+      editor.commands.fitTableToContents()
+      await new Promise(resolve => setTimeout(resolve, 50))
+
+      expect(editor.state.doc.lastChild?.textContent).toBe('changed')
+      expect(widths(editor)).toEqual({ width: null, columns: [[31], [71]] })
     })
 
     it('can fit a table whose widths would change', () => {
