@@ -34,7 +34,7 @@ editor.isActive('tableCell', { align: 'center' })
 editor.chain().focus().setCellAttribute('verticalAlign', 'middle').run()
 ```
 
-The cell renders the value as an inline `vertical-align` style. When the editor reads HTML, it takes the value from a `vertical-align` style, or from the older `valign` attribute that Word's clipboard uses. Word's `center` counts as `'middle'`, and any other value is left out.
+The cell renders the value as an inline `vertical-align` style. When the editor reads HTML, it takes the value from a `vertical-align` style, or from the older `valign` attribute that Word's clipboard uses. Word's `center` counts as `'middle'`. When the style holds another value, such as `baseline`, the editor reads `valign` instead, and with neither it leaves the attribute `null`.
 
 The alignment shows only when the row is taller than the content, such as next to a cell with more text or in a row with a height.
 
@@ -142,6 +142,8 @@ editor.chain().focus().setCellAttribute('status', 'done').run()
 `tableCell: false` leaves the original node out of [TableKit](../api-reference/table-kit.md#use-an-extended-node), so the editor has only yours.
 
 Header cells are a node of their own. To give them the attribute too, extend `TableHeader` the same way and set `tableHeader: false`. The data attribute is part of your code, not of the table extension. [Extend an existing extension](/editor/extensions/custom-extensions/extend-existing#attributes) explains `addAttributes()`.
+
+If your extended cell already defines an attribute named `verticalAlign`, yours replaces the built-in one, because it comes after `...this.parent?.()`. Your `parseHTML` and `renderHTML` then decide how it is read and written. Remove yours to use the built-in one, or keep it if it stores other values.
 
 ## Attributes on the table
 
