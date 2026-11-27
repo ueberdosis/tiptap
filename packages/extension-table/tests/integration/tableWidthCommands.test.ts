@@ -202,5 +202,31 @@ describe('table width commands', () => {
         columnWidthsToFit({ containerWidth: 500, min: [20, undefined], max: [100, undefined] }, 25),
       ).toEqual({ widths: [101, 101], fits: true })
     })
+
+    it('does not fit a table that only fits before its widths are rounded up', () => {
+      // 99px of content, but 51px and 50px once rounded up for the wrap allowance.
+      expect(
+        columnWidthsToFit({ containerWidth: 100, min: [10, 10], max: [50, 49] }, 25).fits,
+      ).toBe(false)
+      expect(columnWidthsToFit({ containerWidth: 101, min: [10, 10], max: [50, 49] }, 25)).toEqual({
+        widths: [51, 50],
+        fits: true,
+      })
+    })
+
+    it('counts the minimum column width when it decides whether the table fits', () => {
+      expect(columnWidthsToFit({ containerWidth: 60, min: [5, 5], max: [10, 10] }, 25).fits).toBe(
+        true,
+      )
+      expect(columnWidthsToFit({ containerWidth: 40, min: [5, 5], max: [10, 10] }, 25).fits).toBe(
+        false,
+      )
+    })
+
+    it('never stores a column narrower than the minimum width', () => {
+      expect(
+        columnWidthsToFit({ containerWidth: 500, min: [2, 3], max: [4, 5] }, 25).widths,
+      ).toEqual([25, 25])
+    })
   })
 })
