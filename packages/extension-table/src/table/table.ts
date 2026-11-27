@@ -24,7 +24,6 @@ import {
   fixTables,
   goToNextCell,
   mergeCells,
-  setCellAttr,
   splitCell,
   tableEditing,
   toggleHeader,
@@ -626,8 +625,8 @@ export const Table = Node.create<TableOptions>({
         }),
       setCellAttribute:
         (name, value) =>
-        ({ state, dispatch }) => {
-          return setCellAttr(name, value)(state, dispatch)
+        ({ commands }) => {
+          return commands.setCellAttributes({ [name]: value })
         },
       setCellAttributes:
         attributes =>

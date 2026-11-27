@@ -28,7 +28,7 @@ editor.isActive('tableCell', { align: 'center' })
 
 ## Set an attribute on several cells
 
-`setCellAttribute()` sets one attribute and `setCellAttributes()` several in one undo step. Both act on the cell with the cursor, or on every selected cell, and `null` removes a value. `setCellAttributes()` compares arrays such as `colwidth` by their content and resets `colspan` and `rowspan` to 1 for `null`:
+`setCellAttribute()` sets one attribute and `setCellAttributes()` several in one undo step. Both act on the cell with the cursor, or on every selected cell, and `null` resets a value to the default of the attribute, so `colspan` and `rowspan` go back to 1. Arrays such as `colwidth` are compared by their content:
 
 ```ts
 editor.chain().focus().setCellAttribute('align', 'right').run()
@@ -40,7 +40,7 @@ editor.chain().focus().setCellAttributes({ align: 'center' }).run()
 | `align` and your own             | These two commands                                        |
 | `colspan`, `rowspan`, `colwidth` | [Merging](./merge-and-split.md) and resizing, not by hand |
 
-Both commands return `false` outside a table and when nothing would change, so `editor.can()` disables a button whose value the cell already has. `setCellAttributes()` skips a name the cell does not have, such as a misspelled `allign`.
+Both commands return `false` outside a table and when nothing would change, so `editor.can()` disables a button whose value the cell already has. Both skip a name the cell does not have, such as a misspelled `allign`.
 
 ## Add your own attribute
 
