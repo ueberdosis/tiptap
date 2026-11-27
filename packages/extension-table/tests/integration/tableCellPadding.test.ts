@@ -151,6 +151,57 @@ describe('cell padding', () => {
     expect(property('--tt-table-cell-padding-left')).toBe('12px')
   })
 
+  it('keeps HTMLAttributes.style next to the padding in TableView', () => {
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ resizable: true, HTMLAttributes: { style: 'color: red' } }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: table('--tt-table-cell-padding-top: 4px'),
+    })
+
+    const { style } = element.querySelector('table')!
+
+    expect(style.color).toBe('red')
+    expect(style.getPropertyValue('--tt-table-cell-padding-top')).toBe('4px')
+  })
+
+  it('sets the padding of a nested table and its cells, not of the table around it', () => {
+    editor = createEditor(
+      '<table><tbody><tr><td><table><tbody><tr><td><p>inner</p></td></tr></tbody></table></td>' +
+        '<td><p>b</p></td></tr></tbody></table>',
+    )
+
+    let innerTextPos = 0
+
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'inner') {
+        innerTextPos = pos
+      }
+    })
+
+    editor.chain().setTextSelection(innerTextPos).setTableCellPadding({ top: 4 }).run()
+    editor.chain().setTextSelection(innerTextPos).setCellPadding({ left: 2 }).run()
+
+    const outerCell = firstCell(editor)
+    const innerTable = outerCell.firstChild!
+    const innerCell = innerTable.firstChild!.firstChild!
+
+    expect(tableNode(editor).attrs.cellPadding).toBeNull()
+    expect(outerCell.attrs.padding).toBeNull()
+    expect(innerTable.attrs.cellPadding).toEqual({ top: 4 })
+    expect(innerCell.attrs.padding).toEqual({ left: 2 })
+  })
+
   it('reads the own padding, then a style, then the default, per side', () => {
     expect(CELL_PADDING_VALUES.top).toBe(
       'var(--tt-table-cell-padding-top, var(--tt-table-style-cell-padding-top, var(--tt-table-default-cell-padding-top, 0px)))',
