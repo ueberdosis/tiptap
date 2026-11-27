@@ -3,6 +3,8 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { findTable } from '@tiptap/pm/tables'
 
+import { isSameAttribute } from './isSameAttribute.js'
+
 /**
  * Sets an attribute of the table around the selection to a value computed from the table.
  *
@@ -21,7 +23,7 @@ export function setTableAttribute(
   const table = findTable(tr.selection.$from)
   const value = table ? next(table.node) : null
 
-  if (!table || JSON.stringify(value) === JSON.stringify(normalize(table.node.attrs[name]))) {
+  if (!table || isSameAttribute(value, table.node.attrs[name], normalize)) {
     return false
   }
 

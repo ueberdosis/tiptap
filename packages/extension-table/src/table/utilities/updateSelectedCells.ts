@@ -3,6 +3,8 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { cellAround, CellSelection } from '@tiptap/pm/tables'
 
+import { isSameAttribute } from './isSameAttribute.js'
+
 /**
  * Sets an attribute of each selected cell, or of the cell with the cursor, to a value
  * computed from the cell.
@@ -23,7 +25,7 @@ export function updateSelectedCells(
   const change = (cell: PMNode, pos: number) => {
     const value = next(cell)
 
-    if (JSON.stringify(value) !== JSON.stringify(normalize(cell.attrs[name]))) {
+    if (!isSameAttribute(value, cell.attrs[name], normalize)) {
       changes.push({ pos, value })
     }
   }
