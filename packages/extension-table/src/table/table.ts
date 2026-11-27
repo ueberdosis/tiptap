@@ -37,6 +37,8 @@ import { TableView } from './TableView.js'
 import { createColGroup } from './utilities/createColGroup.js'
 import { createTable } from './utilities/createTable.js'
 import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllCellsSelected.js'
+import { getRelativeWidth } from './utilities/getRelativeWidth.js'
+import { setsWidth } from './utilities/hasUserWidth.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
 import { parseTableWidth } from './utilities/parseTableWidth.js'
@@ -320,10 +322,14 @@ export const Table = Node.create<TableOptions>({
     const { colgroup, tableWidth, tableMinWidth } = createColGroup(node, this.options.cellMinWidth)
 
     const userStyles = HTMLAttributes.style as string | undefined
+    const isRelative = getRelativeWidth(node) !== null
 
     function getTableStyle() {
+      // A relative width is only stored here, so it must stay unless the user's style sets one.
       if (userStyles) {
-        return userStyles
+        return isRelative && !setsWidth(userStyles)
+          ? `${userStyles}; width: ${tableWidth}`
+          : userStyles
       }
 
       return [tableWidth && `width: ${tableWidth}`, tableMinWidth && `min-width: ${tableMinWidth}`]
