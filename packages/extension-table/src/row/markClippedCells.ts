@@ -121,6 +121,11 @@ function findOutermostTableDOM(view: EditorView, element: Element): Node | null 
   return null
 }
 
+// The size an element is reported with, in whole pixels.
+function sizeOf(element: Element): string {
+  return element instanceof HTMLElement ? `${element.offsetWidth}x${element.offsetHeight}` : ''
+}
+
 /**
  * Marks each cell whose content is cut off by `clipToRowHeight` with `data-tt-clipped`, so
  * a stylesheet can show that there is more, for example with a fade. Cells in rows with an
@@ -163,20 +168,35 @@ export function markClippedCells(): Plugin<DecorationSet> {
       const measured = new WeakMap<Node, { table: PMNode; offsets: number[] }>()
       // Elements that changed size since the last measurement.
       const resized = new Set<Element>()
+      // An observer reports each element once when it starts to watch it. The measurement
+      // that started to watch it saw that size, so a first report of the same size is skipped.
+      const sizesWhenObserved = new Map<Element, string>()
       const observer =
         typeof ResizeObserver === 'undefined'
           ? null
           : new ResizeObserver(entries => {
-              entries.forEach(entry => resized.add(entry.target))
-              schedule()
+              entries.forEach(({ target }) => {
+                const size = sizesWhenObserved.get(target)
+
+                sizesWhenObserved.delete(target)
+
+                if (size !== sizeOf(target)) {
+                  resized.add(target)
+                }
+              })
+
+              if (resized.size) {
+                schedule()
+              }
             })
-      // An observer reports each element once when it starts to watch it, so watching the
-      // same elements anew after every measurement would measure again in every frame.
+      // Watching the same elements anew after every measurement would measure again in every
+      // frame, for the first report of each.
       const observed = new Set<Element>()
 
       const unobserve = (element: Element) => {
         observer?.unobserve(element)
         observed.delete(element)
+        sizesWhenObserved.delete(element)
       }
 
       // Watches the elements of a table that was measured again, and stops watching the ones
@@ -191,6 +211,7 @@ export function markClippedCells(): Plugin<DecorationSet> {
           if (!observed.has(element)) {
             observer?.observe(element)
             observed.add(element)
+            sizesWhenObserved.set(element, sizeOf(element))
           }
         })
       }

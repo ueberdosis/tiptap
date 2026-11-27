@@ -87,6 +87,17 @@ class FakeResizeObserver {
 
   observe(element: Element) {
     this.observed.add(element)
+    this.started.push(element)
+  }
+
+  // Elements watched since the last `report`, which a real observer reports once.
+  started: Element[] = []
+
+  report() {
+    const entries = this.started.map(target => ({ target }) as ResizeObserverEntry)
+
+    this.started = []
+    this.callback(entries, this as unknown as ResizeObserver)
   }
 
   unobserve(element: Element) {
@@ -98,7 +109,9 @@ class FakeResizeObserver {
     this.observed.clear()
   }
 
+  // A change of size, reported after the first reports a real observer sends.
   resize(element: Element) {
+    this.report()
     this.callback([{ target: element } as ResizeObserverEntry], this as unknown as ResizeObserver)
   }
 }
@@ -402,6 +415,24 @@ describe('clipped cells', () => {
     expect(
       observers[0].observed.has(editor.view.dom.querySelector('[data-tt-cell-content]')!),
     ).toBe(true)
+  })
+
+  it('does not measure again when the observer first reports the elements it watches', async () => {
+    editor = createEditor(doc(row(exact, cell('abc'))))
+    await measured()
+    observers[0].report()
+    await measured()
+
+    // A new paragraph in the cell is a new element to watch.
+    editor.commands.setTextSelection(5)
+    editor.commands.splitBlock()
+    await measured()
+
+    reads.length = 0
+    observers[0].report()
+    await measured()
+
+    expect(reads).toEqual([])
   })
 
   it('reads no cell of a table without exact rows', async () => {
