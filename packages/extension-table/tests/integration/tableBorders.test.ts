@@ -471,6 +471,20 @@ describe('cell edges after a change', () => {
     marks(next).forEach((mark, index) => expect(mark.type).toBe(marks(state)[index].type))
   })
 
+  it('marks again a table whose cell spans changed by an attribute step', () => {
+    const { state, marks } = createState(
+      '<table><tbody><tr><td colspan="2"><p>a</p></td></tr>' +
+        '<tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>',
+    )
+    // The table is uneven until `fixTables` repairs it, which this state does not have.
+    const next = state.apply(state.tr.setNodeAttribute(textPos(state, 'a') - 2, 'colspan', 1))
+    const fresh = EditorState.create({ doc: next.doc, plugins: next.plugins })
+    const attrsOf = (current: EditorState) =>
+      marks(current).map(mark => [mark.from, (mark as { type: { attrs: object } }).type.attrs])
+
+    expect(attrsOf(next)).toEqual(attrsOf(fresh))
+  })
+
   it('marks only the table a change is in again', () => {
     const { state, marks } = createState(twoTables)
     const next = state.apply(state.tr.insertText('x', textPos(state, 'c')))

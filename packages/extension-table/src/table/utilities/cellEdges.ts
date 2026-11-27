@@ -1,6 +1,7 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { AttrStep } from '@tiptap/pm/transform'
 import { TableMap } from '@tiptap/pm/tables'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
@@ -77,18 +78,24 @@ function decorateTablesIn(node: PMNode, start: number, decorations: Decoration[]
   })
 }
 
-// The ranges of the new document that the transaction changed. A span changed by an
-// attribute step, whose step map is empty, leaves the table broken until `fixTables`
-// repairs it with steps that have one.
+// The ranges of the new document that the transaction changed. An attribute step has an
+// empty step map, so the node it changed, for example a cell's span, is added by position.
 function changedRanges(tr: Transaction): Array<{ from: number; to: number }> {
   const ranges: Array<{ from: number; to: number }> = []
 
   tr.mapping.maps.forEach((map, index) => {
     const after = tr.mapping.slice(index + 1)
+    const step = tr.steps[index]
 
     map.forEach((_oldStart, _oldEnd, newStart, newEnd) => {
       ranges.push({ from: after.map(newStart, -1), to: after.map(newEnd, 1) })
     })
+
+    if (step instanceof AttrStep) {
+      const pos = after.map(step.pos, 1)
+
+      ranges.push({ from: pos, to: pos + 1 })
+    }
   })
 
   return ranges
