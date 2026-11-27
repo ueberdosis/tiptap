@@ -335,6 +335,8 @@ declare module '@tiptap/core' {
        * it so the cells fall back to the stylesheet, and sides left out stay as they are.
        * Invalid sides are ignored. `null` instead of an object removes the table's padding.
        * A cell's own padding stays, as in Word. Give cells their own with `setCellPadding`.
+       * Padding properties in a `style` attribute that another Extension adds to the table
+       * are not removed, and show again once a side is removed here.
        * @param padding The sides to change, or `null`
        * @returns True if the padding changed, otherwise false
        * @example editor.commands.setTableCellPadding({ top: 4, bottom: 4 })
