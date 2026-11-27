@@ -281,6 +281,32 @@ describe('a value stored in another form', () => {
     expect(editor.can().setCellPadding({ top: 2, left: 4 })).toBe(false)
     expect(editor.can().setCellBorders({ top: '2px solid' })).toBe(false)
   })
+
+  it('is removed by the table commands with null when nothing valid is in it', () => {
+    editor = createEditor(table())
+    store(editor, 0, 'cellPadding', 'junk')
+    store(editor, 0, 'borders', { top: 'red;' })
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setTableCellPadding(null)).toBe(true)
+    expect(editor.commands.setTableBorders(null)).toBe(true)
+    expect(tableNode(editor).attrs.cellPadding).toBeNull()
+    expect(tableNode(editor).attrs.borders).toBeNull()
+    expect(editor.can().setTableBorders(null)).toBe(false)
+  })
+
+  it('is removed by the cell commands with null when nothing valid is in it', () => {
+    editor = createEditor(table())
+    store(editor, FIRST_CELL, 'padding', 'junk')
+    store(editor, FIRST_CELL, 'borders', { top: 'red;' })
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setCellPadding(null)).toBe(true)
+    expect(editor.commands.setCellBorders(null)).toBe(true)
+    expect(tableNode(editor).firstChild!.firstChild!.attrs.padding).toBeNull()
+    expect(cellBorders(editor)).toEqual([null, null])
+    expect(editor.can().setCellBorders(null)).toBe(false)
+  })
 })
 
 describe('CELL_BORDER_VALUES', () => {
