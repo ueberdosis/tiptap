@@ -22,4 +22,3 @@ export const ROW_STYLE_EXACT_HEIGHT_PROPERTY = '--tt-table-style-row-exact-heigh
  * then a style's. It is invalid when neither is set, so `calc()` with it is too.
  */
 export const ROW_EXACT_HEIGHT_VALUE = `var(${ROW_EXACT_HEIGHT_PROPERTY}, var(${ROW_STYLE_EXACT_HEIGHT_PROPERTY}))`
-
