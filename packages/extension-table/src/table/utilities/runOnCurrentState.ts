@@ -1,5 +1,5 @@
 import type { CommandProps } from '@tiptap/core'
-import type { Command } from '@tiptap/pm/state'
+import type { Command, Selection } from '@tiptap/pm/state'
 import { EditorState } from '@tiptap/pm/state'
 import { fixTablesKey } from '@tiptap/pm/tables'
 
@@ -12,13 +12,12 @@ import { fixTablesKey } from '@tiptap/pm/tables'
  * so the steps of earlier commands would move those positions a second time and break the
  * table. On a fresh state the command sees an empty transaction again.
  *
- * With `pos`, the state's selection is placed there instead, for commands that find their
- * table through the selection.
+ * With `selection`, the state gets that selection instead, for commands that find their
+ * table through the selection. It must point into `tr.doc`.
  */
-export function runOnCurrentState(command: Command, pos?: number) {
+export function runOnCurrentState(command: Command, selection?: Selection) {
   return ({ tr, dispatch }: CommandProps): boolean => {
-    const selection = pos === undefined ? tr.selection : Selection.near(tr.doc.resolve(pos))
-    const state = EditorState.create({ doc: tr.doc, selection })
+    const state = EditorState.create({ doc: tr.doc, selection: selection ?? tr.selection })
 
     if (!dispatch) {
       return command(state)

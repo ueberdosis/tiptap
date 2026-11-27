@@ -44,9 +44,11 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: MoveL
 
     const before = tr.selection
     const move = isRow ? moveTableRow : moveTableColumn
+    // A cell of this table, since a text position near `tablePos` can be in a nested table.
+    const inTable = CellSelection.create(tr.doc, table.start + map.map[0])
     const moved = runOnCurrentState(
       move({ from, to, select: false, pos: tablePos }),
-      tablePos,
+      inTable,
     )(props)
 
     if (!moved || !dispatch) {
