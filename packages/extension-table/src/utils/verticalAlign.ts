@@ -23,10 +23,11 @@ export function normalizeTableCellVerticalAlign(value: unknown): TableCellVertic
 }
 
 // The inline style first, then the `valign` attribute that older HTML and Word's clipboard
-// use.
+// use. A style such as `baseline` has no cell equivalent, so `valign` still counts then.
 function parseVerticalAlign(element: HTMLElement): TableCellVerticalAlign | null {
-  return normalizeTableCellVerticalAlign(
-    element.style.verticalAlign || element.getAttribute('valign'),
+  return (
+    normalizeTableCellVerticalAlign(element.style.verticalAlign) ??
+    normalizeTableCellVerticalAlign(element.getAttribute('valign'))
   )
 }
 
