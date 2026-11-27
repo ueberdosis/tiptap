@@ -2,7 +2,7 @@ import { createStyleTag } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { EditorState, Transaction } from '@tiptap/pm/state'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
-import { cellAround, TableMap } from '@tiptap/pm/tables'
+import { cellAround, columnResizingPluginKey, TableMap } from '@tiptap/pm/tables'
 import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
@@ -17,6 +17,13 @@ const MIN_ROW_HEIGHT = 10
 // `scrollHeight` is rounded to whole pixels, so a row dragged to its content height stays
 // at least that height instead of clipping half a pixel.
 const ROUNDING_TOLERANCE = 1
+
+// A click that moves the pointer by this many pixels or fewer is no drag.
+const CLICK_TOLERANCE = 2
+
+// Removes the window listeners of the drag in progress, so destroying the editor mid-drag
+// does not leave them behind.
+const stopDragging = new WeakMap<EditorView, () => void>()
 
 /**
  * The HTML attribute of a table whose rows may be dragged smaller than their content (the
@@ -119,12 +126,14 @@ export function rowResizing({
       init: () => ({ activeRow: -1, dragging: null }),
       apply: (tr, previous) => applyMeta(tr, previous),
     },
-    view: () => {
+    view: editorView => {
       if (injectCSS && typeof document !== 'undefined') {
         createStyleTag(PREVIEW_STYLE, injectNonce, 'table-row-resizing')
       }
 
-      return {}
+      return {
+        destroy: () => stopDragging.get(editorView)?.(),
+      }
     },
     props: {
       attributes: state => editorAttributes(state),
@@ -163,7 +172,9 @@ function applyMeta(tr: Transaction, previous: RowResizeState): RowResizeState {
   }
 
   if (previous.activeRow > -1 && tr.docChanged) {
-    const activeRow = tr.mapping.map(previous.activeRow, -1)
+    // A row inserted right above the active one is inserted at its position, so the
+    // position has to move past it.
+    const activeRow = tr.mapping.map(previous.activeRow, 1)
     const row = tr.doc.nodeAt(activeRow)
 
     return row?.type.spec.tableRole === 'row'
@@ -290,6 +301,14 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
     return false
   }
 
+  // Only the main button drags, and on the corner of a cell the column's handle wins.
+  if (
+    event.button !== 0 ||
+    (columnResizingPluginKey.getState(view.state)?.activeHandle ?? -1) > -1
+  ) {
+    return false
+  }
+
   const rowDOM = view.nodeDOM(resizeState.activeRow)
   const startRow = view.state.doc.nodeAt(resizeState.activeRow)
 
@@ -316,9 +335,14 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
     setMeta(view, { setDragging: { startHeight, contentHeight, offset: offsetAt(pointer) } })
   }
 
-  const finish = (pointer: MouseEvent) => {
+  const stop = () => {
     win.removeEventListener('mouseup', finish)
     win.removeEventListener('mousemove', move)
+    stopDragging.delete(view)
+  }
+
+  const finish = (pointer: MouseEvent) => {
+    stop()
 
     const { activeRow } = rowResizingPluginKey.getState(view.state) ?? { activeRow: -1 }
     const row = activeRow > -1 ? view.state.doc.nodeAt(activeRow) : null
@@ -329,7 +353,9 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
       : null
 
     // A click on the handle is no drag, so an auto row stays auto.
-    if (row && height && pointer.clientY !== startY && !isSameHeight(row.attrs.height, height)) {
+    const moved = Math.abs(pointer.clientY - startY) > CLICK_TOLERANCE
+
+    if (row && height && moved && !isSameHeight(row.attrs.height, height)) {
       tr.setNodeAttribute(activeRow, 'height', height)
     }
 
@@ -339,6 +365,7 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
   setMeta(view, { setDragging: { startHeight, contentHeight, offset: 0 } })
   win.addEventListener('mouseup', finish)
   win.addEventListener('mousemove', move)
+  stopDragging.set(view, stop)
   event.preventDefault()
 
   return true
