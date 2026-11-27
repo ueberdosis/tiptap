@@ -249,10 +249,13 @@ declare module '@tiptap/core' {
       mergeOrSplit: () => ReturnType
 
       /**
-       * Set a cell attribute
+       * Set a cell attribute on the selected cells. `null` resets the attribute to its default,
+       * so `colspan` and `rowspan` go back to 1.
        * @param name The attribute name
        * @param value The attribute value
-       * @returns True if the command was successful, otherwise false
+       * @returns True if a selected cell changed. False if the cell does not define the
+       * attribute, if the cell already has the value, or outside a table. Before this version it
+       * returned true in the first two cases and wrote nothing.
        * @example editor.commands.setCellAttribute('align', 'right')
        */
       setCellAttribute: (name: string, value: any) => ReturnType

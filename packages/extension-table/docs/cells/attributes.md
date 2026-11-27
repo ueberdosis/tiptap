@@ -122,9 +122,11 @@ Both commands run on the cell of the cursor, or on every selected cell.
 | Argument | Type     | Description                                                    |
 | -------- | -------- | -------------------------------------------------------------- |
 | `name`   | `string` | The name of a cell attribute, such as `align` or one you added |
-| `value`  | `any`    | The new value, or `null` to remove it                          |
+| `value`  | `any`    | The new value, or `null` to reset it to the default            |
 
-Returns `false` outside a table, and when the cell already has that value.
+`null` resets the attribute to its default, which is 1 for `colspan` and `rowspan`.
+
+Returns `true` when a selected cell changed. It returns `false` outside a table, when the cell does not define an attribute with that name, and when the cell already has that value. Older versions returned `true` in the last two cases and wrote nothing.
 
 ### setCellAttributes()
 
