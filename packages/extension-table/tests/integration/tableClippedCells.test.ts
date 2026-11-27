@@ -278,6 +278,33 @@ describe('clipped cells', () => {
     expect(marked(editor)).toEqual(['abc'])
   })
 
+  it('unmarks the cells of a row that is no longer exact', async () => {
+    editor = createEditor(doc(row(exact, cell('abc'))))
+    await measured()
+
+    expect(marked(editor)).toEqual(['abc'])
+
+    editor.commands.command(({ tr }) => {
+      tr.setNodeAttribute(1, 'height', null)
+
+      return true
+    })
+    await measured()
+
+    expect(marked(editor)).toEqual([])
+  })
+
+  it('keeps the mark of a row a table style makes exact while a stylesheet shows it whole', async () => {
+    editor = createEditor(doc(row(null, cell('abc'))), true, true)
+    await measured()
+
+    expanded = true
+    editor.commands.insertContentAt(4, 'x')
+    await measured()
+
+    expect(marked(editor)).toEqual(['xabc'])
+  })
+
   it('never reaches the HTML', async () => {
     editor = createEditor(doc(row(exact, cell('abc'))))
     await measured()

@@ -5,6 +5,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 import { findCellContent } from '../utils/cellContent.js'
 import { normalizeRowHeight } from './rowHeight.js'
+import { ROW_STYLE_EXACT_HEIGHT_PROPERTY } from './rowHeightProperties.js'
 
 export const markClippedCellsPluginKey = new PluginKey<DecorationSet>('markClippedCells')
 
@@ -25,6 +26,13 @@ function isClipped(content: HTMLElement): boolean | undefined {
   }
 
   return content.scrollHeight > clipHeight + ROUNDING_TOLERANCE
+}
+
+// A row without a height of its own is exact when a table style gives it one.
+function hasStyleExactHeight(row: Element): boolean {
+  const value = getComputedStyle(row).getPropertyValue(ROW_STYLE_EXACT_HEIGHT_PROPERTY).trim()
+
+  return value !== '' && value !== 'none' && value !== 'initial'
 }
 
 /**
@@ -51,8 +59,11 @@ function findClippedCells(
 
     // A row's own at least or auto height turns off a style's exact height.
     const height = normalizeRowHeight(node.attrs.height)
+    const rowDOM = view.nodeDOM(pos)
 
-    if (height && height.rule !== 'exact') {
+    if (
+      height ? height.rule !== 'exact' : !(rowDOM instanceof Element && hasStyleExactHeight(rowDOM))
+    ) {
       return true
     }
 
