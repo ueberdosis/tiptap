@@ -292,3 +292,50 @@ describe('moving rows and columns with their attributes', () => {
     editor.destroy()
   })
 })
+
+describe('moving rows and columns of a table with a nested table', () => {
+  // The first cell of the outer table holds a table of its own.
+  const nestedContent =
+    '<p>before</p><table><tbody>' +
+    '<tr><td><table><tbody><tr><td><p>n1</p></td><td><p>n2</p></td></tr></tbody></table></td><td><p>b</p></td></tr>' +
+    '<tr><td><p>c</p></td><td><p>d</p></td></tr>' +
+    '</tbody></table>'
+
+  const createNestedEditor = () =>
+    new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content: nestedContent,
+    })
+
+  // The text of every row of the outer table.
+  const outerRows = (editor: Editor) => {
+    const rows: string[] = []
+
+    editor.state.doc.child(1).forEach(row => rows.push(row.textContent))
+
+    return rows
+  }
+
+  const textPos = (editor: Editor, text: string) => {
+    let found = -1
+
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === text) {
+        found = pos + 1
+      }
+    })
+
+    return found
+  }
+
+  it('moves a row of the outer table at its position', () => {
+    const editor = createNestedEditor()
+    const tablePos = editor.state.doc.child(0).nodeSize
+
+    editor.commands.setTextSelection(1)
+
+    expect(editor.commands.moveRow({ from: 0, to: 1, pos: tablePos })).toBe(true)
+    expect(outerRows(editor)).toEqual(['cd', 'n1n2b'])
+    editor.destroy()
+  })
+})
