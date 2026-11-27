@@ -47,6 +47,7 @@ Options in this table, such as `table: { resizable: true }`, go into `TableKit.c
 | Delete the row of the cursor                 | `deleteRow()`                                | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#delete-rows-and-columns)           |
 | Move a row                                   | `moveRow({ from, to })`                      | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#move-a-row-or-column)      |
 | Insert a copy of a row                       | `duplicateRow({ index })`                    | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
+| Insert a copy of a column                    | `duplicateColumn({ index })`                 | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
 | Make the first row a header row              | `toggleHeaderRow()`                          | [Header cells](./rows-and-columns/header-cells.md#header-row)                                             |
 | Let users resize columns                     | `table: { resizable: true }`                 | [Table and column widths](./size/widths.md#let-users-resize-columns)                                      |
 | Select a whole row                           | `selectRow({ index })`                       | [Select cells](./cells/select.md#select-a-row-or-column)                                                  |

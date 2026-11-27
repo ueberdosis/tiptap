@@ -35,7 +35,11 @@ The commands act on the table the selection is in. Pass `pos`, the position of a
 editor.commands.moveRow({ from: 0, to: 2, pos: tablePos, select: false })
 ```
 
-`duplicateRow()` and `duplicateColumn()` take `pos` the same way. Without `select: false`, the moved row is selected, which puts the selection into that table.
+`duplicateRow()` and `duplicateColumn()` take `pos` the same way. Without `select: false`, the moved or copied row is selected, which puts the selection into that table.
+
+A position right before a table counts as that table. So a position right before a table nested in a cell means the nested table, not the table around it.
+
+In a chain, `pos` is read in the document as it is at that step. When an earlier command of the chain adds or removes content before the table, pass the position after that change.
 
 ## Duplicate a row or column
 
@@ -46,15 +50,11 @@ editor.chain().focus().duplicateRow({ index: 1 }).run()
 editor.chain().focus().duplicateColumn({ index: 0 }).run()
 ```
 
-The copy has the content and attributes of the original. Header cells stay header cells, so the copy of a header row is a second header row. The whole copy is selected afterwards, unless you pass `select: false`, which keeps the selection where it was.
+The copy has the content and attributes of the original. Header cells stay header cells, so the copy of a header row is a second header row, and the copy of a header column a second header column. The whole copy is selected afterwards, unless you pass `select: false`, which keeps the selection where it was.
 
 A merged cell can stop a copy. When a cell spans rows 1 and 2, `duplicateRow()` returns `false` for both, because a copy of only one of them would cut the cell in half. `duplicateColumn()` does the same for a cell merged across columns.
 
 A merged cell that spans the other way is copied whole. `duplicateRow()` copies a cell merged across columns into the copy of the row. `duplicateColumn()` copies a cell merged across rows into one cell that spans the same rows.
-
-A position right before a table counts as that table. So a position right before a table nested in a cell means the nested table, not the table around it.
-
-In a chain, `pos` is read in the document as it is at that step. When an earlier command of the chain adds or removes content before the table, pass the position after that change.
 
 ## Commands
 
@@ -87,7 +87,7 @@ Inserts a copy of a row right after it, and selects the copy. See [Duplicate a r
 | `select` | `boolean` | `true`        | Whether to select the copy                           |
 | `pos`    | `number`  | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for an `index` with no row, and for a row that a merged cell spans together with another row.
+Returns `false` outside a table, for a `pos` outside the document, for an `index` with no row, and for a row that a merged cell spans together with another row.
 
 ### duplicateColumn()
 
