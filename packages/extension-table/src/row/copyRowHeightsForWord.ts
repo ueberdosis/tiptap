@@ -33,8 +33,9 @@ class WordClipboardSerializer extends DOMSerializer {
  * them as exact rows and not as at least rows. Browsers ignore the property, and it stays
  * out of `getHTML()`, which only Tiptap reads back.
  *
- * It sets the editor's `clipboardSerializer`, so it has no effect when a plugin before it
- * sets one too.
+ * It sets the editor's `clipboardSerializer`, and ProseMirror uses only one: the first it
+ * finds. So `editorProps.clipboardSerializer` or a plugin before this one turns it off, and it
+ * replaces the serializer of every plugin after it.
  */
 export function copyRowHeightsForWord(schema: Schema): Plugin {
   const { nodes, marks } = DOMSerializer.fromSchema(schema)
