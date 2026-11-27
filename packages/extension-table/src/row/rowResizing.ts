@@ -26,6 +26,7 @@ type WindowListeners = { add: () => void; remove: () => void }
 // The window listeners of the drag in progress. They come off with the plugin view, so an
 // editor destroyed mid-drag leaves none behind. A reconfigured state destroys the plugin
 // views and creates them again, and the new view puts them back on, so the drag goes on.
+// A plugin removed mid-drag loses its state, so when it comes back the drag is over.
 const dragListeners = new WeakMap<EditorView, WindowListeners>()
 
 /**
@@ -134,7 +135,11 @@ export function rowResizing({
         createStyleTag(PREVIEW_STYLE, injectNonce, 'table-row-resizing')
       }
 
-      dragListeners.get(editorView)?.add()
+      if (rowResizingPluginKey.getState(editorView.state)?.dragging) {
+        dragListeners.get(editorView)?.add()
+      } else {
+        dragListeners.delete(editorView)
+      }
 
       return {
         destroy: () => dragListeners.get(editorView)?.remove(),
