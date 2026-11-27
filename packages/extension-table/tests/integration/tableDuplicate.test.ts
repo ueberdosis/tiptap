@@ -137,16 +137,63 @@ describe('duplicating rows and columns', () => {
     expect(editor.can().duplicateColumn({ index: -1 })).toBe(false)
   })
 
-  it('duplicates in the table at a given position and in a chain', () => {
+  it('refuses a selection outside a table and a position outside the document', () => {
     editor = createEditor(`<p>before</p>${plain}`)
     editor.commands.setTextSelection(1)
 
-    editor
-      .chain()
-      .insertContentAt(0, '<p>x</p>', { updateSelection: false })
-      .duplicateRow({ index: 1, pos: 16 })
-      .run()
+    expect(editor.can().duplicateRow({ index: 0 })).toBe(false)
+    expect(editor.can().duplicateColumn({ index: 0 })).toBe(false)
+    expect(editor.can().duplicateRow({ index: 0, pos: editor.state.doc.content.size + 10 })).toBe(
+      false,
+    )
+    expect(editor.commands.duplicateColumn({ index: 0, pos: -1 })).toBe(false)
+  })
 
+  it('copies a header column into a header column', () => {
+    editor = createEditor(
+      '<table><tbody>' +
+        '<tr><th><p>a</p></th><td><p>b</p></td></tr>' +
+        '<tr><th><p>c</p></th><td><p>d</p></td></tr>' +
+        '</tbody></table>',
+    )
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.duplicateColumn({ index: 0 })).toBe(true)
+    expect(grid(editor)).toEqual([
+      ['th:a', 'th:a', 'td:b'],
+      ['th:c', 'th:c', 'td:d'],
+    ])
+  })
+
+  it('reads pos in the document as it is at that step of a chain', () => {
+    const tablePos = 8
+    const inserted = '<p>x</p>'
+    const insertedSize = 3
+
+    editor = createEditor(`<p>before</p>${plain}`)
+    editor.commands.setTextSelection(1)
+
+    // The table moved down by the inserted paragraph, so its old position is in the text above.
+    expect(
+      editor
+        .chain()
+        .insertContentAt(0, inserted, { updateSelection: false })
+        .duplicateRow({ index: 1, pos: tablePos })
+        .run(),
+    ).toBe(false)
+    expect(grid(editor)).toHaveLength(2)
+
+    editor.destroy()
+    editor = createEditor(`<p>before</p>${plain}`)
+    editor.commands.setTextSelection(1)
+
+    expect(
+      editor
+        .chain()
+        .insertContentAt(0, inserted, { updateSelection: false })
+        .duplicateRow({ index: 1, pos: tablePos + insertedSize })
+        .run(),
+    ).toBe(true)
     expect(grid(editor)).toEqual([
       ['th:a', 'th:b@80'],
       ['td:c', 'td:d@80'],
