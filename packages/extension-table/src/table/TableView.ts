@@ -4,6 +4,7 @@ import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view'
 import { applyColumnStyles } from './utilities/applyColumnStyles.js'
 import { getColumnStyles } from './utilities/getColumnStyles.js'
 import { getColumnWidths } from './utilities/getColumnWidths.js'
+import { getRelativeWidth } from './utilities/getRelativeWidth.js'
 import { hasUserWidth } from './utilities/hasUserWidth.js'
 
 /**
@@ -25,7 +26,7 @@ export function updateColumns(
   overrideValue?: number,
 ) {
   const widths = getColumnWidths(node, overrideCol, overrideValue)
-  const styles = getColumnStyles(widths, cellMinWidth, node.attrs.width ?? null)
+  const styles = getColumnStyles(widths, cellMinWidth, getRelativeWidth(node))
 
   applyColumnStyles(colgroup, table, styles, hasUserWidth(node))
 }

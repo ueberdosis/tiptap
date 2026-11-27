@@ -20,6 +20,46 @@ const createEditor = (content: string, resizable = false) =>
     content,
   })
 
+// Another extension may give the table a `style` attribute.
+const StyledTable = Table.extend({
+  addAttributes() {
+    return { ...this.parent?.(), style: { default: null } }
+  },
+})
+
+const createStyledEditor = (attrs: Record<string, unknown>, resizable = false) =>
+  new Editor({
+    element: document.createElement('div'),
+    extensions: [
+      Document,
+      Paragraph,
+      Text,
+      StyledTable.configure({ resizable }),
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
+    content: {
+      type: 'doc',
+      content: [
+        {
+          type: 'table',
+          attrs,
+          content: [
+            {
+              type: 'tableRow',
+              content: [100, 300].map(width => ({
+                type: 'tableCell',
+                attrs: { colwidth: [width] },
+                content: [{ type: 'paragraph' }],
+              })),
+            },
+          ],
+        },
+      ],
+    },
+  })
+
 const row = '<tr><td colwidth="100"><p>a</p></td><td colwidth="300"><p>b</p></td></tr>'
 
 describe('relative table width', () => {
@@ -123,5 +163,14 @@ describe('relative table width', () => {
     editor.commands.insertTable({ rows: 2, cols: 2 })
 
     expect(editor.state.doc.firstChild?.attrs.width).toBeNull()
+  })
+
+  it.each(['50%', '500px', 0, -10])('ignores the width %s that is not a positive number', width => {
+    editor = createStyledEditor({ width })
+
+    const html = editor.getHTML()
+
+    expect(html).toContain('<table style="width: 400px;">')
+    expect(html).toContain('<col style="width: 100px;"><col style="width: 300px;">')
   })
 })
