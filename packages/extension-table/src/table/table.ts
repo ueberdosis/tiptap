@@ -51,6 +51,30 @@ type MarkdownTableToken = {
   rows?: { tokens: MarkdownToken[]; align?: TableCellAlign | null }[][]
 } & MarkdownToken
 
+/**
+ * The options of `moveRow()` and `moveColumn()`.
+ */
+export interface TableMoveOptions {
+  /** The index of the row or column to move, counted from 0. */
+  from: number
+
+  /** The index the row or column gets. */
+  to: number
+
+  /**
+   * Whether to select the row or column where it lands. With `false`, the selection stays on
+   * the cells it was on.
+   * @default true
+   */
+  select?: boolean
+
+  /**
+   * The position of the table, or any position inside it, in the document as it is at this
+   * step of a chain. Defaults to the selection.
+   */
+  pos?: number
+}
+
 export interface TableOptions {
   /**
    * HTML attributes for the table element.
@@ -267,7 +291,7 @@ declare module '@tiptap/core' {
        * @returns True if the row was moved, otherwise false
        * @example editor.commands.moveRow({ from: 0, to: 2 })
        */
-      moveRow: (options: { from: number; to: number; select?: boolean; pos?: number }) => ReturnType
+      moveRow: (options: TableMoveOptions) => ReturnType
 
       /**
        * Move a column to another index, with its cells, widths and content
@@ -276,16 +300,12 @@ declare module '@tiptap/core' {
        * @returns True if the column was moved, otherwise false
        * @example editor.commands.moveColumn({ from: 2, to: 0 })
        */
-      moveColumn: (options: {
-        from: number
-        to: number
-        select?: boolean
-        pos?: number
-      }) => ReturnType
+      moveColumn: (options: TableMoveOptions) => ReturnType
 
       /**
        * Select every cell of a row
-       * @param options The index of the row and a position inside the table (default: the selection)
+       * @param options The index of the row and a position inside the table (default: the
+       * selection), in the document as it is at this step of a chain
        * @returns True if the table has that row, otherwise false
        * @example editor.commands.selectRow({ index: 0 })
        */
@@ -293,7 +313,8 @@ declare module '@tiptap/core' {
 
       /**
        * Select every cell of a column
-       * @param options The index of the column and a position inside the table (default: the selection)
+       * @param options The index of the column and a position inside the table (default: the
+       * selection), in the document as it is at this step of a chain
        * @returns True if the table has that column, otherwise false
        * @example editor.commands.selectColumn({ index: 1 })
        */
