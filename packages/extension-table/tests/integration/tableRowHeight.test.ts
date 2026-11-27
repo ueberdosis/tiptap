@@ -3,6 +3,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
+import { DOMSerializer } from '@tiptap/pm/model'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const createEditor = (row: string) =>
@@ -161,5 +162,26 @@ describe('table row height', () => {
     editor.commands.setContent(dom.innerHTML)
 
     expect(firstRow(editor)?.attrs.height).toEqual({ rule: 'exact', value: 40 })
+  })
+
+  it('leaves the clipboard to a clipboardSerializer in editorProps', () => {
+    const element = document.createElement('div')
+
+    editor = new Editor({
+      element,
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.setOptions({
+      editorProps: { clipboardSerializer: DOMSerializer.fromSchema(editor.schema) },
+    })
+
+    const { doc } = editor.state
+    const { dom } = editor.view.serializeForClipboard(doc.slice(0, doc.content.size))
+
+    expect(dom.querySelector('tr')?.getAttribute('style')).not.toContain('mso-height-rule')
   })
 })
