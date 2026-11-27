@@ -34,10 +34,14 @@ import type { EditorView, NodeView } from '@tiptap/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
 import type { CellPaddingChange } from '../cell/cellPadding.js'
-import { createCellPaddingAttribute, mergeCellPadding } from '../cell/cellPadding.js'
+import {
+  createCellPaddingAttribute,
+  mergeCellPadding,
+  normalizeCellPadding,
+} from '../cell/cellPadding.js'
 import type { CellBordersChange, TableBordersChange } from '../cell/cellBorderProperties.js'
 import { CELL_BORDER_PROPERTIES, TABLE_BORDER_PROPERTIES } from '../cell/cellBorderProperties.js'
-import { createBordersAttribute, mergeBorders } from '../utils/borders.js'
+import { createBordersAttribute, mergeBorders, normalizeBorders } from '../utils/borders.js'
 import { TableView } from './TableView.js'
 import { normalizeRowHeight } from '../row/rowHeight.js'
 import { ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE, rowResizing } from '../row/rowResizing.js'
@@ -875,26 +879,34 @@ export const Table = Node.create<TableOptions>({
       setTableCellPadding:
         padding =>
         ({ tr, dispatch }) =>
-          setTableAttribute(tr, dispatch, 'cellPadding', table =>
+          setTableAttribute(tr, dispatch, 'cellPadding', normalizeCellPadding, table =>
             mergeCellPadding(table.attrs.cellPadding, padding),
           ),
       setCellPadding:
         padding =>
         ({ tr, dispatch }) =>
-          updateSelectedCells(tr, dispatch, 'padding', cell =>
+          updateSelectedCells(tr, dispatch, 'padding', normalizeCellPadding, cell =>
             mergeCellPadding(cell.attrs.padding, padding),
           ),
       setTableBorders:
         borders =>
         ({ tr, dispatch }) =>
-          setTableAttribute(tr, dispatch, 'borders', table =>
-            mergeBorders(table.attrs.borders, borders, TABLE_BORDER_PROPERTIES),
+          setTableAttribute(
+            tr,
+            dispatch,
+            'borders',
+            value => normalizeBorders(value, TABLE_BORDER_PROPERTIES),
+            table => mergeBorders(table.attrs.borders, borders, TABLE_BORDER_PROPERTIES),
           ),
       setCellBorders:
         borders =>
         ({ tr, dispatch }) =>
-          updateSelectedCells(tr, dispatch, 'borders', cell =>
-            mergeBorders(cell.attrs.borders, borders, CELL_BORDER_PROPERTIES),
+          updateSelectedCells(
+            tr,
+            dispatch,
+            'borders',
+            value => normalizeBorders(value, CELL_BORDER_PROPERTIES),
+            cell => mergeBorders(cell.attrs.borders, borders, CELL_BORDER_PROPERTIES),
           ),
       goToNextCell:
         () =>

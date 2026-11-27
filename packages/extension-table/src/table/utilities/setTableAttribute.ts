@@ -1,3 +1,4 @@
+import type { CommandProps } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { findTable } from '@tiptap/pm/tables'
@@ -5,19 +6,22 @@ import { findTable } from '@tiptap/pm/tables'
 /**
  * Sets an attribute of the table around the selection to a value computed from the table.
  *
- * @param next - The new value for the table.
+ * @param normalize - Brings a value into one form, so a value stored with its keys in
+ *   another order is no change.
+ * @param next - The new value for the table, in the form `normalize` gives.
  * @returns False outside a table and when the attribute already has that value.
  */
 export function setTableAttribute(
   tr: Transaction,
-  dispatch: unknown,
+  dispatch: CommandProps['dispatch'],
   name: string,
+  normalize: (value: unknown) => unknown,
   next: (table: PMNode) => unknown,
 ): boolean {
   const table = findTable(tr.selection.$from)
   const value = table ? next(table.node) : null
 
-  if (!table || JSON.stringify(value) === JSON.stringify(table.node.attrs[name])) {
+  if (!table || JSON.stringify(value) === JSON.stringify(normalize(table.node.attrs[name]))) {
     return false
   }
 
