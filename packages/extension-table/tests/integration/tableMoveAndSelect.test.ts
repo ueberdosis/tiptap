@@ -263,6 +263,85 @@ describe('moving and selecting rows and columns', () => {
     expect(grid(editor)).toEqual(['bac', 'edf', 'hgi'])
     expect(selectedText(editor)).toBe('beh')
   })
+  it('leaves header cells in place and moves their content', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr><th><p>a</p></th><th><p>b</p></th></tr>' +
+        '<tr><td><p>c</p></td><td><p>d</p></td></tr>' +
+        '<tr><td><p>e</p></td><td><p>f</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.commands.moveRow({ from: 0, to: 2 })).toBe(true)
+
+    const types: string[][] = []
+
+    editor.state.doc.firstChild!.forEach(row => {
+      const cells: string[] = []
+
+      row.forEach(cell => cells.push(`${cell.type.name}:${cell.textContent}`))
+      types.push(cells)
+    })
+
+    expect(types).toEqual([
+      ['tableHeader:c', 'tableHeader:d'],
+      ['tableCell:e', 'tableCell:f'],
+      ['tableCell:a', 'tableCell:b'],
+    ])
+  })
+
+  it('moves the rows of a merged cell up as one block and selects them', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr><td><p>a</p></td><td><p>b</p></td></tr>' +
+        '<tr><td><p>c</p></td><td><p>d</p></td></tr>' +
+        '<tr><td rowspan="2"><p>e</p></td><td><p>f</p></td></tr>' +
+        '<tr><td><p>h</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.commands.moveRow({ from: 3, to: 0 })).toBe(true)
+    expect(grid(editor)).toEqual(['ef', 'h', 'ab', 'cd'])
+    expect(selectedText(editor)).toBe('efh')
+  })
+
+  it('reads pos in the document as it is at that step of a chain', () => {
+    editor = createEditor()
+    editor.commands.setTextSelection(1)
+
+    const tablePos = 8
+    const inserted = '<p>x</p>'
+    const insertedSize = 3
+
+    // The table moved down by the inserted paragraph, so its old position is in the text above.
+    expect(
+      editor
+        .chain()
+        .insertContentAt(0, inserted, { updateSelection: false })
+        .moveRow({ from: 0, to: 1, pos: tablePos })
+        .run(),
+    ).toBe(false)
+    expect(grid(editor)).toEqual(['abc', 'def', 'ghi'])
+
+    editor.destroy()
+    editor = createEditor()
+    editor.commands.setTextSelection(1)
+
+    expect(
+      editor
+        .chain()
+        .insertContentAt(0, inserted, { updateSelection: false })
+        .moveRow({ from: 0, to: 1, pos: tablePos + insertedSize })
+        .run(),
+    ).toBe(true)
+    expect(grid(editor)).toEqual(['def', 'abc', 'ghi'])
+  })
 })
 
 describe('moving rows and columns with their attributes', () => {
