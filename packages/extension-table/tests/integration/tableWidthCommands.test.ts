@@ -210,18 +210,27 @@ describe('table width commands', () => {
       expect(document.querySelectorAll('table')).toHaveLength(1)
     })
 
-    it('can check without measuring the columns', () => {
+    it('can fit a table whose widths would change', () => {
       editor = createEditor(table('', cell('abc', [50]), cell('abcdefg', [50])))
       layOut()
       editor.commands.setTextSelection(IN_TABLE)
 
-      const measure = vi.spyOn(Element.prototype, 'getBoundingClientRect')
-
-      measure.mockClear()
-
       expect(editor.can().fitTableToContents()).toBe(true)
-      expect(measure).not.toHaveBeenCalled()
       expect(widths(editor)).toEqual({ width: null, columns: [[50], [50]] })
+    })
+
+    it('cannot fit a table that fits its contents already', () => {
+      editor = createEditor(table(' style="width: 100%"', cell('abc', [1]), cell('abcdefg', [1])))
+      layOut()
+      editor.commands.setTextSelection(IN_TABLE)
+
+      expect(editor.commands.fitTableToContents()).toBe(true)
+
+      const steps = editor.state.doc
+
+      expect(editor.can().fitTableToContents()).toBe(false)
+      expect(editor.commands.fitTableToContents()).toBe(false)
+      expect(editor.state.doc).toBe(steps)
     })
 
     it('cannot fit a table it cannot measure', () => {

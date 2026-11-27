@@ -4,7 +4,7 @@ import type { EditorView } from '@tiptap/pm/view'
 
 import { columnWidthsToFit } from './columnWidthsToFit.js'
 import type { MeasureTableColumns } from './measureTableColumns.js'
-import { writeColumnWidths } from './writeColumnWidths.js'
+import { storesColumnWidths, writeColumnWidths } from './writeColumnWidths.js'
 
 const FULL_WIDTH = 100
 
@@ -21,8 +21,8 @@ const FULL_WIDTH = 100
  * @param view - The editor view, to measure the rendered table.
  * @param measureColumns - Measures the content widths of the table's columns.
  * @param minWidth - The narrowest a column may get, in pixels.
- * @param apply - Whether to change `tr`, or only check.
- * @returns Whether there is a table whose columns can be measured.
+ * @param apply - Whether to change `tr`, or only check. A check measures the table too.
+ * @returns Whether there is a table whose columns can be measured and whose widths change.
  */
 export function fitTableToContents(
   tr: Transaction,
@@ -39,14 +39,10 @@ export function fitTableToContents(
 
   // Measured in the view, which shows the document before this transaction's steps.
   const renderedPos = tr.mapping.invert().map(table.pos)
-  const measurement = measureColumns(view, renderedPos, { measure: apply })
+  const measurement = measureColumns(view, renderedPos)
 
   if (!measurement || !measurement.containerWidth) {
     return false
-  }
-
-  if (!apply) {
-    return true
   }
 
   // A measurement of other columns than the node's, such as while the table is redrawn.
@@ -57,8 +53,15 @@ export function fitTableToContents(
   }
 
   const { widths, fits } = columnWidthsToFit(measurement, minWidth)
+  const width = fits ? null : FULL_WIDTH
 
-  writeColumnWidths(tr, table.node, table.pos, widths, fits ? null : FULL_WIDTH)
+  if (storesColumnWidths(table.node, widths, width)) {
+    return false
+  }
+
+  if (apply) {
+    writeColumnWidths(tr, table.node, table.pos, widths, width)
+  }
 
   return true
 }
