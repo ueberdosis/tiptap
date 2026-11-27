@@ -9,12 +9,15 @@ import { type Attribute, isValidCSSStyleValue } from '@tiptap/core'
  */
 function parseBackgroundColor(element: HTMLElement): string | null {
   // Read from the attribute, not `element.style`, which a browser turns into `rgb(...)`.
-  const style = /(?:^|;)\s*background-color\s*:\s*([^;]+)/i.exec(
-    element.getAttribute('style') ?? '',
+  const declarations = (element.getAttribute('style') ?? '').matchAll(
+    /(?:^|;)\s*background-color\s*:\s*([^;]+)/gi,
   )
-  const color = style?.[1] ?? null
+  // The last valid declaration wins, as in CSS.
+  const color = Array.from(declarations, match => match[1])
+    .filter(isValidCSSStyleValue)
+    .at(-1)
 
-  return isValidCSSStyleValue(color) ? color.trim() : null
+  return color?.trim() ?? null
 }
 
 /**
