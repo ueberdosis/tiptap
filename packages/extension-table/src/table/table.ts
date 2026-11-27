@@ -259,7 +259,9 @@ declare module '@tiptap/core' {
       setCellAttribute: (name: string, value: any) => ReturnType
 
       /**
-       * Set several attributes on the selected cells at once, in one step per cell
+       * Set several attributes on the selected cells at once, in one undo step. `null` or
+       * `undefined` resets an attribute to its default, so `colspan` and `rowspan` go back to 1.
+       * Names the cell does not define are skipped.
        * @param attributes The attributes and their values
        * @returns True if a selected cell changed, otherwise false
        * @example editor.commands.setCellAttributes({ align: 'right', colwidth: null })
@@ -630,16 +632,24 @@ export const Table = Node.create<TableOptions>({
       setCellAttributes:
         attributes =>
         ({ tr, dispatch }) => {
-          // An attribute the cell type does not define would be dropped, so it changes nothing.
-          const cells = getSelectedCells(tr.selection).filter(({ node }) =>
-            Object.entries(attributes).some(
-              ([name, value]) => name in node.attrs && node.attrs[name] !== value,
-            ),
-          )
+          const cells = getSelectedCells(tr.selection).flatMap(({ node, pos }) => {
+            const attrs = { ...node.attrs }
+
+            Object.entries(attributes).forEach(([name, value]) => {
+              // An attribute the cell type does not define would be dropped, so it is skipped.
+              // `null` resets to the default, so `colspan` and `rowspan` go back to 1, never null.
+              if (name in attrs) {
+                attrs[name] = value ?? node.type.spec.attrs?.[name]?.default ?? null
+              }
+            })
+
+            // Compares deeply, so the same `colwidth` array twice changes nothing.
+            return node.hasMarkup(node.type, attrs) ? [] : [{ pos, attrs }]
+          })
 
           if (dispatch) {
-            cells.forEach(({ node, pos }) => {
-              tr.setNodeMarkup(pos, null, { ...node.attrs, ...attributes })
+            cells.forEach(({ pos, attrs }) => {
+              tr.setNodeMarkup(pos, null, attrs)
             })
           }
 

@@ -28,7 +28,7 @@ editor.isActive('tableCell', { align: 'center' })
 
 ## Set an attribute on several cells
 
-`setCellAttribute()` sets one attribute and `setCellAttributes()` several in one undo step. Both act on the cell with the cursor, or on every selected cell, and `null` removes a value:
+`setCellAttribute()` sets one attribute and `setCellAttributes()` several in one undo step. Both act on the cell with the cursor, or on every selected cell, and `null` removes a value. `setCellAttributes()` compares arrays such as `colwidth` by their content and resets `colspan` and `rowspan` to 1 for `null`:
 
 ```ts
 editor.chain().focus().setCellAttribute('align', 'right').run()
@@ -128,10 +128,10 @@ Returns `false` outside a table, and when the cell already has that value.
 
 ### setCellAttributes()
 
-Sets several attributes in one step.
+Sets several attributes in one undo step.
 
-| Argument     | Type                  | Description                                                                                 |
-| ------------ | --------------------- | ------------------------------------------------------------------------------------------- |
-| `attributes` | `Record<string, any>` | Attribute names with their new values. `null` removes a value and unknown names are skipped |
+| Argument     | Type                  | Description                                                                                                                                        |
+| ------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attributes` | `Record<string, any>` | Attribute names with their new values. `null` or `undefined` resets a value to its default, such as 1 for `colspan`, and unknown names are skipped |
 
 Returns `false` outside a table, and when every selected cell already has all of these values.

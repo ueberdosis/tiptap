@@ -3,6 +3,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
+import { UndoRedo } from '@tiptap/extensions'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const content =
@@ -11,17 +12,17 @@ const content =
   '<tr><td><p>c</p></td><td><p>d</p></td></tr>' +
   '</tbody></table>'
 
-const createEditor = () =>
+const createEditor = (html = content) =>
   new Editor({
-    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
-    content,
+    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader, UndoRedo],
+    content: html,
   })
 
 const cells = (editor: Editor) => {
   const found: Array<{ text: string; align: unknown; colwidth: unknown }> = []
 
   editor.state.doc.descendants(node => {
-    if (node.type.name === 'tableCell') {
+    if (node.type.name === 'tableCell' || node.type.name === 'tableHeader') {
       found.push({ text: node.textContent, align: node.attrs.align, colwidth: node.attrs.colwidth })
     }
   })
@@ -76,6 +77,33 @@ describe('cell commands', () => {
       editor.commands.setTextSelection(2)
 
       expect(editor.can().setCellAttributes({ align: 'right' })).toBe(false)
+    })
+
+    it('compares values by content, and treats undefined as null', () => {
+      editor = createEditor()
+      editor.commands.setTextSelection(IN_FIRST_CELL)
+      editor.commands.setCellAttributes({ colwidth: [80] })
+
+      expect(editor.can().setCellAttributes({ colwidth: [80] })).toBe(false)
+      expect(editor.can().setCellAttributes({ align: undefined })).toBe(false)
+      expect(editor.can().setCellAttributes({ colwidth: [90] })).toBe(true)
+    })
+
+    it('resets colspan and rowspan to 1 for null', () => {
+      editor = createEditor(
+        '<table><tbody>' +
+          '<tr><td colspan="2" rowspan="2"><p>a</p></td><td><p>b</p></td></tr>' +
+          '<tr><td><p>c</p></td></tr>' +
+          '</tbody></table>',
+      )
+      editor.commands.setTextSelection(3)
+
+      expect(editor.commands.setCellAttributes({ colspan: null, rowspan: undefined })).toBe(true)
+
+      const firstCell = editor.state.doc.firstChild?.firstChild?.firstChild
+
+      expect(firstCell?.attrs).toMatchObject({ colspan: 1, rowspan: 1 })
+      expect(firstCell?.textContent).toBe('a')
     })
   })
 
