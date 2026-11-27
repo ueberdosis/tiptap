@@ -3,6 +3,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { draggedRowHeight, Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
+import { columnResizingPluginKey } from '@tiptap/pm/tables'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // jsdom lays nothing out, so every cell and row is given the same 40px tall box.
@@ -192,6 +193,97 @@ describe('row resizing', () => {
     mouse(editor.view.dom.querySelector('td p') as HTMLElement, 'mousemove', ROW_HEIGHT - 2)
 
     expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
+  })
+
+  it('gives the height to the dragged row when a row is inserted above it mid-drag', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    drag(editor, ROW_HEIGHT + 20)
+
+    const inserted = editor.schema.nodes.tableRow.create(null, [
+      editor.schema.nodes.tableCell.createAndFill()!,
+      editor.schema.nodes.tableCell.createAndFill()!,
+    ])
+
+    editor.view.dispatch(editor.state.tr.insert(1, inserted))
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    const rows = editor.state.doc.firstChild!.content.content
+
+    expect(rows[0].attrs.height).toBeNull()
+    expect(rows[1].textContent).toBe('ab')
+    expect(rows[1].attrs.height).toEqual({ rule: 'atLeast', value: 62 })
+  })
+
+  it('does not start a drag with another button than the main one', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+    mouse(paragraph, 'mousemove', ROW_HEIGHT - 2)
+    paragraph.dispatchEvent(
+      new MouseEvent('mousedown', { bubbles: true, clientY: ROW_HEIGHT - 2, button: 2 }),
+    )
+    mouse(window, 'mousemove', ROW_HEIGHT + 20, 2)
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toBeNull()
+  })
+
+  it('writes nothing for a click that moves the pointer by a pixel', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    drag(editor, ROW_HEIGHT - 1)
+    mouse(window, 'mouseup', ROW_HEIGHT - 1)
+
+    expect(firstRowHeight(editor)).toBeNull()
+  })
+
+  it('stops listening to the window when the editor is destroyed mid-drag', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    const removed = vi.spyOn(window, 'removeEventListener')
+
+    drag(editor, ROW_HEIGHT + 20)
+    editor.destroy()
+
+    const events = removed.mock.calls.map(([type]) => type)
+
+    expect(events).toContain('mousemove')
+    expect(events).toContain('mouseup')
+  })
+
+  it('leaves the drag to the column when the pointer is on the corner of a cell', () => {
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ resizable: true, rowResizable: true }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content:
+        '<table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr>' +
+        '<tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>',
+    })
+
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+    const corner = { bubbles: true, cancelable: true, clientX: 98, clientY: ROW_HEIGHT - 2 }
+
+    paragraph.dispatchEvent(new MouseEvent('mousemove', corner))
+    // The column's handle needs `posAtCoords`, which finds nothing without a layout.
+    editor.view.dispatch(editor.state.tr.setMeta(columnResizingPluginKey, { setHandle: 2 }))
+    paragraph.dispatchEvent(new MouseEvent('mousedown', { ...corner, buttons: 1 }))
+    mouse(window, 'mousemove', ROW_HEIGHT + 20, 1)
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toBeNull()
   })
 })
 
