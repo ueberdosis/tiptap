@@ -3,7 +3,6 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import {
   CELL_PADDING_VALUES,
-  normalizeCellPadding,
   Table,
   TableCell,
   TableHeader,
@@ -11,6 +10,8 @@ import {
 } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+
+import { normalizeCellPadding } from '../../src/cell/cellPadding.js'
 
 const createEditor = (content: string, element?: HTMLElement) =>
   new Editor({
