@@ -51,6 +51,40 @@ describe('cell vertical alignment', () => {
     expect(alignments(editor)).toEqual(['bottom', 'middle', 'middle', null])
   })
 
+  it('falls back to valign when the style holds a value it does not know', () => {
+    editor = createEditor(
+      '<tr><td style="vertical-align: baseline" valign="middle"><p>a</p></td></tr>',
+    )
+
+    expect(alignments(editor)).toEqual(['middle'])
+  })
+
+  it('renders align and verticalAlign in one style and reads both back', () => {
+    editor = createEditor(
+      '<tr><td style="text-align: center; vertical-align: bottom"><p>a</p></td></tr>',
+    )
+
+    const html = editor.getHTML()
+
+    expect(html).toMatch(/<td style="[^"]*text-align: center[^"]*vertical-align: bottom/)
+
+    editor.commands.setContent(html)
+
+    expect(alignments(editor)).toEqual(['bottom'])
+    expect(editor.state.doc.firstChild!.firstChild!.firstChild!.attrs.align).toBe('center')
+  })
+
+  it('sets every cell of a cell selection, header cells included', () => {
+    editor = createEditor('<tr><th><p>a</p></th><td><p>b</p></td></tr>')
+    // The header cell starts at 2 and the cell at 7.
+    editor.commands.setCellSelection({ anchorCell: 2, headCell: 7 })
+
+    editor.commands.setCellAttribute('verticalAlign', 'bottom')
+
+    expect(alignments(editor)).toEqual(['bottom', 'bottom'])
+    expect(editor.getHTML()).toContain('<th style="vertical-align: bottom;">')
+  })
+
   it('renders an inline vertical-align and reads it back', () => {
     editor = createEditor('<tr><td valign="bottom"><p>a</p></td></tr>')
 
