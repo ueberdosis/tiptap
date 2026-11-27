@@ -236,11 +236,11 @@ describe('table width commands', () => {
       layOut()
       editor.commands.setTextSelection(IN_TABLE)
 
-      // As while the editor updates its DOM, where a node view may check the command.
+      // As while the editor updates its DOM, where a node view may measure a table.
       const { domObserver } = editor.view as unknown as { domObserver: DOMObserver }
 
       domObserver.stop()
-      editor.can().fitTableToContents()
+      editor.storage.table.measureTableColumns(editor.view, 0, { measure: true })
 
       // A change the editor reads only while its observer runs.
       lastText(editor).data = 'changed'
@@ -266,27 +266,25 @@ describe('table width commands', () => {
       expect(widths(editor)).toEqual({ width: null, columns: [[31], [71]] })
     })
 
-    it('can fit a table whose widths would change', () => {
+    it('can check without measuring the columns', () => {
       editor = createEditor(table('', cell('abc', [50]), cell('abcdefg', [50])))
       layOut()
       editor.commands.setTextSelection(IN_TABLE)
 
+      const measure = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+
+      measure.mockClear()
+
       expect(editor.can().fitTableToContents()).toBe(true)
+      expect(measure).not.toHaveBeenCalled()
       expect(widths(editor)).toEqual({ width: null, columns: [[50], [50]] })
-    })
 
-    it('cannot fit a table that fits its contents already', () => {
-      editor = createEditor(table(' style="width: 100%"', cell('abc', [1]), cell('abcdefg', [1])))
-      layOut()
-      editor.commands.setTextSelection(IN_TABLE)
+      // Also once the widths would not change, so the check stays cheap.
+      editor.commands.fitTableToContents()
+      measure.mockClear()
 
-      expect(editor.commands.fitTableToContents()).toBe(true)
-
-      const steps = editor.state.doc
-
-      expect(editor.can().fitTableToContents()).toBe(false)
-      expect(editor.commands.fitTableToContents()).toBe(false)
-      expect(editor.state.doc).toBe(steps)
+      expect(editor.can().fitTableToContents()).toBe(true)
+      expect(measure).not.toHaveBeenCalled()
     })
 
     it('cannot fit a table it cannot measure', () => {

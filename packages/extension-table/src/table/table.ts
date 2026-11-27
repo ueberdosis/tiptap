@@ -276,8 +276,9 @@ declare module '@tiptap/core' {
        * in the browser and stored as its width. A table wider than its container gets a
        * relative width of 100%, so its content wraps. Where even the longest words do not fit,
        * the table stays inside its container and those words overflow their cells. Needs a
-       * rendered editor, and measures the table under `can()` too.
-       * @returns True if the table was measured and its widths changed, otherwise false
+       * rendered editor. Under `can()` it only checks that the table can be measured, so it
+       * returns true also when the widths would not change, and the check stays cheap.
+       * @returns True if the table was measured, otherwise false
        * @example editor.commands.fitTableToContents()
        */
       fitTableToContents: () => ReturnType
