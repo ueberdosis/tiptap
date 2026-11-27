@@ -9,7 +9,6 @@ import { getColumnStyles } from './getColumnStyles.js'
 import { getColumnWidths } from './getColumnWidths.js'
 import { getRelativeShares } from './getRelativeShares.js'
 import { getRelativeWidth } from './getRelativeWidth.js'
-import { hasUserWidth } from './hasUserWidth.js'
 import { resizeRelativeColumns } from './resizeRelativeColumns.js'
 
 const relativeColumnResizingPluginKey = new PluginKey('relativeColumnResizing')
@@ -106,8 +105,8 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     : 0
 
   // `columnResizing` would write pixel widths into the proportions, so the table would jump.
-  // Without a measured container, or with a width the user's style overrides, nothing resizes.
-  if (!tableElement || !colgroup || !containerWidth || hasUserWidth(target.table)) {
+  // Without a measured container, nothing resizes.
+  if (!tableElement || !colgroup || !containerWidth) {
     event.preventDefault()
 
     return true

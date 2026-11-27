@@ -7,7 +7,9 @@ import type { ColumnStyles } from './getColumnStyles.js'
  * @param colgroup - The table's `<colgroup>`.
  * @param table - The `<table>` element.
  * @param styles - The styles from `getColumnStyles`.
- * @param userWidth - Whether a `style` attribute on the node already sets the table's width.
+ * @param userWidth - Whether a `style` attribute on the node sets the table's width. The editor
+ * does not show that width: the table gets no `width`, and the computed width becomes its
+ * `min-width`. The width is only kept in the HTML.
  */
 export function applyColumnStyles(
   colgroup: HTMLTableColElement, // <colgroup> has the same prototype as <col>
@@ -48,7 +50,7 @@ export function applyColumnStyles(
   }
 
   if (userWidth) {
-    // The user's width wins, so the computed width only serves as a minimum.
+    // As before relative widths, the editor shows the columns, not the style's width.
     table.style.width = ''
     table.style.minWidth = styles.tableMinWidth || styles.tableWidth
 
