@@ -133,11 +133,11 @@ export class TableView implements NodeView {
     this.table.classList.remove(...this.applied.classes.filter(name => !classes.includes(name)))
     this.table.classList.add(...classes)
 
-    // A style on the node, for example parsed from <table style="...">, overrides the
-    // configured one. Column widths are added to it by updateColumns.
+    // A style on the node, for example parsed from <table style="...">, goes after the
+    // configured one, so it wins where both set a property. updateColumns adds the widths.
     const declarations = document.createElement('div').style
 
-    declarations.cssText = node.attrs.style ?? HTMLAttributes.style ?? ''
+    declarations.cssText = [HTMLAttributes.style, node.attrs.style].filter(Boolean).join('; ')
 
     const styles = Array.from(declarations)
 
