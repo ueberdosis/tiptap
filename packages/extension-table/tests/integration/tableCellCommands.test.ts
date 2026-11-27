@@ -108,6 +108,25 @@ describe('cell commands', () => {
     })
   })
 
+  describe('setCellAttribute', () => {
+    it('resets colspan and rowspan to 1 for null, like setCellAttributes', () => {
+      editor = createEditor(
+        '<table><tbody>' +
+          '<tr><td colspan="2" rowspan="2"><p>a</p></td><td><p>b</p></td></tr>' +
+          '<tr><td><p>c</p></td></tr>' +
+          '</tbody></table>',
+      )
+      editor.commands.setTextSelection(3)
+
+      expect(editor.commands.setCellAttribute('colspan', null)).toBe(true)
+      expect(editor.commands.setCellAttribute('rowspan', null)).toBe(true)
+
+      const firstCell = editor.state.doc.firstChild?.firstChild?.firstChild
+
+      expect(firstCell?.attrs).toMatchObject({ colspan: 1, rowspan: 1 })
+    })
+  })
+
   describe('clearCells', () => {
     it('empties the cell around the cursor and keeps its attributes', () => {
       editor = createEditor()
@@ -145,7 +164,7 @@ describe('cell commands', () => {
 
       editor.commands.clearCells()
 
-      // Each cleared cell is 4 long: the cell and its empty paragraph.
+      // Each earlier cell lost its one letter, so the last cell moved back by 3.
       expect(editor.state.selection.toJSON()).toEqual({
         type: 'cell',
         anchor: FIRST_CELL,
