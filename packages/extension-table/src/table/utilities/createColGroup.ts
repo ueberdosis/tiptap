@@ -2,6 +2,7 @@ import type { DOMOutputSpec, Node as ProseMirrorNode } from '@tiptap/pm/model'
 
 import { getColumnStyles } from './getColumnStyles.js'
 import { getColumnWidths } from './getColumnWidths.js'
+import { getRelativeWidth } from './getRelativeWidth.js'
 
 export type ColGroup =
   | {
@@ -41,7 +42,7 @@ export function createColGroup(
   const { cols, tableWidth, tableMinWidth } = getColumnStyles(
     widths,
     cellMinWidth,
-    node.attrs.width ?? null,
+    getRelativeWidth(node),
   )
 
   const colgroup: DOMOutputSpec = [
