@@ -278,6 +278,19 @@ describe('table width commands', () => {
       expect(widths(editor)).toEqual({ width: null, columns: [[31], [91]] })
     })
 
+    it('does nothing with a measurement of other columns than the table has', () => {
+      editor = createEditor(table('', cell('a', [50]), cell('b', [50])))
+      editor.storage.table.measureTableColumns = () => ({
+        containerWidth: 200,
+        min: [10],
+        max: [30, 90],
+      })
+      editor.commands.setTextSelection(IN_TABLE)
+
+      expect(editor.commands.fitTableToContents()).toBe(false)
+      expect(widths(editor)).toEqual({ width: null, columns: [[50], [50]] })
+    })
+
     it('does nothing while an extension has no widths for it', () => {
       editor = createEditor(table('', cell('a', [50]), cell('b', [50])))
       editor.storage.table.measureTableColumns = () => null

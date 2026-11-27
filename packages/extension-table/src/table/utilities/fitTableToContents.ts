@@ -50,7 +50,9 @@ export function fitTableToContents(
   }
 
   // A measurement of other columns than the node's, such as while the table is redrawn.
-  if (measurement.max.length !== TableMap.get(table.node).width) {
+  const { width: columnCount } = TableMap.get(table.node)
+
+  if (measurement.min.length !== columnCount || measurement.max.length !== columnCount) {
     return false
   }
 
