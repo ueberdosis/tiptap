@@ -26,7 +26,7 @@ A column gets a stored width when the user drags its border. Until then it has n
 
 | Column                 | Width                                                                                                                                |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| With a stored width    | Exactly that width                                                                                                                   |
+| With a stored width    | That width, but never less than `cellMinWidth`                                                                                       |
 | Without a stored width | At least `cellMinWidth`. The browser decides the rest, so with the starter stylesheet these columns share the space the others leave |
 
 When every column has a stored width, the table is exactly as wide as their sum, even though the starter stylesheet sets `width: 100%` on tables. When the minimums add up to more than the editor, the table overflows.
