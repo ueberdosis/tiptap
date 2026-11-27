@@ -92,7 +92,8 @@ export interface TableOptions {
   /**
    * The minimum width of a column without a stored width, in pixels, such as each column
    * of a new table. Set it wider than `cellMinWidth` to give new tables room while still
-   * letting columns be resized narrower. `null` uses `cellMinWidth`.
+   * letting columns be resized narrower. `null` uses `cellMinWidth`. A table with a relative
+   * `width` ignores it: there a column without a width gets the average of the others.
    * @default null
    * @example 120
    */
