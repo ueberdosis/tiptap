@@ -23,7 +23,7 @@ To sort by the column of the cursor, take its index from the selection. [Build a
 The sort key is the whole text of the cell in that column, all paragraphs joined. A cell merged across columns gives the same text for each column it spans.
 
 - **Header rows**, whose cells are all header cells, keep their places. The other rows sort around them, so a header row at the top stays at the top, and one in the middle stays there too.
-- **Numbers** in the text compare by value, so "Item 2" comes before "Item 10".
+- **Digits** that follow each other compare as one whole number, so "Item 2" comes before "Item 10". A point or a minus sign is not part of that number, so "1.5" comes before "1.25", and "-3" before "-10".
 - **Letters** compare in the sort order of the browser's language, without case and accents, so "Emile" and "émile" count as the same text.
 - **Rows with the same text** keep their order.
 - **Rows with an empty cell** in the column go last, both A to Z and Z to A. A cell that holds only spaces counts as empty.
@@ -43,6 +43,14 @@ editor.commands.sortByColumn({ index: 1, pos: tablePos })
 ```
 
 `tablePos` stands for the position of the table, such as the value of `getPos()` in a [custom table view](../guides/custom-view.md).
+
+In a chain, `pos` is read in the document as the commands before `sortByColumn()` left it. A position taken before the chain ran points somewhere else once an earlier command has inserted or deleted content in front of the table.
+
+The selection stays where it is when it is outside the sorted table, a cell selection in another table included.
+
+## Collaboration
+
+`sortByColumn()` replaces the whole content of the table in one step. When two people edit the same document, an edit that someone else makes in that table at the same moment can be lost.
 
 ## Commands
 

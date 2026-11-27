@@ -31,8 +31,12 @@ function isHeaderRow(row: PMNode): boolean {
  * in both directions. A table with a cell that spans rows is not sorted, since its rows
  * cannot move apart.
  *
+ * The whole content of the table is replaced in one step rather than row by row. In a
+ * collaborative editor, an edit made in the same table at the same time can be lost.
+ *
  * @param tr - The transaction to sort in.
- * @param options - The column, the direction, and the table's position or a position inside it.
+ * @param options - The column, the direction, and the table's position or a position inside
+ * it, in `tr.doc`.
  * @param apply - Whether to change `tr`, or only check.
  * @returns Whether the rows can be sorted and their order changes.
  */
