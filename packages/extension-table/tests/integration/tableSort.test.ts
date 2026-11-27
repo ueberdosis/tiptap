@@ -212,16 +212,66 @@ describe('sortByColumn', () => {
     expect(grid(editor)).toEqual(['a', 'b'])
   })
 
-  it('sorts the table at a given position in a chain after another command', () => {
+  it('reads pos in the document as it is at that step of a chain', () => {
     editor = createEditor(`<p>before</p>${table(row('b'), row('a'))}`)
     editor.commands.setTextSelection(2)
 
-    editor
-      .chain()
-      .insertContentAt(0, '<p>x</p>', { updateSelection: false })
-      .sortByColumn({ index: 0, pos: 15 })
-      .run()
+    // The table starts after the paragraph "before", and the inserted paragraph "x" is 3 long.
+    const tablePos = 8
+    const insertedSize = 3
 
+    // In the document before the insert, the position is in the table. After it, in the text above.
+    expect(
+      editor
+        .chain()
+        .insertContentAt(0, '<p>x</p>', { updateSelection: false })
+        .sortByColumn({ index: 0, pos: tablePos })
+        .run(),
+    ).toBe(false)
+    expect(grid(editor)).toEqual(['b', 'a'])
+
+    editor.destroy()
+    editor = createEditor(`<p>before</p>${table(row('b'), row('a'))}`)
+    editor.commands.setTextSelection(2)
+
+    expect(
+      editor
+        .chain()
+        .insertContentAt(0, '<p>x</p>', { updateSelection: false })
+        .sortByColumn({ index: 0, pos: tablePos + insertedSize })
+        .run(),
+    ).toBe(true)
     expect(grid(editor)).toEqual(['a', 'b'])
+  })
+
+  it('keeps a cell selection in a table nested in a row of the sorted table', () => {
+    const nested = table(row('n1', 'n2'), row('n3', 'n4'))
+
+    editor = createEditor(
+      table(`<tr><td><p>b</p></td><td><p>x</p>${nested}</td></tr>`, row('a', 'y')),
+    )
+
+    const cellPos = (text: string) => {
+      let found = -1
+
+      editor!.state.doc.descendants((node, pos) => {
+        if (node.type.name === 'tableCell' && node.textContent === text) {
+          found = pos
+        }
+      })
+
+      return found
+    }
+
+    editor.commands.setCellSelection({ anchorCell: cellPos('n1'), headCell: cellPos('n4') })
+
+    expect(editor.commands.sortByColumn({ index: 0, pos: IN_TABLE })).toBe(true)
+
+    const texts: string[] = []
+
+    expect(grid(editor)[0]).toBe('a|y')
+    expect(editor.state.selection).toBeInstanceOf(CellSelection)
+    ;(editor.state.selection as CellSelection).forEachCell(cell => texts.push(cell.textContent))
+    expect(texts).toEqual(['n1', 'n2', 'n3', 'n4'])
   })
 })
