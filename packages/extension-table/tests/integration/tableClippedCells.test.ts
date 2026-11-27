@@ -3,6 +3,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
+import { UndoRedo } from '@tiptap/extensions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // The tests run without layout, so heights are fed in: each character of a cell's text is
@@ -40,6 +41,7 @@ const createEditor = (content: object, clipToRowHeight = true, styleExact = fals
       Document,
       Paragraph,
       Text,
+      UndoRedo,
       Table.configure({ HTMLAttributes: styleExact ? { class: 'style-exact' } : {} }),
       TableRow,
       TableCell.configure({ clipToRowHeight }),
@@ -373,6 +375,33 @@ describe('clipped cells', () => {
 
     expect(observers[0].observed.has(kept)).toBe(true)
     expect(observers[0].observed.has(removed)).toBe(false)
+  })
+
+  it('measures a table again that is drawn anew with the same node, as after an undo', async () => {
+    editor = createEditor({
+      type: 'doc',
+      content: [paragraph('text'), table(row(exact, cell('abc')))],
+    })
+    await measured()
+
+    expect(marked(editor)).toEqual(['abc'])
+
+    const size = editor.state.doc.firstChild!.nodeSize
+
+    editor.commands.deleteRange({ from: size, to: editor.state.doc.content.size })
+    await measured()
+
+    expect(marked(editor)).toEqual([])
+
+    // The row is taller where the table comes back.
+    clipHeight = '80px'
+    editor.commands.undo()
+    await measured()
+
+    expect(marked(editor)).toEqual([])
+    expect(
+      observers[0].observed.has(editor.view.dom.querySelector('[data-tt-cell-content]')!),
+    ).toBe(true)
   })
 
   it('reads no cell of a table without exact rows', async () => {

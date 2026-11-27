@@ -103,8 +103,9 @@ function measureTable(
   return clipped
 }
 
-// The outermost table around an element of the editor, which is measured as a whole.
-function findOutermostTable(view: EditorView, element: Element): PMNode | null {
+// The element of the outermost table around an element of the editor, which is measured as
+// a whole.
+function findOutermostTableDOM(view: EditorView, element: Element): Node | null {
   if (!view.dom.contains(element)) {
     return null
   }
@@ -113,7 +114,7 @@ function findOutermostTable(view: EditorView, element: Element): PMNode | null {
 
   for (let depth = 1; depth <= $pos.depth; depth += 1) {
     if ($pos.node(depth).type.spec.tableRole === 'table') {
-      return $pos.node(depth)
+      return view.nodeDOM($pos.before(depth))
     }
   }
 
@@ -156,9 +157,10 @@ export function markClippedCells(): Plugin<DecorationSet> {
     },
     view(view) {
       let frame: number | null = null
-      // The clipped cells of each table measured so far, as offsets from the table. A change
-      // inside a table gives it a new node, so a table with the same node needs no measuring.
-      const measured = new WeakMap<PMNode, number[]>()
+      // The clipped cells of each table measured so far, as offsets from the table, by the
+      // table's element. A change inside a table gives it a new node, and a table drawn anew,
+      // for example after an undo or in a blockquote, a new element. Either is measured again.
+      const measured = new WeakMap<Node, { table: PMNode; offsets: number[] }>()
       // Elements that changed size since the last measurement.
       const resized = new Set<Element>()
       const observer =
@@ -197,10 +199,10 @@ export function markClippedCells(): Plugin<DecorationSet> {
         frame = null
 
         resized.forEach(element => {
-          const table = findOutermostTable(view, element)
+          const tableDOM = findOutermostTableDOM(view, element)
 
-          if (table) {
-            measured.delete(table)
+          if (tableDOM) {
+            measured.delete(tableDOM)
           }
         })
         resized.clear()
@@ -208,9 +210,6 @@ export function markClippedCells(): Plugin<DecorationSet> {
         const current = markClippedCellsPluginKey.getState(view.state) ?? DecorationSet.empty
         const before = new Set(current.find().map(decoration => decoration.from))
         const clipped: number[] = []
-        // The same node can be in the document twice, for example after a table was
-        // duplicated. Each copy after the first is measured on its own.
-        const tables = new Set<PMNode>()
 
         view.state.doc.descendants((node, pos) => {
           if (node.isTextblock) {
@@ -221,10 +220,11 @@ export function markClippedCells(): Plugin<DecorationSet> {
             return true
           }
 
-          const duplicate = tables.has(node)
-          let offsets = duplicate ? undefined : measured.get(node)
-
-          tables.add(node)
+          // Keyed by element, the copies of a node that is in the document twice, for example
+          // after a table was duplicated, are measured on their own.
+          const tableDOM = view.nodeDOM(pos)
+          const cached = tableDOM ? measured.get(tableDOM) : undefined
+          let offsets = cached?.table === node ? cached.offsets : undefined
 
           if (!offsets) {
             const seen = new Set<Element>()
@@ -236,10 +236,10 @@ export function markClippedCells(): Plugin<DecorationSet> {
               cellPos => before.has(cellPos),
               element => seen.add(element),
             )
-            watch(view.nodeDOM(pos), seen)
+            watch(tableDOM, seen)
 
-            if (!duplicate) {
-              measured.set(node, offsets)
+            if (tableDOM) {
+              measured.set(tableDOM, { table: node, offsets })
             }
           }
 
