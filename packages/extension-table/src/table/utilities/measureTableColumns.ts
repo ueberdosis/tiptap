@@ -33,7 +33,22 @@ export const measureTableColumns: MeasureTableColumns = (view, tablePos, { measu
     return null
   }
 
-  return measure
-    ? { containerWidth, ...measureColumnContentWidths(element) }
-    : { containerWidth, min: [], max: [] }
+  if (!measure) {
+    return { containerWidth, min: [], max: [] }
+  }
+
+  // The copy that is measured sits next to the table, inside the editor. Without pausing
+  // the DOM observer, the editor reads it as a change and draws the table again.
+  const { domObserver } = view as unknown as DOMObserverView
+
+  domObserver.stop()
+
+  try {
+    return { containerWidth, ...measureColumnContentWidths(element) }
+  } finally {
+    domObserver.start()
+  }
 }
+
+// The editor view's DOM observer is not part of its public types.
+type DOMObserverView = { domObserver: { stop: () => void; start: () => void } }
