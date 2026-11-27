@@ -42,7 +42,7 @@ document.querySelector('.insert-table').addEventListener('click', () => {
 })
 ```
 
-`tables.css` is a starter stylesheet. Save the CSS below as `tables.css` next to your script, or add it to the stylesheet your page already loads. It is short on purpose. Once you set [padding](./cells/padding.md) with commands, use the complete stylesheet of [Style tables](./guides/style.md), which reads it. It draws the borders, pads the cells, shades the header cells and the cells the user selects, and shows the handle for resizing columns. Every selector starts with `.tiptap`, the class of the editor element.
+`tables.css` is a starter stylesheet. Save the CSS below as `tables.css` next to your script, or add it to the stylesheet your page already loads. It is short on purpose. Once you set [padding](./cells/padding.md) with commands or cut off content with [`clipToRowHeight`](./size/clipped-content.md), use the complete stylesheet of [Style tables](./guides/style.md), which reads it. It draws the borders, pads the cells, shades the header cells and the cells the user selects, and shows the handle for resizing columns. Every selector starts with `.tiptap`, the class of the editor element.
 
 ```css
 .tiptap table {

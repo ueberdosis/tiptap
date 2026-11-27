@@ -22,7 +22,7 @@ Some content is never cut off:
 - **A cell that spans rows** with `rowspan`. Its rows grow past their exact height instead.
 - **A table nested in a cell.** An exact row around it does not cut it off.
 
-The cut-off line is the row height minus the cell's top and bottom padding, read the same way as the padding of the [complete stylesheet](../guides/style.md#a-complete-stylesheet). HTML saved with the option on loads the same with it off, and the other way around.
+The cut-off line is the row height minus the cell's top and bottom padding, read the same way as the padding of the [complete stylesheet](../guides/style.md#a-complete-stylesheet). The cell reads that padding from the custom properties the complete stylesheet sets, not from `padding`. With a plain `padding: 6px 8px`, such as in the starter stylesheet of the [installation](../install.md), the cell counts its padding as `0px`, so the content runs into the bottom padding before it is cut off. HTML saved with the option on loads the same with it off, and the other way around.
 
 Because the wrapper puts the content one level deeper, select paragraphs as `td > [data-tt-cell-content] > p`, as [Style tables](../guides/style.md#content-in-clipped-cells) shows.
 
