@@ -121,6 +121,21 @@ describe('table row height', () => {
     expect(editor.getJSON()).toEqual(json)
   })
 
+  it('sets the height of every row with selected cells', () => {
+    editor = createEditor(
+      '<tr><td><p>a</p></td></tr><tr><td><p>b</p></td></tr><tr><td><p>c</p></td></tr>',
+    )
+
+    const height = { rule: 'exact', value: 40 }
+
+    editor.chain().setCellSelection({ anchorCell: 2, headCell: 9 }).run()
+    editor.commands.updateAttributes('tableRow', { height })
+
+    const rows = editor.state.doc.firstChild!.content.content
+
+    expect(rows.map(row => row.attrs.height)).toEqual([height, height, null])
+  })
+
   it("writes Word's exact rule into copied HTML only, for exact rows only", () => {
     editor = new Editor({
       element: document.createElement('div'),
