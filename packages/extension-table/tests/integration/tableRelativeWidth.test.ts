@@ -220,7 +220,18 @@ describe('relative table width', () => {
     const table = editor.view.dom.querySelector('table') as HTMLTableElement
 
     expect(table.style.width).toBe('50%')
-    expect(editor.getHTML()).toContain('<table style="width: 300px;">')
+    // The relative width comes after the style's, so it wins in the HTML too.
+    expect(editor.getHTML()).toContain('<table style="width: 50%; min-width: 50px;">')
+  })
+
+  it('keeps the relative look of a table with a width in its own style through the HTML', () => {
+    editor = createStyledEditor({ width: 50, style: 'width: 300px' })
+    editor.commands.setContent(editor.getHTML())
+
+    const table = editor.view.dom.querySelector('table') as HTMLTableElement
+
+    expect(editor.state.doc.firstChild?.attrs.width).toBe(50)
+    expect(table.style.width).toBe('50%')
   })
 
   it('resizes a table with a width in its own style relatively', () => {

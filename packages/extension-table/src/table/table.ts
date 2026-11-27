@@ -38,7 +38,6 @@ import { createColGroup } from './utilities/createColGroup.js'
 import { createTable } from './utilities/createTable.js'
 import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllCellsSelected.js'
 import { getRelativeWidth } from './utilities/getRelativeWidth.js'
-import { setsWidth } from './utilities/hasUserWidth.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
 import { parseTableWidth } from './utilities/parseTableWidth.js'
@@ -305,8 +304,8 @@ export const Table = Node.create<TableOptions>({
        * The table's width in percent of its container, or `null` for a table as wide as
        * its columns. With a width, each column's `colwidth` acts as its share of the sum.
        *
-       * If another extension adds a `style` attribute that sets a width too, the HTML keeps
-       * that width, but the editor shows the table at this one and resizes it relatively.
+       * If another extension adds a `style` attribute that sets a width too, this one wins:
+       * the editor and the HTML show the table at this width, and it resizes relatively.
        */
       width: {
         default: null,
@@ -337,10 +336,9 @@ export const Table = Node.create<TableOptions>({
         return computed.join('; ')
       }
 
-      // A relative width is only stored here, so it must stay unless the user's style sets one.
-      return isRelative && !setsWidth(userStyles)
-        ? [userStyles, ...computed].join('; ')
-        : userStyles
+      // A relative width is only stored here. It comes last, so it wins over a width in the
+      // user's style, and the HTML shows the table as the editor does.
+      return isRelative ? [userStyles, ...computed].join('; ') : userStyles
     }
 
     const table: DOMOutputSpec = [
