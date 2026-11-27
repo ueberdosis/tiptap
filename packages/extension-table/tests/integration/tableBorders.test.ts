@@ -485,6 +485,16 @@ describe('cell edges after a change', () => {
     expect(attrsOf(next)).toEqual(attrsOf(fresh))
   })
 
+  it('marks nothing for an attribute step whose node a later step deletes', () => {
+    const { state, marks } = createState('<table><tbody><tr><td><p>a</p></td></tr></tbody></table>')
+    // The table is the last node, so the deleted cell maps to the end of the new document.
+    const tr = state.tr
+      .setNodeAttribute(textPos(state, 'a') - 2, 'colspan', 1)
+      .delete(0, state.doc.content.size)
+
+    expect(() => marks(state.apply(tr))).not.toThrow()
+  })
+
   it('marks only the table a change is in again', () => {
     const { state, marks } = createState(twoTables)
     const next = state.apply(state.tr.insertText('x', textPos(state, 'c')))

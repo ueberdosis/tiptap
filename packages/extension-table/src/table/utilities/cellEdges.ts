@@ -91,10 +91,12 @@ function changedRanges(tr: Transaction): Array<{ from: number; to: number }> {
       ranges.push({ from: after.map(newStart, -1), to: after.map(newEnd, 1) })
     })
 
-    if (step instanceof AttrStep) {
-      const pos = after.map(step.pos, 1)
+    // A later step of the same transaction can delete the node, for example `deleteTable()`
+    // after `setCellAttribute()` in a chain, and then there is nothing to mark again.
+    const attrPos = step instanceof AttrStep ? after.mapResult(step.pos, 1) : null
 
-      ranges.push({ from: pos, to: pos + 1 })
+    if (attrPos && !attrPos.deleted) {
+      ranges.push({ from: attrPos.pos, to: attrPos.pos + 1 })
     }
   })
 
