@@ -51,7 +51,7 @@ export function normalizeRowHeight(value: unknown): RowHeight | null {
 }
 
 function parsePixels(length: string): number | null {
-  const match = /^(\d+(?:\.\d+)?)(px|pt|in|cm|mm)?$/i.exec(length)
+  const match = /^(\d*\.?\d+)(px|pt|in|cm|mm)?$/i.exec(length)
 
   if (!match) {
     return null

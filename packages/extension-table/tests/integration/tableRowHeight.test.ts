@@ -43,6 +43,7 @@ describe('table row height', () => {
     ['a centimeter height', '<tr style="height: 1cm">', { rule: 'atLeast', value: 37.8 }],
     ['a millimeter height', '<tr style="height: 10mm">', { rule: 'atLeast', value: 37.8 }],
     ['an inch height', '<tr style="height: 0.5in">', { rule: 'atLeast', value: 48 }],
+    ['a height without a leading digit', '<tr height=".5in">', { rule: 'atLeast', value: 48 }],
     [
       "Word's exact height",
       '<tr style="height: 1cm; mso-height-rule: exactly">',
