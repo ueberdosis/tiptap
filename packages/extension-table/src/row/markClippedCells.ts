@@ -4,6 +4,7 @@ import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 import { findCellContent } from '../utils/cellContent.js'
+import { normalizeRowHeight } from './rowHeight.js'
 
 export const markClippedCellsPluginKey = new PluginKey<DecorationSet>('markClippedCells')
 
@@ -27,8 +28,9 @@ function isClipped(content: HTMLElement): boolean | undefined {
 }
 
 /**
- * Measures the cells of every row with an exact height and returns the positions of
- * those whose content is clipped. Calls `observe` with each element whose size can
+ * Measures the cells of every row that can be exact and returns the positions of those
+ * whose content is clipped. A row without a height of its own can be exact through a table
+ * style, which only the wrapper's computed `max-height` shows. Calls `observe` with each element whose size can
  * change what is clipped.
  */
 function findClippedCells(
@@ -43,7 +45,14 @@ function findClippedCells(
       return false
     }
 
-    if (node.type.spec.tableRole !== 'row' || node.attrs.height?.rule !== 'exact') {
+    if (node.type.spec.tableRole !== 'row') {
+      return true
+    }
+
+    // A row's own at least or auto height turns off a style's exact height.
+    const height = normalizeRowHeight(node.attrs.height)
+
+    if (height && height.rule !== 'exact') {
       return true
     }
 
@@ -63,6 +72,8 @@ function findClippedCells(
       }
 
       // The wrapper keeps its clipped size when its content grows, so watch the content.
+      // Watch the wrapper too, for a stylesheet that shows the whole cell on hover.
+      observe(content)
       Array.from(content.children).forEach(observe)
 
       if (isClipped(content) ?? wasClipped(cellPos)) {
@@ -78,8 +89,9 @@ function findClippedCells(
 
 /**
  * Marks each cell whose content is cut off by `clipToRowHeight` with `data-tt-clipped`, so
- * a stylesheet can show that there is more, for example with a fade. Only cells in rows
- * with an exact height are measured. A cell that spans rows is never clipped.
+ * a stylesheet can show that there is more, for example with a fade. Cells in rows with an
+ * exact height of their own or from a table style are marked. A cell that spans rows is
+ * never clipped.
  *
  * Cells are measured after every change of the document and whenever their content
  * changes size, for example when a column gets narrower or a font loads.
@@ -119,11 +131,11 @@ export function markClippedCells(): Plugin<DecorationSet> {
         frame = null
 
         const current = markClippedCellsPluginKey.getState(view.state) ?? DecorationSet.empty
-        const before = current.find().map(decoration => decoration.from)
+        const before = new Set(current.find().map(decoration => decoration.from))
         const seen = new Set<Element>()
         const clipped = findClippedCells(
           view,
-          pos => before.includes(pos),
+          pos => before.has(pos),
           element => seen.add(element),
         )
 
@@ -131,7 +143,7 @@ export function markClippedCells(): Plugin<DecorationSet> {
         observed.forEach(element => !seen.has(element) && observer?.unobserve(element))
         observed = seen
 
-        if (clipped.length === before.length && clipped.every(pos => before.includes(pos))) {
+        if (clipped.length === before.size && clipped.every(pos => before.has(pos))) {
           return
         }
 
