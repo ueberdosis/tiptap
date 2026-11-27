@@ -11,8 +11,9 @@ import { writeColumnWidths } from './writeColumnWidths.js'
  * table equal pixel widths that add up to the same total. A column without a stored width
  * counts as the average of the others.
  *
- * A table without any stored column width is left alone: its columns are laid out by the
- * browser, and the total width they add up to is not known without measuring.
+ * A table without any stored column width is left alone. In a table with a relative width
+ * its columns are equal already. In any other table they are laid out by the browser, and
+ * the total width they add up to is not known without measuring.
  *
  * @param tr - The transaction to change.
  * @param apply - Whether to change `tr`, or only check.
@@ -26,9 +27,8 @@ export function distributeColumns(tr: Transaction, apply: boolean): boolean {
   }
 
   const stored = getColumnWidths(table.node)
-  const relative = !!table.node.attrs.width
 
-  if (!relative && stored.every(width => width === undefined)) {
+  if (stored.every(width => width === undefined)) {
     return false
   }
 
