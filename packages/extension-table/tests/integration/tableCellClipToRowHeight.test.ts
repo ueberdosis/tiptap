@@ -1,4 +1,4 @@
-import { Editor } from '@tiptap/core'
+import { Editor, generateHTML } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
@@ -120,5 +120,20 @@ describe('clipToRowHeight', () => {
     expect(innerRow(clipping).getAttribute('style')).toBe('--tt-table-row-exact-height: initial;')
     expect(clipping.getHTML()).toContain('<tr style="--tt-table-row-exact-height: initial;"><td>')
     expect(innerRow(plain).hasAttribute('style')).toBe(false)
+  })
+
+  it('stops the height of an exact row at a nested table in generateHTML too', () => {
+    const editor = createEditor(
+      true,
+      '<table><tbody><tr data-tt-height-rule="exact" style="height: 40px"><td>' +
+        '<table><tbody><tr><td><p>inner</p></td></tr></tbody></table>' +
+        '</td></tr></tbody></table>',
+    )
+
+    editors.push(editor)
+
+    const html = generateHTML(editor.getJSON(), editor.extensionManager.extensions)
+
+    expect(html).toContain('<tr style="--tt-table-row-exact-height: initial;"><td>')
   })
 })

@@ -41,6 +41,12 @@ export const TableRow = Node.create<TableRowOptions>({
 
   tableRole: 'row',
 
+  // The row asks the cell types whether they clip while it renders. Only the schema is there
+  // to ask in `generateHTML()`, so the option goes into the cell's node spec.
+  extendNodeSchema(extension) {
+    return extension.options?.clipToRowHeight === true ? { clipToRowHeight: true } : {}
+  },
+
   parseHTML() {
     return [{ tag: 'tr' }]
   },
@@ -50,7 +56,7 @@ export const TableRow = Node.create<TableRowOptions>({
     // row's cells. A row without a height of its own resets it, or the nested table's cells
     // would be clipped to the outer row. The reset falls through to a table style's height.
     const reset =
-      !normalizeRowHeight(node.attrs.height) && clipsToRowHeight(this.editor)
+      !normalizeRowHeight(node.attrs.height) && clipsToRowHeight(node.type.schema)
         ? { style: `${ROW_EXACT_HEIGHT_PROPERTY}: initial` }
         : {}
 
