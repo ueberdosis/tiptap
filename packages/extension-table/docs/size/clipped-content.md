@@ -43,7 +43,7 @@ Each table stores its own setting, in HTML as `data-tt-row-resize-below-content`
 
 ## Show that a cell has more
 
-A cell whose content is cut off gets `data-tt-clipped` in the editor. These rules draw a line at its bottom and show the whole cell while the pointer is over it:
+A cell whose content is cut off gets `data-tt-clipped` in the editor, also in a row that a [table style](../guides/style.md#give-rows-a-height-in-a-stylesheet) makes exact. These rules draw a line at its bottom and show the whole cell while the pointer is over it:
 
 ```css
 .tiptap :is(td, th)[data-tt-clipped] {

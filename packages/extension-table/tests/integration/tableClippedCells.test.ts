@@ -6,7 +6,8 @@ import Text from '@tiptap/extension-text'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // The tests run without layout, so heights are fed in: each character of a cell's text is
-// 20px tall, and a clipping wrapper is 40px high unless `expanded` says it shows all.
+// 20px tall, and the wrapper in an exact row is 40px high unless `expanded` says it shows
+// all. A row is exact by its own height, or by a table style on a `style-exact` table.
 const LINE = 20
 const CLIP_HEIGHT = '40px'
 let expanded = false
@@ -30,13 +31,13 @@ const doc = (...rows: object[]) => ({
   content: [{ type: 'table', content: rows }],
 })
 
-const createEditor = (content: object, clipToRowHeight = true) =>
+const createEditor = (content: object, clipToRowHeight = true, styleExact = false) =>
   new Editor({
     extensions: [
       Document,
       Paragraph,
       Text,
-      Table,
+      Table.configure({ HTMLAttributes: styleExact ? { class: 'style-exact' } : {} }),
       TableRow,
       TableCell.configure({ clipToRowHeight }),
       TableHeader,
@@ -69,7 +70,12 @@ describe('clipped cells', () => {
         return style
       }
 
-      return { ...style, maxHeight: expanded ? 'none' : CLIP_HEIGHT } as CSSStyleDeclaration
+      const row = element.closest('tr') as HTMLElement
+      const rule = row.getAttribute('data-tt-height-rule')
+      const exactRow = rule ? rule === 'exact' : !!row.closest('table.style-exact')
+      const maxHeight = exactRow && !expanded ? CLIP_HEIGHT : 'none'
+
+      return { ...style, maxHeight } as CSSStyleDeclaration
     })
   })
 
@@ -134,6 +140,39 @@ describe('clipped cells', () => {
     await measured()
 
     expect(marked(editor)).toEqual([])
+  })
+
+  it('marks the cells of rows that a table style makes exact', async () => {
+    editor = createEditor(
+      doc(row(null, cell('abc')), row({ rule: 'atLeast', value: 48 }, cell('abcd'))),
+      true,
+      true,
+    )
+    await measured()
+
+    expect(marked(editor)).toEqual(['abc'])
+  })
+
+  it('watches the wrappers too, so a stylesheet that expands one measures again', async () => {
+    const observed: Element[] = []
+
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(element: Element) {
+          observed.push(element)
+        }
+
+        unobserve() {}
+
+        disconnect() {}
+      },
+    )
+    editor = createEditor(doc(row(exact, cell('abc'))))
+    await measured()
+
+    expect(observed.some(element => element.hasAttribute('data-tt-cell-content'))).toBe(true)
+    vi.unstubAllGlobals()
   })
 
   it('never reaches the HTML', async () => {
