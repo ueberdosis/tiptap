@@ -47,12 +47,20 @@ describe('cell background color', () => {
     expect(colors(editor)).toEqual(['#fde68a', 'rgb(1, 2, 3)'])
   })
 
-  it('takes the last accepted background-color of the style', () => {
+  it('takes the last background-color that is not rejected of the style', () => {
     editor = createEditor(
       '<tr><td style="background-color: red; background-color: blue"><p>a</p></td></tr>',
     )
 
     expect(colors(editor)).toEqual(['blue'])
+  })
+
+  it('keeps the earlier color when the last declaration is rejected', () => {
+    editor = createEditor(
+      '<tr><td style="background-color: red; background-color: "><p>a</p></td></tr>',
+    )
+
+    expect(colors(editor)).toEqual(['red'])
   })
 
   it('reads the color next to other declarations, and ignores an empty one', () => {

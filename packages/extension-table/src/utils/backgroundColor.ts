@@ -12,7 +12,7 @@ function parseBackgroundColor(element: HTMLElement): string | null {
   const declarations = (element.getAttribute('style') ?? '').matchAll(
     /(?:^|;)\s*background-color\s*:\s*([^;]+)/gi,
   )
-  // The last declaration the browser accepts wins.
+  // The last value that is not rejected wins.
   const color = Array.from(declarations, match => match[1])
     .filter(isValidCSSStyleValue)
     .at(-1)
