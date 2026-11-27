@@ -1,7 +1,7 @@
 import { Editor } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
-import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import { columnWidthsToFit, Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -91,22 +91,22 @@ describe('table width commands', () => {
   })
 
   describe('fitTableToContents', () => {
-    // The tests run without layout: a cell is 10px per character of its text, and the
-    // container is `CONTAINER` wide. At a fixed width, the cells share it by their text.
+    // The tests run without layout. A cell's content is 10px per character unwrapped, and
+    // 10px per character of its longest word at its narrowest. The container is
+    // `CONTAINER` wide.
     const CONTAINER = 200
 
-    const layOut = () => {
+    const layOut = (pixelsPerCharacter = 10) => {
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(CONTAINER)
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
         this: Element,
       ) {
-        const copy = this.closest('table')
         const text = this.textContent ?? ''
-        const fixed = copy?.style.width.endsWith('px')
-        const total = copy?.textContent?.length ?? 1
-        const width = fixed ? (CONTAINER * text.length) / total : text.length * 10
+        const narrowest = this.closest('table')?.style.width === '0px'
+        const longestWord = Math.max(...text.split(' ').map(word => word.length))
+        const characters = narrowest ? longestWord : text.length
 
-        return DOMRect.fromRect({ width, height: 20 })
+        return DOMRect.fromRect({ width: characters * pixelsPerCharacter, height: 20 })
       })
     }
 
@@ -123,13 +123,8 @@ describe('table width commands', () => {
       editor = createEditor(
         '<table><tbody><tr><th><p>Quarter</p></th><th><p>Sales</p></th></tr></tbody></table>',
       )
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(CONTAINER)
       // A word rarely ends on a whole pixel.
-      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
-        this: Element,
-      ) {
-        return DOMRect.fromRect({ width: (this.textContent?.length ?? 0) * 7.3, height: 20 })
-      })
+      layOut(7.3)
       editor.commands.setTextSelection(IN_TABLE)
 
       editor.commands.fitTableToContents()
@@ -142,41 +137,56 @@ describe('table width commands', () => {
     })
 
     it('makes a table wider than its container 100% wide, so the content wraps', () => {
-      editor = createEditor(table('', cell('a'.repeat(15)), cell('b'.repeat(25))))
+      // 170px unwrapped and 50px at the narrowest, against 260px and 100px.
+      editor = createEditor(
+        table('', cell('aaaaa aaaaa aaaaa'), cell('bbbbbbbbbb bbbbbbbbbb bbbb')),
+      )
       layOut()
       editor.commands.setTextSelection(IN_TABLE)
 
       editor.commands.fitTableToContents()
 
-      expect(widths(editor)).toEqual({ width: 100, columns: [[76], [126]] })
+      // The 50px left beyond the narrowest widths go 120 to 160, as the columns can grow.
+      expect(widths(editor)).toEqual({ width: 100, columns: [[73], [130]] })
     })
 
-    it('measures every part of a table drawn in several elements', () => {
-      editor = createEditor(
-        '<table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr>' +
-          '<tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table><p>after</p>',
-      )
-      layOut()
-
-      // Two pages: the first row on one, the second on the next, below a repeated first row.
-      const part = (...rows: string[][]) => {
-        const element = document.createElement('table')
-
-        element.innerHTML = `<tbody>${rows
-          .map(row => `<tr>${row.map(text => `<td><p>${text}</p></td>`).join('')}</tr>`)
-          .join('')}</tbody>`
-        document.body.appendChild(document.createElement('div')).appendChild(element)
-
-        return element
-      }
-      const parts = [part(['abc', 'abcdefg']), part(['abc', 'abcdefg'], ['x', 'xxxxxxxxx'])]
-
-      editor.storage.table.findTableElements = () => parts
+    it('fits from the widths an extension measured for it', () => {
+      editor = createEditor(table('', cell('a'), cell('b')))
+      editor.storage.table.measureTableColumns = () => ({
+        containerWidth: 200,
+        min: [10, 20],
+        max: [30, 90],
+      })
       editor.commands.setTextSelection(IN_TABLE)
 
       expect(editor.can().fitTableToContents()).toBe(true)
       expect(editor.commands.fitTableToContents()).toBe(true)
       expect(widths(editor)).toEqual({ width: null, columns: [[31], [91]] })
+    })
+
+    it('does nothing while an extension has no widths for it', () => {
+      editor = createEditor(table('', cell('a', [50]), cell('b', [50])))
+      editor.storage.table.measureTableColumns = () => null
+      editor.commands.setTextSelection(IN_TABLE)
+
+      expect(editor.can().fitTableToContents()).toBe(false)
+      expect(editor.commands.fitTableToContents()).toBe(false)
+      expect(widths(editor)).toEqual({ width: null, columns: [[50], [50]] })
+    })
+  })
+
+  describe('columnWidthsToFit', () => {
+    it('keeps the narrowest widths where the container is narrower than them', () => {
+      expect(columnWidthsToFit({ containerWidth: 50, min: [40, 30], max: [80, 60] }, 25)).toEqual({
+        widths: [41, 31],
+        fits: false,
+      })
+    })
+
+    it('gives a column without a cell of its own the average', () => {
+      expect(
+        columnWidthsToFit({ containerWidth: 500, min: [20, undefined], max: [100, undefined] }, 25),
+      ).toEqual({ widths: [101, 101], fits: true })
     })
   })
 })
