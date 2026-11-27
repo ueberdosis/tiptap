@@ -6,10 +6,10 @@ import Text from '@tiptap/extension-text'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // The tests run without layout, so heights are fed in: each character of a cell's text is
-// 20px tall, and the wrapper in an exact row is 40px high unless `expanded` says it shows
-// all. A row is exact by its own height, or by a table style on a `style-exact` table.
+// 20px tall, and the wrapper in an exact row is `clipHeight` high unless `expanded` says it
+// shows all. A row is exact by its own height, or by a table style on a `style-exact` table.
 const LINE = 20
-const CLIP_HEIGHT = '40px'
+let clipHeight = '40px'
 let expanded = false
 
 const cell = (text: string, rowspan = 1) => ({
@@ -17,6 +17,8 @@ const cell = (text: string, rowspan = 1) => ({
   attrs: { rowspan },
   content: [{ type: 'paragraph', content: text ? [{ type: 'text', text }] : [] }],
 })
+
+const header = (text: string) => ({ ...cell(text), type: 'tableHeader' })
 
 const row = (height: unknown, ...cells: object[]) => ({
   type: 'tableRow',
@@ -26,10 +28,9 @@ const row = (height: unknown, ...cells: object[]) => ({
 
 const exact = { rule: 'exact', value: 48 }
 
-const doc = (...rows: object[]) => ({
-  type: 'doc',
-  content: [{ type: 'table', content: rows }],
-})
+const table = (...rows: object[]) => ({ type: 'table', content: rows })
+
+const doc = (...rows: object[]) => ({ type: 'doc', content: [table(...rows)] })
 
 const createEditor = (content: object, clipToRowHeight = true, styleExact = false) =>
   new Editor({
@@ -40,7 +41,7 @@ const createEditor = (content: object, clipToRowHeight = true, styleExact = fals
       Table.configure({ HTMLAttributes: styleExact ? { class: 'style-exact' } : {} }),
       TableRow,
       TableCell.configure({ clipToRowHeight }),
-      TableHeader,
+      TableHeader.configure({ clipToRowHeight }),
     ],
     content,
   })
@@ -48,23 +49,91 @@ const createEditor = (content: object, clipToRowHeight = true, styleExact = fals
 const marked = (editor: Editor) =>
   Array.from(editor.view.dom.querySelectorAll('[data-tt-clipped]')).map(cell => cell.textContent)
 
-const measured = () => new Promise(resolve => setTimeout(resolve, 50))
+// The tables of a style-exact table get an exact height from the style, nested ones do not,
+// as the stylesheet resets it on each table.
+const isStyleExact = (element: Element) =>
+  !!element.closest('table')?.classList.contains('style-exact')
+
+// Every element whose layout or style was read since the counter was last cleared.
+const reads: Element[] = []
+
+let frames: FrameRequestCallback[] = []
+
+// Runs the frames the plugin asked for.
+const measured = async () => {
+  while (frames.length) {
+    frames.shift()!(0)
+  }
+}
+
+const observers: FakeResizeObserver[] = []
+
+class FakeResizeObserver {
+  observed = new Set<Element>()
+
+  disconnected = false
+
+  constructor(private callback: ResizeObserverCallback) {
+    observers.push(this)
+  }
+
+  observe(element: Element) {
+    this.observed.add(element)
+  }
+
+  unobserve(element: Element) {
+    this.observed.delete(element)
+  }
+
+  disconnect() {
+    this.disconnected = true
+    this.observed.clear()
+  }
+
+  resize(element: Element) {
+    this.callback([{ target: element } as ResizeObserverEntry], this as unknown as ResizeObserver)
+  }
+}
 
 describe('clipped cells', () => {
   let editor: Editor | undefined
 
   beforeEach(() => {
+    clipHeight = '40px'
     expanded = false
+    reads.length = 0
+    frames = []
+    observers.length = 0
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    )
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      frames.splice(id - 1, 1)
+    })
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver)
     Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
       configurable: true,
       get(this: HTMLElement) {
+        reads.push(this)
+
         return (this.textContent?.length ?? 0) * LINE
       },
     })
     const getComputedStyle = window.getComputedStyle.bind(window)
 
     vi.spyOn(window, 'getComputedStyle').mockImplementation(element => {
+      reads.push(element)
+
       const style = getComputedStyle(element)
+
+      if (element.tagName === 'TR') {
+        const styleHeight = isStyleExact(element) ? '40px' : ''
+
+        return {
+          getPropertyValue: (name: string) =>
+            name === '--tt-table-style-row-exact-height' ? styleHeight : '',
+        } as CSSStyleDeclaration
+      }
 
       if (!element.hasAttribute('data-tt-cell-content')) {
         return style
@@ -72,8 +141,8 @@ describe('clipped cells', () => {
 
       const row = element.closest('tr') as HTMLElement
       const rule = row.getAttribute('data-tt-height-rule')
-      const exactRow = rule ? rule === 'exact' : !!row.closest('table.style-exact')
-      const maxHeight = exactRow && !expanded ? CLIP_HEIGHT : 'none'
+      const exactRow = rule ? rule === 'exact' : isStyleExact(row)
+      const maxHeight = exactRow && !expanded ? clipHeight : 'none'
 
       return { ...style, maxHeight } as CSSStyleDeclaration
     })
@@ -83,6 +152,7 @@ describe('clipped cells', () => {
     editor?.destroy()
     editor = undefined
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight
   })
 
@@ -154,25 +224,58 @@ describe('clipped cells', () => {
   })
 
   it('watches the wrappers too, so a stylesheet that expands one measures again', async () => {
-    const observed: Element[] = []
-
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe(element: Element) {
-          observed.push(element)
-        }
-
-        unobserve() {}
-
-        disconnect() {}
-      },
-    )
     editor = createEditor(doc(row(exact, cell('abc'))))
     await measured()
 
-    expect(observed.some(element => element.hasAttribute('data-tt-cell-content'))).toBe(true)
-    vi.unstubAllGlobals()
+    const wrapper = editor.view.dom.querySelector('[data-tt-cell-content]')!
+
+    expect(observers[0].observed.has(wrapper)).toBe(true)
+  })
+
+  it('measures a table again when the content of a cell changes size', async () => {
+    editor = createEditor(doc(row(exact, cell('abc'))))
+    await measured()
+
+    expect(marked(editor)).toEqual(['abc'])
+
+    // The row got taller without a change of the document.
+    clipHeight = '80px'
+    observers[0].resize(editor.view.dom.querySelector('[data-tt-cell-content]')!)
+    await measured()
+
+    expect(marked(editor)).toEqual([])
+  })
+
+  it('stops measuring and watching when the editor is destroyed', async () => {
+    editor = createEditor(doc(row(exact, cell('abc'))))
+    await measured()
+
+    const [observer] = observers
+
+    editor.commands.insertContentAt(4, 'x')
+    editor.destroy()
+
+    expect(observer.disconnected).toBe(true)
+    expect(frames).toHaveLength(0)
+  })
+
+  it('marks header cells', async () => {
+    editor = createEditor(doc(row(exact, header('abc'), cell('a'))))
+    await measured()
+
+    expect(marked(editor)).toEqual(['abc'])
+  })
+
+  it('measures the rows of a nested table by their own height', async () => {
+    const nested = {
+      type: 'tableCell',
+      content: [table(row(exact, cell('abc')), row(null, cell('defg')))],
+    }
+
+    editor = createEditor(doc(row(null, nested, cell('hijkl'))))
+    await measured()
+
+    expect(marked(editor)).toEqual(['abc'])
   })
 
   it('never reaches the HTML', async () => {
