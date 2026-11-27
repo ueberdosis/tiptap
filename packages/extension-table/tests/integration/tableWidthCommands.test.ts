@@ -82,6 +82,15 @@ describe('table width commands', () => {
       expect(widths(editor)).toEqual({ width: 80, columns: [[2], [2]] })
     })
 
+    it('leaves a relative table without stored widths alone, its columns are equal already', () => {
+      editor = createEditor(table(' style="width: 80%"', cell('a'), cell('b')))
+      editor.commands.setTextSelection(IN_TABLE)
+
+      expect(editor.can().distributeColumns()).toBe(false)
+      expect(editor.commands.distributeColumns()).toBe(false)
+      expect(widths(editor)).toEqual({ width: 80, columns: [null, null] })
+    })
+
     it('leaves a pixel table without stored widths alone', () => {
       editor = createEditor(table('', cell('a'), cell('b')))
       editor.commands.setTextSelection(IN_TABLE)
