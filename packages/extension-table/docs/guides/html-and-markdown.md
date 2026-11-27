@@ -69,6 +69,8 @@ The editor reads the rule from `data-tt-height-rule`, or from `mso-height-rule: 
 
 The editor reads pixels, points, inches, centimeters and millimeters, and stores the height in pixels. A height in another unit, such as `2em`, gives the row `null`.
 
+When the user copies a table, the HTML on the clipboard also has `mso-height-rule: exactly` on each exact row, so Word pastes it as an exact row. `getHTML()` does not have it.
+
 ## The wrapper in saved HTML
 
 In the editor, every table sits in a `<div class="tableWrapper">`. `getHTML()` has no wrapper by default, so a page that shows saved HTML gets tables without it. The Table option `renderWrapper` affects only `renderHTML` and `getHTML()`:

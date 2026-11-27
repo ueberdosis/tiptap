@@ -3,6 +3,7 @@ import '../types.js'
 import { mergeAttributes, Node } from '@tiptap/core'
 
 import { clipsToRowHeight } from './clipsToRowHeight.js'
+import { copyRowHeightsForWord } from './copyRowHeightsForWord.js'
 import { createRowHeightAttribute, normalizeRowHeight } from './rowHeight.js'
 import { ROW_EXACT_HEIGHT_PROPERTY } from './rowHeightProperties.js'
 
@@ -61,5 +62,9 @@ export const TableRow = Node.create<TableRowOptions>({
         : {}
 
     return ['tr', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, reset), 0]
+  },
+
+  addProseMirrorPlugins() {
+    return [copyRowHeightsForWord(this.editor.schema)]
   },
 })
