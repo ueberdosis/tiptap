@@ -165,6 +165,27 @@ describe('relative table width', () => {
     expect(editor.state.doc.firstChild?.attrs.width).toBeNull()
   })
 
+  it('keeps the width in the HTML of a table with a style of its own', () => {
+    editor = createStyledEditor({ width: 50, style: 'color: red' })
+
+    const html = editor.getHTML()
+
+    expect(html).toContain('<table style="color: red; width: 50%;">')
+
+    editor.commands.setContent(html)
+
+    expect(editor.state.doc.firstChild?.attrs.width).toBe(50)
+  })
+
+  it('does not take a min-width in the style for a width', () => {
+    editor = createStyledEditor({ width: 50, style: 'min-width: 100px' }, true)
+
+    const table = editor.view.dom.querySelector('table') as HTMLTableElement
+
+    expect(table.style.width).toBe('50%')
+    expect(editor.getHTML()).toContain('width: 50%')
+  })
+
   it.each(['50%', '500px', 0, -10])('ignores the width %s that is not a positive number', width => {
     editor = createStyledEditor({ width })
 
