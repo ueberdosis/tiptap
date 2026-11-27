@@ -21,7 +21,7 @@ After the move, the whole row or column is selected as a [cell selection](../cel
 
 Pass `select: false` to keep the selection instead. A cursor or a text selection stays in its cell, at the same place in its text, and moves with it, also inside a table nested in that cell. A cell selection keeps its first and last cell, wherever they land, and a selected table stays selected. Any other selection maps like after any edit that replaces the table.
 
-Header cells stay in place but their content moves. In a table with a header row, `moveRow({ from: 0, to: 2 })` moves the header text into ordinary cells, and the content that moves up into the first row becomes header cells.
+Header cells stay in place but their content moves. In a table with a header row, `moveRow({ from: 0, to: 2 })` moves the header text into ordinary cells, and the content that moves up into the first row becomes header cells. A header column does the same with `moveColumn()`.
 
 A row can belong to a [merged cell](../cells/merge-and-split.md#merge-cells) that spans several rows. Then all of these rows move as one block, and the block is selected where it lands. `moveColumn()` does the same for the columns of a merged cell.
 
@@ -36,6 +36,10 @@ editor.commands.moveRow({ from: 0, to: 2, pos: tablePos, select: false })
 ```
 
 Without `select: false`, the moved row is selected, which puts the selection into that table.
+
+A position right before a table counts as that table. So a position right before a table nested in a cell means the nested table, not the table around it.
+
+In a chain, `pos` is read in the document as it is at that step. When an earlier command of the chain adds or removes content before the table, pass the position after that change.
 
 ## Commands
 
