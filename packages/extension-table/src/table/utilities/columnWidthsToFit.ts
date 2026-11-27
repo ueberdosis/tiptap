@@ -27,7 +27,9 @@ export type TableColumnMeasurement = {
  * wider table is shared out as the browser lays out a table of that width: every column
  * gets its narrowest width, and the rest of the container goes to the columns in proportion
  * to how much wider their content is than that. In a container narrower than the narrowest
- * columns, they keep their narrowest widths. A column without a width gets the average.
+ * columns, they keep their narrowest widths, which a relative width of 100% then shares out
+ * to the container: the table stays inside it, and the longest words overflow their cells.
+ * A column without a width gets the average.
  *
  * @param measurement - The content widths of the columns and the container's width.
  * @param minWidth - The narrowest a column may get, in pixels.

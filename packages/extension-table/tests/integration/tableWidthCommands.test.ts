@@ -165,6 +165,18 @@ describe('table width commands', () => {
       expect(widths(editor)).toEqual({ width: 100, columns: [[73], [130]] })
     })
 
+    it('keeps a table inside a container narrower than its longest words', () => {
+      // 150px and 120px words against 200px.
+      editor = createEditor(table('', cell('aaaaaaaaaaaaaaa'), cell('bbbbbbbbbbbb')))
+      layOut()
+      editor.commands.setTextSelection(IN_TABLE)
+
+      editor.commands.fitTableToContents()
+
+      // The words' widths become shares of 100%, so the words overflow their cells.
+      expect(widths(editor)).toEqual({ width: 100, columns: [[151], [121]] })
+    })
+
     it('widens the columns under a cell that spans them where it is wider', () => {
       editor = createEditor(
         '<table><tbody><tr><td colspan="2"><p>a spanning title</p></td></tr>' +
