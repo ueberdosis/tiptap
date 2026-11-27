@@ -125,6 +125,30 @@ describe('cell commands', () => {
 
       expect(firstCell?.attrs).toMatchObject({ colspan: 1, rowspan: 1 })
     })
+
+    it('returns false for an attribute the cell does not define', () => {
+      editor = createEditor()
+      editor.commands.setTextSelection(IN_FIRST_CELL)
+
+      expect(editor.commands.setCellAttribute('allign', 'x')).toBe(false)
+      expect(cells(editor)[0]).toEqual({ text: 'a', align: null, colwidth: null })
+    })
+
+    it('returns false when the value does not change', () => {
+      editor = createEditor()
+      editor.commands.setTextSelection(IN_FIRST_CELL)
+
+      expect(editor.commands.setCellAttribute('align', 'right')).toBe(true)
+      expect(editor.commands.setCellAttribute('align', 'right')).toBe(false)
+    })
+
+    it('runs in a chain after another command', () => {
+      editor = createEditor()
+      editor.commands.setTextSelection(IN_FIRST_CELL)
+
+      expect(editor.chain().insertContent('x').setCellAttribute('align', 'center').run()).toBe(true)
+      expect(cells(editor)[0]).toMatchObject({ text: 'xa', align: 'center' })
+    })
   })
 
   describe('clearCells', () => {
