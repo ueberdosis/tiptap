@@ -120,4 +120,30 @@ describe('table row height', () => {
 
     expect(editor.getJSON()).toEqual(json)
   })
+
+  it("writes Word's exact rule into copied HTML only, for exact rows only", () => {
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td></tr>' +
+        '<tr style="height: 30px"><td><p>b</p></td></tr>' +
+        '</tbody></table>',
+    })
+
+    const { doc } = editor.state
+    const { dom } = editor.view.serializeForClipboard(doc.slice(0, doc.content.size))
+    const [exact, atLeast] = Array.from(dom.querySelectorAll('tr'))
+
+    expect(exact.getAttribute('style')).toBe(
+      'height: 40px; --tt-table-row-exact-height: 40px; mso-height-rule: exactly;',
+    )
+    expect(atLeast.getAttribute('style')).not.toContain('mso-height-rule')
+    expect(editor.getHTML()).not.toContain('mso-height-rule')
+
+    editor.commands.setContent(dom.innerHTML)
+
+    expect(firstRow(editor)?.attrs.height).toEqual({ rule: 'exact', value: 40 })
+  })
 })
