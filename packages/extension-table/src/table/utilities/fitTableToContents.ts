@@ -14,8 +14,10 @@ const FULL_WIDTH = 100
  *
  * A table whose content fits its container gets those widths in pixels and no table width.
  * A wider one gets a relative width of 100%, and the widths the browser would give its
- * columns at that width, so the content wraps at the container's edge. See
- * `columnWidthsToFit`.
+ * columns at that width, so the content wraps at the container's edge. In a container
+ * narrower than the columns' longest words, the columns get the widths of those words as
+ * their shares: the table stays inside the container, and the longest words overflow their
+ * cells. See `columnWidthsToFit`.
  *
  * @param tr - The transaction to change.
  * @param view - The editor view, to measure the rendered table.
