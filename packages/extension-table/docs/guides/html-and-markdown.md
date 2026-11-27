@@ -69,7 +69,7 @@ The editor reads the rule from `data-tt-height-rule`, or from `mso-height-rule: 
 
 The editor reads pixels, points, inches, centimeters and millimeters, and stores the height in pixels. A height in another unit, such as `2em`, gives the row `null`.
 
-When the user copies a table, the HTML on the clipboard also has `mso-height-rule: exactly` on each exact row, so Word pastes it as an exact row. `getHTML()` does not have it.
+When the user copies a table, the HTML on the clipboard also has `mso-height-rule: exactly` on each exact row, so Word pastes it as an exact row. `getHTML()` does not have it. The table row sets a `clipboardSerializer` for this, and ProseMirror uses only the first one it finds. A `clipboardSerializer` in `editorProps` or in an Extension with a higher priority turns the Word rule off, and one in an Extension with a lower priority is not used.
 
 ## The wrapper in saved HTML
 
