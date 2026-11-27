@@ -40,7 +40,8 @@ export function updateColumns(
  */
 export interface TableViewOptions {
   /**
-   * The minimum width of a column without a stored width, in pixels.
+   * The minimum width of a column without a stored width, in pixels. Not used in a table
+   * with a relative width.
    * @default cellMinWidth
    */
   defaultCellMinWidth?: number
