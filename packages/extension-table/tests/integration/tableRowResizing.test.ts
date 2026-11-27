@@ -3,6 +3,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { draggedRowHeight, Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { columnResizingPluginKey } from '@tiptap/pm/tables'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -251,6 +252,18 @@ describe('row resizing', () => {
 
     expect(events).toContain('mousemove')
     expect(events).toContain('mouseup')
+  })
+
+  it('goes on with the drag when a plugin is registered mid-drag', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    drag(editor, ROW_HEIGHT + 20)
+    // Reconfiguring the state destroys the plugin views and creates them again.
+    editor.registerPlugin(new Plugin({ key: new PluginKey('other'), view: () => ({}) }))
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
+    expect(editor.view.dom.querySelector('tr[data-tt-row-resize-preview]')).toBeNull()
   })
 
   it('leaves the drag to the column when the pointer is on the corner of a cell', () => {

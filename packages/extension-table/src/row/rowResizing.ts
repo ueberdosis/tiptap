@@ -21,9 +21,12 @@ const ROUNDING_TOLERANCE = 1
 // A click that moves the pointer by this many pixels or fewer is no drag.
 const CLICK_TOLERANCE = 2
 
-// Removes the window listeners of the drag in progress, so destroying the editor mid-drag
-// does not leave them behind.
-const stopDragging = new WeakMap<EditorView, () => void>()
+type WindowListeners = { add: () => void; remove: () => void }
+
+// The window listeners of the drag in progress. They come off with the plugin view, so an
+// editor destroyed mid-drag leaves none behind. A reconfigured state destroys the plugin
+// views and creates them again, and the new view puts them back on, so the drag goes on.
+const dragListeners = new WeakMap<EditorView, WindowListeners>()
 
 /**
  * The HTML attribute of a table whose rows may be dragged smaller than their content (the
@@ -131,8 +134,10 @@ export function rowResizing({
         createStyleTag(PREVIEW_STYLE, injectNonce, 'table-row-resizing')
       }
 
+      dragListeners.get(editorView)?.add()
+
       return {
-        destroy: () => stopDragging.get(editorView)?.(),
+        destroy: () => dragListeners.get(editorView)?.remove(),
       }
     },
     props: {
@@ -335,14 +340,20 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
     setMeta(view, { setDragging: { startHeight, contentHeight, offset: offsetAt(pointer) } })
   }
 
-  const stop = () => {
-    win.removeEventListener('mouseup', finish)
-    win.removeEventListener('mousemove', move)
-    stopDragging.delete(view)
+  const listeners: WindowListeners = {
+    add: () => {
+      win.addEventListener('mouseup', finish)
+      win.addEventListener('mousemove', move)
+    },
+    remove: () => {
+      win.removeEventListener('mouseup', finish)
+      win.removeEventListener('mousemove', move)
+    },
   }
 
   const finish = (pointer: MouseEvent) => {
-    stop()
+    listeners.remove()
+    dragListeners.delete(view)
 
     const { activeRow } = rowResizingPluginKey.getState(view.state) ?? { activeRow: -1 }
     const row = activeRow > -1 ? view.state.doc.nodeAt(activeRow) : null
@@ -363,9 +374,8 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
   }
 
   setMeta(view, { setDragging: { startHeight, contentHeight, offset: 0 } })
-  win.addEventListener('mouseup', finish)
-  win.addEventListener('mousemove', move)
-  stopDragging.set(view, stop)
+  dragListeners.set(view, listeners)
+  listeners.add()
   event.preventDefault()
 
   return true
