@@ -58,6 +58,13 @@ export type TableBorders = Partial<Record<keyof typeof TABLE_BORDER_PROPERTIES, 
 export type CellBorders = Partial<Record<keyof typeof CELL_BORDER_PROPERTIES, string>>
 
 /**
+ * A change to a table's borders, per side: a border shorthand sets the side, `null` removes
+ * it so the cells fall back to a style's or the stylesheet's border, and a side left out
+ * stays as it is.
+ */
+export type TableBordersChange = BordersChange<TableBorders>
+
+/**
  * A change to a cell's borders, per side: a border shorthand sets the side, `null` removes
  * it so the cell takes the table's again, and a side left out stays as it is.
  */

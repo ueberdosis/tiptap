@@ -7,14 +7,29 @@ type Properties = Record<string, string>
 type Borders<P extends Properties> = Partial<Record<keyof P, string>>
 
 /**
- * A change to borders, per side: a string sets the side, `null` removes it, and a side left
- * out stays as it is.
+ * A change to borders, per side: a border shorthand sets the side, `null` removes it, and a
+ * side left out stays as it is. An invalid shorthand is ignored, so it never removes a side.
  */
 export type BordersChange<B> = { [K in keyof B]?: string | null }
 
 // A border shorthand in an inline style: no `;`, quotes or braces that could end the
 // declaration and start another.
 const BORDER = /^[\w\s#%().,+/-]+$/
+
+// An unclosed `(` makes CSS read on past the `;`, so it swallows the declarations after it.
+function hasBalancedParentheses(value: string): boolean {
+  let depth = 0
+
+  for (const char of value) {
+    depth += char === '(' ? 1 : char === ')' ? -1 : 0
+
+    if (depth < 0) {
+      return false
+    }
+  }
+
+  return depth === 0
+}
 
 function normalizeBorder(value: unknown): string | null {
   if (typeof value !== 'string') {
@@ -23,7 +38,7 @@ function normalizeBorder(value: unknown): string | null {
 
   const border = value.trim().replace(/\s+/g, ' ')
 
-  return border && BORDER.test(border) ? border : null
+  return border && BORDER.test(border) && hasBalancedParentheses(border) ? border : null
 }
 
 /**
@@ -74,10 +89,12 @@ export function mergeBorders<P extends Properties>(
   const merged: Record<keyof P, unknown> = { ...normalizeBorders(current, properties) }
 
   ;(Object.keys(properties) as Array<keyof P>).forEach(side => {
+    const border = change[side] === null ? null : normalizeBorder(change[side])
+
     if (change[side] === null) {
       delete merged[side]
-    } else if (change[side] !== undefined) {
-      merged[side] = change[side]
+    } else if (border) {
+      merged[side] = border
     }
   })
 
@@ -112,7 +129,7 @@ function parseBorders(element: HTMLElement, properties: Properties) {
   const borders: Record<string, string> = {}
 
   Object.keys(properties).forEach(side => {
-    const match = new RegExp(`(?:^|;)\\s*${properties[side]}\\s*:\\s*([^;]+)`, 'i').exec(style)
+    const match = new RegExp(`(?:^|;)\\s*${properties[side]}\\s*:\\s*([^;]+)`).exec(style)
 
     if (match) {
       borders[side] = match[1]

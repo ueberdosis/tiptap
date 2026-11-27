@@ -110,6 +110,19 @@ describe('table and cell borders', () => {
     expect(tableNode(editor).attrs.borders).toEqual({ top: '1px solid red' })
   })
 
+  it('drops a value with an unbalanced parenthesis, which would swallow what follows', () => {
+    editor = createEditor(
+      table('--tt-table-border-top: 1px solid rgb(0; --tt-table-border-bottom: 1px solid red'),
+    )
+
+    expect(tableNode(editor).attrs.borders).toEqual({ bottom: '1px solid red' })
+
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setTableBorders({ top: '1px solid rgb(0' })).toBe(false)
+    expect(editor.commands.setTableBorders({ top: '1px solid rgb(0, 0, 0))' })).toBe(false)
+  })
+
   it('shows the table borders on a resizable table, and after a change, through TableView', () => {
     const element = document.createElement('div')
 
@@ -126,7 +139,7 @@ describe('table and cell borders', () => {
     expect(property('--tt-table-border-top')).toBe('1px solid red')
     expect(property('--tt-table-cell-padding-top')).toBe('4px')
 
-    editor.chain().setTextSelection(IN_TABLE).setTableBorders({ insideV: 'none' }).run()
+    editor.chain().setTextSelection(IN_TABLE).setTableBorders({ top: null, insideV: 'none' }).run()
 
     expect(property('--tt-table-border-top')).toBe('')
     expect(property('--tt-table-border-inside-v')).toBe('none')
@@ -145,6 +158,31 @@ describe('setTableBorders', () => {
     expect(editor.commands.setTableBorders(null)).toBe(true)
     expect(tableNode(editor).attrs.borders).toBeNull()
   })
+
+  it('changes the table borders side by side, and removes a side with null', () => {
+    editor = createEditor(table('--tt-table-border-top: 1px solid red'))
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setTableBorders({ bottom: '2px solid #000' })).toBe(true)
+    expect(tableNode(editor).attrs.borders).toEqual({
+      top: '1px solid red',
+      bottom: '2px solid #000',
+    })
+
+    expect(editor.commands.setTableBorders({ top: null })).toBe(true)
+    expect(tableNode(editor).attrs.borders).toEqual({ bottom: '2px solid #000' })
+  })
+
+  it.each([[{}], [{ top: '1px; color: red' }], [{ top: 3 }]])(
+    'keeps the table borders and returns false for %j',
+    change => {
+      editor = createEditor(table('--tt-table-border-top: 1px solid red'))
+      editor.commands.setTextSelection(IN_TABLE)
+
+      expect(editor.commands.setTableBorders(change as never)).toBe(false)
+      expect(tableNode(editor).attrs.borders).toEqual({ top: '1px solid red' })
+    },
+  )
 
   it('returns false outside a table, and keeps the borders of cells', () => {
     editor = createEditor(table('', '--tt-table-cell-border-top: 1px solid red'))
@@ -194,6 +232,14 @@ describe('setCellBorders', () => {
     editor.commands.setTextSelection(AFTER_TABLE)
 
     expect(editor.can().setCellBorders({ top: '1px solid #000' })).toBe(false)
+  })
+
+  it('keeps a side when its new value is invalid', () => {
+    editor = twoCells()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setCellBorders({ top: '1px solid rgb(0' })).toBe(false)
+    expect(cellBorders(editor)[0]).toEqual({ top: '1px solid red', end: 'none' })
   })
 })
 
