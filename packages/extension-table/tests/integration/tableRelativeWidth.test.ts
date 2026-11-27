@@ -172,7 +172,7 @@ describe('relative table width', () => {
 
     const html = editor.getHTML()
 
-    expect(html).toContain('<table style="color: red; width: 50%;">')
+    expect(html).toContain('<table style="color: red; width: 50%; min-width: 50px;">')
 
     editor.commands.setContent(html)
 

@@ -328,16 +328,19 @@ export const Table = Node.create<TableOptions>({
     const isRelative = getRelativeWidth(node) !== null
 
     function getTableStyle() {
-      // A relative width is only stored here, so it must stay unless the user's style sets one.
-      if (userStyles) {
-        return isRelative && !setsWidth(userStyles)
-          ? `${userStyles}; width: ${tableWidth}`
-          : userStyles
+      const computed = [
+        tableWidth && `width: ${tableWidth}`,
+        tableMinWidth && `min-width: ${tableMinWidth}`,
+      ].filter(Boolean)
+
+      if (!userStyles) {
+        return computed.join('; ')
       }
 
-      return [tableWidth && `width: ${tableWidth}`, tableMinWidth && `min-width: ${tableMinWidth}`]
-        .filter(Boolean)
-        .join('; ')
+      // A relative width is only stored here, so it must stay unless the user's style sets one.
+      return isRelative && !setsWidth(userStyles)
+        ? [userStyles, ...computed].join('; ')
+        : userStyles
     }
 
     const table: DOMOutputSpec = [
