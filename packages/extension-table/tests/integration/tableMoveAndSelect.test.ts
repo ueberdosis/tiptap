@@ -114,6 +114,19 @@ describe('moving and selecting rows and columns', () => {
     expect(editor.can().selectRow({ index: 0 })).toBe(true)
   })
 
+  it('refuses a position outside the document', () => {
+    editor = createEditor()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    const outside = editor.state.doc.content.size + 10
+
+    expect(editor.can().moveRow({ from: 0, to: 1, pos: outside })).toBe(false)
+    expect(editor.commands.moveColumn({ from: 0, to: 1, pos: -1 })).toBe(false)
+    expect(editor.can().selectRow({ index: 0, pos: outside })).toBe(false)
+    expect(editor.commands.selectColumn({ index: 0, pos: -1 })).toBe(false)
+    expect(grid(editor)).toEqual(['abc', 'def', 'ghi'])
+  })
+
   it('moves a row in a chain after another command', () => {
     editor = createEditor()
     editor.commands.setTextSelection(IN_TABLE)

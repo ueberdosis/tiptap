@@ -28,9 +28,9 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: MoveL
   return (props: CommandProps): boolean => {
     const { tr, dispatch } = props
     const tablePos = positionInTable(tr.doc, pos ?? tr.selection.from)
-    const table = findTable(tr.doc.resolve(tablePos))
+    const table = tablePos === null ? undefined : findTable(tr.doc.resolve(tablePos))
 
-    if (!table) {
+    if (tablePos === null || !table) {
       return false
     }
 

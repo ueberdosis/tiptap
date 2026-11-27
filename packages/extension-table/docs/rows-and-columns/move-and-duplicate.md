@@ -52,7 +52,7 @@ Moves a row to another index, with its cells, and selects it. See [Move a row or
 | `select` | `boolean` | `true`        | Whether to select the row after the move             |
 | `pos`    | `number`  | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table and for an index the table does not have or that is not an integer. Also returns `false` for a `to` that is `from` or another row of the same merged cell.
+Returns `false` outside a table, for a `pos` outside the document, and for an index the table does not have or that is not an integer. Also returns `false` for a `to` that is `from` or another row of the same merged cell.
 
 ### moveColumn()
 

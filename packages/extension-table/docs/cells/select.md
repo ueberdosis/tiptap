@@ -74,7 +74,7 @@ Selects every cell of a row. See [Select a row or column](#select-a-row-or-colum
 | `index`  | `number` | Required      | The index of the row, counted from 0                 |
 | `pos`    | `number` | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, and when the table has no row at `index`.
+Returns `false` outside a table, for a `pos` outside the document, and when the table has no row at `index`.
 
 ### selectColumn()
 
@@ -85,7 +85,7 @@ Selects every cell of a column. See [Select a row or column](#select-a-row-or-co
 | `index`  | `number` | Required      | The index of the column, counted from 0              |
 | `pos`    | `number` | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, and when the table has no column at `index`.
+Returns `false` outside a table, for a `pos` outside the document, and when the table has no column at `index`.
 
 ### setCellSelection()
 

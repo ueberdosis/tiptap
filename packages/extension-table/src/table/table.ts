@@ -603,11 +603,9 @@ export const Table = Node.create<TableOptions>({
       selectRow:
         ({ index, pos }) =>
         ({ tr, dispatch }) => {
-          const selection = createLineSelection(
-            tr.doc,
-            { row: index },
-            positionInTable(tr.doc, pos ?? tr.selection.from),
-          )
+          const tablePos = positionInTable(tr.doc, pos ?? tr.selection.from)
+          const selection =
+            tablePos === null ? null : createLineSelection(tr.doc, { row: index }, tablePos)
 
           if (selection && dispatch) {
             tr.setSelection(selection)
@@ -618,11 +616,9 @@ export const Table = Node.create<TableOptions>({
       selectColumn:
         ({ index, pos }) =>
         ({ tr, dispatch }) => {
-          const selection = createLineSelection(
-            tr.doc,
-            { column: index },
-            positionInTable(tr.doc, pos ?? tr.selection.from),
-          )
+          const tablePos = positionInTable(tr.doc, pos ?? tr.selection.from)
+          const selection =
+            tablePos === null ? null : createLineSelection(tr.doc, { column: index }, tablePos)
 
           if (selection && dispatch) {
             tr.setSelection(selection)
