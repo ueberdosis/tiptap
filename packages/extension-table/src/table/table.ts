@@ -40,9 +40,9 @@ import { createColGroup } from './utilities/createColGroup.js'
 import { createTable } from './utilities/createTable.js'
 import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllCellsSelected.js'
 import { distributeColumns } from './utilities/distributeColumns.js'
-import type { FindTableElements } from './utilities/findTableElements.js'
-import { findTableElements } from './utilities/findTableElements.js'
 import { fitTableToContents } from './utilities/fitTableToContents.js'
+import type { MeasureTableColumns } from './utilities/measureTableColumns.js'
+import { measureTableColumns } from './utilities/measureTableColumns.js'
 import { fitTableToPage } from './utilities/fitTableToPage.js'
 import { getRelativeWidth } from './utilities/getRelativeWidth.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
@@ -321,14 +321,15 @@ declare module '@tiptap/core' {
  */
 export interface TableStorage {
   /**
-   * Finds every `<table>` element a table node is drawn in, in order. `fitTableToContents`
-   * measures the rows of all of them as one table.
+   * Measures the content widths of a table's columns, which `fitTableToContents` fits the
+   * table to.
    *
-   * By default it is the one element the editor view draws for the node. An extension that
-   * draws a table in several elements, such as one per page, replaces it. Each row of the
-   * table must be in one of the elements. A row may be repeated or split across them.
+   * By default it measures the one element the editor view draws for the node. An extension
+   * that draws a table in several elements, such as one per page, replaces it, for example
+   * with widths it measured ahead of time. Returning `null` makes the command return
+   * `false`, under `can()` too.
    */
-  findTableElements: FindTableElements
+  measureTableColumns: MeasureTableColumns
 }
 
 /**
@@ -356,7 +357,7 @@ export const Table = Node.create<TableOptions>({
 
   addStorage() {
     return {
-      findTableElements,
+      measureTableColumns,
     }
   },
 
@@ -661,7 +662,7 @@ export const Table = Node.create<TableOptions>({
           fitTableToContents(
             tr,
             view,
-            this.storage.findTableElements,
+            this.storage.measureTableColumns,
             this.options.cellMinWidth,
             !!dispatch,
           ),
