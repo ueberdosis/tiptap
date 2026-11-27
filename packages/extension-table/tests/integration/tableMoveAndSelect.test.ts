@@ -50,6 +50,8 @@ const selectedText = (editor: Editor) => {
 
 // Inside the cell with the text `a`.
 const IN_TABLE = 12
+// The position of the table itself, right after the paragraph "before".
+const TABLE_POS = 8
 
 describe('moving and selecting rows and columns', () => {
   let editor: Editor | undefined
@@ -154,11 +156,9 @@ describe('moving and selecting rows and columns', () => {
     editor = createEditor()
     editor.commands.setTextSelection(1)
 
-    const tablePos = 8
-
-    expect(editor.commands.moveRow({ from: 0, to: 1, pos: tablePos })).toBe(true)
+    expect(editor.commands.moveRow({ from: 0, to: 1, pos: TABLE_POS })).toBe(true)
     expect(grid(editor)).toEqual(['def', 'abc', 'ghi'])
-    expect(editor.commands.selectColumn({ index: 1, pos: tablePos })).toBe(true)
+    expect(editor.commands.selectColumn({ index: 1, pos: TABLE_POS })).toBe(true)
     expect(selectedText(editor)).toBe('ebh')
   })
 
@@ -231,6 +231,43 @@ describe('moving and selecting rows and columns', () => {
     expect(grid(editor)).toEqual(['NameDates', 'Jonasj1j2', 'Anaa1a2', 'Kimy1y2'])
     expect(editor.state.selection.$head.parent.textContent).toBe('j1')
   })
+
+  it('keeps a cell selection and a node selection in a nested table without selecting', () => {
+    const cell = (text: string) => `<td><p>${text}</p></td>`
+    const nested = `<table><tbody><tr>${cell('n1')}${cell('n2')}</tr></tbody></table>`
+
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        `<table><tbody><tr>${cell('a')}${cell('b')}</tr>` +
+        `<tr><td><p>x</p>${nested}</td>${cell('y')}</tr></tbody></table>`,
+    })
+
+    const cellPos = (text: string) => {
+      let found = -1
+
+      editor!.state.doc.descendants((node, pos) => {
+        if (node.type.name === 'tableCell' && node.textContent === text) {
+          found = pos
+        }
+      })
+
+      return found
+    }
+
+    editor.commands.setCellSelection({ anchorCell: cellPos('n1'), headCell: cellPos('n2') })
+
+    // The selection is in the nested table, so the outer one is reached by its position.
+    expect(editor.commands.moveRow({ from: 1, to: 0, select: false, pos: 0 })).toBe(true)
+    expect(selectedText(editor)).toBe('n1n2')
+
+    editor.commands.setNodeSelection(cellPos('n1') + 1)
+    editor.commands.moveRow({ from: 0, to: 1, select: false, pos: 0 })
+
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection)
+    expect((editor.state.selection as NodeSelection).node.textContent).toBe('n1')
+  })
+
   it('keeps a node selection of the table without selecting', () => {
     editor = new Editor({
       extensions: [
@@ -245,13 +282,11 @@ describe('moving and selecting rows and columns', () => {
       content,
     })
 
-    const tablePos = 8
-
-    editor.commands.setNodeSelection(tablePos)
+    editor.commands.setNodeSelection(TABLE_POS)
 
     expect(editor.commands.moveRow({ from: 0, to: 2, select: false })).toBe(true)
     expect(editor.state.selection).toBeInstanceOf(NodeSelection)
-    expect(editor.state.selection.from).toBe(tablePos)
+    expect(editor.state.selection.from).toBe(TABLE_POS)
   })
 
   it('keeps a cell selection on its cells without selecting', () => {
@@ -315,7 +350,6 @@ describe('moving and selecting rows and columns', () => {
     editor = createEditor()
     editor.commands.setTextSelection(1)
 
-    const tablePos = 8
     const inserted = '<p>x</p>'
     const insertedSize = 3
 
@@ -324,7 +358,7 @@ describe('moving and selecting rows and columns', () => {
       editor
         .chain()
         .insertContentAt(0, inserted, { updateSelection: false })
-        .moveRow({ from: 0, to: 1, pos: tablePos })
+        .moveRow({ from: 0, to: 1, pos: TABLE_POS })
         .run(),
     ).toBe(false)
     expect(grid(editor)).toEqual(['abc', 'def', 'ghi'])
@@ -337,7 +371,7 @@ describe('moving and selecting rows and columns', () => {
       editor
         .chain()
         .insertContentAt(0, inserted, { updateSelection: false })
-        .moveRow({ from: 0, to: 1, pos: tablePos + insertedSize })
+        .moveRow({ from: 0, to: 1, pos: TABLE_POS + insertedSize })
         .run(),
     ).toBe(true)
     expect(grid(editor)).toEqual(['def', 'abc', 'ghi'])
