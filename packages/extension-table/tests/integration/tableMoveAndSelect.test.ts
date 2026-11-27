@@ -2,6 +2,7 @@ import { Editor } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import { NodeSelection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
 import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -217,6 +218,38 @@ describe('moving and selecting rows and columns', () => {
     expect(grid(editor)).toEqual(['NameDates', 'Jonasj1j2', 'Anaa1a2', 'Kimy1y2'])
     expect(editor.state.selection.$head.parent.textContent).toBe('j1')
   })
+  it('keeps a node selection of the table without selecting', () => {
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ allowTableNodeSelection: true }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content,
+    })
+
+    const tablePos = 8
+
+    editor.commands.setNodeSelection(tablePos)
+
+    expect(editor.commands.moveRow({ from: 0, to: 2, select: false })).toBe(true)
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection)
+    expect(editor.state.selection.from).toBe(tablePos)
+  })
+
+  it('keeps a cell selection on its cells without selecting', () => {
+    editor = createEditor()
+    editor.commands.setTextSelection(IN_TABLE)
+    editor.commands.selectColumn({ index: 1 })
+
+    expect(editor.commands.moveColumn({ from: 1, to: 0, select: false })).toBe(true)
+    expect(grid(editor)).toEqual(['bac', 'edf', 'hgi'])
+    expect(selectedText(editor)).toBe('beh')
+  })
 })
 
 describe('moving rows and columns with their attributes', () => {
@@ -336,6 +369,19 @@ describe('moving rows and columns of a table with a nested table', () => {
 
     expect(editor.commands.moveRow({ from: 0, to: 1, pos: tablePos })).toBe(true)
     expect(outerRows(editor)).toEqual(['cd', 'n1n2b'])
+    editor.destroy()
+  })
+
+  it('keeps a text cursor in a nested table when its outer row moves', () => {
+    const editor = createNestedEditor()
+    const tablePos = editor.state.doc.child(0).nodeSize
+
+    editor.commands.setTextSelection(textPos(editor, 'n2'))
+
+    expect(editor.commands.moveRow({ from: 0, to: 1, pos: tablePos, select: false })).toBe(true)
+    expect(outerRows(editor)).toEqual(['cd', 'n1n2b'])
+    expect(editor.state.selection.$head.parent.textContent).toBe('n2')
+    expect(editor.state.selection.$head.parentOffset).toBe(1)
     editor.destroy()
   })
 })

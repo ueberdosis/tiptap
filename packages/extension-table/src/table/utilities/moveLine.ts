@@ -1,9 +1,8 @@
 import type { CommandProps } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { TextSelection } from '@tiptap/pm/state'
+import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
+import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import {
   CellSelection,
-  cellAround,
   findTable,
   moveTableColumn,
   moveTableRow,
@@ -18,7 +17,8 @@ export type MoveLineOptions = { from: number; to: number; select?: boolean; pos?
 /**
  * Moves a row or column with prosemirror-tables, after checking the indexes, which it would
  * throw on. Then it selects the row or column where it landed, or, with `select: false`,
- * keeps a text cursor in the cell it was in.
+ * keeps a text, node or cell selection on the cells it was in. Other selections are mapped
+ * like after any edit that replaces the table.
  *
  * prosemirror-tables moves a row or column together with the ones its merged cells span, and
  * selects the target index, which is not where that group lands. It replaces the whole
@@ -83,28 +83,50 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: MoveL
       return true
     }
 
-    if (before instanceof TextSelection) {
-      const newIndex = newIndexOf(origin, start, count)
+    const newIndex = newIndexOf(origin, start, count)
 
-      // A cell keeps its content when it moves, so a position keeps its offset in the cell.
-      const follow = (pos: number) => {
-        const $cell = cellAround(before.$anchor.doc.resolve(pos))
+    // A cell keeps its content when it moves, so a position keeps its offset in the cell.
+    const follow = (pos: number) => {
+      const cellPos = outerCellAt(before.$anchor.doc.resolve(pos), table)
 
-        if (!$cell || $cell.start(-1) !== table.start) {
-          return pos
-        }
-
-        const rect = map.findCell($cell.pos - table.start)
-        const line = newIndex(isRow ? rect.top : rect.left)
-
-        return cellStart(line, isRow ? rect.left : rect.top) + pos - $cell.pos
+      if (cellPos === null) {
+        return pos
       }
 
+      const rect = map.findCell(cellPos - table.start)
+      const line = newIndex(isRow ? rect.top : rect.left)
+
+      return cellStart(line, isRow ? rect.left : rect.top) + pos - cellPos
+    }
+
+    if (before instanceof CellSelection) {
+      tr.setSelection(
+        CellSelection.create(tr.doc, follow(before.$anchorCell.pos), follow(before.$headCell.pos)),
+      )
+    } else if (before instanceof NodeSelection) {
+      tr.setSelection(NodeSelection.create(tr.doc, follow(before.from)))
+    } else if (before instanceof TextSelection) {
       tr.setSelection(TextSelection.create(tr.doc, follow(before.anchor), follow(before.head)))
     }
 
     return true
   }
+}
+
+/**
+ * The position of the cell of `table` around or right after `$pos`, or `null` when `$pos` is
+ * not in one. A position in a nested table counts for the cell of `table` that holds it.
+ */
+function outerCellAt($pos: ResolvedPos, table: { depth: number; start: number }): number | null {
+  if ($pos.depth <= table.depth || $pos.start(table.depth) !== table.start) {
+    return null
+  }
+
+  if ($pos.depth >= table.depth + 2) {
+    return $pos.before(table.depth + 2)
+  }
+
+  return $pos.nodeAfter ? $pos.pos : null
 }
 
 /**
