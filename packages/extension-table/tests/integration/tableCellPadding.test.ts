@@ -88,6 +88,28 @@ describe('cell padding', () => {
     expect(editor.can().setTableCellPadding({ top: 4 })).toBe(false)
   })
 
+  it('changes the table padding side by side, and removes a side with null', () => {
+    editor = createEditor(table('--tt-table-cell-padding-top: 4px'))
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setTableCellPadding({ left: 8 })).toBe(true)
+    expect(tableNode(editor).attrs.cellPadding).toEqual({ top: 4, left: 8 })
+
+    expect(editor.commands.setTableCellPadding({ top: null })).toBe(true)
+    expect(tableNode(editor).attrs.cellPadding).toEqual({ left: 8 })
+  })
+
+  it.each([[{}], [{ top: -1 }], [{ top: Number.NaN, left: 'x' }]])(
+    'keeps the table padding and returns false for %j',
+    change => {
+      editor = createEditor(table('--tt-table-cell-padding-top: 4px'))
+      editor.commands.setTextSelection(IN_TABLE)
+
+      expect(editor.commands.setTableCellPadding(change as never)).toBe(false)
+      expect(tableNode(editor).attrs.cellPadding).toEqual({ top: 4 })
+    },
+  )
+
   it('shows the table padding on the table element in the editor', () => {
     const element = document.createElement('div')
 
@@ -122,7 +144,7 @@ describe('cell padding', () => {
     expect(element.querySelector('.tableWrapper > table')).not.toBeNull()
     expect(property('--tt-table-cell-padding-top')).toBe('4px')
 
-    editor.chain().setTextSelection(IN_TABLE).setTableCellPadding({ left: 12 }).run()
+    editor.chain().setTextSelection(IN_TABLE).setTableCellPadding({ top: null, left: 12 }).run()
 
     expect(property('--tt-table-cell-padding-top')).toBe('')
     expect(property('--tt-table-cell-padding-left')).toBe('12px')
@@ -194,6 +216,25 @@ describe('setCellPadding', () => {
     expect(editor.commands.setCellPadding(null)).toBe(true)
     expect(paddings(editor)).toEqual([null, null])
     expect(editor.can().setCellPadding(null)).toBe(false)
+  })
+
+  it('keeps a valid side and ignores an invalid one', () => {
+    editor = twoCells()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setCellPadding({ left: -1 })).toBe(false)
+    expect(paddings(editor)[0]).toEqual({ top: 4, left: 2 })
+
+    expect(editor.commands.setCellPadding({ left: -1, bottom: 6 })).toBe(true)
+    expect(paddings(editor)[0]).toEqual({ top: 4, bottom: 6, left: 2 })
+  })
+
+  it('sets the padding of a header cell too', () => {
+    editor = createEditor('<table><tbody><tr><th><p>a</p></th></tr></tbody></table>')
+    editor.commands.setTextSelection(4)
+
+    expect(editor.commands.setCellPadding({ top: 3 })).toBe(true)
+    expect(editor.getHTML()).toContain('<th style="--tt-table-cell-padding-top: 3px;">')
   })
 
   it('returns false outside a table, and keeps cell padding when the table padding changes', () => {

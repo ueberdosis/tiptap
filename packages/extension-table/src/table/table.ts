@@ -38,8 +38,8 @@ import type { CellPadding, CellPaddingChange } from '../cell/cellPadding.js'
 import {
   cellPaddingStyle,
   createCellPaddingAttribute,
+  isSameCellPadding,
   mergeCellPadding,
-  normalizeCellPadding,
 } from '../cell/cellPadding.js'
 import { TableView } from './TableView.js'
 import { normalizeRowHeight } from '../row/rowHeight.js'
@@ -330,20 +330,22 @@ declare module '@tiptap/core' {
       clearCells: () => ReturnType
 
       /**
-       * Set the padding of the cells of the table around the selection, per side in pixels.
-       * Sides left out keep the stylesheet's padding, and `null` removes the table's padding.
+       * Change the padding of the cells of the table around the selection, side by side in
+       * pixels, as `setCellPadding` does for cells: a number sets that side, `null` removes
+       * it so the cells fall back to the stylesheet, and sides left out stay as they are.
+       * Invalid sides are ignored. `null` instead of an object removes the table's padding.
        * A cell's own padding stays, as in Word. Give cells their own with `setCellPadding`.
-       * @param padding The padding per side, or `null`
+       * @param padding The sides to change, or `null`
        * @returns True if the padding changed, otherwise false
        * @example editor.commands.setTableCellPadding({ top: 4, bottom: 4 })
        */
-      setTableCellPadding: (padding: CellPadding | null) => ReturnType
+      setTableCellPadding: (padding: CellPaddingChange | null) => ReturnType
 
       /**
        * Change the own padding of the selected cells, or of the cell with the cursor, side by
        * side: a number sets that side in each cell, `null` removes it so the cell takes the
-       * table's again, and sides left out stay as each cell has them. `null` instead of an
-       * object removes the cells' own padding entirely.
+       * table's again, and sides left out stay as each cell has them. Invalid sides are
+       * ignored. `null` instead of an object removes the cells' own padding entirely.
        * @param padding The sides to change, or `null`
        * @returns True if a cell's padding changed, otherwise false
        * @example editor.commands.setCellPadding({ left: 12 })
@@ -839,9 +841,9 @@ export const Table = Node.create<TableOptions>({
         padding =>
         ({ tr, dispatch }) => {
           const table = findTable(tr.selection.$from)
-          const next = normalizeCellPadding(padding)
+          const next = table ? mergeCellPadding(table.node.attrs.cellPadding, padding) : null
 
-          if (!table || JSON.stringify(next) === JSON.stringify(table.node.attrs.cellPadding)) {
+          if (!table || isSameCellPadding(next, table.node.attrs.cellPadding)) {
             return false
           }
 
@@ -858,7 +860,7 @@ export const Table = Node.create<TableOptions>({
           const change = (node: PMNode, pos: number) => {
             const next = mergeCellPadding(node.attrs.padding, padding)
 
-            if (JSON.stringify(next) !== JSON.stringify(node.attrs.padding)) {
+            if (!isSameCellPadding(next, node.attrs.padding)) {
               changes.push({ pos, padding: next })
             }
           }

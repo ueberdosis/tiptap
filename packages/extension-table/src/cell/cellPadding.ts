@@ -36,8 +36,9 @@ export function normalizeCellPadding(value: unknown): CellPadding | null {
 }
 
 /**
- * A change to a cell padding, per side: a number sets the side, `null` removes it, and a
- * side left out stays as it is.
+ * A change to a cell padding, per side: a number of at least 0 sets the side, `null`
+ * removes it, and a side left out stays as it is. Any other value is ignored, so invalid
+ * input never removes a side.
  */
 export type CellPaddingChange = {
   top?: number | null
@@ -64,14 +65,23 @@ export function mergeCellPadding(
   const merged: Record<string, number | undefined> = { ...normalizeCellPadding(current) }
 
   SIDES.forEach(side => {
-    if (change[side] === null) {
+    const size: unknown = change[side]
+
+    if (size === null) {
       delete merged[side]
-    } else if (change[side] !== undefined) {
-      merged[side] = change[side]
+    } else if (typeof size === 'number' && Number.isFinite(size) && size >= 0) {
+      merged[side] = size
     }
   })
 
   return normalizeCellPadding(merged)
+}
+
+/**
+ * Whether two cell paddings are the same, whatever the order of their sides.
+ */
+export function isSameCellPadding(a: unknown, b: unknown): boolean {
+  return JSON.stringify(normalizeCellPadding(a)) === JSON.stringify(normalizeCellPadding(b))
 }
 
 /**
