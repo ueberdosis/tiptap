@@ -1,6 +1,7 @@
 import type { CommandProps } from '@tiptap/core'
 import type { Command } from '@tiptap/pm/state'
-import { EditorState, Selection } from '@tiptap/pm/state'
+import { EditorState } from '@tiptap/pm/state'
+import { fixTablesKey } from '@tiptap/pm/tables'
 
 /**
  * Runs a prosemirror-tables command on a state made from the transaction's current
@@ -25,7 +26,15 @@ export function runOnCurrentState(command: Command) {
       if (result.selectionSet) {
         // The command's selection points into its own document, which equals `tr.doc`
         // only after the steps above, so recreate it there.
-        tr.setSelection(Selection.fromJSON(tr.doc, result.selection.toJSON()))
+        tr.setSelection(result.selection.getBookmark().resolve(tr.doc))
+      }
+
+      // Meta does not travel with the steps. This is the one key these commands set, and
+      // plugins read it to tell a table repair from a user edit.
+      const fixTablesMeta = result.getMeta(fixTablesKey)
+
+      if (fixTablesMeta) {
+        tr.setMeta(fixTablesKey, fixTablesMeta)
       }
     })
   }
