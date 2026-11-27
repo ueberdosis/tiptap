@@ -126,7 +126,7 @@ Both commands run on the cell of the cursor, or on every selected cell.
 
 `null` resets the attribute to its default, which is 1 for `colspan` and `rowspan`.
 
-Returns `true` when a selected cell changed. It returns `false` outside a table, when the cell does not define an attribute with that name, and when the cell already has that value. Older versions returned `true` in the last two cases and wrote nothing.
+Returns `true` when a selected cell changed. It returns `false` outside a table, when the cell does not define an attribute with that name, and when the cell already has that value. Older versions returned `true` and wrote nothing for an unknown name or an equal array such as `colwidth`, and changed nothing in a cell selection whose first cell already had the value.
 
 ### setCellAttributes()
 
