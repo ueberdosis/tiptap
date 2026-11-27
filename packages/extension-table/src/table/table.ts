@@ -368,11 +368,17 @@ declare module '@tiptap/core' {
 
       /**
        * Sort the rows of a table by the text in one column. Whole rows move, header rows
-       * keep their places, and empty cells sort last. Numbers in the text sort by value and
-       * case is ignored. A table with a cell that spans rows is not sorted.
+       * keep their places, and empty cells sort last. Runs of digits compare as whole
+       * numbers, so "Item 2" comes before "Item 10", and case is ignored. A table with a cell
+       * that spans rows is not sorted.
+       *
+       * The whole content of the table is replaced in one step, so in a collaborative editor
+       * an edit made in the same table at the same time can be lost.
        * @param options The index of the column, the direction (default 'asc'), and a position
-       * inside the table (default: the selection)
-       * @returns True if the order of the rows changed, otherwise false
+       * inside the table (default: the selection). In a chain, `pos` is read in the document
+       * as the commands before it left it.
+       * @returns True if the order of the rows changes, otherwise false. Under `can()`,
+       * whether it would change.
        * @example editor.commands.sortByColumn({ index: 0, direction: 'desc' })
        */
       sortByColumn: (options: {
