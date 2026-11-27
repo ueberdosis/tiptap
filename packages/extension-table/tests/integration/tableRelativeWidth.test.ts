@@ -3,6 +3,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
+import { columnResizingPluginKey } from '@tiptap/pm/tables'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const createEditor = (content: string, resizable = false) =>
@@ -193,5 +194,22 @@ describe('relative table width', () => {
 
     expect(html).toContain('<table style="width: 400px;">')
     expect(html).toContain('<col style="width: 100px;"><col style="width: 300px;">')
+  })
+
+  it('does not resize a relative table in pixels when it cannot measure it', () => {
+    // The test DOM has no layout, so the container is 0 pixels wide.
+    editor = createEditor(`<table style="width: 80%"><tbody>${row}</tbody></table>`, true)
+
+    const { view } = editor
+    const window = view.dom.ownerDocument.defaultView!
+
+    view.dispatch(view.state.tr.setMeta(columnResizingPluginKey, { setHandle: 2 }))
+    view.dom
+      .querySelector('td')!
+      .dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, clientX: 100 }))
+    window.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 150 }))
+
+    expect(editor.state.doc.firstChild?.firstChild?.firstChild?.attrs.colwidth).toEqual([100])
+    expect(editor.state.doc.firstChild?.attrs.width).toBe(80)
   })
 })

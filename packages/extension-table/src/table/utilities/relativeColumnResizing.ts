@@ -8,6 +8,7 @@ import { applyColumnStyles } from './applyColumnStyles.js'
 import { getColumnStyles } from './getColumnStyles.js'
 import { getColumnWidths } from './getColumnWidths.js'
 import { getRelativeShares } from './getRelativeShares.js'
+import { getRelativeWidth } from './getRelativeWidth.js'
 import { hasUserWidth } from './hasUserWidth.js'
 import { resizeRelativeColumns } from './resizeRelativeColumns.js'
 
@@ -27,7 +28,7 @@ export interface RelativeColumnResizingOptions {
  * the table at the sum of its columns while dragging. In a relative table the stored widths
  * are proportions, so the table would jump. This plugin takes over the drag for those tables
  * and leaves every other table to `columnResizing`, whose resize handle it uses. Register it
- * before `columnResizing`.
+ * before `columnResizing`. A relative table whose container it cannot measure does not resize.
  */
 export function relativeColumnResizing({ cellMinWidth }: RelativeColumnResizingOptions): Plugin {
   return new Plugin({
@@ -92,8 +93,9 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
   }
 
   const target = findDragTarget(view)
+  const width = target && getRelativeWidth(target.table)
 
-  if (!target || !target.table.attrs.width || hasUserWidth(target.table)) {
+  if (!target || width === null) {
     return false
   }
 
@@ -103,8 +105,12 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     ? getContentWidth(tableElement.parentElement)
     : 0
 
-  if (!tableElement || !colgroup || !containerWidth) {
-    return false
+  // `columnResizing` would write pixel widths into the proportions, so the table would jump.
+  // Without a measured container, or with a width the user's style overrides, nothing resizes.
+  if (!tableElement || !colgroup || !containerWidth || hasUserWidth(target.table)) {
+    event.preventDefault()
+
+    return true
   }
 
   // Start from the rendered widths, so the stored proportions become pixels again
@@ -120,7 +126,7 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
       column: target.column,
       delta: pointer.clientX - startX,
       minWidth: cellMinWidth,
-      width: target.table.attrs.width,
+      width,
       containerWidth,
     })
 
