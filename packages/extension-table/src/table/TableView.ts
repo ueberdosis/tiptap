@@ -26,9 +26,11 @@ export function updateColumns(
   overrideValue?: number,
 ) {
   const widths = getColumnWidths(node, overrideCol, overrideValue)
-  const styles = getColumnStyles(widths, cellMinWidth, getRelativeWidth(node))
+  const relativeWidth = getRelativeWidth(node)
+  const styles = getColumnStyles(widths, cellMinWidth, relativeWidth)
 
-  applyColumnStyles(colgroup, table, styles, hasUserWidth(node))
+  // A relative table is shown at its relative width even when its style sets one.
+  applyColumnStyles(colgroup, table, styles, relativeWidth === null && hasUserWidth(node))
 }
 
 export class TableView implements NodeView {

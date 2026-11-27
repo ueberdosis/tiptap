@@ -304,6 +304,9 @@ export const Table = Node.create<TableOptions>({
       /**
        * The table's width in percent of its container, or `null` for a table as wide as
        * its columns. With a width, each column's `colwidth` acts as its share of the sum.
+       *
+       * If another extension adds a `style` attribute that sets a width too, the HTML keeps
+       * that width, but the editor shows the table at this one and resizes it relatively.
        */
       width: {
         default: null,

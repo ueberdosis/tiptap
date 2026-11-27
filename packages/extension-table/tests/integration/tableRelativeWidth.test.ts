@@ -4,7 +4,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { columnResizingPluginKey } from '@tiptap/pm/tables'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const createEditor = (content: string, resizable = false) =>
   new Editor({
@@ -67,6 +67,7 @@ describe('relative table width', () => {
   let editor: Editor | undefined
 
   afterEach(() => {
+    vi.restoreAllMocks()
     editor?.destroy()
     editor = undefined
   })
@@ -211,5 +212,42 @@ describe('relative table width', () => {
 
     expect(editor.state.doc.firstChild?.firstChild?.firstChild?.attrs.colwidth).toEqual([100])
     expect(editor.state.doc.firstChild?.attrs.width).toBe(80)
+  })
+
+  it('renders a table with a width in its own style at its relative width', () => {
+    editor = createStyledEditor({ width: 50, style: 'width: 300px' }, true)
+
+    const table = editor.view.dom.querySelector('table') as HTMLTableElement
+
+    expect(table.style.width).toBe('50%')
+    expect(editor.getHTML()).toContain('<table style="width: 300px;">')
+  })
+
+  it('resizes a table with a width in its own style relatively', () => {
+    editor = createStyledEditor({ width: 50, style: 'width: 300px' }, true)
+
+    const { view } = editor
+    const window = view.dom.ownerDocument.defaultView!
+    const table = view.dom.querySelector('table') as HTMLTableElement
+
+    // The test DOM has no layout: a 1000 pixel container and a table at half of it.
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue({
+      paddingLeft: '0px',
+      paddingRight: '0px',
+    } as CSSStyleDeclaration)
+    Object.defineProperty(table.parentElement, 'clientWidth', { value: 1000 })
+    Object.defineProperty(table, 'offsetWidth', { value: 500 })
+
+    view.dispatch(view.state.tr.setMeta(columnResizingPluginKey, { setHandle: 2 }))
+    view.dom
+      .querySelector('td')!
+      .dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, clientX: 100 }))
+    window.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 150 }))
+
+    const cells = editor.state.doc.firstChild!.firstChild!
+
+    expect(cells.child(0).attrs.colwidth).toEqual([175])
+    expect(cells.child(1).attrs.colwidth).toEqual([325])
+    expect(editor.state.doc.firstChild?.attrs.width).toBe(50)
   })
 })
