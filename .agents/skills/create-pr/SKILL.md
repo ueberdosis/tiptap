@@ -41,7 +41,7 @@ Put the highest-impact item first. Aim for one to three starting points and keep
 
 In Verification, say what you checked and what you saw. Link the smallest useful demo, repro, or measurement. Report gaps that could affect the merge decision. Attribute results from other people or CI. Never invent a result, link, or line range. Refresh line links and affected verification when the diff changes.
 
-Name the docs you updated or explain why none are needed. Include the required changeset for package changes. A public API break needs migration notes and a major changeset.
+Name the docs you updated or explain why none are needed. Include a changeset for user-facing changes. A public API break needs migration notes and a major changeset.
 
 The human author checks the evidence, resolves findings, and owns the merge decision. Get explicit sign-off when the author or repository requires it. Do not claim approval the author has not given.
 
@@ -49,4 +49,4 @@ The human author checks the evidence, resolves findings, and owns the merge deci
 
 When authorized, check for an existing PR before creating one. Use the GitHub CLI with `--body-file`. Use a draft to discuss open tradeoffs or while waiting for required author sign-off. Check that the published body and head match the draft, and return the PR link.
 
-Start with an independent agent review. If GitHub has not queued one for a ready PR, request Copilot with `gh pr create --reviewer @copilot` or `gh pr edit <number> --add-reviewer @copilot`. Keep independent findings in the review. Flag a missing review to the author and refresh the review after material changes.
+Start with an independent agent review. If GitHub has not queued one for a ready PR and you can request reviews, request the reviewer the maintainers use. For Copilot, use `gh pr create --reviewer @copilot` or `gh pr edit <number> --add-reviewer @copilot`. If you cannot request a review or none arrives, tell the author to ask a maintainer in the PR to arrange one. Wait for the review before merging. Keep independent findings in the review and refresh it after material changes.

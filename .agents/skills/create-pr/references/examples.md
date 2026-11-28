@@ -38,7 +38,7 @@ This PR was created by an AI Agent. AI drafted the description.
 
 #### Review
 
-- [`pack.config.mts:L26-L27`](https://github.com/ueberdosis/tiptap/blob/643792f65e8ea5506fc2591cfd140fc3aec6d29b/pack.config.mts#L26-L27). Does the smaller output justify requiring older-runtime consumers to transpile the packages? That choice sets the JavaScript syntax consumers must support.
+- [`pack.config.mts:L26`](https://github.com/ueberdosis/tiptap/blob/32d232f11f96b39f5052228e007422b0fc62574f/pack.config.mts#L26). Does the smaller output justify requiring older-runtime consumers to transpile the packages? That choice sets the JavaScript syntax consumers must support.
 
 #### Verification
 

@@ -19,7 +19,7 @@
 
 - [What did you check, and what did it show?]
 - [What still needs verification, if it could affect the merge decision?]
-- [Link the changeset if there is one.]
+- [Link the changeset for any user-facing change.]
 
 <!-- Say what AI helped with in the closing paragraph. -->
 

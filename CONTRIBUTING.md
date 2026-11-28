@@ -57,6 +57,8 @@ Use publicly accessible references throughout the PR. Keep internal links, IDs, 
 
 Start every PR with an independent agent review. The human author checks the evidence, resolves findings, and owns the merge decision.
 
+If the author cannot request a review, a maintainer chooses and requests an agent review. If no review arrives, ask a maintainer in the PR to arrange one and wait for the review before merging.
+
 For low-risk changes, such as a focused fix or a refactor with verified behavior, the author can proceed without a second human when checks and GitHub rules allow it. Bring in another human when a material product, architecture, or workflow decision needs their judgment, or when the impact or recovery is uncertain. Changes to authentication, infrastructure, or deployment configuration require a second human reviewer.
 
 ### Does your fix need to reach the current stable release too?
@@ -120,7 +122,7 @@ Before submitting a pull request:
 Before committing:
 
 - Make sure to run the tests and linter before committing your changes.
-- If you are making changes to one of the packages, make sure to **always** include a [changeset](https://github.com/changesets/changesets) in your PR describing **what changed** with a **description** of the change. Those are responsible for changelog creation
+- Add a [changeset](https://github.com/changesets/changesets) for user-facing changes, including public API changes. Describe what users will notice.
 
 ## Testing
 

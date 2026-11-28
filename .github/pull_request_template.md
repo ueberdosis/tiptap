@@ -23,7 +23,7 @@
 The human author checks the evidence, resolves findings, and owns the merge decision.
 
 - [ ] I ran the required checks and noted any gaps above.
-- [ ] I added a changeset if this changes a package.
+- [ ] I added a changeset if this affects users, including changes to a public API.
 - [ ] I checked the backport and maintenance rules if this targets a release branch.
 
 <!-- Remove prompts that do not apply. Follow the contribution guide for review and release requirements. -->
