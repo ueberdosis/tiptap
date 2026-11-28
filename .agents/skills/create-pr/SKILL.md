@@ -49,4 +49,6 @@ The human author checks the evidence, resolves findings, and owns the merge deci
 
 When authorized, check for an existing PR before creating one. Use the GitHub CLI with `--body-file`. Use a draft to discuss open tradeoffs or while waiting for required author sign-off. Check that the published body and head match the draft, and return the PR link.
 
-Start with an independent agent review. If GitHub has not queued one for a ready PR and you can request reviews, request the reviewer the maintainers use. For Copilot, use `gh pr create --reviewer @copilot` or `gh pr edit <number> --add-reviewer @copilot`. If you cannot request a review or none arrives, tell the author to ask a maintainer in the PR to arrange one. Wait for the review before merging. Keep independent findings in the review and refresh it after material changes.
+Start with an independent agent review. Check both pending requests and completed reviews. Reuse a completed review that covers the current changes. Updates to the title or description alone need no new review. Request a fresh review after material changes.
+
+If a ready PR needs a review and none is pending, request the reviewer the maintainers use if you have permission. For Copilot, use `gh pr create --reviewer @copilot` or `gh pr edit <number> --add-reviewer @copilot`. If you cannot request a review or none arrives, tell the author to ask a maintainer in the PR to arrange one. Wait for the review before merging. Keep independent findings in the review.
