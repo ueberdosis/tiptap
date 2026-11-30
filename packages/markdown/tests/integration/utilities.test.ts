@@ -397,6 +397,13 @@ describe('Markdown Utilities', () => {
   })
 
   describe('createAtomBlockMarkdownSpec', () => {
+    const Atom = Node.create({
+      name: 'atom',
+      group: 'block',
+      atom: true,
+      ...createAtomBlockMarkdownSpec({ nodeName: 'atom' }),
+    })
+
     it('should create a valid spec for atomic block nodes', () => {
       const spec = createAtomBlockMarkdownSpec({
         nodeName: 'youtube',
@@ -469,25 +476,19 @@ describe('Markdown Utilities', () => {
       expect(start('text\n   :::youtube {src="test"} :::')).toBe(5)
     })
 
-    it('stops looking for a directive at a paragraph break', () => {
+    it('stops looking for a directive at a blank line', () => {
       const { markdownTokenizer } = createAtomBlockMarkdownSpec({ nodeName: 'youtube' })
       const start = markdownTokenizer.start as (src: string) => number
 
       expect(start('text\n\n:::youtube :::')).toBe(-1)
       expect(start('text\r\n  \r\n:::youtube :::')).toBe(-1)
-      expect(start('text\n## Heading\n:::youtube :::')).toBe(-1)
+      expect(start('text\n## Heading\n:::youtube :::')).toBe(16)
       expect(start('\n  :::youtube :::\n\ntext')).toBe(1)
       expect(start('text\n\t\n:::youtube :::')).toBe(7)
       expect(start('text\n#hashtag\n:::youtube :::')).toBe(14)
     })
 
     it('keeps earlier paragraphs separate when an atom follows a blank line', () => {
-      const Atom = Node.create({
-        name: 'atom',
-        group: 'block',
-        atom: true,
-        ...createAtomBlockMarkdownSpec({ nodeName: 'atom' }),
-      })
       const manager = new MarkdownManager({
         marked: new Marked() as unknown as typeof import('marked').marked,
         extensions: [Document, Paragraph, Text, Atom],
@@ -500,6 +501,19 @@ describe('Markdown Utilities', () => {
       expect(paragraphs).toHaveLength(2)
       expect(withAtom?.slice(0, -1)).toEqual(paragraphs)
       expect(withAtom?.at(-1)?.type).toBe('atom')
+    })
+
+    it('parses an atom after a lone # in a pedantic paragraph', () => {
+      const manager = new MarkdownManager({
+        marked: new Marked() as unknown as typeof import('marked').marked,
+        markedOptions: { pedantic: true },
+        extensions: [Document, Paragraph, Text, Atom],
+      })
+
+      expect(manager.parse('Text\n#\n:::atom :::').content).toMatchObject([
+        { type: 'paragraph', content: [{ type: 'text', text: 'Text\n#' }] },
+        { type: 'atom' },
+      ])
     })
 
     it('should tokenize a directive indented up to 3 spaces and keep the indent in raw', () => {
