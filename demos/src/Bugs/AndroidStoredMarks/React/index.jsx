@@ -4,13 +4,22 @@ import React from 'react'
 
 export default () => {
   const editor = useEditor({ extensions: [StarterKit], content: '<p></p>' })
+  // Keep the editor focused so the keyboard composition continues
+  const toggle = run => event => {
+    event.preventDefault()
+    run()
+  }
 
   return (
     <>
       <div className="control-group">
         <div className="button-group">
-          <button onClick={() => editor.chain().focus().toggleBold().run()}>Bold</button>
-          <button onClick={() => editor.chain().focus().toggleItalic().run()}>Italic</button>
+          <button onMouseDown={toggle(() => editor.chain().focus().toggleBold().run())}>
+            Bold
+          </button>
+          <button onMouseDown={toggle(() => editor.chain().focus().toggleItalic().run())}>
+            Italic
+          </button>
         </div>
       </div>
       <div className="output-group">
