@@ -680,6 +680,30 @@ describe('Markdown Conversion Tests', () => {
         expect(markdown).toBe('\\*literal\\*')
       })
 
+      it('should escape intraword underscores inside a mark so neighbouring delimiters cannot fuse', () => {
+        const json = {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'text', text: 'a__b', marks: [{ type: 'italic' }] },
+                { type: 'text', text: 'a__b' },
+              ],
+            },
+          ],
+        }
+
+        const markdown = markdownManager.serialize(json)
+        expect(markdown).toBe('*a\\_\\_b*a__b')
+
+        // Without the escapes the output read back as literal `*a__b*a__b`.
+        expect(markdownManager.parse(markdown).content[0].content).toEqual([
+          { type: 'text', text: 'a__b', marks: [{ type: 'italic' }] },
+          { type: 'text', text: 'a__b' },
+        ])
+      })
+
       it('should escape underscores in text nodes', () => {
         const json = {
           type: 'doc',
