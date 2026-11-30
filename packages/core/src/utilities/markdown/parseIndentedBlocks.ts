@@ -37,7 +37,7 @@ export interface BlockParserConfig {
   customNestedParser?: (dedentedContent: string) => any[] | undefined
 }
 
-function getIndentColumns(line: string) {
+export function getIndentColumns(line: string) {
   const tabSize = 4
   let columns = 0
 
@@ -49,9 +49,20 @@ function getIndentColumns(line: string) {
 }
 
 function dedentLine(line: string, indentSize: number) {
-  return line.replace(/^\s*/, whitespace =>
-    ' '.repeat(Math.max(0, getIndentColumns(whitespace) - indentSize)),
-  )
+  const whitespace = line.match(/^\s*/)?.[0] ?? ''
+  let columns = 0
+  let result = ''
+
+  for (const character of whitespace) {
+    const width = character === '\t' ? 4 - (columns % 4) : 1
+    const removed = Math.max(0, Math.min(width, indentSize - columns))
+
+    // Only tabs become spaces, other whitespace past the boundary stays as written.
+    result += character === '\t' ? ' '.repeat(width - removed) : removed ? '' : character
+    columns += width
+  }
+
+  return result + line.slice(whitespace.length)
 }
 
 function continuesParagraph(line: string, blockTokens: (src: string) => any[]) {
@@ -169,8 +180,7 @@ export function parseIndentedBlocks(
     }
 
     const itemData = config.extractItemData(itemMatch)
-    const { mainContent } = itemData
-    const indentLevel = getIndentColumns(currentLine)
+    const { indentLevel, mainContent } = itemData
     totalRaw = `${totalRaw}${currentLine}\n`
 
     // Collect content for this item (including nested items)

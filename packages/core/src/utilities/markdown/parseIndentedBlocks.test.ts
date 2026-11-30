@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { parseIndentedBlocks } from './parseIndentedBlocks.js'
+import { getIndentColumns, parseIndentedBlocks } from './parseIndentedBlocks.js'
 
 const config = {
   itemPattern: /^(\s*)([-+*])\s+\[([ xX])\]\s+(.*)$/,
   extractItemData: (match: RegExpMatchArray) => ({
-    indentLevel: match[1].length,
+    indentLevel: getIndentColumns(match[1]),
     mainContent: match[4],
   }),
   createToken: (data: any) => ({ type: 'taskItem', raw: '', ...data }),
@@ -61,5 +61,33 @@ describe('parseIndentedBlocks', () => {
     )
 
     expect(nestedSources).toEqual(['- [ ] child'])
+  })
+
+  it('keeps whitespace past the dedent boundary in fenced code', () => {
+    const nestedSources: string[] = []
+
+    parseIndentedBlocks(
+      '- [ ] task\n  ```\n  \u00a0code\n  ```',
+      {
+        ...config,
+        customNestedParser: source => {
+          nestedSources.push(source)
+          return []
+        },
+      },
+      { ...lexer, isParagraphContinuation: () => false },
+    )
+
+    expect(nestedSources).toEqual(['```\n\u00a0code\n```'])
+  })
+
+  it('uses the indent level returned by extractItemData', () => {
+    const result = parseIndentedBlocks(
+      '- [ ] task\n  outside',
+      { ...config, extractItemData: match => ({ indentLevel: 2, mainContent: match[4] }) },
+      lexer,
+    )
+
+    expect(result?.raw).toBe('- [ ] task\n')
   })
 })
