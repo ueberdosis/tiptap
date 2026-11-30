@@ -31,6 +31,12 @@ it.each([
     expected: ['First', 'Prefix:t!arget'],
   },
   {
+    name: 'pasting two paragraphs before text with overlapping comment marks',
+    overlappingMarks: true,
+    edit: (view: EditorView) => expect(view.pasteHTML('<p>First</p><p>Prefix: </p>')).toBe(true),
+    expected: ['First', 'Prefix:t!arget'],
+  },
+  {
     name: 'pasting a heading and a paragraph',
     edit: (view: EditorView) =>
       expect(view.pasteHTML('<h2>Heading</h2><p>target: </p>')).toBe(true),
@@ -92,18 +98,23 @@ it.each([
     leading: ['Title'],
   },
 ])('keeps typing in the original paragraph after $name at its start', scenario => {
-  const { append, edit, expected, insideQuote, leading = [] } = scenario
+  const { append, edit, expected, insideQuote, leading = [], overlappingMarks } = scenario
   const firstDoc = new Y.Doc()
   const secondDoc = new Y.Doc()
   const fragment = firstDoc.getXmlFragment('prosemirror')
   const paragraph = (text: string) => schema.node('paragraph', null, schema.text(text))
-  const documentWithTarget = (text: string) =>
-    schema.node('doc', null, [
+  const marks = overlappingMarks
+    ? [schema.mark('comment', { id: 'one' }), schema.mark('comment', { id: 'two' })]
+    : []
+  const documentWithTarget = (text: string) => {
+    const target = schema.node('paragraph', null, schema.text(text, marks))
+    return schema.node('doc', null, [
       paragraph('Before'),
-      insideQuote ? schema.node('blockquote', null, paragraph(text)) : paragraph(text),
+      insideQuote ? schema.node('blockquote', null, target) : target,
       paragraph('After'),
       paragraph('Last'),
     ])
+  }
   const original = documentWithTarget('target')
   prosemirrorToYXmlFragment(original, fragment)
   syncDocuments(firstDoc, secondDoc)
