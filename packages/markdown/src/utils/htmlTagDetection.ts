@@ -171,13 +171,60 @@ export type SchemaParseDomHints = {
 }
 
 /**
+ * Remove HTML comments without touching `<!--` that appears inside a quoted
+ * attribute value, where it is attribute text rather than a comment opener.
+ */
+export function stripHtmlComments(html: string): string {
+  let out = ''
+  let index = 0
+  let inTag = false
+  let quote: '"' | "'" | null = null
+
+  while (index < html.length) {
+    const char = html[index]
+
+    if (inTag) {
+      if (quote !== null) {
+        if (char === quote) {
+          quote = null
+        }
+      } else if (char === '"' || char === "'") {
+        quote = char
+      } else if (char === '>') {
+        inTag = false
+      }
+      out += char
+      index += 1
+      continue
+    }
+
+    if (char === '<') {
+      if (html.startsWith('<!--', index)) {
+        const end = html.indexOf('-->', index + 4)
+        // An unterminated comment runs to the end of the fragment.
+        if (end === -1) {
+          return out
+        }
+        index = end + 3
+        continue
+      }
+      inTag = true
+    }
+
+    out += char
+    index += 1
+  }
+
+  return out
+}
+
+/**
  * Remove HTML comments and quoted attribute values so tag-like text inside
  * them is not mistaken for real markup boundaries. Whitespace after `=` is
  * allowed, as HTML permits it.
  */
 export function stripHtmlNoise(html: string): string {
-  return html
-    .replace(/<!--[\s\S]*?-->/g, '')
+  return stripHtmlComments(html)
     .replace(/=\s*"[^"]*"/g, '=""')
     .replace(/=\s*'[^']*'/g, "=''")
 }
@@ -218,11 +265,19 @@ export function isHtmlUnknownTagName(tagName: string): boolean {
   return !STANDARD_HTML_TAGS.has(lower)
 }
 
+type AttributeOperator = '=' | '~=' | '|=' | '^=' | '$=' | '*='
+
+type ParsedAttribute = {
+  name: string
+  operator: AttributeOperator | null
+  value: string | null
+}
+
 type ParsedSelector = {
   /** Tag name the selector requires, or null when it only constrains attributes. */
   tag: string | null
   classes: string[]
-  attributes: { name: string; value: string | null }[]
+  attributes: ParsedAttribute[]
 }
 
 const SELECTOR_CLASS_OR_ATTRIBUTE =
@@ -231,7 +286,7 @@ const SELECTOR_CLASS_OR_ATTRIBUTE =
 /**
  * Parse a parseDOM tag selector into the tag name and the conditions the
  * element has to carry. Returns null for selectors this detector cannot
- * evaluate (`:not(...)`, combinators, attribute operators other than `=`).
+ * evaluate (`:not(...)`, combinators).
  */
 function parseSelector(selector: string): ParsedSelector | null {
   const trimmed = selector.trim()
@@ -248,7 +303,7 @@ function parseSelector(selector: string): ParsedSelector | null {
   }
 
   const classes: string[] = []
-  const attributes: { name: string; value: string | null }[] = []
+  const attributes: ParsedAttribute[] = []
   let consumed = 0
   SELECTOR_CLASS_OR_ATTRIBUTE.lastIndex = 0
   let match: RegExpExecArray | null
@@ -264,12 +319,10 @@ function parseSelector(selector: string): ParsedSelector | null {
       continue
     }
 
-    const operator = match[3]
-    if (operator !== undefined && operator !== '=') {
-      return null
-    }
+    const operator = (match[3] ?? null) as AttributeOperator | null
     const value = match[4] ?? match[5] ?? match[6]
-    attributes.push({ name: match[2].toLowerCase(), value: value ?? null })
+    // `~=`, `|=`, `^=`, `$=` and `*=` are valid CSS attribute operators.
+    attributes.push({ name: match[2].toLowerCase(), operator, value: value ?? null })
   }
 
   if (consumed !== rest.length || (!tag && classes.length === 0 && attributes.length === 0)) {
@@ -287,6 +340,36 @@ type OpenTagAttributes = {
 
 const OPEN_TAG_ATTRIBUTE = /([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g
 
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+}
+
+/**
+ * Decode character references the way the DOM does before an attribute value
+ * is compared with a selector, so `data-label="A&amp;B"` matches `[data-label="A&B"]`.
+ */
+export function decodeHtmlEntities(value: string): string {
+  return value.replace(
+    /&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g,
+    (entity, body: string) => {
+      if (body.startsWith('#')) {
+        const isHex = body[1] === 'x' || body[1] === 'X'
+        const code = Number.parseInt(isHex ? body.slice(2) : body.slice(1), isHex ? 16 : 10)
+        if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) {
+          return entity
+        }
+        return String.fromCodePoint(code)
+      }
+      return NAMED_ENTITIES[body.toLowerCase()] ?? entity
+    },
+  )
+}
+
 /** Read the attributes of an opening tag, skipping its name. */
 function parseOpenTagAttributes(openTag: string): OpenTagAttributes {
   const values = new Map<string, string | null>()
@@ -300,7 +383,8 @@ function parseOpenTagAttributes(openTag: string): OpenTagAttributes {
     if (name === '/') {
       continue
     }
-    values.set(name, match[2] ?? match[3] ?? match[4] ?? null)
+    const rawValue = match[2] ?? match[3] ?? match[4] ?? null
+    values.set(name, rawValue === null ? null : decodeHtmlEntities(rawValue))
   }
 
   const classAttr = values.get('class') ?? ''
@@ -331,7 +415,24 @@ function openTagMatchesSelector(
     if (!parsed.values.has(attribute.name)) {
       return false
     }
-    return attribute.value === null || parsed.values.get(attribute.name) === attribute.value
+    if (attribute.value === null) {
+      return true
+    }
+    const elementValue = parsed.values.get(attribute.name) ?? ''
+    switch (attribute.operator) {
+      case '~=':
+        return elementValue.split(/\s+/).includes(attribute.value)
+      case '|=':
+        return elementValue === attribute.value || elementValue.startsWith(`${attribute.value}-`)
+      case '^=':
+        return elementValue.startsWith(attribute.value)
+      case '$=':
+        return elementValue.endsWith(attribute.value)
+      case '*=':
+        return elementValue.includes(attribute.value)
+      default:
+        return elementValue === attribute.value
+    }
   })
 }
 
@@ -350,10 +451,23 @@ export function htmlContainsUnrecognizedTag(
   const schema: SchemaParseDomHints =
     schemaTags instanceof Set ? { tagNames: schemaTags, selectors: [] } : schemaTags
 
-  const selectors = schema.selectors
-    .map(parseSelector)
-    .filter((selector): selector is ParsedSelector => selector !== null)
-  const source = html.replace(/<!--[\s\S]*?-->/g, '')
+  const tagNames = new Set(schema.tagNames)
+  const selectors: ParsedSelector[] = []
+  for (const raw of schema.selectors) {
+    const parsed = parseSelector(raw)
+    if (parsed) {
+      selectors.push(parsed)
+      continue
+    }
+    // A selector this detector cannot evaluate (a combinator, `:not(...)`)
+    // still declares its tag in the schema. Remember the name so the markup is
+    // not turned into literal text just because the conditions are opaque.
+    const declaredTag = raw.trim().match(/^[a-zA-Z][\w-]*/)
+    if (declaredTag) {
+      tagNames.add(declaredTag[0].toLowerCase())
+    }
+  }
+  const source = stripHtmlComments(html)
   const matchedByCondition = new Set<string>()
 
   HTML_TAG_PATTERN.lastIndex = 0
@@ -364,7 +478,7 @@ export function htmlContainsUnrecognizedTag(
     if (match[0].startsWith('</')) {
       // The element was checked when its opening tag was seen; only a closing
       // tag for a name that never matched can still be unrecognized.
-      if (schema.tagNames.has(tagName) || matchedByCondition.has(tagName)) {
+      if (tagNames.has(tagName) || matchedByCondition.has(tagName)) {
         continue
       }
       if (tagName.includes('-') || isHtmlUnknownTagName(tagName)) {
@@ -373,7 +487,7 @@ export function htmlContainsUnrecognizedTag(
       continue
     }
 
-    if (schema.tagNames.has(tagName)) {
+    if (tagNames.has(tagName)) {
       matchedByCondition.add(tagName)
       continue
     }

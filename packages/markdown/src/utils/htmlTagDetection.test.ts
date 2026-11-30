@@ -159,6 +159,56 @@ describe('htmlTagDetection', () => {
       ).toBe(true)
     })
 
+    it('applies CSS attribute operators when matching selectors', () => {
+      const schema = {
+        tagNames: new Set<string>(),
+        selectors: ['custom-node[data-kind^="w"]'],
+      }
+      expect(
+        htmlContainsUnrecognizedTag('<custom-node data-kind="widget">x</custom-node>', schema),
+      ).toBe(false)
+      expect(
+        htmlContainsUnrecognizedTag('<custom-node data-kind="gadget">x</custom-node>', schema),
+      ).toBe(true)
+    })
+
+    it('keeps a tag declared by a selector it cannot evaluate', () => {
+      // `:not(...)` is not evaluated here, but the schema does declare the tag,
+      // so the markup must not be downgraded to literal text.
+      const schema = {
+        tagNames: new Set<string>(),
+        selectors: ['custom-node:not([data-kind="x"])'],
+      }
+      expect(
+        htmlContainsUnrecognizedTag('<custom-node data-kind="y">x</custom-node>', schema),
+      ).toBe(false)
+    })
+
+    it('compares attribute values after decoding character references', () => {
+      const schema = {
+        tagNames: new Set<string>(),
+        selectors: ['custom-node[data-label="A&B"]'],
+      }
+      expect(
+        htmlContainsUnrecognizedTag('<custom-node data-label="A&amp;B">x</custom-node>', schema),
+      ).toBe(false)
+      expect(
+        htmlContainsUnrecognizedTag('<custom-node data-label="A">x</custom-node>', schema),
+      ).toBe(true)
+    })
+
+    it('does not start a comment inside a quoted attribute value', () => {
+      // The `<!--` is attribute text, so the closing `-->` later in the fragment
+      // must not swallow the placeholder between them.
+      expect(
+        htmlContainsUnrecognizedTag(
+          '<span title="<!--">before <enter value here> after</span> -->',
+          emptySchema,
+        ),
+      ).toBe(true)
+      expect(extractHtmlTagNames('<span title="<!--">x</span> -->')).toEqual(['span', 'span'])
+    })
+
     it('recognizes elements matched only by a class selector', () => {
       const schema = {
         tagNames: new Set<string>(),
