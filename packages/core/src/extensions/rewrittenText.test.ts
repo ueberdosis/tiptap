@@ -9,6 +9,8 @@ describe('findRewrittenEnd', () => {
     ['prose', 'rose', 4],
     ['prose', 'prosee', 5],
     ['teh', 'the!', 3],
+    ['hellp', 'hello!', 5],
+    ['prose', 'pros!', 4],
     ['a😀', 'a😁b', 3],
   ])('finds the end of %s in %s', (oldText, newText, end) => {
     expect(findRewrittenEnd(oldText, newText)).toBe(end)

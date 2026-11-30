@@ -31,9 +31,15 @@ function reconcile(text: string, from = 1, to = editor.state.doc.content.size - 
   editor.view.dispatch(transaction)
 }
 
-function replaceComposition(from: number, to: number, text: string, caret: number) {
+function replaceComposition(
+  from: number,
+  to: number,
+  text: string,
+  caret: number,
+  composition = 1,
+) {
   editor.view.dom.dispatchEvent(new CompositionEvent('compositionupdate'))
-  const transaction = editor.state.tr.insertText(text, from, to).setMeta('composition', 1)
+  const transaction = editor.state.tr.insertText(text, from, to).setMeta('composition', composition)
 
   transaction.setSelection(TextSelection.create(transaction.doc, caret))
   editor.view.dispatch(transaction)
@@ -349,6 +355,38 @@ describe('Android stored mark boundaries', () => {
     replaceComposition(1, 3, 'abXcd', 4)
 
     expect(editor.getHTML()).toBe('<p>ab<strong>X</strong><em>c</em><strong>d</strong></p>')
+  })
+
+  it.each([
+    ['the whole word', 1, 6, 'hello!'],
+    ['the changed letter', 5, 6, 'o!'],
+  ])('keeps a replaced last letter before the toggle (%s)', (_label, from, to, text) => {
+    createEditor('<p>hellp</p>')
+    editor.commands.toggleBold()
+    replaceComposition(from, to, text, 7)
+
+    expect(editor.getHTML()).toBe('<p>hello<strong>!</strong></p>')
+  })
+
+  it('formats text typed in a new composition after the word is deleted', () => {
+    createEditor()
+    editor.commands.toggleBold()
+    editor.view.dom.dispatchEvent(new CompositionEvent('compositionupdate'))
+    editor.view.dispatch(editor.state.tr.delete(1, 6).setMeta('composition', 1))
+    replaceComposition(1, 1, 'pa', 3, 2)
+
+    expect(editor.getHTML()).toBe('<p><strong>pa</strong></p>')
+  })
+
+  it('does not restore formatting after the caret into a new composition', () => {
+    createEditor('<p>ab<em>cd</em></p>')
+    editor.commands.setTextSelection(3)
+    editor.commands.toggleBold()
+    editor.view.dom.dispatchEvent(new CompositionEvent('compositionupdate'))
+    editor.view.dispatch(editor.state.tr.delete(1, 5).setMeta('composition', 1))
+    replaceComposition(1, 1, 'abcd', 5, 2)
+
+    expect(editor.getHTML()).toBe('<p><strong>abcd</strong></p>')
   })
 
   it('preserves the boundary while a keyboard deletes and restores its word', () => {

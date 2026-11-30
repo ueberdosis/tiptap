@@ -26,19 +26,26 @@ function commonLengthsByPrefix(oldText: string, newText: string): number[] {
   return lengths
 }
 
-/** Moves `end` past letters of `oldText` that a correction only moved, like `teh` to `the`. */
-function skipMovedLetters(oldText: string, newText: string, end: number, missing: number): number {
-  let movedEnd = end
+const isWordCharacter = (character: string) => /[\p{L}\p{N}]/u.test(character)
+
+/** Counts the characters at the end of `oldText` that have no match in `newText`. */
+function countUnmatchedEnd(oldText: string, newText: string, common: number): number {
+  return oldText.length - commonLengthsByPrefix(newText, oldText).indexOf(common)
+}
+
+/** Moves `end` over letters that replaced or moved the unmatched end of the old word. */
+function skipCorrectedLetters(newText: string, end: number, count: number): number {
+  let correctedEnd = end
 
   while (
-    movedEnd < newText.length &&
-    movedEnd - end < missing &&
-    oldText.includes(newText[movedEnd])
+    correctedEnd < newText.length &&
+    correctedEnd - end < count &&
+    isWordCharacter(newText[correctedEnd])
   ) {
-    movedEnd += 1
+    correctedEnd += 1
   }
 
-  return movedEnd
+  return correctedEnd
 }
 
 /** Returns how much of `newText` holds the letters of `oldText`, or `null` when they share none. */
@@ -50,7 +57,9 @@ function findAlignedLength(oldText: string, newText: string): number | null {
     return null
   }
 
-  return skipMovedLetters(oldText, newText, lengths.indexOf(common), oldText.length - common)
+  const unmatchedEnd = countUnmatchedEnd(oldText, newText, common)
+
+  return skipCorrectedLetters(newText, lengths.indexOf(common), unmatchedEnd)
 }
 
 /** Finds where `oldText` ends inside its rewritten `newText`, or `null` when they share no characters. */
