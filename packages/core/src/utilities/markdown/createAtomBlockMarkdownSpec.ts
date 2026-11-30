@@ -70,10 +70,7 @@ export function createAtomBlockMarkdownSpec(options: AtomBlockMarkdownSpecOption
 
   // Use markdownName for syntax, fallback to nodeName
   const blockName = markdownName || nodeName
-  const startPattern = new RegExp(
-    `^ {0,3}:::${blockName}(?:\\s|$)|(?<paragraphEnd>\\n(?: *\\r?\\n| {0,3}#{1,6}(?:\\s|$)))`,
-    'm',
-  )
+  const startPattern = new RegExp(`^ {0,3}:::${blockName}(?:\\s|$)|(?<blankLine>\\n *\\r?\\n)`, 'm')
 
   // Helper function to filter attributes based on allowlist
   const filterAttributes = (attrs: Record<string, any>) => {
@@ -100,9 +97,8 @@ export function createAtomBlockMarkdownSpec(options: AtomBlockMarkdownSpecOption
       name: nodeName,
       level: 'block' as const,
       start(src: string) {
-        // Blank lines and ATX headings already end the paragraph
         const match = startPattern.exec(src)
-        return match && !match.groups?.paragraphEnd ? match.index : -1
+        return match && !match.groups?.blankLine ? match.index : -1
       },
       tokenize(src, _tokens, _lexer) {
         // Use non-global regex to match from the start of the string
