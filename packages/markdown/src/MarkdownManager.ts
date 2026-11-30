@@ -1106,10 +1106,12 @@ export class MarkdownManager {
   }
 
   /**
-   * Collect parseDOM hints (bare tag names and attribute-only selectors) from
+   * Collect parseDOM hints (bare tag names and conditional selectors) from
    * registered extensions so custom node/mark elements are treated as recognized
-   * HTML. Result is cached for the lifetime of the manager since extensions don't
-   * change after registration.
+   * HTML. A rule whose selector carries conditions (`custom-node[data-kind="widget"]`,
+   * `.mention`, `img[src]`) is kept as a selector, so the tag name alone does not
+   * make an element recognizable. Result is cached for the lifetime of the manager
+   * since extensions don't change after registration.
    *
    * @example
    *   // After registering an extension with parseDOM [{ tag: 'something' }]
@@ -1121,7 +1123,7 @@ export class MarkdownManager {
     }
 
     const tags = new Set<string>()
-    const attrSelectors: string[] = []
+    const selectors: string[] = []
 
     try {
       const schema = getSchema(this.baseExtensions)
@@ -1135,16 +1137,19 @@ export class MarkdownManager {
           if (typeof rule?.tag !== 'string') {
             return
           }
-          // Extract the bare tag name from selectors like "something.example"
-          const match = rule.tag.match(/^[a-zA-Z][\w-]*/)
-          if (match) {
-            tags.add(match[0].toLowerCase())
+          const selector = rule.tag.trim()
+          if (!selector) {
             return
           }
-          // Attribute-only selectors like `[data-kind="widget"]`
-          if (rule.tag.startsWith('[')) {
-            attrSelectors.push(rule.tag)
+          // A bare tag name matches the element on its own. Anything qualified
+          // (`custom-node[data-kind="widget"]`, `.mention`, `img[src]`) only matches
+          // elements that carry those conditions, so the name alone must not count as
+          // recognized.
+          if (/^[a-zA-Z][\w-]*$/.test(selector)) {
+            tags.add(selector.toLowerCase())
+            return
           }
+          selectors.push(selector)
         })
       }
 
@@ -1155,7 +1160,7 @@ export class MarkdownManager {
       // falls back to the standard HTML tag list only.
     }
 
-    this.schemaParseDomTagsCache = { tagNames: tags, attrSelectors }
+    this.schemaParseDomTagsCache = { tagNames: tags, selectors }
     return this.schemaParseDomTagsCache
   }
 

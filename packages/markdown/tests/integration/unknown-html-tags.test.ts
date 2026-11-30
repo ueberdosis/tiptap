@@ -179,6 +179,31 @@ describe('MarkdownManager unrecognized HTML tags', () => {
     expect(textContent).not.toContain('<custom-node')
   })
 
+  it('honors the conditions of a tag selector end to end', () => {
+    const ConditionalWidget = Node.create({
+      name: 'conditionalWidget',
+      group: 'inline',
+      inline: true,
+      content: 'text*',
+      renderHTML: () => ['custom-node', { 'data-kind': 'widget' }, 0],
+      parseHTML: () => [{ tag: 'custom-node[data-kind="widget"]' }],
+    })
+
+    const manager = new MarkdownManager({
+      extensions: [...basicExtensions, ConditionalWidget],
+    })
+
+    // The tag name alone is not enough: the extension only claims the element
+    // when the attribute matches, so the other element stays literal text.
+    const matching = manager.parse('<custom-node data-kind="widget">value</custom-node>')
+    expect(collectText(matching)).toContain('value')
+    expect(collectText(matching)).not.toContain('<custom-node')
+
+    const other = manager.parse('<custom-node data-kind="other">kept</custom-node>')
+    expect(collectText(other)).toContain('<custom-node data-kind="other">')
+    expect(collectText(other)).toContain('kept')
+  })
+
   it('still parses HTML when placeholders appear only in attributes or comments', () => {
     const manager = new MarkdownManager({ extensions: basicExtensions })
 
