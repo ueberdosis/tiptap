@@ -178,6 +178,41 @@ function mapBoundaryAfterCaret(boundary: MarkBoundary, transaction: Transaction)
   return { ...boundary, ...position }
 }
 
+/** Checks whether the text between `from` and the caret is still the start of the old text after the caret. */
+function isSuffixBeforeCaret(
+  original: MarkBoundary,
+  from: number,
+  transaction: Transaction,
+): boolean {
+  const { before, doc } = transaction
+  const oldSuffix =
+    original.deletedText + before.textBetween(original.from, before.resolve(original.from).end())
+
+  return oldSuffix.startsWith(doc.textBetween(from, transaction.selection.from))
+}
+
+/** Keeps formatting after the caret from moving before the caret when the composition rewrote its text. */
+function keepAfterCompositionCaret(
+  original: MarkBoundary,
+  mapped: MarkBoundary,
+  transaction: Transaction,
+): MarkBoundary {
+  const caret = transaction.selection.from
+  const { doc } = transaction
+
+  if (!transaction.docChanged || mapped.deletedText || mapped.from >= caret) {
+    return mapped
+  }
+
+  if (!doc.resolve(mapped.from).sameParent(doc.resolve(caret))) {
+    return mapped
+  }
+
+  return isSuffixBeforeCaret(original, mapped.from, transaction)
+    ? mapped
+    : { ...mapped, from: caret }
+}
+
 /** Forgets deleted text once another composition changes the document, so its text counts as new. */
 function forgetDeletedText(boundary: MarkBoundary, transaction: Transaction): MarkBoundary {
   const hasDeletedText = boundary.deletedOffset > 0 || boundary.deletedText !== ''
@@ -221,7 +256,11 @@ export function mapMarkBoundaries(pending: PendingMarks, transaction: Transactio
       .map(boundary => forgetDeletedText(boundary, transaction))
       .map(boundary =>
         boundary.afterCaret
-          ? mapBoundaryAfterCaret(boundary, transaction)
+          ? keepAfterCompositionCaret(
+              boundary,
+              mapBoundaryAfterCaret(boundary, transaction),
+              transaction,
+            )
           : mapBoundary(boundary, transaction),
       ),
   )

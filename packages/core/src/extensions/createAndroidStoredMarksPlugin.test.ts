@@ -324,6 +324,24 @@ describe('Android stored mark boundaries', () => {
     expect(editor.getHTML()).toBe('<p>ab<strong>X</strong><em>cd</em></p>')
   })
 
+  it('keeps the new letter before the caret when the keyboard rewrites the text after it', () => {
+    createEditor('<p>ab<em>cd</em></p>')
+    editor.commands.setTextSelection(3)
+    editor.commands.toggleBold()
+    replaceComposition(1, 5, 'abXd', 4)
+
+    expect(editor.getHTML()).toBe('<p>ab<strong>X</strong><em>d</em></p>')
+  })
+
+  it('keeps the formatting of text after the caret when the keyboard moves the caret past it', () => {
+    createEditor('<p>ab<em>cd</em></p>')
+    editor.commands.setTextSelection(3)
+    editor.commands.toggleBold()
+    replaceComposition(1, 5, 'abXcd', 6)
+
+    expect(editor.getHTML()).toBe('<p>ab<strong>X</strong><em>cd</em></p>')
+  })
+
   it('keeps the rest of a deleted word when the keyboard restores it in parts', () => {
     createEditor()
     editor.commands.toggleBold()

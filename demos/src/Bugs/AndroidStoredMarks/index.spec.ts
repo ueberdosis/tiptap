@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
 import type { Editor } from '@tiptap/core'
 
+// Composition input comes from the Chrome DevTools Protocol
+test.skip(({ browserName }) => browserName !== 'chromium', 'Needs the Chrome DevTools Protocol')
+
 test.use({
   userAgent:
     'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/145.0.0.0 Mobile Safari/537.36',
