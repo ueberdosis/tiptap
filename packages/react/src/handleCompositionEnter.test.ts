@@ -140,6 +140,28 @@ describe('Android Enter inside a composition', () => {
     expect(editor.state.selection.from).toBe(14)
   })
 
+  it('keeps the text after the caret when the keyboard makes the word longer', async () => {
+    createEditor('<p>I can rest</p>', 6)
+    composeEnter('can')
+    splitNatively(5, 0, "I can't")
+
+    await endComposition("can't\n")
+
+    expect(editor.getHTML()).toBe("<p>I can't</p><p> rest</p>")
+    expect(editor.state.selection.from).toBe(10)
+  })
+
+  it('splits after a word the keyboard makes longer at the end of a paragraph', async () => {
+    createEditor('<p>I can</p>', 6)
+    composeEnter('can')
+    ;(contentDOM().firstChild as Text).data = "I can't"
+
+    await endComposition("can't\n")
+
+    expect(editor.getHTML()).toBe("<p>I can't</p><p></p>")
+    expect(editor.state.selection.from).toBe(10)
+  })
+
   it('splits after a word the keyboard corrects at the end of a paragraph', async () => {
     createEditor('<p>I taht</p>', 7)
     composeEnter('taht')
@@ -171,6 +193,16 @@ describe('Android Enter inside a composition', () => {
     await endComposition('line\n')
 
     expect(editor.getHTML()).toBe('<p>Other</p>')
+  })
+
+  it('does not restore text that another change deleted during the composition', async () => {
+    createEditor('<p>Hello rest</p>', 6)
+    composeEnter('Hello')
+    editor.commands.deleteRange({ from: 6, to: 11 })
+
+    await endComposition('Hello\n')
+
+    expect(editor.getHTML()).toBe('<p>Hello</p>')
   })
 
   it('leaves a split that is already in the document alone', async () => {

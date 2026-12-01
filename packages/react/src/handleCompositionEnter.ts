@@ -1,5 +1,5 @@
 import { type Editor, isAndroid } from '@tiptap/core'
-import type { Fragment } from '@tiptap/pm/model'
+import type { Fragment, Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { TextSelection } from '@tiptap/pm/state'
 import { Mapping } from '@tiptap/pm/transform'
@@ -10,7 +10,8 @@ import { getSelectionContentDOM } from './getSelectionContentDOM.js'
 
 /** The caret and the text after it, saved before the browser splits the content natively. */
 interface CompositionEnter {
-  blockStart: number
+  /** Whether a change other than the keyboard input touched the caret or the text after it. */
+  changedElsewhere: boolean
   contentDOM: HTMLElement
   /** Every change made to the document since the caret was saved. */
   mapping: Mapping
@@ -51,7 +52,7 @@ function captureCompositionEnter(editor: Editor, event: InputEvent): Composition
   }
 
   return {
-    blockStart: $from.start(),
+    changedElsewhere: false,
     contentDOM,
     mapping: new Mapping(),
     position: $from.pos,
@@ -59,17 +60,43 @@ function captureCompositionEnter(editor: Editor, event: InputEvent): Composition
   }
 }
 
-/** Checks that the paragraph still exists and that nothing was inserted at the caret. */
-function isCaretUnhandled({ blockStart, mapping, position }: CompositionEnter): boolean {
-  const caret = mapping.mapResult(position, 1)
-  const insertedAtCaret = !caret.deleted && mapping.map(position, -1) !== caret.pos
+/** Checks whether `changes` edit the text after the caret or insert content at either end of it. */
+function changesTail({ mapping, position, tail }: CompositionEnter, changes: Mapping): boolean {
+  let from = mapping.map(position, -1)
+  let to = mapping.map(position + tail.size, 1)
 
-  return !mapping.mapResult(blockStart, -1).deleted && !insertedAtCaret
+  return changes.maps.some(map => {
+    let touched = false
+
+    map.forEach((start, end) => {
+      touched ||= start <= to && end >= from
+    })
+    from = map.map(from, -1)
+    to = map.map(to, 1)
+    return touched
+  })
 }
 
-/** Checks that the native split removed exactly the text after the caret, and nothing else changed it. */
-function isTailLost({ mapping, position, tail }: CompositionEnter): boolean {
-  return mapping.map(position, 1) === mapping.map(position + tail.size, 1)
+function trackTransaction(saved: CompositionEnter, transaction: Transaction): void {
+  // Keyboard input may rewrite the text, only other changes make the saved text stale
+  if (!transaction.getMeta('composition') && changesTail(saved, transaction.mapping)) {
+    saved.changedElsewhere = true
+  }
+
+  saved.mapping.appendMapping(transaction.mapping)
+}
+
+/** Checks that the text after the caret is still in the document. */
+function isTailKept({ mapping, position, tail }: CompositionEnter, doc: ProseMirrorNode): boolean {
+  const from = mapping.map(position, 1)
+
+  if (!tail.size || mapping.map(position + tail.size, -1) - from !== tail.size) {
+    return false
+  }
+
+  const $from = doc.resolve(from)
+
+  return $from.parent.content.cut($from.parentOffset, $from.parentOffset + tail.size).eq(tail)
 }
 
 function removeSplitCopies(contentDOM: HTMLElement): void {
@@ -91,11 +118,12 @@ function repairCompositionEnter(editor: Editor, saved: CompositionEnter): void {
   flushDOMChanges(view)
 
   // Leave every other case to ProseMirror, which handles some native splits after the composition
-  if (!isCaretUnhandled(saved) || !isTailLost(saved)) {
+  if (saved.changedElsewhere || isTailKept(saved, view.state.doc)) {
     return
   }
 
-  const position = saved.mapping.map(saved.position, 1)
+  // Restore after the composed word, which the keyboard may have corrected
+  const position = saved.mapping.map(saved.position + saved.tail.size, 1)
   const transaction = view.state.tr.insert(position, saved.tail)
 
   removeSplitCopies(saved.contentDOM)
@@ -113,7 +141,7 @@ export function createCompositionEnterTracker(editor: Editor) {
     },
 
     mapTransactions(transactions: readonly Transaction[]): void {
-      transactions.forEach(transaction => saved?.mapping.appendMapping(transaction.mapping))
+      transactions.forEach(transaction => saved && trackTransaction(saved, transaction))
     },
 
     compositionEnd(event: CompositionEvent): void {
