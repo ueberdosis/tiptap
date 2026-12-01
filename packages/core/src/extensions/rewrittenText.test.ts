@@ -12,6 +12,7 @@ describe('findRewrittenEnd', () => {
     ['hellp', 'hello!', 5],
     ['prose', 'pros!', 4],
     ['a😀', 'a😁b', 3],
+    ['ap', 'a𐐨!', 3],
   ])('finds the end of %s in %s', (oldText, newText, end) => {
     expect(findRewrittenEnd(oldText, newText)).toBe(end)
   })
@@ -26,6 +27,7 @@ describe('findRewrittenStart', () => {
     ['cd', 'abXcd', 3],
     ['aa', 'aaaaa', 3],
     ['😀a', 'b😁a', 1],
+    ['pd', 'X𐐨d', 1],
   ])('finds the start of %s in %s', (oldText, newText, start) => {
     expect(findRewrittenStart(oldText, newText)).toBe(start)
   })

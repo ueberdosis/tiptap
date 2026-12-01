@@ -49,7 +49,11 @@ for (const suffix of ['mirror', 'e']) {
       .toBe(`<p>Prose<strong>mirror</strong> prose<strong>${suffix}</strong>s</p>`)
     await client.send('Input.insertText', { text: 's ' })
 
-    await expect(editor).toHaveText(`Prosemirror prose${suffix}s `)
-    await expect(editor.locator('strong')).toHaveText(['mirror', suffix])
+    // Compare the HTML, since text assertions ignore the trailing space
+    await expect
+      .poll(() =>
+        editor.evaluate(element => (element as HTMLElement & { editor: Editor }).editor.getHTML()),
+      )
+      .toBe(`<p>Prose<strong>mirror</strong> prose<strong>${suffix}</strong>s </p>`)
   })
 }

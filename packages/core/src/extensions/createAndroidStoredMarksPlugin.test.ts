@@ -342,6 +342,55 @@ describe('Android stored mark boundaries', () => {
     expect(editor.getHTML()).toBe('<p>ab<strong>X</strong><em>cd</em></p>')
   })
 
+  it('keeps the rest of a deleted word when one transaction deletes it and restores its start', () => {
+    createEditor()
+    editor.commands.toggleBold()
+    editor.view.dom.dispatchEvent(new CompositionEvent('compositionupdate'))
+    editor.view.dispatch(
+      editor.state.tr.delete(1, 6).insertText('pro', 1).setMeta('composition', 1),
+    )
+    replaceComposition(4, 4, 'seX', 7)
+
+    expect(editor.getHTML()).toBe('<p>prose<strong>X</strong></p>')
+  })
+
+  it('keeps the formatting of text after the caret when one transaction deletes and rewrites the word', () => {
+    createEditor('<p>ab<em>cd</em></p>')
+    editor.commands.setTextSelection(3)
+    editor.commands.toggleBold()
+    editor.view.dom.dispatchEvent(new CompositionEvent('compositionupdate'))
+    const transaction = editor.state.tr.delete(1, 5).insert(1, editor.schema.text('abX'))
+
+    editor.view.dispatch(
+      transaction.setSelection(TextSelection.create(transaction.doc, 4)).setMeta('composition', 1),
+    )
+    replaceComposition(4, 4, 'cd', 4)
+
+    expect(editor.getHTML()).toBe('<p>ab<strong>X</strong><em>cd</em></p>')
+  })
+
+  it.each([
+    ['before the caret', '<p>a</p>', 2, 1, 2, '😀!', 4, '<p>😀<strong>!</strong></p>'],
+    ['after the caret', '<p>ab<em>c</em></p>', 3, 1, 4, 'ab😀', 3, '<p>ab<em>😀</em></p>'],
+  ])(
+    'does not split an emoji the keyboard inserts %s',
+    (_label, content, caret, from, to, text, newCaret, html) => {
+      createEditor(content)
+      editor.commands.setTextSelection(caret)
+      editor.commands.toggleBold()
+      editor.view.dom.dispatchEvent(new CompositionEvent('compositionupdate'))
+      const transaction = editor.state.tr.replaceWith(from, to, editor.schema.text(text))
+
+      editor.view.dispatch(
+        transaction
+          .setSelection(TextSelection.create(transaction.doc, newCaret))
+          .setMeta('composition', 1),
+      )
+
+      expect(editor.getHTML()).toBe(html)
+    },
+  )
+
   it('keeps the rest of a deleted word when the keyboard restores it in parts', () => {
     createEditor()
     editor.commands.toggleBold()

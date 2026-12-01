@@ -1,5 +1,5 @@
 import type { Transaction } from '@tiptap/pm/state'
-import type { Mark } from '@tiptap/pm/model'
+import type { Mark, Node as ProseMirrorNode } from '@tiptap/pm/model'
 
 import { findRestoredLength, findRewrittenEnd, findRewrittenStart } from './rewrittenText.js'
 
@@ -35,6 +35,7 @@ function textAfter(transaction: Transaction, index: number, from: number, to: nu
 
 /** Keeps the rest of a deleted word while the keyboard inserts only its beginning again. */
 function keepRestoring(
+  boundary: BoundaryPosition,
   deletedText: string,
   insertedText: string,
   newStart: number,
@@ -48,6 +49,7 @@ function keepRestoring(
     from: newStart + restored,
     deletedOffset: deletedText.length - restored,
     deletedText: deletedText.slice(restored),
+    deletedComposition: boundary.deletedComposition,
   }
 }
 
@@ -78,7 +80,7 @@ function placeBoundary(
   const isPlainText = oldText.length === offset && newText.length === range.available
   const rewritten = isPlainText ? findRewrittenOffset(oldText, newText, restoring) : null
   const partlyRestored = restoring
-    ? keepRestoring(oldText, newText, range.newStart, rewritten)
+    ? keepRestoring(boundary, oldText, newText, range.newStart, rewritten)
     : null
 
   return (
@@ -147,7 +149,11 @@ function placeBoundaryAfterCaret(
   const start = isPlainText ? findRewrittenStart(oldText, newText) : null
 
   if (start === null && boundary.deletedText) {
-    return { from: range.newEnd, deletedText: oldText }
+    return {
+      from: range.newEnd,
+      deletedText: oldText,
+      deletedComposition: boundary.deletedComposition,
+    }
   }
 
   return {
@@ -213,6 +219,19 @@ function keepAfterCompositionCaret(
     : { ...mapped, from: caret }
 }
 
+/** Moves a boundary out of a character that takes two UTF-16 units, such as an emoji. */
+function keepOutsideSurrogatePair(boundary: MarkBoundary, doc: ProseMirrorNode): MarkBoundary {
+  const before = doc.textBetween(Math.max(0, boundary.from - 1), boundary.from)
+  const after = doc.textBetween(boundary.from, Math.min(doc.content.size, boundary.from + 1))
+
+  if (!/[\uD800-\uDBFF]/.test(before) || !/[\uDC00-\uDFFF]/.test(after)) {
+    return boundary
+  }
+
+  // Formatting after the caret starts with the character, new formatting starts after it
+  return { ...boundary, from: boundary.from + (boundary.afterCaret ? -1 : 1) }
+}
+
 /** Forgets deleted text once another composition changes the document, so its text counts as new. */
 function forgetDeletedText(boundary: MarkBoundary, transaction: Transaction): MarkBoundary {
   const hasDeletedText = boundary.deletedOffset > 0 || boundary.deletedText !== ''
@@ -262,6 +281,7 @@ export function mapMarkBoundaries(pending: PendingMarks, transaction: Transactio
               transaction,
             )
           : mapBoundary(boundary, transaction),
-      ),
+      )
+      .map(boundary => keepOutsideSurrogatePair(boundary, transaction.doc)),
   )
 }

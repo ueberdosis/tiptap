@@ -4,7 +4,8 @@ const isHighSurrogate = (code: number) => code >= 0xd800 && code <= 0xdbff
 
 const isLowSurrogate = (code: number) => code >= 0xdc00 && code <= 0xdfff
 
-const reverseText = (text: string) => text.split('').reverse().join('')
+// Reverse by code points so emoji and other two-unit characters stay readable
+const reverseText = (text: string) => [...text].reverse().join('')
 
 /** Returns the length of the longest common subsequence of `oldText` and each prefix of `newText`. */
 function commonLengthsByPrefix(oldText: string, newText: string): number[] {
@@ -30,19 +31,23 @@ const isWordCharacter = (character: string) => /[\p{L}\p{N}]/u.test(character)
 
 /** Counts the characters at the end of `oldText` that have no match in `newText`. */
 function countUnmatchedEnd(oldText: string, newText: string, common: number): number {
-  return oldText.length - commonLengthsByPrefix(newText, oldText).indexOf(common)
+  const matched = commonLengthsByPrefix(newText, oldText).indexOf(common)
+
+  return Array.from(oldText.slice(matched)).length
 }
 
 /** Moves `end` over letters that replaced or moved the unmatched end of the old word. */
 function skipCorrectedLetters(newText: string, end: number, count: number): number {
   let correctedEnd = end
 
-  while (
-    correctedEnd < newText.length &&
-    correctedEnd - end < count &&
-    isWordCharacter(newText[correctedEnd])
-  ) {
-    correctedEnd += 1
+  for (let skipped = 0; skipped < count && correctedEnd < newText.length; skipped += 1) {
+    const letter = String.fromCodePoint(newText.codePointAt(correctedEnd) ?? 0)
+
+    if (!isWordCharacter(letter)) {
+      break
+    }
+
+    correctedEnd += letter.length
   }
 
   return correctedEnd
