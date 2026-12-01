@@ -1,6 +1,7 @@
 import { Editor } from '@tiptap/core'
 import Bold from '@tiptap/extension-bold'
 import Document from '@tiptap/extension-document'
+import HardBreak from '@tiptap/extension-hard-break'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
@@ -33,7 +34,10 @@ describe('Android Enter inside a composition', () => {
 
   function createEditor(content: string, position: number, paragraph = ReactParagraph) {
     vi.stubGlobal('navigator', { platform: 'Linux armv8l', userAgent: 'Android 14' })
-    editor = new Editor({ extensions: [Document, paragraph, Text, Bold, UndoRedo], content })
+    editor = new Editor({
+      extensions: [Document, paragraph, Text, Bold, HardBreak, UndoRedo],
+      content,
+    })
     editor.registerPlugin(createMobileEnterPlugin(editor))
     document.body.append(editor.view.dom)
     editor.commands.setTextSelection(position)
@@ -152,6 +156,19 @@ describe('Android Enter inside a composition', () => {
     expect(editor.state.selection.from).toBe(10)
   })
 
+  it('undoes the split after a corrected word in one step', async () => {
+    createEditor('<p>I can rest</p>', 6)
+    composeEnter('can')
+    splitNatively(5, 0, "I can't")
+    await endComposition("can't\n")
+
+    expect(editor.getHTML()).toBe("<p>I can't</p><p> rest</p>")
+
+    editor.commands.undo()
+
+    expect(editor.getHTML()).toBe('<p>I can rest</p>')
+  })
+
   it('splits after a word the keyboard makes longer at the end of a paragraph', async () => {
     createEditor('<p>I can</p>', 6)
     composeEnter('can')
@@ -219,6 +236,30 @@ describe('Android Enter inside a composition', () => {
     expect(editor.state.selection.from).toBe(5)
   })
 
+  it('keeps the text after the caret when another change inserts text at the caret', async () => {
+    createEditor('<p>Second line of text here</p>', 12)
+    composeEnter('line')
+    splitNatively(11)
+    flushDOMChanges(editor.view)
+    editor.commands.insertContentAt(12, 'X')
+
+    await endComposition('line\n')
+
+    expect(editor.getHTML()).toBe('<p>Second lineX</p><p> of text here</p>')
+  })
+
+  it('removes the copy of the text after the caret when it leaves the repair to ProseMirror', async () => {
+    createEditor('<p>Hello rest</p>', 6)
+    composeEnter('Hello')
+    splitNatively(5)
+    editor.commands.insertContentAt({ from: 1, to: 6 }, 'Hi')
+
+    await endComposition('Hello\n')
+
+    expect(editor.getHTML()).toBe('<p>Hi rest</p>')
+    expect(editor.view.dom.querySelectorAll('[data-node-view-content-react]')).toHaveLength(1)
+  })
+
   it('does not copy the text after the caret when another change only formats it', async () => {
     createEditor('<p>Hello rest</p>', 6)
     composeEnter('Hello')
@@ -237,6 +278,16 @@ describe('Android Enter inside a composition', () => {
     await endComposition('line\n')
 
     expect(editor.getHTML()).toBe('<p>Second line</p><p> of text here</p>')
+  })
+
+  it('splits at the start of a paragraph that needs inline content', async () => {
+    createEditor('<p>Hello</p>', 1, ReactParagraph.extend({ content: 'inline+' }))
+    composeEnter('')
+    splitNatively(0)
+
+    await endComposition('\n')
+
+    expect(editor.getHTML()).toBe('<p><br></p><p>Hello</p>')
   })
 
   it('ignores a composition that does not end with Enter', async () => {

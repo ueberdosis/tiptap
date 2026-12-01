@@ -3,6 +3,7 @@ import type { Fragment, Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { TextSelection } from '@tiptap/pm/state'
 import { Mapping } from '@tiptap/pm/transform'
+import type { EditorView } from '@tiptap/pm/view'
 
 import { dispatchEnterKey } from './dispatchEnterKey.js'
 import { type FlushingEditorView, flushDOMChanges } from './flushDOMChanges.js'
@@ -60,16 +61,16 @@ function captureCompositionEnter(editor: Editor, event: InputEvent): Composition
   }
 }
 
-/** Checks whether a change replaces text between `from` and `to`, or inserts content anywhere in that range. */
+/** Checks whether a change replaces text between `from` and `to`, or inserts content inside that range. */
 function touchesRange(start: number, end: number, from: number, to: number): boolean {
   if (start === end) {
-    return start >= from && start <= to
+    return start > from && start < to
   }
 
   return start < to && end > from
 }
 
-/** Checks whether `changes` edit the text after the caret or insert content at either end of it. */
+/** Checks whether `changes` edit the text after the caret. */
 function changesTail({ mapping, position, tail }: CompositionEnter, changes: Mapping): boolean {
   let from = mapping.map(position, -1)
   let to = mapping.map(position + tail.size, 1)
@@ -114,12 +115,38 @@ function isTailKept({ mapping, position, tail }: CompositionEnter, doc: ProseMir
   )
 }
 
+/** Checks whether another change already split the block at the caret. */
+function isSplitAtCaret({ mapping, position }: CompositionEnter, doc: ProseMirrorNode): boolean {
+  return (
+    doc.resolve(mapping.map(position, -1)).parent !== doc.resolve(mapping.map(position, 1)).parent
+  )
+}
+
 function removeSplitCopies(contentDOM: HTMLElement): void {
   Array.from(contentDOM.parentElement?.children ?? [])
     .filter(
       element => element !== contentDOM && element.hasAttribute('data-node-view-content-react'),
     )
     .forEach(element => element.remove())
+}
+
+/** Checks whether the document already handled the Enter or another change made the saved text stale. */
+function isRepairNeeded(saved: CompositionEnter, doc: ProseMirrorNode): boolean {
+  return !saved.changedElsewhere && !isSplitAtCaret(saved, doc) && !isTailKept(saved, doc)
+}
+
+/** Puts the saved text back after the composed word, which the keyboard may have corrected. */
+function restoreTail(view: EditorView, { mapping, position, tail }: CompositionEnter): void {
+  const caret = mapping.map(position, 1)
+  const end = mapping.map(position + tail.size, 1)
+  const $caret = view.state.doc.resolve(caret)
+  // Start at the caret so undo reverts the restore together with the keyboard change
+  const content = $caret.parent.content
+    .cut($caret.parentOffset, $caret.parentOffset + end - caret)
+    .append(tail)
+  const transaction = view.state.tr.replaceWith(caret, end, content)
+
+  view.dispatch(transaction.setSelection(TextSelection.create(transaction.doc, end)))
 }
 
 /** Restores the text after the caret that the native split removed and runs the Enter handlers. */
@@ -131,18 +158,15 @@ function repairCompositionEnter(editor: Editor, saved: CompositionEnter): void {
   const { view } = editor
 
   flushDOMChanges(view)
+  // The editor never reads these copies, so they would only show text the document does not have
+  removeSplitCopies(saved.contentDOM)
 
   // Leave every other case to ProseMirror, which handles some native splits after the composition
-  if (saved.changedElsewhere || isTailKept(saved, view.state.doc)) {
+  if (!isRepairNeeded(saved, view.state.doc)) {
     return
   }
 
-  // Restore after the composed word, which the keyboard may have corrected
-  const position = saved.mapping.map(saved.position + saved.tail.size, 1)
-  const transaction = view.state.tr.insert(position, saved.tail)
-
-  removeSplitCopies(saved.contentDOM)
-  view.dispatch(transaction.setSelection(TextSelection.create(transaction.doc, position)))
+  restoreTail(view, saved)
   dispatchEnterKey(view)
 }
 
