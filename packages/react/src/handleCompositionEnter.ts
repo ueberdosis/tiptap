@@ -60,6 +60,15 @@ function captureCompositionEnter(editor: Editor, event: InputEvent): Composition
   }
 }
 
+/** Checks whether a change replaces text between `from` and `to`, or inserts content anywhere in that range. */
+function touchesRange(start: number, end: number, from: number, to: number): boolean {
+  if (start === end) {
+    return start >= from && start <= to
+  }
+
+  return start < to && end > from
+}
+
 /** Checks whether `changes` edit the text after the caret or insert content at either end of it. */
 function changesTail({ mapping, position, tail }: CompositionEnter, changes: Mapping): boolean {
   let from = mapping.map(position, -1)
@@ -69,7 +78,7 @@ function changesTail({ mapping, position, tail }: CompositionEnter, changes: Map
     let touched = false
 
     map.forEach((start, end) => {
-      touched ||= start <= to && end >= from
+      touched ||= touchesRange(start, end, from, to)
     })
     from = map.map(from, -1)
     to = map.map(to, 1)
@@ -86,7 +95,10 @@ function trackTransaction(saved: CompositionEnter, transaction: Transaction): vo
   saved.mapping.appendMapping(transaction.mapping)
 }
 
-/** Checks that the text after the caret is still in the document. */
+const textOf = (content: Fragment) =>
+  content.textBetween(0, content.size, '', node => node.type.name)
+
+/** Checks that the text after the caret is still in the document, even if its formatting changed. */
 function isTailKept({ mapping, position, tail }: CompositionEnter, doc: ProseMirrorNode): boolean {
   const from = mapping.map(position, 1)
 
@@ -96,7 +108,10 @@ function isTailKept({ mapping, position, tail }: CompositionEnter, doc: ProseMir
 
   const $from = doc.resolve(from)
 
-  return $from.parent.content.cut($from.parentOffset, $from.parentOffset + tail.size).eq(tail)
+  return (
+    textOf($from.parent.content.cut($from.parentOffset, $from.parentOffset + tail.size)) ===
+    textOf(tail)
+  )
 }
 
 function removeSplitCopies(contentDOM: HTMLElement): void {

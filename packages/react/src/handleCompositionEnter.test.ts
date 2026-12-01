@@ -1,4 +1,5 @@
 import { Editor } from '@tiptap/core'
+import Bold from '@tiptap/extension-bold'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
@@ -32,7 +33,7 @@ describe('Android Enter inside a composition', () => {
 
   function createEditor(content: string, position: number, paragraph = ReactParagraph) {
     vi.stubGlobal('navigator', { platform: 'Linux armv8l', userAgent: 'Android 14' })
-    editor = new Editor({ extensions: [Document, paragraph, Text, UndoRedo], content })
+    editor = new Editor({ extensions: [Document, paragraph, Text, Bold, UndoRedo], content })
     editor.registerPlugin(createMobileEnterPlugin(editor))
     document.body.append(editor.view.dom)
     editor.commands.setTextSelection(position)
@@ -203,6 +204,29 @@ describe('Android Enter inside a composition', () => {
     await endComposition('Hello\n')
 
     expect(editor.getHTML()).toBe('<p>Hello</p>')
+  })
+
+  it('keeps the text after the caret when another change rewrites the text before it', async () => {
+    createEditor('<p>Hello rest</p>', 6)
+    composeEnter('Hello')
+    splitNatively(5)
+    flushDOMChanges(editor.view)
+    editor.commands.insertContentAt({ from: 1, to: 6 }, 'Hi')
+
+    await endComposition('Hello\n')
+
+    expect(editor.getHTML()).toBe('<p>Hi</p><p> rest</p>')
+    expect(editor.state.selection.from).toBe(5)
+  })
+
+  it('does not copy the text after the caret when another change only formats it', async () => {
+    createEditor('<p>Hello rest</p>', 6)
+    composeEnter('Hello')
+    editor.view.dispatch(editor.state.tr.addMark(6, 11, editor.schema.marks.bold.create()))
+
+    await endComposition('Hello\n')
+
+    expect(editor.getHTML()).toBe('<p>Hello<strong> rest</strong></p>')
   })
 
   it('leaves a split that is already in the document alone', async () => {
