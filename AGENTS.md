@@ -6,7 +6,10 @@ Published packages live in `packages/*`. `demos/` is a Vite app used as playgrou
 
 ## Rules
 
-- Small, single-purpose diffs. Ask the user to review. Never autocommit.
+- Small, single-purpose diffs. Ask the user to review.
+- Use the [autonomous-coding skill](.agents/skills/autonomous-coding/SKILL.md) for implementation requests, including bug fixes, features, and refactors, even when the user does not say "autonomous". It manages validation, plan approval, implementation, independent review, and verification. Read-only research, explanations, and reviews do not need this workflow.
+- Never create or amend a commit unless the user explicitly asks to commit. Never push unless the user explicitly asks to push. Commit permission does not imply push permission. Implementation requests and requests to create or update a PR do not authorize either action. This rule applies to every skill and agent workflow in this repository.
+- Complete the required checks and self-review before an authorized commit or push. Passing verification does not authorize either action. Leave changes uncommitted and unpushed without the corresponding request, and follow any explicit request to pause for review.
 - Add a changeset for user-facing changes. Public API breaks need a major bump and migration notes.
 - Add or update a demo and tests for user-visible behavior. Prefer unit tests over e2e when deterministic.
 - Fix fallow findings your change introduced. Don't suppress them.
@@ -25,11 +28,11 @@ Published packages live in `packages/*`. `demos/` is a Vite app used as playgrou
 - If an existing PR covers the work, stop and report it instead of starting a duplicate implementation.
 - If you cannot verify validity or check for existing PRs, stop and explain what is missing. Do not change code until both checks are complete.
 
-## Review your changes before pushing
+## Review your changes before committing or pushing
 
 1. Run the [review-changes skill](.agents/skills/review-changes/SKILL.md) on your local PR changes in `uncommitted` mode. If the branch already has commits, also apply the skill's review checks to the committed diff against the PR base.
 2. Fix the required findings and run the checks needed to verify the fixes. Review again. Repeat until the changes are ready to release, with no required fixes or verification gaps that block the PR.
-3. Push and open or update the PR after the local review is complete. Maintainers then review the pushed changes with an independent agent and apply the [human review policy](CONTRIBUTING.md#reviewing-and-merging-the-pr).
+3. After local review, proceed only with actions the user explicitly requested. For a requested PR, report any commit or push still needed and wait for authorization. Maintainers review the pushed changes with an independent agent and apply the [human review policy](CONTRIBUTING.md#reviewing-and-merging-the-pr).
 
 ## Before opening a PR
 
