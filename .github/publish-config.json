@@ -3,8 +3,8 @@
     "main": {
       "distTag": "next",
       "label": "next",
-      "title": "Release new pre release",
-      "commit": "chore(release): release new pre release"
+      "title": "chore(release): publish a new prerelease",
+      "commit": "chore(release): publish a new prerelease"
     }
   }
 }
