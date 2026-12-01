@@ -1,5 +1,5 @@
 import { type Editor, isAndroid } from '@tiptap/core'
-import type { Fragment, Node as ProseMirrorNode } from '@tiptap/pm/model'
+import type { Fragment, Node as ProseMirrorNode, ResolvedPos } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { TextSelection } from '@tiptap/pm/state'
 import { Mapping } from '@tiptap/pm/transform'
@@ -14,6 +14,10 @@ interface CompositionEnter {
   /** Whether a change other than the keyboard input touched the caret or the text after it. */
   changedElsewhere: boolean
   contentDOM: HTMLElement
+  /** Whether a change other than the keyboard input changed the document. */
+  editedElsewhere: boolean
+  /** The text before the caret, as it was when the keyboard sent Enter. */
+  head: Fragment
   /** Every change made to the document since the caret was saved. */
   mapping: Mapping
   position: number
@@ -55,6 +59,8 @@ function captureCompositionEnter(editor: Editor, event: InputEvent): Composition
   return {
     changedElsewhere: false,
     contentDOM,
+    editedElsewhere: false,
+    head: $from.parent.content.cut(0, $from.parentOffset),
     mapping: new Mapping(),
     position: $from.pos,
     tail: $from.parent.content.cut($from.parentOffset),
@@ -87,10 +93,21 @@ function changesTail({ mapping, position, tail }: CompositionEnter, changes: Map
   })
 }
 
+/** Checks whether the keyboard input, or a plugin reacting to it, made the transaction. */
+function isKeyboardChange(transaction: Transaction): boolean {
+  const appended = transaction.getMeta('appendedTransaction') as Transaction | undefined
+
+  return Boolean(transaction.getMeta('composition') ?? appended?.getMeta('composition'))
+}
+
 function trackTransaction(saved: CompositionEnter, transaction: Transaction): void {
   // Keyboard input may rewrite the text, only other changes make the saved text stale
   if (!transaction.getMeta('composition') && changesTail(saved, transaction.mapping)) {
     saved.changedElsewhere = true
+  }
+
+  if (transaction.docChanged && !isKeyboardChange(transaction)) {
+    saved.editedElsewhere = true
   }
 
   saved.mapping.appendMapping(transaction.mapping)
@@ -135,16 +152,31 @@ function isRepairNeeded(saved: CompositionEnter, doc: ProseMirrorNode): boolean 
   return !saved.changedElsewhere && !isSplitAtCaret(saved, doc) && !isTailKept(saved, doc)
 }
 
+/** Finds where the text before the caret lost the formatting it had when Enter was sent, if the text is unchanged. */
+function findLostFormatting(head: Fragment, $end: ResolvedPos): number | null {
+  const current = $end.parent.content.cut(0, $end.parentOffset)
+
+  if (current.size !== head.size || textOf(current) !== textOf(head)) {
+    return null
+  }
+
+  const offset = current.findDiffStart(head)
+
+  return offset === null ? null : $end.start() + offset
+}
+
 /** Puts the saved text back after the composed word, which the keyboard may have corrected. */
-function restoreTail(view: EditorView, { mapping, position, tail }: CompositionEnter): void {
-  const caret = mapping.map(position, 1)
+function restoreTail(view: EditorView, saved: CompositionEnter): void {
+  const { mapping, position, tail } = saved
   const end = mapping.map(position + tail.size, 1)
-  const $caret = view.state.doc.resolve(caret)
+  const $end = view.state.doc.resolve(end)
+  // Reading the native split can move formatting between the composed word and the moved text
+  const lost = saved.editedElsewhere ? null : findLostFormatting(saved.head, $end)
+  const head = lost === null ? $end.parent.content : saved.head
   // Start at the caret so undo reverts the restore together with the keyboard change
-  const content = $caret.parent.content
-    .cut($caret.parentOffset, $caret.parentOffset + end - caret)
-    .append(tail)
-  const transaction = view.state.tr.replaceWith(caret, end, content)
+  const from = Math.min(lost ?? end, mapping.map(position, 1))
+  const content = head.cut(from - $end.start(), $end.parentOffset).append(tail)
+  const transaction = view.state.tr.replaceWith(from, end, content)
 
   view.dispatch(transaction.setSelection(TextSelection.create(transaction.doc, end)))
 }

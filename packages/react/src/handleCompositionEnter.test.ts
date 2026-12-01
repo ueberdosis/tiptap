@@ -5,6 +5,7 @@ import HardBreak from '@tiptap/extension-hard-break'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
+import { Plugin } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { createMobileEnterPlugin } from './createMobileEnterPlugin.js'
@@ -63,6 +64,16 @@ describe('Android Enter inside a composition', () => {
 
     copy.textContent = text.data.slice(offset)
     text.data = head ?? text.data.slice(0, offset)
+    original.after(copy)
+  }
+
+  // Chrome moves the text after the caret and leaves `headHTML` in the content element
+  function splitWithHead(headHTML: string, tail: string) {
+    const original = contentDOM()
+    const copy = original.cloneNode(false) as HTMLElement
+
+    copy.textContent = tail
+    original.innerHTML = headHTML
     original.after(copy)
   }
 
@@ -167,6 +178,49 @@ describe('Android Enter inside a composition', () => {
     editor.commands.undo()
 
     expect(editor.getHTML()).toBe('<p>I can rest</p>')
+  })
+
+  it('keeps the formatting of the composed word when the native split ends with the same letter', async () => {
+    createEditor('<p>Second lineabc<strong>de</strong> of text here</p>', 17)
+    composeEnter('de')
+    splitWithHead('Second lineabc<strong>d</strong>e', ' of text here')
+
+    await endComposition('de\n')
+
+    expect(editor.getHTML()).toBe('<p>Second lineabc<strong>de</strong></p><p> of text here</p>')
+  })
+
+  it('keeps the formatting of the composed word when a plugin reacts to the composition', async () => {
+    createEditor('<p>Second lineabc<strong>de</strong> of text here</p>', 17)
+    editor.registerPlugin(
+      new Plugin({
+        appendTransaction: (transactions, _oldState, state) => {
+          const composed = transactions.some(
+            transaction => transaction.docChanged && transaction.getMeta('composition'),
+          )
+
+          return composed ? state.tr.removeMark(15, 16, state.schema.marks.bold) : null
+        },
+      }),
+    )
+    composeEnter('de')
+    splitWithHead('Second lineabc<strong>d</strong>e', ' of text here')
+
+    await endComposition('de\n')
+
+    expect(editor.getHTML()).toBe('<p>Second lineabc<strong>de</strong></p><p> of text here</p>')
+  })
+
+  it('keeps formatting that another change adds before the caret', async () => {
+    createEditor('<p>Hello rest</p>', 6)
+    composeEnter('Hello')
+    splitNatively(5)
+    flushDOMChanges(editor.view)
+    editor.view.dispatch(editor.state.tr.addMark(1, 6, editor.schema.marks.bold.create()))
+
+    await endComposition('Hello\n')
+
+    expect(editor.getHTML()).toBe('<p><strong>Hello</strong></p><p> rest</p>')
   })
 
   it('splits after a word the keyboard makes longer at the end of a paragraph', async () => {
