@@ -6,7 +6,7 @@ These examples use public Tiptap PRs. Evidence comes from the diffs and the orig
 
 [Source PR #4871](https://github.com/ueberdosis/tiptap/pull/4871)
 
-### Correct the Next.js example filename
+### docs(nextjs): correct the example filename
 
 #### Why
 
@@ -26,7 +26,7 @@ This PR was created by an AI Agent. AI drafted the description.
 
 [Source PR #8771](https://github.com/ueberdosis/tiptap/pull/8771)
 
-### Reduce package size by targeting ES2022
+### build(packages): reduce package size by targeting ES2022
 
 #### Why
 

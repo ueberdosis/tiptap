@@ -19,13 +19,13 @@ Use the [examples](references/examples.md) when you need to see how much detail 
 
 ## Write for a quick read
 
-Use a short title in sentence case. Lead with concrete impact. Use one bullet per point in each section. Use short sentences and simple words. Keep details that affect the merge decision. Link supporting context once. Remove empty optional sections and unused prompts.
+Follow the [PR title and commit message rules](../../../AGENTS.md#pr-titles-and-commit-messages). Lead with concrete impact. Use one bullet per point in each section. Use short sentences and simple words. Keep details that affect the merge decision. Link supporting context once. Remove empty optional sections and unused prompts.
 
 Put AI disclosure in a separate closing paragraph. For an agent-created PR, keep the template's notice and say what AI helped with.
 
 In References, link only publicly accessible issues, PRs, Discussions, and other sources. Keep internal links, IDs, titles, quotes, and private details out of the title and body, even when supplied as context. This includes Slack, Linear, HubSpot, Notion, and similar tools.
 
-Confirm the assigned public issue before opening, unless the change is a trivial fix. Use `Fixes` or `Closes` only for issues the PR resolves. For a backport, link the original PR and name the target branch. If a critical bug or security fix also affects the current stable release, flag the backport in References. Follow the maintenance rules.
+Confirm the assigned public issue before opening, unless the change is a trivial fix. Use `Fixes` or `Closes` only for issues the PR resolves. For a backport, link the original PR and name the target branch in References. If a critical bug or security fix also affects the current stable release, flag the backport in References. Follow the maintenance rules.
 
 ## Point reviewers to decisions
 

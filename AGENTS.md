@@ -54,6 +54,20 @@ Dependency or lockfile errors: `vp run reset`, then rebuild.
 - Each PR solves one clearly named problem. Split unrelated fixes, cleanup and refactors into separate PRs.
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md#choose-a-pull-request-template) for template selection and the [create-pr skill](.agents/skills/create-pr/SKILL.md) for agent PR descriptions.
 
+## PR titles and commit messages
+
+Use `type(scope): description` for every PR title and commit subject. Add `!` after the scope for a breaking change. Choose a type such as `fix` for a bug, `feat` for a new capability, or `perf` for a speed improvement. Use the short name of the affected area as the scope.
+
+Before drafting, opening, or retitling a PR, read the diff against the target branch and the linked issue if there is one. Identify the main change. If the purpose is unclear, ask the contributor to clarify before opening the PR.
+
+Start the description with an imperative verb and name the result reviewers should look for. Put implementation details in the PR body. Reuse an existing title only if it follows these rules.
+
+Use the same title format for backports. Link the original PR and name the target branch in the body.
+
+- `fix(core): preserve the selection when cutting text`
+- `perf(vue): skip node view lookups for collapsed selections`
+- `feat(extension-table): add relative column widths`
+
 ## Code style
 
 oxlint lints, oxfmt formats. Vite+ hooks (`vp staged`) run both on commit.

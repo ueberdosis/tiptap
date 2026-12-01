@@ -49,7 +49,7 @@ conflicts. Individual fixes still travel between them, one commit at a time, by 
 
 GitHub fills in the [human template](.github/pull_request_template.md) by default. To use the [agent template](.github/PULL_REQUEST_TEMPLATE/agent.md) in the web UI, add `?quick_pull=1&template=agent.md` to the compare URL. If the URL already has a query parameter, add `&template=agent.md` instead.
 
-Agents use the [create-pr skill](.agents/skills/create-pr/SKILL.md). Use a short title in sentence case, show evidence reviewers can inspect or reproduce, and use a draft to discuss open tradeoffs.
+Follow the [PR title and commit message rules](AGENTS.md#pr-titles-and-commit-messages) for every PR, including backports. Agents use the [create-pr skill](.agents/skills/create-pr/SKILL.md). Show evidence reviewers can inspect or reproduce, and use a draft to discuss open tradeoffs.
 
 Use publicly accessible references throughout the PR. Keep internal links, IDs, and private details from Slack, Linear, HubSpot, Notion, and similar tools out of the description. Use `Fixes` or `Closes` only for issues the PR resolves. Disclose AI use in a separate closing paragraph.
 
@@ -68,7 +68,7 @@ release by itself, because `main` and the maintenance branch never merge. If you
 a critical bug or security issue that also affects the current stable release, it needs a
 second PR that cherry-picks your commit onto the relevant `release/v*` branch.
 
-- Flag the need for a backport in the PR. In the backport PR, link the original PR and name the target branch.
+- Flag the need for a backport in the PR. In the backport PR body, link the original PR and name the target branch.
 - Open the backport PR yourself if you can. You know the fix best.
 - If you can't, a maintainer may do it as a last resort, but that's not guaranteed, so try first.
 
@@ -121,6 +121,7 @@ Before submitting a pull request:
 
 Before committing:
 
+- Follow the [PR title and commit message rules](AGENTS.md#pr-titles-and-commit-messages) for commit subjects.
 - Make sure to run the tests and linter before committing your changes.
 - Add a [changeset](https://github.com/changesets/changesets) for user-facing changes, including public API changes. Describe what users will notice.
 
