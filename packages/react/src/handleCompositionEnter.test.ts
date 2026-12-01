@@ -211,6 +211,25 @@ describe('Android Enter inside a composition', () => {
     expect(editor.getHTML()).toBe('<p>Second lineabc<strong>de</strong></p><p> of text here</p>')
   })
 
+  it('keeps the formatting of the composed word when another paragraph changes', async () => {
+    createEditor('<p>Other</p><p>Second lineabc<strong>de</strong> of text here</p>', 24)
+    composeEnter('de')
+    const original = contentDOM(1)
+    const copy = original.cloneNode(false) as HTMLElement
+
+    copy.textContent = ' of text here'
+    original.innerHTML = 'Second lineabc<strong>d</strong>e'
+    original.after(copy)
+    flushDOMChanges(editor.view)
+    editor.commands.insertContentAt(6, '!')
+
+    await endComposition('de\n')
+
+    expect(editor.getHTML()).toBe(
+      '<p>Other!</p><p>Second lineabc<strong>de</strong></p><p> of text here</p>',
+    )
+  })
+
   it('keeps formatting that another change adds before the caret', async () => {
     createEditor('<p>Hello rest</p>', 6)
     composeEnter('Hello')

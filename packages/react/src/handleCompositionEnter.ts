@@ -14,8 +14,8 @@ interface CompositionEnter {
   /** Whether a change other than the keyboard input touched the caret or the text after it. */
   changedElsewhere: boolean
   contentDOM: HTMLElement
-  /** Whether a change other than the keyboard input changed the document. */
-  editedElsewhere: boolean
+  /** Whether a change other than the keyboard input changed the text before the caret. */
+  headChangedElsewhere: boolean
   /** The text before the caret, as it was when the keyboard sent Enter. */
   head: Fragment
   /** Every change made to the document since the caret was saved. */
@@ -59,7 +59,7 @@ function captureCompositionEnter(editor: Editor, event: InputEvent): Composition
   return {
     changedElsewhere: false,
     contentDOM,
-    editedElsewhere: false,
+    headChangedElsewhere: false,
     head: $from.parent.content.cut(0, $from.parentOffset),
     mapping: new Mapping(),
     position: $from.pos,
@@ -100,14 +100,31 @@ function isKeyboardChange(transaction: Transaction): boolean {
   return Boolean(transaction.getMeta('composition') ?? appended?.getMeta('composition'))
 }
 
+/** Checks whether `transaction` changes the text before the caret, including its formatting. */
+function changesHead(
+  { head, mapping, position }: CompositionEnter,
+  transaction: Transaction,
+): boolean {
+  const from = mapping.map(position - head.size, 1)
+  const to = mapping.map(position, -1)
+  const newFrom = transaction.mapping.map(from, 1)
+  const newTo = transaction.mapping.map(to, -1)
+
+  if (newTo < newFrom) {
+    return true
+  }
+
+  return !transaction.before.slice(from, to).eq(transaction.doc.slice(newFrom, newTo))
+}
+
 function trackTransaction(saved: CompositionEnter, transaction: Transaction): void {
   // Keyboard input may rewrite the text, only other changes make the saved text stale
   if (!transaction.getMeta('composition') && changesTail(saved, transaction.mapping)) {
     saved.changedElsewhere = true
   }
 
-  if (transaction.docChanged && !isKeyboardChange(transaction)) {
-    saved.editedElsewhere = true
+  if (transaction.docChanged && !isKeyboardChange(transaction) && changesHead(saved, transaction)) {
+    saved.headChangedElsewhere = true
   }
 
   saved.mapping.appendMapping(transaction.mapping)
@@ -171,7 +188,7 @@ function restoreTail(view: EditorView, saved: CompositionEnter): void {
   const end = mapping.map(position + tail.size, 1)
   const $end = view.state.doc.resolve(end)
   // Reading the native split can move formatting between the composed word and the moved text
-  const lost = saved.editedElsewhere ? null : findLostFormatting(saved.head, $end)
+  const lost = saved.headChangedElsewhere ? null : findLostFormatting(saved.head, $end)
   const head = lost === null ? $end.parent.content : saved.head
   // Start at the caret so undo reverts the restore together with the keyboard change
   const from = Math.min(lost ?? end, mapping.map(position, 1))
