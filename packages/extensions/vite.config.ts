@@ -16,7 +16,7 @@ const entries = [
 export default defineConfig({
   pack: entries.map(entry => ({
     entry: [entry],
-    tsconfig: '../../tsconfig.build.json',
+    tsconfig: './tsconfig.build.json',
     outDir: `dist${entry.replace('src', '').split('/').slice(0, -1).join('/')}`,
     dts: { sourcemap: true },
     sourcemap: true,

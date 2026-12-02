@@ -5,7 +5,7 @@ export default defineConfig({
   pack: [
     {
       entry: ['src/index.ts'],
-      tsconfig: '../../tsconfig.build.json',
+      tsconfig: './tsconfig.build.json',
       outDir: 'dist',
       dts: { sourcemap: true },
       clean: true,
@@ -16,7 +16,7 @@ export default defineConfig({
     },
     {
       entry: ['src/jsx-runtime.ts'],
-      tsconfig: '../../tsconfig.build.json',
+      tsconfig: './tsconfig.build.json',
       outDir: 'dist/jsx-runtime',
       dts: { sourcemap: true },
       clean: true,
