@@ -62,6 +62,17 @@ describe('reconfiguring the editor state', () => {
     topLevelNodes(view).forEach((node, index) => expect(node).toBe(before[index]))
   })
 
+  it('keeps the document nodes when plugins are added in separate ticks', async () => {
+    const { view } = setup()
+    const before = topLevelNodes(view)
+
+    addPlugin(view)
+    await Promise.resolve()
+    addPlugin(view)
+
+    topLevelNodes(view).forEach((node, index) => expect(node).toBe(before[index]))
+  })
+
   it('keeps the document nodes after a remote change', () => {
     const { view, remoteView } = setup()
     remoteView.dispatch(remoteView.state.tr.insertText('remote ', 1))

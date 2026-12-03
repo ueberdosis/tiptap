@@ -31,6 +31,11 @@ export const ySyncPlugin = (
     syncedDoc = null
     binding.doc.off('afterTransaction', forgetSyncedDoc)
   }
+  const forgetSyncedDocIfDetached = () => {
+    if (binding.prosemirrorView == null) {
+      forgetSyncedDoc()
+    }
+  }
   const plugin = new Plugin<SyncPluginState>({
     // Keep local changes out while the editor cannot show all shared content
     filterTransaction: transaction =>
@@ -192,7 +197,7 @@ export const ySyncPlugin = (
           // ProseMirror already holds the next state here, so keep the doc from the last update
           binding.doc.on('afterTransaction', forgetSyncedDoc)
           // Drop it after this tick so a destroyed editor releases the Y.Doc
-          queueMicrotask(forgetSyncedDoc)
+          queueMicrotask(forgetSyncedDocIfDetached)
         },
       }
     },
