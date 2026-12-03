@@ -70,6 +70,7 @@ describe('reconfiguring the editor state', () => {
     await Promise.resolve()
     addPlugin(view)
 
+    expect(topLevelNodes(view)).toHaveLength(before.length)
     topLevelNodes(view).forEach((node, index) => expect(node).toBe(before[index]))
   })
 
@@ -80,6 +81,7 @@ describe('reconfiguring the editor state', () => {
 
     addPlugin(view)
 
+    expect(topLevelNodes(view)).toHaveLength(before.length)
     topLevelNodes(view).forEach((node, index) => expect(node).toBe(before[index]))
   })
 
