@@ -38,17 +38,10 @@ Pass options under `table` in `TableKit.configure()`, such as `TableKit.configur
 
 Each table stores these attributes in the document. Set them with the commands linked in the description, or with `updateAttributes('table', { ... })` while the cursor is in the table.
 
-| Attribute               | Type      | Default | Description                                                                                                             | HTML                                                              |
-| ----------------------- | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `rowResizeBelowContent` | `boolean` | `false` | Whether the user can drag a row smaller than its content. See [Content taller than its row](../size/clipped-content.md) | `data-tt-row-resize-below-content` on `<table>`, only when `true` |
-
-## Attributes
-
-Each table stores these attributes in the document. Set them with the commands linked in the description, or with `updateAttributes('table', { ... })` while the cursor is in the table.
-
-| Attribute     | Type                                       | Default | Description                                                                                   | HTML                                                                                                  |
-| ------------- | ------------------------------------------ | ------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `cellPadding` | `{ top?, right?, bottom?, left? } \| null` | `null`  | The padding of the table's cells per side, in pixels. See [Cell padding](../cells/padding.md) | `--tt-table-cell-padding-top`, `--tt-table-cell-padding-right` and so on, in the `style` of `<table>` |
+| Attribute               | Type                                       | Default | Description                                                                                                             | HTML                                                                                                  |
+| ----------------------- | ------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `cellPadding`           | `{ top?, right?, bottom?, left? } \| null` | `null`  | The padding of the table's cells per side, in pixels. See [Cell padding](../cells/padding.md)                           | `--tt-table-cell-padding-top`, `--tt-table-cell-padding-right` and so on, in the `style` of `<table>` |
+| `rowResizeBelowContent` | `boolean`                                  | `false` | Whether the user can drag a row smaller than its content. See [Content taller than its row](../size/clipped-content.md) | `data-tt-row-resize-below-content` on `<table>`, only when `true`                                     |
 
 ## Commands
 
