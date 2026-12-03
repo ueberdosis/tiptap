@@ -76,9 +76,9 @@ Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or
 | `splitCell()`                | Splits a merged cell                                               | [Merge and split](../cells/merge-and-split.md#splitcell)                        |
 | `mergeOrSplit()`             | Merges, or splits when there is nothing to merge                   | [Merge and split](../cells/merge-and-split.md#mergeorsplit)                     |
 | `setCellAttribute()`         | Sets an attribute on the selected cells                            | [Attributes](../cells/attributes.md#setcellattribute)                           |
+| `setCellAttributes()`        | Sets several attributes on the selected cells at once              | [Attributes](../cells/attributes.md#setcellattributes)                          |
 | `setTableCellPadding()`      | Sets the padding of the cells of the table                         | [Padding](../cells/padding.md#settablecellpadding)                              |
 | `setCellPadding()`           | Changes the own padding of the selected cells, side by side        | [Padding](../cells/padding.md#setcellpadding)                                   |
-| `setCellAttributes()`        | Sets several attributes on the selected cells at once              | [Attributes](../cells/attributes.md#setcellattributes)                          |
 | `fixTables()`                | Repairs the structure of every table                               | [HTML and Markdown](../guides/html-and-markdown.md#repair-a-broken-table)       |
 
 Keyboard shortcuts are listed on [Keyboard shortcuts](./keyboard-shortcuts.md).
