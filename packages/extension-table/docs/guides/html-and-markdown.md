@@ -14,7 +14,8 @@ The width of a column is stored on its cells in `colwidth`, an array of pixel wi
     "rowspan": 1,
     "colwidth": [180],
     "align": null,
-    "backgroundColor": null
+    "backgroundColor": null,
+    "verticalAlign": null
   },
   "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Design" }] }]
 }
