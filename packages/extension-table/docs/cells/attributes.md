@@ -1,6 +1,6 @@
 # Cell attributes
 
-Cell attributes store how a cell looks, such as its text alignment or background color, in the document. Cells and header cells come with `align`, `verticalAlign`, `backgroundColor` and `padding`, and you add your own by extending the cell node.
+Cell attributes store how a cell looks, such as its text alignment or background color, in the document. Cells and header cells come with `align`, `verticalAlign`, `backgroundColor`, `padding` and `borders`, and you add your own by extending the cell node.
 
 - Cell attributes: [Demo](https://embed.tiptap.dev/preview/Nodes/TableCellAttributes)
 
@@ -101,6 +101,7 @@ editor.chain().focus().setCellAttributes({ align: 'center', backgroundColor: '#f
 | -------------------------------------------------------- | --------------------------------------------------------- |
 | `align`, `verticalAlign`, `backgroundColor` and your own | These two commands                                        |
 | `padding`                                                | [`setCellPadding()`](./padding.md#setcellpadding)         |
+| `borders`                                                | [`setCellBorders()`](./borders.md#setcellborders)         |
 | `colspan`, `rowspan`, `colwidth`                         | [Merging](./merge-and-split.md) and resizing, not by hand |
 
 Both commands return `false` outside a table and when nothing would change, so `editor.can()` disables a button whose value the cell already has. Both skip a name the cell does not have, such as a misspelled `backgroundColour`.
