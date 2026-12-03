@@ -113,3 +113,56 @@ it('cursor follows its paragraph when a remote edit moves it', () => {
     assert.strictEqual($head.parentOffset, 3, 'cursor keeps its paragraph offset')
   })
 })
+
+it('cursor follows its heading when a remote edit swaps two headings and gives each the level of its new place', () => {
+  withTwoWriters((a, b, sync) => {
+    const heading = (level: number, text: string) =>
+      idSchema.node('heading', { level }, idSchema.text(text))
+    a.dispatch(
+      a.state.tr.replaceWith(0, a.state.doc.content.size, [
+        paragraph('p0', 'Intro.'),
+        heading(2, 'Alpha one.'),
+        heading(3, 'Gamma three.'),
+      ]),
+    )
+    sync()
+    const intro = a.state.doc.child(0).nodeSize
+    a.dispatch(a.state.tr.setSelection(TextSelection.create(a.state.doc, intro + 1 + 3)))
+    // B swaps the headings: each place keeps its level (H2 then H3) and the texts trade places
+    const tr = b.state.tr.insertText('Gamma three.', intro + 1, intro + 1 + 'Alpha one.'.length)
+    const second = intro + tr.doc.child(1).nodeSize
+    tr.insertText('Alpha one.', second + 1, second + 1 + 'Gamma three.'.length)
+    b.dispatch(tr)
+    sync()
+    assert.strictEqual(a.state.doc.child(1).textContent, 'Gamma three.')
+    assert.strictEqual(a.state.doc.child(1).attrs.level, 2)
+    const { $head } = a.state.selection
+    assert.strictEqual($head.index(0), 2, 'cursor is in the third block')
+    assert.strictEqual($head.parent.textContent, 'Alpha one.', 'cursor is in its own heading')
+    assert.strictEqual($head.parentOffset, 3, 'cursor keeps its offset')
+  })
+})
+
+for (const [name, text, edit] of [
+  ['an empty paragraph next to another empty one', '', 'X'],
+  ['a paragraph with the same text as the next one', 'Yes', '!'],
+] as const) {
+  it(`remote typing in ${name} keeps the cursor in its own paragraph`, () => {
+    withTwoWriters((a, b, sync) => {
+      a.dispatch(
+        a.state.tr.replaceWith(0, a.state.doc.content.size, [
+          paragraph('p0', 'Intro.'),
+          paragraph('p1', text),
+          paragraph('p2', text),
+        ]),
+      )
+      sync()
+      const start = a.state.doc.child(0).nodeSize + 1
+      a.dispatch(a.state.tr.setSelection(TextSelection.create(a.state.doc, start + text.length)))
+      b.dispatch(b.state.tr.insertText(edit, start + text.length))
+      sync()
+      assert.strictEqual(a.state.doc.child(1).textContent, text + edit)
+      assert.strictEqual(a.state.selection.$head.index(0), 1, 'cursor stays in p1')
+    })
+  })
+}

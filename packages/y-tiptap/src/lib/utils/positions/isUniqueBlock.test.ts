@@ -36,3 +36,23 @@ it('counts blocks nested in other nodes', () => {
   ])
   assert.isFalse(isUniqueBlock(doc, doc.child(0)))
 })
+
+it('counts blocks inside an inline node with block content, like a footnote', () => {
+  const fnSchema = new Schema({
+    nodes: idSchema.spec.nodes.addToEnd('footnote', {
+      group: 'inline',
+      inline: true,
+      content: 'block+',
+    }),
+    marks: idSchema.spec.marks,
+  })
+  const h2 = (text: string) => fnSchema.node('heading', { level: 2 }, fnSchema.text(text))
+  const doc = fnSchema.node('doc', undefined, [
+    h2('Intro'),
+    fnSchema.node('paragraph', undefined, [
+      fnSchema.text('Body'),
+      fnSchema.node('footnote', undefined, [h2('Note heading')]),
+    ]),
+  ])
+  assert.isFalse(isUniqueBlock(doc, doc.child(0)))
+})
