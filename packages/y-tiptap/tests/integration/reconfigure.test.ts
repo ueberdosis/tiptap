@@ -62,6 +62,16 @@ describe('reconfiguring the editor state', () => {
     topLevelNodes(view).forEach((node, index) => expect(node).toBe(before[index]))
   })
 
+  it('keeps the document nodes after a remote change', () => {
+    const { view, remoteView } = setup()
+    remoteView.dispatch(remoteView.state.tr.insertText('remote ', 1))
+    const before = topLevelNodes(view)
+
+    addPlugin(view)
+
+    topLevelNodes(view).forEach((node, index) => expect(node).toBe(before[index]))
+  })
+
   it('keeps the DOM of unchanged blocks when a remote change follows', () => {
     const { view, remoteView } = setup()
     addPlugin(view)
@@ -91,5 +101,36 @@ describe('reconfiguring the editor state', () => {
     expect(remoteContent).toContain('local ')
     expect(remoteView.state.doc.textContent).toContain('remote block 0')
     expect(remoteView.state.doc.textContent).toContain('local ')
+  })
+
+  it('shows the Yjs content when an older state is installed with other plugins', () => {
+    const { view, remote } = setup()
+    const olderState = view.state
+    view.dispatch(view.state.tr.insertText('edited ', 1))
+
+    view.updateState(olderState.reconfigure({ plugins: [...olderState.plugins, new Plugin({})] }))
+
+    expect(view.state.doc.textContent).toContain('edited block 0')
+
+    view.dispatch(view.state.tr.insertText('local ', view.state.doc.content.size - 1))
+    expect(remote.getXmlFragment('prosemirror').toString()).toContain('edited block 0')
+  })
+
+  it('releases the Yjs document after the view is destroyed', async () => {
+    const { view } = setup()
+    const yDoc = documents[0]
+    const listenerCount = () => yDoc._observers.get('afterTransaction')?.size ?? 0
+    const { state } = view
+    const nodesBefore = topLevelNodes(view)
+    const countWithView = listenerCount()
+
+    view.destroy()
+    await Promise.resolve()
+
+    expect(listenerCount()).toBeLessThan(countWithView)
+
+    const newView = new EditorView(null, { state })
+    views.push(newView)
+    expect(topLevelNodes(newView)[0]).not.toBe(nodesBefore[0])
   })
 })

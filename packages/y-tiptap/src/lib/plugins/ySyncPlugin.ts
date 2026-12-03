@@ -25,11 +25,11 @@ export const ySyncPlugin = (
 ) => {
   let initialContentChanged = false
   const binding = new ProsemirrorBinding(yXmlFragment, mapping, onInvalidContent)
-  // The document the last view left, while it still matches Yjs
-  let detachedDoc: PMNode | null = null
-  const forgetDetachedDoc = () => {
-    detachedDoc = null
-    binding.doc.off('afterTransaction', forgetDetachedDoc)
+  // The last document synced with Yjs, kept for a view re-created in the same tick
+  let syncedDoc: PMNode | null = null
+  const forgetSyncedDoc = () => {
+    syncedDoc = null
+    binding.doc.off('afterTransaction', forgetSyncedDoc)
   }
   const plugin = new Plugin<SyncPluginState>({
     // Keep local changes out while the editor cannot show all shared content
@@ -132,15 +132,15 @@ export const ySyncPlugin = (
         clearPositionMigrations(binding.doc, transaction)
       clearPositionMigrations(binding.doc)
       binding.doc.on('afterTransaction', clearMigrations)
-      binding.doc.off('afterTransaction', forgetDetachedDoc)
+      binding.doc.off('afterTransaction', forgetSyncedDoc)
       binding.initView(view)
 
       // Reconfiguring the state recreates this view on the same document, whose nodes are still mapped
-      if (mapping == null && view.state.doc !== detachedDoc) {
+      if (mapping == null && view.state.doc !== syncedDoc) {
         binding._forceRerender()
       }
 
-      detachedDoc = null
+      syncedDoc = view.state.doc
 
       onFirstRender()
 
@@ -148,43 +148,51 @@ export const ySyncPlugin = (
         update: () => {
           const pluginState = getSyncPluginState(view.state)
 
-          if (pluginState.snapshot == null && pluginState.prevSnapshot == null) {
-            const emptyDocument = view.state.doc.type.createAndFill()
+          if (pluginState.snapshot != null || pluginState.prevSnapshot != null) {
+            syncedDoc = null
+            return
+          }
 
-            if (!emptyDocument) {
-              throw new Error('The schema cannot create an empty document')
-            }
+          syncedDoc = view.state.doc
+          const emptyDocument = view.state.doc.type.createAndFill()
 
-            // Avoid writing the schema's placeholder document before shared content arrives.
-            if (
-              initialContentChanged ||
-              view.state.doc.content.findDiffStart(emptyDocument.content) !== null
-            ) {
-              initialContentChanged = true
+          if (!emptyDocument) {
+            throw new Error('The schema cannot create an empty document')
+          }
 
-              if (pluginState.addToHistory === false && !pluginState.isChangeOrigin) {
-                const yUndoPluginState = yUndoPluginKey.getState(view.state)
-                const um = yUndoPluginState && yUndoPluginState.undoManager
+          // Avoid writing the schema's placeholder document before shared content arrives.
+          if (
+            !initialContentChanged &&
+            view.state.doc.content.findDiffStart(emptyDocument.content) === null
+          ) {
+            return
+          }
 
-                if (um) {
-                  um.stopCapturing()
-                }
-              }
+          initialContentChanged = true
 
-              binding.mux(() => {
-                pluginState.doc.transact(tr => {
-                  tr.meta.set('addToHistory', pluginState.addToHistory)
-                  binding._prosemirrorChanged(view.state.doc)
-                }, ySyncPluginKey)
-              })
+          if (pluginState.addToHistory === false && !pluginState.isChangeOrigin) {
+            const yUndoPluginState = yUndoPluginKey.getState(view.state)
+            const um = yUndoPluginState && yUndoPluginState.undoManager
+
+            if (um) {
+              um.stopCapturing()
             }
           }
+
+          binding.mux(() => {
+            pluginState.doc.transact(tr => {
+              tr.meta.set('addToHistory', pluginState.addToHistory)
+              binding._prosemirrorChanged(view.state.doc)
+            }, ySyncPluginKey)
+          })
         },
         destroy: () => {
           binding.doc.off('afterTransaction', clearMigrations)
           binding.destroy()
-          detachedDoc = view.state.doc
-          binding.doc.on('afterTransaction', forgetDetachedDoc)
+          // ProseMirror already holds the next state here, so keep the doc from the last update
+          binding.doc.on('afterTransaction', forgetSyncedDoc)
+          // Drop it after this tick so a destroyed editor releases the Y.Doc
+          queueMicrotask(forgetSyncedDoc)
         },
       }
     },
