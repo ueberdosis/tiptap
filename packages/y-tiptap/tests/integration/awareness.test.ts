@@ -6,6 +6,7 @@ import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from 'y-protoc
 import { EditorState, TextSelection } from 'prosemirror-state'
 import type { Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
+import { splitBlock } from 'prosemirror-commands'
 import {
   absolutePositionToRelativePosition,
   relativePositionToAbsolutePosition,
@@ -568,5 +569,48 @@ it('a custom filter redraws the cursors on every local change', async () => {
     view.destroy()
     awareness.destroy()
     document.destroy()
+  }
+})
+
+it('pressing Enter keeps an idle remote caret visible', async () => {
+  const document = new Y.Doc()
+  const remoteDocument = new Y.Doc()
+  const awareness = new Awareness(document)
+  const remote = new Awareness(remoteDocument)
+  const { view, counter } = countCursorRedraws(document, awareness)
+
+  try {
+    view.dispatch(view.state.tr.insertText('hello world', 1))
+    const binding = getSyncPluginState(view.state).binding
+    const remotePosition = absolutePositionToRelativePosition(3, binding.type, binding.mapping)
+    remote.setLocalState({
+      user: { name: 'remote', color: '#00ff00' },
+      cursor: { anchor: remotePosition, head: remotePosition },
+    })
+    applyAwarenessUpdate(
+      awareness,
+      encodeAwarenessUpdate(remote, [remoteDocument.clientID]),
+      'test',
+    )
+    await promise.wait(10)
+    assert(view.dom.querySelector('.ProseMirror-yjs-cursor'), 'the remote caret is drawn')
+
+    const endOfParagraph = view.state.doc.firstChild!.nodeSize - 1
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, endOfParagraph)))
+    await promise.wait(10)
+    counter.redraws = 0
+
+    splitBlock(view.state, view.dispatch)
+    await promise.wait(10)
+
+    assert.equal(view.state.doc.childCount, 2, 'Enter split the paragraph')
+    assert(view.dom.querySelector('.ProseMirror-yjs-cursor'), 'the remote caret is drawn again')
+    assert.equal(counter.redraws, 1, 'one redraw restores the cleared cursors')
+  } finally {
+    view.destroy()
+    awareness.destroy()
+    remote.destroy()
+    document.destroy()
+    remoteDocument.destroy()
   }
 })

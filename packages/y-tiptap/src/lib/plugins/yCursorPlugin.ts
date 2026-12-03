@@ -319,6 +319,16 @@ export const yCursorPlugin = (
         publishedCursor = { anchor, head }
         publish(current, publishedCursor, true, publishedCursor)
       }
+      const redrawClearedCursors = (editorView: EditorView, prevState: EditorState) => {
+        const cleared =
+          yCursorPluginKey.getState(prevState) !== DecorationSet.empty &&
+          yCursorPluginKey.getState(editorView.state) === DecorationSet.empty
+
+        // Structural edits clear the cursors until the Yjs mapping is updated
+        if (cleared && editorView.state.doc !== prevState.doc) {
+          setMeta(editorView, yCursorPluginKey, { awarenessUpdated: true })
+        }
+      }
       const onFocusChange = () => updateCursorInfo(view)
 
       awareness.on('change', awarenessListener)
@@ -326,7 +336,10 @@ export const yCursorPlugin = (
       view.dom.addEventListener('focusout', onFocusChange)
 
       return {
-        update: updateCursorInfo,
+        update: (editorView, prevState) => {
+          redrawClearedCursors(editorView, prevState)
+          updateCursorInfo(editorView)
+        },
         destroy: () => {
           view.dom.removeEventListener('focusin', onFocusChange)
           view.dom.removeEventListener('focusout', onFocusChange)
