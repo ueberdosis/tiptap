@@ -86,9 +86,9 @@ function toggleSync() {
     const [first, second] = documents
     const firstUpdate = Y.encodeStateAsUpdate(first, Y.encodeStateVector(second))
     const secondUpdate = Y.encodeStateAsUpdate(second, Y.encodeStateVector(first))
+    disconnect = connectDocuments(first, second)
     Y.applyUpdate(first, secondUpdate)
     Y.applyUpdate(second, firstUpdate)
-    disconnect = connectDocuments(first, second)
   } else {
     disconnect()
   }
