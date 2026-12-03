@@ -2,6 +2,7 @@ import type { TextDelta } from '../../../types/TextDelta.js'
 import * as PModel from 'prosemirror-model'
 import * as Y from 'yjs'
 import { equalAttrs } from './equalAttrs.js'
+import { equalMarkAttrs } from './equalMarkAttrs.js'
 import { yattr2markname } from '../conversion/yattr2markname.js'
 
 export const equalYTextPText = (ytext: Y.XmlText, ptexts: PModel.Node[]) => {
@@ -20,9 +21,12 @@ export const equalYTextPText = (ytext: Y.XmlText, ptexts: PModel.Node[]) => {
       return (
         attributes.length === marks.length &&
         marks.every(mark => {
+          const allowsOverlap = !mark.type.excludes(mark.type)
           const match = attributes.findIndex(
             ([name, attrs]) =>
-              yattr2markname(name) === mark.type.name && equalAttrs(attrs, mark.attrs),
+              yattr2markname(name) === mark.type.name &&
+              // Null values are part of an overlapping mark's identity.
+              (allowsOverlap ? equalMarkAttrs(mark, attrs) : equalAttrs(attrs, mark.attrs)),
           )
           if (match === -1) {
             // Each ProseMirror mark needs its own stored Yjs attribute.

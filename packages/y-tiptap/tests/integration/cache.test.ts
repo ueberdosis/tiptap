@@ -198,13 +198,17 @@ it('locally reordered overlapping marks are rebuilt', () => {
   })
 })
 
-it('syncs changes to overlapping marks with equivalent attributes', () => {
+it.each([
+  { unchanged: { label: null }, previous: { label: 'old' }, next: {} },
+  { unchanged: 'keep', previous: { label: null }, next: {} },
+])('syncs overlapping comment mark changes from $previous to $next', scenario => {
+  const { unchanged, previous, next } = scenario
   withSyncedViews(({ writerDoc, readerDoc, writer, reader }) => {
     const start = writer.state.doc.child(0).nodeSize + 1
     const end = start + 5
-    const first = schema.mark('comment', { id: { label: null } })
-    const second = schema.mark('comment', { id: { label: 'old' } })
-    const replacement = schema.mark('comment', { id: {} })
+    const first = schema.mark('comment', { id: unchanged })
+    const second = schema.mark('comment', { id: previous })
+    const replacement = schema.mark('comment', { id: next })
     writer.dispatch(writer.state.tr.addMark(start, end, first).addMark(start, end, second))
     syncYDocs(writerDoc, readerDoc)
 
@@ -214,7 +218,7 @@ it('syncs changes to overlapping marks with equivalent attributes', () => {
     const marks = reader.state.doc.child(1).child(0).marks
     assert.equal(marks.length, 2)
     assert(marks.some(mark => mark.eq(first)))
-    assert(marks.some(mark => mark.eq(replacement)))
+    assert.deepEqual(marks.find(mark => !mark.eq(first))?.attrs.id, {})
   })
 })
 

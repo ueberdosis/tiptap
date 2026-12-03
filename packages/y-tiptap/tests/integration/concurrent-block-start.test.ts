@@ -1,4 +1,5 @@
 import { splitBlock } from 'prosemirror-commands'
+import { Schema } from 'prosemirror-model'
 import { EditorState, Plugin, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { prosemirrorToYXmlFragment, undo, ySyncPlugin, yUndoPlugin } from '@tiptap/y-tiptap'
@@ -183,5 +184,91 @@ it('applies local insertions when a pending Yjs deletion changes the parent leng
   } finally {
     view.destroy()
     document.destroy()
+  }
+})
+
+it('syncs a split when a pending Yjs edit leaves a mark without its required ID', () => {
+  const requiredIdSchema = new Schema({
+    nodes: schema.spec.nodes,
+    marks: {
+      comment: { attrs: { id: {} }, excludes: '', toDOM: () => ['span', 0] },
+    },
+  })
+  const firstDoc = new Y.Doc()
+  const secondDoc = new Y.Doc()
+  const fragment = firstDoc.getXmlFragment('prosemirror')
+  const comment = requiredIdSchema.mark('comment', { id: 'keep' })
+  const target = requiredIdSchema.node(
+    'paragraph',
+    null,
+    requiredIdSchema.text('target', [comment]),
+  )
+  prosemirrorToYXmlFragment(requiredIdSchema.node('doc', null, target), fragment)
+  syncDocuments(firstDoc, secondDoc)
+  const first = createTestView(firstDoc, requiredIdSchema)
+  const second = createTestView(secondDoc, requiredIdSchema)
+
+  try {
+    firstDoc.transact(() => {
+      const text = (fragment.get(0) as Y.XmlElement).get(0) as Y.XmlText
+      const [key] = Object.keys(text.toDelta()[0].attributes)
+      text.format(0, text.length, { [key]: {} })
+      first.dispatch(first.state.tr.split(1))
+    })
+    syncDocuments(firstDoc, secondDoc)
+
+    const expected = requiredIdSchema.node('doc', null, [
+      requiredIdSchema.node('paragraph'),
+      target,
+    ])
+    expect(first.state.doc.toJSON()).toEqual(expected.toJSON())
+    expect(second.state.doc.toJSON()).toEqual(expected.toJSON())
+  } finally {
+    first.destroy()
+    second.destroy()
+    firstDoc.destroy()
+    secondDoc.destroy()
+  }
+})
+
+it('keeps concurrent typing after splitting text with an older mark', () => {
+  const updatedSchema = new Schema({
+    nodes: schema.spec.nodes,
+    marks: {
+      comment: {
+        ...schema.spec.marks.get('comment'),
+        attrs: { id: { default: null }, label: { default: null } },
+      },
+    },
+  })
+  const firstDoc = new Y.Doc()
+  const secondDoc = new Y.Doc()
+  const fragment = firstDoc.getXmlFragment('prosemirror')
+  const text = schema.text('target', [schema.mark('comment', { id: 'keep' })])
+  prosemirrorToYXmlFragment(
+    schema.node('doc', null, schema.node('paragraph', null, text)),
+    fragment,
+  )
+  syncDocuments(firstDoc, secondDoc)
+  const first = createTestView(firstDoc, updatedSchema)
+  const second = createTestView(secondDoc, updatedSchema)
+
+  try {
+    first.dispatch(first.state.tr.split(1))
+    second.dispatch(second.state.tr.insertText('!', 2))
+    syncDocuments(firstDoc, secondDoc)
+
+    const comment = updatedSchema.mark('comment', { id: 'keep', label: null })
+    const expected = updatedSchema.node('doc', null, [
+      updatedSchema.node('paragraph'),
+      updatedSchema.node('paragraph', null, updatedSchema.text('t!arget', [comment])),
+    ])
+    expect(first.state.doc.toJSON()).toEqual(expected.toJSON())
+    expect(second.state.doc.toJSON()).toEqual(expected.toJSON())
+  } finally {
+    first.destroy()
+    second.destroy()
+    firstDoc.destroy()
+    secondDoc.destroy()
   }
 })
