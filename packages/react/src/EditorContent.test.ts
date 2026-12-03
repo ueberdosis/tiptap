@@ -51,6 +51,23 @@ describe('createContentComponent', () => {
     expect(renderers.first).not.toBe(before)
   })
 
+  it('returns the same snapshot until a renderer changes', () => {
+    const contentComponent = createContentComponent()
+
+    contentComponent.setRenderer('first', createRenderer('first'))
+    const snapshot = contentComponent.getSnapshot()
+
+    expect(contentComponent.getSnapshot()).toBe(snapshot)
+    expect(contentComponent.getServerSnapshot()).toBe(snapshot)
+
+    contentComponent.setRenderer('second', createRenderer('second'))
+    const nextSnapshot = contentComponent.getSnapshot()
+
+    expect(nextSnapshot).not.toBe(snapshot)
+    expect(contentComponent.getSnapshot()).toBe(nextSnapshot)
+    expect(Object.keys(snapshot)).toEqual(['first'])
+  })
+
   it('keeps the same snapshot when removing an unknown renderer', async () => {
     const contentComponent = createContentComponent()
     const subscriber = vi.fn()
