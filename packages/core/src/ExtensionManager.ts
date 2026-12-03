@@ -264,7 +264,15 @@ export class ExtensionManager {
    * Get all attributes from the extensions.
    * @returns An array of attributes
    */
-  get attributes() {
+  get attributes(): ExtensionAttribute[] {
+    // Copy entries so callers can't change the cached ones
+    return this.getCachedAttributes().map(entry => ({
+      ...entry,
+      attribute: { ...entry.attribute },
+    }))
+  }
+
+  private getCachedAttributes(): ExtensionAttribute[] {
     const cached = this.cachedAttributes
 
     // Building them re-runs every extension's options and storage

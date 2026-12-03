@@ -868,10 +868,55 @@ describe('attributes', () => {
     },
   })
 
-  it('returns the same attributes on every read', () => {
+  it('returns equal attributes on every read', () => {
     const editor = new Editor({ extensions: [Document, Paragraph, Text, Badge] })
 
-    expect(editor.extensionManager.attributes).toBe(editor.extensionManager.attributes)
+    expect(editor.extensionManager.attributes).toEqual(editor.extensionManager.attributes)
+
+    editor.destroy()
+  })
+
+  it('does not let changes to a returned entry reach later reads', () => {
+    const editor = new Editor({ extensions: [Document, Paragraph, Text, Badge] })
+    const findColor = () =>
+      editor.extensionManager.attributes.find(
+        attribute => attribute.type === 'badge' && attribute.name === 'color',
+      )
+
+    const color = findColor()
+
+    if (!color) {
+      throw new Error('Expected a badge color attribute')
+    }
+
+    color.attribute.keepOnSplit = true
+    color.name = 'changed'
+
+    expect(findColor()?.attribute.keepOnSplit).toBe(false)
+
+    editor.destroy()
+  })
+
+  it('keeps splitBlock unaffected by changes to a returned entry', () => {
+    const ColoredParagraph = Paragraph.extend({
+      addAttributes() {
+        return { color: { default: null, keepOnSplit: false } }
+      },
+    })
+    const editor = new Editor({
+      extensions: [Document, ColoredParagraph, Text],
+      content: '<p color="red">ab</p>',
+    })
+
+    editor.extensionManager.attributes.forEach(attribute => {
+      attribute.attribute.keepOnSplit = true
+    })
+
+    editor.commands.setTextSelection(3)
+    editor.commands.splitBlock()
+
+    expect(editor.state.doc.child(0).attrs.color).toBe('red')
+    expect(editor.state.doc.child(1).attrs.color).toBeNull()
 
     editor.destroy()
   })
