@@ -1,14 +1,14 @@
-import type { DefineComponent, NativeElements } from 'vue'
+import type { VNode } from 'vue'
 import { defineComponent, h } from 'vue'
 
-type NativeTag = keyof NativeElements
+import type { NativeElementsMap, NativeTag } from './utils/nativeElements.js'
 
 export type NodeViewWrapperProps<T extends NativeTag = 'div'> = {
   /**
    * The element (or component) tag to render as the wrapper root.
    */
   as?: T
-} & NativeElements[T]
+} & NativeElementsMap[T]
 
 const NodeViewWrapperComponent = defineComponent({
   name: 'NodeViewWrapper',
@@ -40,13 +40,9 @@ const NodeViewWrapperComponent = defineComponent({
   },
 })
 
-// Native attributes fall through to the root element at runtime. Infer them
-// from `as` via Vue's NativeElements map so vue-tsc strictTemplates accepts
-// tag-specific attrs (href, disabled, colspan, …) (#8658).
-export const NodeViewWrapper = NodeViewWrapperComponent as unknown as {
-  new <T extends NativeTag = 'div'>(
-    props: NodeViewWrapperProps<T>,
-  ): {
-    $props: NodeViewWrapperProps<T>
-  }
-} & DefineComponent<NodeViewWrapperProps>
+// Native attributes fall through to the root element at runtime. A generic
+// function signature keeps the tag-dependent inference in Vue's template type
+// check: `as="button"` accepts `disabled`, `as="a"` accepts `href` (#8658).
+export const NodeViewWrapper = NodeViewWrapperComponent as unknown as <T extends NativeTag = 'div'>(
+  props: NodeViewWrapperProps<T>,
+) => VNode
