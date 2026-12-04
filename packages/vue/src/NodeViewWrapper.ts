@@ -1,39 +1,7 @@
-import type {
-  AnchorHTMLAttributes,
-  ButtonHTMLAttributes,
-  DefineComponent,
-  HTMLAttributes,
-  ImgHTMLAttributes,
-  InputHTMLAttributes,
-  LabelHTMLAttributes,
-  SelectHTMLAttributes,
-  TableHTMLAttributes,
-  TdHTMLAttributes,
-  TextareaHTMLAttributes,
-  ThHTMLAttributes,
-} from 'vue'
+import type { VNode } from 'vue'
 import { defineComponent, h } from 'vue'
 
-/**
- * Tag-specific native attributes, for the tags whose attributes differ from the
- * common HTML ones. Vue exports `NativeElements` from `vue` only since 3.3.4,
- * while this package accepts `vue: ^3.0.0`, so the map is kept here.
- */
-type NativeElementsMap = {
-  a: AnchorHTMLAttributes
-  button: ButtonHTMLAttributes
-  img: ImgHTMLAttributes
-  input: InputHTMLAttributes
-  label: LabelHTMLAttributes
-  select: SelectHTMLAttributes
-  table: TableHTMLAttributes
-  td: TdHTMLAttributes
-  textarea: TextareaHTMLAttributes
-  th: ThHTMLAttributes
-  [tag: string]: HTMLAttributes
-}
-
-type NativeTag = keyof NativeElementsMap
+import type { NativeElementsMap, NativeTag } from './utils/nativeElements.js'
 
 export type NodeViewWrapperProps<T extends NativeTag = 'div'> = {
   /**
@@ -72,13 +40,9 @@ const NodeViewWrapperComponent = defineComponent({
   },
 })
 
-// Native attributes fall through to the root element at runtime. Infer them
-// from `as` so vue-tsc strictTemplates accepts tag-specific attrs
-// (href, disabled, colspan, …) (#8658).
-export const NodeViewWrapper = NodeViewWrapperComponent as unknown as {
-  new <T extends NativeTag = 'div'>(
-    props: NodeViewWrapperProps<T>,
-  ): {
-    $props: NodeViewWrapperProps<T>
-  }
-} & DefineComponent<NodeViewWrapperProps>
+// Native attributes fall through to the root element at runtime. A generic
+// function signature keeps the tag-dependent inference in Vue's template type
+// check: `as="button"` accepts `disabled`, `as="a"` accepts `href` (#8658).
+export const NodeViewWrapper = NodeViewWrapperComponent as unknown as <T extends NativeTag = 'div'>(
+  props: NodeViewWrapperProps<T>,
+) => VNode

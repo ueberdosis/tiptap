@@ -1,10 +1,10 @@
 import type { FloatingMenuPluginProps } from '@tiptap/extension-floating-menu'
 import { FloatingMenuPlugin } from '@tiptap/extension-floating-menu'
 import { PluginKey } from '@tiptap/pm/state'
-import type { PropType } from 'vue'
+import type { HTMLAttributes, PropType, VNode } from 'vue'
 import { defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue'
 
-export const FloatingMenu = defineComponent({
+const FloatingMenuComponent = defineComponent({
   name: 'FloatingMenu',
 
   inheritAttrs: false,
@@ -92,3 +92,11 @@ export const FloatingMenu = defineComponent({
     return () => h('div', { ref: root, ...attrs }, slots.default?.())
   },
 })
+
+type FloatingMenuProps = InstanceType<typeof FloatingMenuComponent>['$props']
+
+// The menu spreads `attrs` onto its root element. Declaring them on the props
+// type keeps them available under vue-tsc strictTemplates (#8658).
+export const FloatingMenu = FloatingMenuComponent as unknown as (
+  props: FloatingMenuProps & HTMLAttributes,
+) => VNode
