@@ -18,7 +18,8 @@ export const tsupCompatibleExtensions: OutExtensionFactory = ({ format }) => {
  * Base pack config for a single-entry package, matching the old tsup config.
  */
 export const basePackConfig = (): PackUserConfig => ({
-  tsconfig: '../../tsconfig.build.json',
+  // Each package has its own build tsconfig so tsgo emits declarations only for its sources.
+  tsconfig: './tsconfig.build.json',
   outDir: 'dist',
   dts: { sourcemap: true },
   clean: true,

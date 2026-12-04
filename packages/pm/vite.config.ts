@@ -18,7 +18,7 @@ export default defineConfig({
       'transform/index.ts',
       'view/index.ts',
     ],
-    tsconfig: '../../tsconfig.build.json',
+    tsconfig: './tsconfig.build.json',
     outDir: 'dist',
     dts: { sourcemap: true },
     clean: true,

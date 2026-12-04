@@ -4,7 +4,7 @@ import { tsupCompatibleExtensions } from '../../pack.config.mjs'
 export default defineConfig({
   pack: {
     entry: ['src/index.ts', 'src/server/index.ts'],
-    tsconfig: '../../tsconfig.build.json',
+    tsconfig: './tsconfig.build.json',
     outDir: 'dist',
     dts: { sourcemap: true },
     clean: true,

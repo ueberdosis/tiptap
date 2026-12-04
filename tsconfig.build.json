@@ -2,6 +2,20 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "rootDir": "../../",
-    "lib": ["esnext", "dom", "dom.iterable", "scripthost"]
-  }
+    "lib": ["esnext", "dom", "dom.iterable", "scripthost"],
+    // Prefer built declarations so tsgo only emits the sources of the package being built.
+    "paths": {
+      "@tiptap/static-renderer/pm/*": [
+        "./packages/static-renderer/dist/pm/*/index.d.ts",
+        "./packages/static-renderer/src/pm/*"
+      ],
+      "@tiptap/static-renderer/json/*": [
+        "./packages/static-renderer/dist/json/*/index.d.ts",
+        "./packages/static-renderer/src/json/*"
+      ],
+      "@tiptap/pm/*": ["./packages/pm/dist/*/index.d.ts", "./packages/pm/*/index.ts"],
+      "@tiptap/*": ["./packages/*/dist/index.d.ts", "./packages/*/src/index.ts"]
+    }
+  },
+  "exclude": ["**/node_modules", "**/dist", "**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts"]
 }
