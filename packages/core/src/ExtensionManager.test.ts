@@ -1000,4 +1000,32 @@ describe('attributes', () => {
 
     editor.destroy()
   })
+
+  it('rebuilds the attributes when an extension is replaced in place', () => {
+    const coloredParagraph = (keepOnSplit: boolean) =>
+      Paragraph.extend({
+        addAttributes() {
+          return { color: { default: null, keepOnSplit } }
+        },
+      })
+    const editor = new Editor({
+      extensions: [Document, coloredParagraph(false), Text],
+      content: '<p color="red">ab</p>',
+    })
+    const { extensions } = editor.extensionManager
+
+    // Fill the cache before the change
+    expect(editor.extensionManager.attributes).not.toHaveLength(0)
+
+    extensions[extensions.findIndex(extension => extension.name === 'paragraph')] =
+      coloredParagraph(true)
+
+    editor.commands.setTextSelection(3)
+    editor.commands.splitBlock()
+
+    expect(editor.state.doc.child(0).attrs.color).toBe('red')
+    expect(editor.state.doc.child(1).attrs.color).toBe('red')
+
+    editor.destroy()
+  })
 })

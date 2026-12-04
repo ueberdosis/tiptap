@@ -28,6 +28,13 @@ import type { AnyConfig, ExtensionAttribute, Extensions, RawCommands, Storage } 
 import { callOrReturn } from './utilities/callOrReturn.js'
 import { type NodeConfig } from './Node.js'
 
+function hasSameExtensions(previous: Extensions, current: Extensions): boolean {
+  return (
+    previous.length === current.length &&
+    previous.every((extension, index) => extension === current[index])
+  )
+}
+
 export class ExtensionManager {
   editor: Editor
 
@@ -276,14 +283,19 @@ export class ExtensionManager {
     const cached = this.cachedAttributes
 
     // Building them re-runs every extension's options and storage
-    if (cached && cached.extensions === this.extensions && cached.schema === this.schema) {
+    if (
+      cached &&
+      cached.schema === this.schema &&
+      hasSameExtensions(cached.extensions, this.extensions)
+    ) {
       return cached.attributes
     }
 
     const attributes = getAttributesFromExtensions(this.extensions)
 
     this.cachedAttributes = {
-      extensions: this.extensions,
+      // Copy so in-place changes to `extensions` are detected
+      extensions: [...this.extensions],
       schema: this.schema,
       attributes: this.hasSchemaSpec ? getSchemaAttributes(attributes, this.schema) : attributes,
     }
