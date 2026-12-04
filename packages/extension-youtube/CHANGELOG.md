@@ -1,5 +1,13 @@
 # Change Log
 
+## 4.0.0-next.0
+
+### Patch Changes
+
+- 4ec655c: Pasting a YouTube iframe without a `src` attribute no longer crashes the editor. The embed is kept without a source.
+- 643792f: Reduce bundle size by targeting ES2022. Environments without ES2022 syntax support must transpile the packages.
+- 352406b: Short `youtu.be` links now use the embed options, like `youtube.com/watch` links. The `?si=` share parameter is no longer copied into the embed URL.
+
 ## 3.30.3
 
 ### Patch Changes
