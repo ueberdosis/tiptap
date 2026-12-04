@@ -161,6 +161,99 @@ it.each([
   }
 })
 
+it.each([
+  { edit: 'typing', alignment: 'left' },
+  { edit: 'typing and changing alignment', alignment: 'right' },
+])('preserves a legacy Yjs paragraph after concurrent $edit', ({ alignment }) => {
+  const paragraphSchema = new Schema({
+    nodes: schema.spec.nodes
+      .update('paragraph', {
+        ...schema.spec.nodes.get('paragraph'),
+        attrs: {
+          id: { default: null },
+          label: { default: null },
+          alignment: { default: 'left' },
+        },
+      })
+      .update('hard_break', {
+        ...schema.spec.nodes.get('hard_break'),
+        attrs: { kind: { default: 'normal' } },
+      }),
+    marks: schema.spec.marks,
+  })
+  const firstDoc = new Y.Doc()
+  const secondDoc = new Y.Doc()
+  firstDoc.clientID = 10
+  secondDoc.clientID = 1
+  const fragment = firstDoc.getXmlFragment('prosemirror')
+  const target = paragraphSchema.node('paragraph', { id: 'original', label: 'remove' }, [
+    paragraphSchema.text('target'),
+    paragraphSchema.node('hard_break'),
+    paragraphSchema.text('tail'),
+  ])
+  prosemirrorToYXmlFragment(paragraphSchema.node('doc', null, target), fragment)
+  const original = fragment.get(0) as Y.XmlElement
+  original.removeAttribute('alignment')
+  const originalText = original.get(0)
+  const originalBreak = original.get(1) as Y.XmlElement
+  originalBreak.removeAttribute('kind')
+  syncDocuments(firstDoc, secondDoc)
+  const plugin = new Plugin({
+    appendTransaction: (transactions, _, state) => {
+      if (transactions.some(transaction => transaction.getMeta('paste'))) {
+        return state.tr.setNodeMarkup(state.doc.firstChild!.nodeSize, undefined, { id: 'new' })
+      }
+      return null
+    },
+  })
+  const first = new EditorView(null, {
+    state: EditorState.create({
+      schema: paragraphSchema,
+      plugins: [ySyncPlugin(fragment), plugin],
+    }),
+  })
+  const second = createTestView(secondDoc, paragraphSchema)
+
+  try {
+    expect(original.getAttribute('alignment')).toBeUndefined()
+    expect(first.state.doc.firstChild?.attrs.alignment).toBe('left')
+    expect(originalBreak.getAttribute('kind')).toBeUndefined()
+    expect(first.state.doc.firstChild?.child(1).attrs.kind).toBe('normal')
+    expect(first.pasteHTML('<p>First</p><p>Prefix</p>')).toBe(true)
+    const alignmentAfterPaste = original.getAttribute('alignment')
+    const kindAfterPaste = originalBreak.getAttribute('kind')
+    first.dispatch(first.state.tr.insertText('?', first.state.doc.child(0).nodeSize + 2))
+    const alignmentAfterTyping = original.getAttribute('alignment')
+    const edit = second.state.tr.insertText('!', 2)
+    if (alignment === 'right') {
+      edit.setNodeAttribute(0, 'alignment', alignment)
+    }
+    second.dispatch(edit)
+    syncDocuments(firstDoc, secondDoc)
+
+    expect(fragment.get(1)).toBe(original)
+    expect(original.get(0)).toBe(originalText)
+    expect(original.get(1)).toBe(originalBreak)
+    expect(original.getAttributes()).toEqual(
+      alignment === 'right' ? { id: 'new', alignment } : { id: 'new' },
+    )
+    expect(alignmentAfterPaste).toBeUndefined()
+    expect(alignmentAfterTyping).toBeUndefined()
+    expect(kindAfterPaste).toBeUndefined()
+    for (const view of [first, second]) {
+      expect(view.state.doc.child(0).textContent).toBe('First')
+      expect(view.state.doc.child(1).textContent).toBe('P?refixt!argettail')
+      expect(view.state.doc.child(1).attrs).toEqual({ id: 'new', label: null, alignment })
+      expect(view.state.doc.child(1).child(1).attrs.kind).toBe('normal')
+    }
+  } finally {
+    first.destroy()
+    second.destroy()
+    firstDoc.destroy()
+    secondDoc.destroy()
+  }
+})
+
 it('applies local insertions when a pending Yjs deletion changes the parent length', () => {
   const document = new Y.Doc()
   const fragment = document.getXmlFragment('prosemirror')
@@ -223,6 +316,62 @@ it('syncs a split when a pending Yjs edit leaves a mark without its required ID'
     ])
     expect(first.state.doc.toJSON()).toEqual(expected.toJSON())
     expect(second.state.doc.toJSON()).toEqual(expected.toJSON())
+  } finally {
+    first.destroy()
+    second.destroy()
+    firstDoc.destroy()
+    secondDoc.destroy()
+  }
+})
+
+it.each([
+  { edit: 'a paste', split: false, expected: ['First', 'Prefixt!arget'] },
+  { edit: 'a split with two stored link runs', split: true, expected: ['', 't!arget'] },
+])('keeps concurrent typing in a legacy link after $edit', ({ split, expected }) => {
+  const updatedSchema = new Schema({
+    nodes: schema.spec.nodes,
+    marks: schema.spec.marks.update('link', {
+      ...schema.spec.marks.get('link'),
+      attrs: { href: {}, title: { default: null }, target: { default: '_self' } },
+    }),
+  })
+  const firstDoc = new Y.Doc()
+  const secondDoc = new Y.Doc()
+  const fragment = firstDoc.getXmlFragment('prosemirror')
+  const href = 'https://example.com'
+  const text = schema.text('target', [schema.mark('link', { href })])
+  prosemirrorToYXmlFragment(
+    schema.node('doc', null, schema.node('paragraph', null, text)),
+    fragment,
+  )
+  const original = fragment.get(0) as Y.XmlElement
+  const originalText = original.get(0) as Y.XmlText
+  if (split) {
+    originalText.format(3, 3, { link: { href, target: '_self', title: null } })
+    expect(originalText.toDelta()).toHaveLength(2)
+  }
+  syncDocuments(firstDoc, secondDoc)
+  const first = createTestView(firstDoc, updatedSchema)
+  const second = createTestView(secondDoc, updatedSchema)
+
+  try {
+    if (split) {
+      expect(first.state.doc.firstChild?.childCount).toBe(1)
+      first.dispatch(first.state.tr.split(1))
+    } else {
+      expect(first.pasteHTML('<p>First</p><p>Prefix</p>')).toBe(true)
+    }
+    second.dispatch(second.state.tr.insertText('!', 2))
+    syncDocuments(firstDoc, secondDoc)
+
+    expect(fragment.get(1)).toBe(original)
+    expect(original.get(0)).toBe(originalText)
+    for (const view of [first, second]) {
+      expect(view.state.doc.child(0).textContent).toBe(expected[0])
+      const retained = view.state.doc.child(1)
+      expect(retained.textContent).toBe(expected[1])
+      expect(retained.lastChild?.marks[0].attrs).toEqual({ href, target: '_self', title: null })
+    }
   } finally {
     first.destroy()
     second.destroy()

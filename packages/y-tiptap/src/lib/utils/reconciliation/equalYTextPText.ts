@@ -5,37 +5,70 @@ import { equalAttrs } from './equalAttrs.js'
 import { equalMarkAttrs } from './equalMarkAttrs.js'
 import { yattr2markname } from '../conversion/yattr2markname.js'
 
-export const equalYTextPText = (ytext: Y.XmlText, ptexts: PModel.Node[]) => {
+const equalSegmentMarks = (
+  segment: TextDelta,
+  marks: readonly PModel.Mark[],
+  allowMissingDefaults: boolean,
+) => {
+  const attributes = Object.entries(segment.attributes ?? {})
+  return (
+    attributes.length === marks.length &&
+    marks.every(mark => {
+      const compareSchemaAttrs = allowMissingDefaults || !mark.type.excludes(mark.type)
+      const match = attributes.findIndex(
+        ([name, attrs]) =>
+          yattr2markname(name) === mark.type.name &&
+          (compareSchemaAttrs ? equalMarkAttrs(mark, attrs) : equalAttrs(attrs, mark.attrs)),
+      )
+      if (match === -1) {
+        return false
+      }
+      attributes.splice(match, 1)
+      return true
+    })
+  )
+}
+
+const equalTextWithSchemaDefaults = (delta: TextDelta[], ptexts: PModel.Node[]) => {
+  let nodeIndex = 0
+  let offset = 0
+
+  for (const segment of delta) {
+    const node = ptexts[nodeIndex]
+    const text = node?.text
+    if (
+      typeof segment.insert !== 'string' ||
+      !text?.startsWith(segment.insert, offset) ||
+      !equalSegmentMarks(segment, node.marks, true)
+    ) {
+      return false
+    }
+
+    offset += segment.insert.length
+    if (offset === text.length) {
+      nodeIndex += 1
+      offset = 0
+    }
+  }
+
+  return nodeIndex === ptexts.length
+}
+
+export const equalYTextPText = (
+  ytext: Y.XmlText,
+  ptexts: PModel.Node[],
+  allowMissingDefaults = false,
+) => {
   const delta: TextDelta[] = ytext.toDelta()
-  // Compare Yjs text segments with ProseMirror text nodes in document order.
+  if (allowMissingDefaults) {
+    return equalTextWithSchemaDefaults(delta, ptexts)
+  }
+
   return (
     delta.length === ptexts.length &&
     delta.every((segment, index) => {
       const { text, marks } = ptexts[index]
-      if (segment.insert !== text) {
-        // Different text needs reconciliation even when the marks match.
-        return false
-      }
-
-      const attributes = Object.entries(segment.attributes ?? {})
-      return (
-        attributes.length === marks.length &&
-        marks.every(mark => {
-          const allowsOverlap = !mark.type.excludes(mark.type)
-          const match = attributes.findIndex(
-            ([name, attrs]) =>
-              yattr2markname(name) === mark.type.name &&
-              // Null values are part of an overlapping mark's identity.
-              (allowsOverlap ? equalMarkAttrs(mark, attrs) : equalAttrs(attrs, mark.attrs)),
-          )
-          if (match === -1) {
-            // Each ProseMirror mark needs its own stored Yjs attribute.
-            return false
-          }
-          attributes.splice(match, 1)
-          return true
-        })
-      )
+      return segment.insert === text && equalSegmentMarks(segment, marks, false)
     })
   )
 }

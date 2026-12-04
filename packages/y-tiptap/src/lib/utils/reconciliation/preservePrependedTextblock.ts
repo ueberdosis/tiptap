@@ -1,10 +1,11 @@
 import type { Transaction } from 'prosemirror-state'
-import type { Node, ResolvedPos } from 'prosemirror-model'
+import { Mark, type Node, type ResolvedPos } from 'prosemirror-model'
 import { Mapping, ReplaceStep } from 'prosemirror-transform'
 import * as Y from 'yjs'
 import type { BindingMetadata } from '../../../types/BindingMetadata.js'
 import { marksToAttributes } from '../conversion/marksToAttributes.js'
 import { normalizePNodeContent } from '../conversion/normalizePNodeContent.js'
+import { equalAttributeValue } from './equalAttributeValue.js'
 import { equalYTypePNode } from './equalYTypePNode.js'
 import { insertPChildren } from './insertPChildren.js'
 
@@ -113,7 +114,8 @@ const findRetainedTextblock = (document: Node, transactions: readonly Transactio
   const after = document.resolve(startResult.pos)
   if (
     after.depth !== before.depth ||
-    !after.parent.sameMarkup(before.parent) ||
+    after.parent.type !== before.parent.type ||
+    !Mark.sameSet(after.parent.marks, before.parent.marks) ||
     after.end() !== endResult.pos ||
     !after.parent.content.cut(after.parentOffset).eq(before.parent.content)
   ) {
@@ -157,6 +159,26 @@ const planInsertions = (
   return { original, plans }
 }
 
+const updateRetainedAttributes = (
+  element: Y.XmlElement,
+  before: Node['attrs'],
+  after: Node['attrs'],
+) => {
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)])
+  for (const key of keys) {
+    const value = after[key]
+    if (key === 'ychange' || equalAttributeValue(before[key], value)) {
+      continue
+    }
+
+    if (value == null) {
+      element.removeAttribute(key)
+    } else {
+      element.setAttribute(key, value)
+    }
+  }
+}
+
 export const preservePrependedTextblock = (
   root: Y.XmlFragment,
   document: Node,
@@ -169,7 +191,10 @@ export const preservePrependedTextblock = (
   }
   const { before, after } = retained
   const plan = planInsertions(root, before, after, meta)
-  if (!plan?.original || !equalYTypePNode(plan.original, before.parent)) {
+  if (
+    !plan?.original ||
+    !equalYTypePNode(plan.original, before.parent, undefined, { allowMissingDefaults: true })
+  ) {
     return false
   }
   const { original, plans } = plan
@@ -195,6 +220,7 @@ export const preservePrependedTextblock = (
     }
     insertPChildren(original, 0, prefix, 0, prefix.length, meta)
   }
+  updateRetainedAttributes(original, before.parent.attrs, after.parent.attrs)
   meta.mapping.set(original, after.parent)
   for (const { parent, next, additions } of plans) {
     for (const { index, node } of additions) {
