@@ -329,6 +329,18 @@ export const yCursorPlugin = (
           setMeta(editorView, yCursorPluginKey, { awarenessUpdated: true })
         }
       }
+      const hasMappedContent = (editorView: EditorView) =>
+        (getMappableSyncState(editorView.state)?.binding.mapping.size ?? 0) > 0
+      let mappedContent = hasMappedContent(view)
+      const redrawWhenContentMapped = (editorView: EditorView) => {
+        const wasEmpty = !mappedContent
+        mappedContent = hasMappedContent(editorView)
+
+        // Cursors cannot be placed in an empty document
+        if (wasEmpty && mappedContent) {
+          setMeta(editorView, yCursorPluginKey, { awarenessUpdated: true })
+        }
+      }
       const onFocusChange = () => updateCursorInfo(view)
 
       awareness.on('change', awarenessListener)
@@ -338,6 +350,7 @@ export const yCursorPlugin = (
       return {
         update: (editorView, prevState) => {
           redrawClearedCursors(editorView, prevState)
+          redrawWhenContentMapped(editorView)
           updateCursorInfo(editorView)
         },
         destroy: () => {

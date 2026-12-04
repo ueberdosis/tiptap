@@ -614,3 +614,42 @@ it('pressing Enter keeps an idle remote caret visible', async () => {
     remoteDocument.destroy()
   }
 })
+
+it('typing in an empty document shows an idle remote caret', async () => {
+  const document = new Y.Doc()
+  const remoteDocument = new Y.Doc()
+  const awareness = new Awareness(document)
+  const remote = new Awareness(remoteDocument)
+  const { view, counter } = countCursorRedraws(document, awareness)
+  const remoteView = createTestView(remoteDocument, schema, false, remote)
+
+  try {
+    remoteView.hasFocus = () => true
+    remote.setLocalStateField('user', { name: 'remote', color: '#00ff00' })
+    remoteView.dispatch(remoteView.state.tr.setSelection(remoteView.state.selection))
+    applyAwarenessUpdate(
+      awareness,
+      encodeAwarenessUpdate(remote, [remoteDocument.clientID]),
+      'test',
+    )
+    await promise.wait(10)
+    assert.isNull(
+      view.dom.querySelector('.ProseMirror-yjs-cursor'),
+      'an empty document has no carets',
+    )
+    counter.redraws = 0
+
+    view.dispatch(view.state.tr.insertText('hello', 1))
+    await promise.wait(10)
+
+    assert(view.dom.querySelector('.ProseMirror-yjs-cursor'), 'the remote caret is drawn')
+    assert.equal(counter.redraws, 1, 'one redraw places the waiting cursors')
+  } finally {
+    remoteView.destroy()
+    view.destroy()
+    awareness.destroy()
+    remote.destroy()
+    document.destroy()
+    remoteDocument.destroy()
+  }
+})
