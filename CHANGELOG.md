@@ -1,5 +1,25 @@
 # Releases
 
+## v3.35.2
+
+### @tiptap/extension-drag-handle
+
+#### Patch Changes
+
+- 6b70f5f: Fix dragging short blocks by their handles when the handle overlaps a neighboring block.
+
+### @tiptap/extension-unique-id
+
+#### Patch Changes
+
+- 75b9f54: Keep concurrent typing with the original paragraph text after a split at the start or a paste before it in the same parent. Keep the paragraph ID when the paste leaves the original text in a paragraph in that parent.
+
+### @tiptap/y-tiptap
+
+#### Patch Changes
+
+- 75b9f54: Keep concurrent typing with the original paragraph text after a split at the start or a paste before it in the same parent. Keep the paragraph ID when the paste leaves the original text in a paragraph in that parent.
+
 ## v3.35.1
 
 ### @tiptap/core

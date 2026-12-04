@@ -1,5 +1,11 @@
 # @tiptap/extension-drag-handle
 
+## 3.35.2
+
+### Patch Changes
+
+- 6b70f5f: Fix dragging short blocks by their handles when the handle overlaps a neighboring block.
+
 ## 3.35.1
 
 No changes in this release.
