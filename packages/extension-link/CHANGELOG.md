@@ -1,5 +1,14 @@
 # Change Log
 
+## 4.0.0-next.0
+
+### Patch Changes
+
+- d99e02f: Typing spaces after a link no longer extends the link, including multiple spaces inserted in one transaction. Formatting changes and undo/redo preserve existing linked whitespace.
+- 04697b4: Escape double quotes and backslashes in link and image titles when serializing to Markdown, so the link or image is not lost on the next parse.
+- 60e0288: Pasting a link without a protocol now uses the `defaultProtocol` option instead of always falling back to `http`.
+- 643792f: Reduce bundle size by targeting ES2022. Environments without ES2022 syntax support must transpile the packages.
+
 ## 3.30.3
 
 ### Patch Changes
