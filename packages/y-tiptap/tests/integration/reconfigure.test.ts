@@ -97,6 +97,32 @@ describe('reconfiguring the editor state', () => {
     after.slice(12).forEach((element, index) => expect(element).toBe(before[index]))
   })
 
+  it('drops a change appended during a remote update when its plugin is removed', () => {
+    const { view, remoteView, remote } = setup()
+    let hasAppended = false
+    const appendPlugin = new Plugin({
+      appendTransaction: (_transactions, _oldState, state) => {
+        if (hasAppended) return null
+        hasAppended = true
+        return state.tr.insertText('appended ', 1)
+      },
+    })
+    view.updateState(view.state.reconfigure({ plugins: [...view.state.plugins, appendPlugin] }))
+
+    remoteView.dispatch(remoteView.state.tr.insertText('remote ', 1))
+    expect(view.state.doc.textContent).toContain('appended')
+
+    view.updateState(
+      view.state.reconfigure({
+        plugins: view.state.plugins.filter(plugin => plugin !== appendPlugin),
+      }),
+    )
+    expect(view.state.doc.textContent).not.toContain('appended')
+
+    view.dispatch(view.state.tr.insertText('local ', view.state.doc.content.size - 1))
+    expect(remote.getXmlFragment('prosemirror').toString()).not.toContain('appended')
+  })
+
   it('shows remote changes made while no view was attached to the state', () => {
     const { view, remoteView, remote } = setup()
     const { state } = view

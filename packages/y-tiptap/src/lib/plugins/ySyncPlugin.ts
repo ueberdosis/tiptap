@@ -3,6 +3,7 @@ import { getSyncPluginState } from './getSyncPluginState.js'
 import type { ColorDef } from '../../types/ColorDef.js'
 import type { SyncPluginOptions } from '../../types/SyncPluginOptions.js'
 import type { SyncPluginState } from '../../types/SyncPluginState.js'
+import type { Transaction } from 'prosemirror-state'
 import { Plugin } from 'prosemirror-state'
 import { ySyncPluginKey, yUndoPluginKey } from './keys.js'
 import * as Y from 'yjs'
@@ -27,6 +28,13 @@ export const ySyncPlugin = (
   const binding = new ProsemirrorBinding(yXmlFragment, mapping, onInvalidContent)
   // The last document synced with Yjs, kept for a view re-created in the same tick
   let syncedDoc: PMNode | null = null
+  // The document built from the last Yjs change
+  let docFromYjs: PMNode | null = null
+  const rememberDocFromYjs = (tr: Transaction) => {
+    if (tr.getMeta(ySyncPluginKey)?.isChangeOrigin) {
+      docFromYjs = tr.doc
+    }
+  }
   const forgetSyncedDoc = () => {
     syncedDoc = null
     binding.doc.off('afterTransaction', forgetSyncedDoc)
@@ -82,6 +90,7 @@ export const ySyncPlugin = (
         }
 
         pluginState.isChangeOrigin = change !== undefined && !!change.isChangeOrigin
+        rememberDocFromYjs(tr)
         pluginState.isUndoRedoOperation =
           change !== undefined && !!change.isChangeOrigin && !!change.isUndoRedoOperation
 
@@ -184,12 +193,20 @@ export const ySyncPlugin = (
             }
           }
 
-          binding.mux(() => {
-            pluginState.doc.transact(tr => {
-              tr.meta.set('addToHistory', pluginState.addToHistory)
-              binding._prosemirrorChanged(view.state.doc)
-            }, ySyncPluginKey)
-          })
+          binding.mux(
+            () => {
+              pluginState.doc.transact(tr => {
+                tr.meta.set('addToHistory', pluginState.addToHistory)
+                binding._prosemirrorChanged(view.state.doc)
+              }, ySyncPluginKey)
+            },
+            () => {
+              // A change appended to a Yjs change never reached Yjs, so the next view must reload
+              if (view.state.doc !== docFromYjs) {
+                syncedDoc = null
+              }
+            },
+          )
         },
         destroy: () => {
           binding.doc.off('afterTransaction', clearMigrations)
