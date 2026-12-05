@@ -314,6 +314,31 @@ describe('createNodeFromContent', () => {
     }).toThrow('[tiptap error]: Invalid JSON content')
   })
 
+  it('if `errorOnInvalidContent` is true, will throw an error, when the JSON array content does not follow the nesting rules of the schema', () => {
+    const content = [
+      {
+        type: 'paragraph',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              {
+                type: 'text',
+                text: 'Example Text',
+              },
+            ],
+          },
+        ],
+      },
+    ]
+
+    expect(() => {
+      createNodeFromContent(content, getSchemaByResolvedExtensions([Document, Paragraph, Text]), {
+        errorOnInvalidContent: true,
+      })
+    }).toThrow('[tiptap error]: Invalid JSON content')
+  })
+
   // These look like a node or a fragment at a glance, but are still invalid JSON.
   it.each([
     ['an object type', { type: {} }],
