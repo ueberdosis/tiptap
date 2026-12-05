@@ -1,3 +1,27 @@
+const cellIndexes = new WeakMap<Element, number>()
+
+/**
+ * finds the position of a cell in its row, reading the row once instead of once per cell
+ *
+ * @param row - The row element
+ * @param cell - The cell element
+ * @returns - The index of the cell in the row
+ */
+function getCellIndex(row: Element, cell: Element): number {
+  const cachedIndex = cellIndexes.get(cell)
+
+  // The row can change between parses, so only trust an index that still matches
+  if (cachedIndex !== undefined && row.children[cachedIndex] === cell) {
+    return cachedIndex
+  }
+
+  const cells = Array.from(row.children)
+
+  cells.forEach((rowCell, index) => cellIndexes.set(rowCell, index))
+
+  return cells.indexOf(cell)
+}
+
 /**
  * reads the width of the `<col>` element matching a cell's column from the table's `<colgroup>`
  *
@@ -12,8 +36,8 @@ function parseColgroupWidth(element: HTMLElement): number[] | null {
     return null
   }
 
-  const cellIndex = Array.from(row.children).indexOf(element)
-  const width = table.querySelectorAll('colgroup > col')[cellIndex]?.getAttribute('width')
+  const cellIndex = getCellIndex(row, element)
+  const width = table.getElementsByTagName('col')[cellIndex]?.getAttribute('width')
 
   return width ? [parseInt(width, 10)] : null
 }
