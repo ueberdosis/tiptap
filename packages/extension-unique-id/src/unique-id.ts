@@ -13,6 +13,8 @@ import type { Transaction } from '@tiptap/pm/state'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { v4 as uuidv4 } from 'uuid'
 
+import { updatePrependedTextblockIds } from './helpers/updatePrependedTextblockIds.js'
+
 export type UniqueIDGenerationContext = {
   node: PMNode
   pos: number
@@ -281,12 +283,14 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
           const { attributeName, generateID } = this.options
           const transform = combineTransactionSteps(oldState.doc, transactions as Transaction[])
           const { mapping } = transform
+          updatePrependedTextblockIds(tr, transactions[0], transform, types, this.options)
+          const docAfterPrepend = tr.doc
 
           // get changed ranges based on the old state
           const changes = getChangedRanges(transform)
 
           changes.forEach(({ newRange }) => {
-            const newNodes = findChildrenInRange(newState.doc, newRange, node => {
+            const newNodes = findChildrenInRange(docAfterPrepend, newRange, node => {
               return types.includes(node.type.name)
             })
 
