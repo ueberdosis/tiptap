@@ -1390,7 +1390,7 @@ export class MarkdownManager {
 
       if (node.type === 'text') {
         // Every paragraph starts a block, nested ones too, so its line starts carry block syntax.
-        const renderedSoFar = result.join(separator)
+        const renderedSoFar = Array.from(result.values()).join(separator)
         // An opening mark delimiter is written before the text, so the first line is mid-line.
         const opensMark = (node.marks || []).some(mark => !activeMarks.has(mark.type))
         const blockContext =
