@@ -370,7 +370,7 @@ export const Link = Mark.create<LinkOptions>({
 
   renderMarkdown: (node, h) => {
     const href = node.attrs?.href ?? ''
-    const title = node.attrs?.title ?? ''
+    const title = String(node.attrs?.title ?? '').replace(/["\\]/g, '\\$&')
     const text = h.renderChildren(node)
     // CommonMark allows a space in a destination only inside angle brackets, and there
     // the brackets themselves have to be escaped to keep the destination readable back.
@@ -456,7 +456,7 @@ export const Link = Mark.create<LinkOptions>({
 
       if (text) {
         const { protocols, defaultProtocol } = this.options
-        const links = find(text).filter(
+        const links = find(text, { defaultProtocol }).filter(
           item =>
             item.isLink &&
             this.options.isAllowedUri(item.value, {

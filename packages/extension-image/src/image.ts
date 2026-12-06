@@ -144,7 +144,7 @@ export const Image = Node.create<ImageOptions>({
   renderMarkdown: node => {
     const src = node.attrs?.src ?? ''
     const alt = node.attrs?.alt ?? ''
-    const title = node.attrs?.title ?? ''
+    const title = String(node.attrs?.title ?? '').replace(/["\\]/g, '\\$&')
     // CommonMark allows a space in a destination only inside angle brackets, and there
     // the brackets themselves have to be escaped to keep the destination readable back.
     const destination = /\s/.test(src) ? `<${src.replace(/[\\<>]/g, '\\$&')}>` : src
