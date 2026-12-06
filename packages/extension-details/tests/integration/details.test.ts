@@ -154,6 +154,69 @@ describe('Details', () => {
     )
   })
 
+  it('preserves other attributes when toggling a persisted details node', () => {
+    const DetailsWithColor = Details.extend({
+      addAttributes() {
+        return {
+          ...(this.parent?.() ?? {}),
+          color: {
+            default: null,
+            parseHTML: element => element.getAttribute('data-color'),
+            renderHTML: attributes => {
+              return attributes.color ? { 'data-color': attributes.color } : {}
+            },
+          },
+        }
+      },
+    })
+
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        DetailsWithColor.configure({ persist: true }),
+        DetailsSummary,
+        DetailsContent,
+      ],
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'details',
+            attrs: {
+              open: true,
+              color: 'red',
+            },
+            content: [
+              {
+                type: 'detailsSummary',
+                content: [{ type: 'text', text: 'Summary' }],
+              },
+              {
+                type: 'detailsContent',
+                content: [
+                  {
+                    type: 'paragraph',
+                    content: [{ type: 'text', text: 'Content' }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    })
+
+    const toggleButton = editor.view.dom.querySelector<HTMLButtonElement>(
+      'div[data-type="details"] > button',
+    )
+
+    toggleButton?.click()
+
+    expect(editor.state.doc.firstChild?.attrs).toMatchObject({ open: false, color: 'red' })
+  })
+
   it('keeps the cursor in details content after typing at the start of the document', () => {
     editorElement = document.createElement('div')
     document.body.appendChild(editorElement)
