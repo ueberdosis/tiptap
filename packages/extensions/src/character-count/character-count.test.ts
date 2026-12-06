@@ -58,7 +58,7 @@ describe('CharacterCount composition', () => {
       setTimeout(() => {
         const tr = editor.state.tr.insertText('中文测试', 4, 12)
         editor.view.dispatch(tr.setSelection(TextSelection.create(tr.doc, 8)))
-      }, 20)
+      }, 10)
     })
     endComposition()
     await vi.advanceTimersByTimeAsync(20)
@@ -78,8 +78,11 @@ describe('CharacterCount composition', () => {
     compose()
     endComposition()
     await Promise.resolve()
+    const { view } = editor
+    const dispatch = vi.spyOn(view, 'dispatch')
     editor.destroy()
-    await expect(vi.advanceTimersByTimeAsync(20)).resolves.not.toThrow()
+    await vi.advanceTimersByTimeAsync(20)
+    expect(dispatch).not.toHaveBeenCalled()
   })
 
   it('keeps composed text without a limit', async () => {
