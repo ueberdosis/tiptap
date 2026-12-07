@@ -111,8 +111,6 @@ export function renderNestedMarkdownContent(
 
   // Handle nested children with proper indentation
   if (children && children.length > 0) {
-    let previousRenderedType = content?.type
-
     children.forEach((child, index) => {
       const childContent = h.renderChild?.(child, index + 1) ?? h.renderChildren([child])
       if (childContent !== undefined && childContent !== null) {
@@ -138,10 +136,8 @@ export function renderNestedMarkdownContent(
           .map(line => (line ? indentLine(line) : indentLine('')))
           .join('\n')
 
-        const isAdjacentTable = child.type === 'table' && previousRenderedType === 'table'
-        const separator = child.type === 'paragraph' || isAdjacentTable ? '\n\n' : '\n'
+        const separator = child.type === 'paragraph' || child.type === 'table' ? '\n\n' : '\n'
         output += `${separator}${indentedChild}`
-        previousRenderedType = child.type
       }
     })
   }

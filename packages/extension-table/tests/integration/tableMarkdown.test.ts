@@ -1,10 +1,11 @@
 import { Blockquote } from '@tiptap/extension-blockquote'
 import { Bold } from '@tiptap/extension-bold'
 import { Code } from '@tiptap/extension-code'
+import CodeBlock from '@tiptap/extension-code-block'
 import Document from '@tiptap/extension-document'
 import HardBreak from '@tiptap/extension-hard-break'
 import Heading from '@tiptap/extension-heading'
-import { BulletList, ListItem } from '@tiptap/extension-list'
+import { BulletList, ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list'
 import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
@@ -320,7 +321,11 @@ describe('table markdown — consecutive tables and surrounding blocks', () => {
       Heading,
       Blockquote,
       BulletList,
+      OrderedList,
       ListItem,
+      TaskList,
+      TaskItem,
+      CodeBlock,
       Bold,
       Code,
       HardBreak,
@@ -458,6 +463,421 @@ describe('table markdown — consecutive tables and surrounding blocks', () => {
         expect(markdown).toBe(previous)
       }
       previous = markdown
+    }
+  })
+
+  it('keeps a table as a sibling of a nested bulletList inside a list item', () => {
+    const initialDoc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [
+                { type: 'paragraph', content: [{ type: 'text', text: 'Item' }] },
+                {
+                  type: 'bulletList',
+                  content: [
+                    {
+                      type: 'listItem',
+                      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'nested' }] }],
+                    },
+                  ],
+                },
+                {
+                  type: 'table',
+                  content: [
+                    {
+                      type: 'tableRow',
+                      content: [
+                        {
+                          type: 'tableHeader',
+                          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A' }] }],
+                        },
+                      ],
+                    },
+                    {
+                      type: 'tableRow',
+                      content: [
+                        {
+                          type: 'tableCell',
+                          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+
+    let markdown = manager.serialize(initialDoc)
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      const listItem = doc.content?.[0]?.content?.[0]
+
+      expect(doc.content?.map(node => node.type)).toEqual(['bulletList'])
+      expect(listItem?.type).toBe('listItem')
+      expect((listItem?.content ?? []).map(node => node.type)).toEqual([
+        'paragraph',
+        'bulletList',
+        'table',
+      ])
+      expect((listItem?.content?.[1]?.content?.[0]?.content ?? []).map(node => node.type)).toEqual([
+        'paragraph',
+      ])
+
+      const next = manager.serialize(doc)
+      expect(next).toBe(markdown)
+      markdown = next
+    }
+  })
+
+  it('keeps a table as a sibling of a nested orderedList inside a list item', () => {
+    const initialDoc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [
+                { type: 'paragraph', content: [{ type: 'text', text: 'Item' }] },
+                {
+                  type: 'orderedList',
+                  content: [
+                    {
+                      type: 'listItem',
+                      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'nested' }] }],
+                    },
+                  ],
+                },
+                {
+                  type: 'table',
+                  content: [
+                    {
+                      type: 'tableRow',
+                      content: [
+                        {
+                          type: 'tableHeader',
+                          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A' }] }],
+                        },
+                      ],
+                    },
+                    {
+                      type: 'tableRow',
+                      content: [
+                        {
+                          type: 'tableCell',
+                          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+
+    let markdown = manager.serialize(initialDoc)
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      const listItem = doc.content?.[0]?.content?.[0]
+
+      expect((listItem?.content ?? []).map(node => node.type)).toEqual([
+        'paragraph',
+        'orderedList',
+        'table',
+      ])
+      expect((listItem?.content?.[1]?.content?.[0]?.content ?? []).map(node => node.type)).toEqual([
+        'paragraph',
+      ])
+
+      const next = manager.serialize(doc)
+      expect(next).toBe(markdown)
+      markdown = next
+    }
+  })
+
+  it('keeps a table as a sibling of a nested taskList inside a list item', () => {
+    const initialDoc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [
+                { type: 'paragraph', content: [{ type: 'text', text: 'Item' }] },
+                {
+                  type: 'taskList',
+                  content: [
+                    {
+                      type: 'taskItem',
+                      attrs: { checked: false },
+                      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'todo' }] }],
+                    },
+                  ],
+                },
+                {
+                  type: 'table',
+                  content: [
+                    {
+                      type: 'tableRow',
+                      content: [
+                        {
+                          type: 'tableHeader',
+                          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A' }] }],
+                        },
+                      ],
+                    },
+                    {
+                      type: 'tableRow',
+                      content: [
+                        {
+                          type: 'tableCell',
+                          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+
+    let markdown = manager.serialize(initialDoc)
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      const listItem = doc.content?.[0]?.content?.[0]
+
+      expect((listItem?.content ?? []).map(node => node.type)).toEqual([
+        'paragraph',
+        'taskList',
+        'table',
+      ])
+      expect((listItem?.content?.[1]?.content?.[0]?.content ?? []).map(node => node.type)).toEqual([
+        'paragraph',
+      ])
+
+      const next = manager.serialize(doc)
+      expect(next).toBe(markdown)
+      markdown = next
+    }
+  })
+
+  it('keeps a table as a sibling of blockquote, codeBlock, and heading inside a list item', () => {
+    const tableNode = {
+      type: 'table',
+      content: [
+        {
+          type: 'tableRow',
+          content: [
+            {
+              type: 'tableHeader',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A' }] }],
+            },
+          ],
+        },
+        {
+          type: 'tableRow',
+          content: [
+            {
+              type: 'tableCell',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }],
+            },
+          ],
+        },
+      ],
+    }
+
+    const cases: Array<{ name: string; predecessor: any }> = [
+      {
+        name: 'blockquote',
+        predecessor: {
+          type: 'blockquote',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'quote' }] }],
+        },
+      },
+      {
+        name: 'codeBlock',
+        predecessor: {
+          type: 'codeBlock',
+          attrs: { language: null },
+          content: [{ type: 'text', text: 'const a = 1' }],
+        },
+      },
+      {
+        name: 'heading',
+        predecessor: {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [{ type: 'text', text: 'Subheading' }],
+        },
+      },
+    ]
+
+    for (const { name, predecessor } of cases) {
+      const initialDoc = {
+        type: 'doc',
+        content: [
+          {
+            type: 'bulletList',
+            content: [
+              {
+                type: 'listItem',
+                content: [
+                  { type: 'paragraph', content: [{ type: 'text', text: 'Item' }] },
+                  predecessor,
+                  tableNode,
+                ],
+              },
+            ],
+          },
+        ],
+      }
+
+      let markdown = manager.serialize(initialDoc)
+      for (let pass = 0; pass < 3; pass += 1) {
+        const doc = manager.parse(markdown)
+        const listItem = doc.content?.[0]?.content?.[0]
+
+        expect((listItem?.content ?? []).map(node => node.type)).toEqual([
+          'paragraph',
+          name,
+          'table',
+        ])
+
+        const next = manager.serialize(doc)
+        expect(next).toBe(markdown)
+        markdown = next
+      }
+    }
+  })
+
+  it('keeps blocks following a table inside a list item separate from the table', () => {
+    const tableNode = {
+      type: 'table',
+      content: [
+        {
+          type: 'tableRow',
+          content: [
+            {
+              type: 'tableHeader',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A' }] }],
+            },
+          ],
+        },
+        {
+          type: 'tableRow',
+          content: [
+            {
+              type: 'tableCell',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }],
+            },
+          ],
+        },
+      ],
+    }
+
+    const cases: Array<{ name: string; follower: any }> = [
+      {
+        name: 'bulletList',
+        follower: {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'nested' }] }],
+            },
+          ],
+        },
+      },
+      {
+        name: 'orderedList',
+        follower: {
+          type: 'orderedList',
+          content: [
+            {
+              type: 'listItem',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'nested' }] }],
+            },
+          ],
+        },
+      },
+      {
+        name: 'blockquote',
+        follower: {
+          type: 'blockquote',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'quote' }] }],
+        },
+      },
+      {
+        name: 'codeBlock',
+        follower: {
+          type: 'codeBlock',
+          attrs: { language: null },
+          content: [{ type: 'text', text: 'const a = 1' }],
+        },
+      },
+      {
+        name: 'heading',
+        follower: {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [{ type: 'text', text: 'Subheading' }],
+        },
+      },
+    ]
+
+    for (const { name, follower } of cases) {
+      const initialDoc = {
+        type: 'doc',
+        content: [
+          {
+            type: 'bulletList',
+            content: [
+              {
+                type: 'listItem',
+                content: [
+                  { type: 'paragraph', content: [{ type: 'text', text: 'Item' }] },
+                  tableNode,
+                  follower,
+                ],
+              },
+            ],
+          },
+        ],
+      }
+
+      let markdown = manager.serialize(initialDoc)
+      for (let pass = 0; pass < 3; pass += 1) {
+        const doc = manager.parse(markdown)
+        const listItem = doc.content?.[0]?.content?.[0]
+
+        expect((listItem?.content ?? []).map(node => node.type)).toEqual([
+          'paragraph',
+          'table',
+          name,
+        ])
+
+        const next = manager.serialize(doc)
+        expect(next).toBe(markdown)
+        markdown = next
+      }
     }
   })
 })

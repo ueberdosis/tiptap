@@ -49,7 +49,7 @@ describe('renderNestedMarkdownContent', () => {
     expect(out).toBe('\t- parent\n\n      child')
   })
 
-  it('inserts a blank line between adjacent table children while keeping a single newline before non-adjacent tables', () => {
+  it('inserts a blank line before nested table children', () => {
     const tableNode = (header: string, cell: string) => ({
       type: 'table',
       content: [{ type: 'text', text: `| ${header} |\n| --- |\n| ${cell} |` }],
@@ -65,54 +65,33 @@ describe('renderNestedMarkdownContent', () => {
     }
 
     expect(renderNestedMarkdownContent(listItemWithAdjacentTables, helpers('  '), '- ')).toBe(
-      '- item\n  | a |\n  | --- |\n  | 1 |\n\n  | b |\n  | --- |\n  | 2 |',
+      '- item\n\n  | a |\n  | --- |\n  | 1 |\n\n  | b |\n  | --- |\n  | 2 |',
     )
 
-    const listItemWithSeparatedTables = {
+    const listItemWithNestedListAndTable = {
       type: 'listItem',
       content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'item' }] },
+        { type: 'bulletList', content: [{ type: 'text', text: '- nested' }] },
         tableNode('a', '1'),
-        { type: 'paragraph', content: [{ type: 'text', text: 'between' }] },
-        tableNode('b', '2'),
       ],
     }
 
-    expect(renderNestedMarkdownContent(listItemWithSeparatedTables, helpers('  '), '- ')).toBe(
-      '- item\n  | a |\n  | --- |\n  | 1 |\n\n  between\n  | b |\n  | --- |\n  | 2 |',
+    expect(renderNestedMarkdownContent(listItemWithNestedListAndTable, helpers('  '), '- ')).toBe(
+      '- item\n  - nested\n\n  | a |\n  | --- |\n  | 1 |',
     )
-  })
 
-  it('still separates adjacent tables when a skipped child sits between them', () => {
-    const tableNode = (header: string) => ({
-      type: 'table',
-      content: [{ type: 'text', text: `| ${header} |\n| --- |\n| x |` }],
-    })
-
-    const listItem = {
+    const listItemWithBlockquoteAndTable = {
       type: 'listItem',
       content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'item' }] },
-        tableNode('a'),
-        { type: 'ignored', content: [] },
-        tableNode('b'),
+        { type: 'blockquote', content: [{ type: 'text', text: '> quote' }] },
+        tableNode('a', '1'),
       ],
     }
 
-    const skippingHelpers = {
-      renderChildren: (nodes: any[]) =>
-        nodes[0]?.type === 'ignored'
-          ? (undefined as unknown as string)
-          : (nodes[0]?.content?.[0]?.text ?? ''),
-      renderChild: (child: any) =>
-        child.type === 'ignored'
-          ? (undefined as unknown as string)
-          : (child?.content?.[0]?.text ?? ''),
-      indent: (text: string) => `  ${text}`,
-    }
-
-    expect(renderNestedMarkdownContent(listItem, skippingHelpers, '- ')).toBe(
-      '- item\n  | a |\n  | --- |\n  | x |\n\n  | b |\n  | --- |\n  | x |',
+    expect(renderNestedMarkdownContent(listItemWithBlockquoteAndTable, helpers('  '), '- ')).toBe(
+      '- item\n  > quote\n\n  | a |\n  | --- |\n  | 1 |',
     )
   })
 })
