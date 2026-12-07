@@ -2,4 +2,4 @@
 '@tiptap/extension-table': minor
 ---
 
-Table cells can have a background color. Pasted and loaded HTML now keeps the background color of its cells.
+The Table extension can now give cells a background color, and keeps it in pasted and loaded HTML.
