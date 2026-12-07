@@ -6,19 +6,20 @@ import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
 import type { TableMoveOptions } from '../table.js'
 import { moveTableLines } from './moveTableLines.js'
 import { positionInTable } from './positionInTable.js'
+import { replaceMovedLines } from './replaceMovedLines.js'
 
 /**
  * Moves a row or column together with the ones its merged cells span, then selects them
  * where they landed, or, with `select: false`, keeps a text, node or cell selection on the
- * cells it was in. Other selections are mapped like after any edit that replaces the table.
+ * cells it was in. Other selections are mapped through the steps of the move.
  *
- * The move replaces the whole table, so without help a cursor would stay at its offset and
- * end up in another cell.
+ * Only the moved rows, or the cells of the moved columns, are deleted and inserted again, so
+ * without help a cursor in them would end up next to where they were.
  */
 export function moveLine(isRow: boolean, { from, to, select = true, pos }: TableMoveOptions) {
   return (props: CommandProps): boolean => {
     const { tr, dispatch } = props
-    const tablePos = positionInTable(tr.doc, pos ?? tr.selection.from)
+    const tablePos = positionInTable(tr, pos)
     const table = tablePos === null ? undefined : findTable(tr.doc.resolve(tablePos))
 
     if (tablePos === null || !table) {
@@ -26,6 +27,18 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: Table
     }
 
     const map = TableMap.get(table.node)
+
+    // A broken table has no grid to move lines in, until the editor repairs it. Column widths
+    // that do not match the cells do not break the grid.
+    if (map.problems?.some(problem => problem.type !== 'colwidth mismatch')) {
+      return false
+    }
+
+    // Rows without cells have no columns, so nothing can move.
+    if (map.width === 0) {
+      return false
+    }
+
     const count = isRow ? map.height : map.width
     const isIndex = (index: number) => Number.isInteger(index) && index >= 0 && index < count
 
@@ -49,12 +62,9 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: Table
     }
 
     const before = tr.selection
+    const newIndex = newIndexOf(origin, start, count)
 
-    tr.replaceWith(table.pos, table.pos + table.node.nodeSize, movedTable)
-
-    if (isRow) {
-      keepRowAttributes(tr, table, newIndexOf(origin, start, count))
-    }
+    replaceMovedLines(tr, table, movedTable, isRow, origin, start, newIndex)
 
     const newMap = TableMap.get(tr.doc.nodeAt(table.pos) as PMNode)
     const cellStart = (line: number, across: number) =>
@@ -74,8 +84,6 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: Table
 
       return true
     }
-
-    const newIndex = newIndexOf(origin, start, count)
 
     // A cell keeps its content when it moves, so a position keeps its offset in the cell.
     const follow = (pos: number) => {
@@ -119,37 +127,6 @@ function outerCellAt($pos: ResolvedPos, table: { depth: number; start: number })
   }
 
   return $pos.nodeAfter ? $pos.pos : null
-}
-
-/**
- * Gives each moved row back its own attributes, such as its height. The move rebuilds the
- * table from the rows at their old indexes, so without this a row's attributes
- * stay at the index and go to whichever row lands there. Cells keep theirs, since they move.
- */
-function keepRowAttributes(
-  tr: CommandProps['tr'],
-  table: { node: PMNode; pos: number; start: number },
-  newIndex: (index: number) => number,
-) {
-  const moved = tr.doc.nodeAt(table.pos)
-
-  if (!moved) {
-    return
-  }
-
-  const rowStarts: number[] = []
-
-  moved.forEach((_row, offset) => rowStarts.push(table.start + offset))
-
-  // Attributes do not change the size of a row, so the positions stay valid.
-  table.node.forEach((row, _offset, index) => {
-    const rowPos = rowStarts[newIndex(index)]
-    const landed = tr.doc.nodeAt(rowPos)
-
-    if (landed && landed.attrs !== row.attrs) {
-      tr.setNodeMarkup(rowPos, null, row.attrs)
-    }
-  })
 }
 
 // The index each row or column has after the group at `origin` moved to `start`.

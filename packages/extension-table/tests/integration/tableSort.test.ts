@@ -3,10 +3,11 @@ import Document from '@tiptap/extension-document'
 import Image from '@tiptap/extension-image'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
-import { AllSelection, NodeSelection } from '@tiptap/pm/state'
+import { AllSelection, NodeSelection, Selection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
+import type { Mappable } from '@tiptap/pm/transform'
 import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -103,6 +104,61 @@ describe('sortByColumn', () => {
 
     expect(grid(editor)).toEqual(['a|2', 'b|3', 'c|1'])
     expect(texts).toEqual(['a', 'b'])
+  })
+
+  it('keeps the columns of a cell selection whose corner cell spans columns', () => {
+    editor = createEditor(
+      table(
+        '<tr><td><p>c</p></td><td colspan="2"><p>m</p></td></tr>',
+        row('b', 'p', 'q'),
+        row('a', 'r', 's'),
+      ),
+    )
+    const firstRow = editor.state.doc.firstChild!.child(0)
+    const merged = 2 + firstRow.child(0).nodeSize
+    const cellB = 1 + firstRow.nodeSize + 1
+
+    // From `m`, which spans the last two columns, to `b`: all columns of the first two rows.
+    editor.commands.setCellSelection({ anchorCell: merged, headCell: cellB })
+    editor.commands.sortByColumn({ index: 0 })
+
+    const texts: string[] = []
+
+    ;(editor.state.selection as CellSelection).forEachCell(cell => texts.push(cell.textContent))
+
+    expect(grid(editor)).toEqual(['a|r|s', 'b|p|q', 'c|m'])
+    expect(texts).toEqual(['a', 'r', 's', 'b', 'p', 'q'])
+  })
+
+  it('keeps a selection of another type outside the table', () => {
+    // A selection type that only its own extension knows, such as a gap cursor.
+    class MarkerSelection extends Selection {
+      constructor($pos: ResolvedPos) {
+        super($pos, $pos)
+      }
+
+      map(doc: PMNode, mapping: Mappable): Selection {
+        return new MarkerSelection(doc.resolve(mapping.map(this.anchor)))
+      }
+
+      eq(other: Selection): boolean {
+        return other instanceof MarkerSelection && other.anchor === this.anchor
+      }
+
+      toJSON() {
+        return { type: 'marker', anchor: this.anchor }
+      }
+    }
+
+    editor = createEditor(`<p>before</p>${table(row('b'), row('a'))}`)
+    editor.view.dispatch(
+      editor.state.tr.setSelection(new MarkerSelection(editor.state.doc.resolve(1))),
+    )
+
+    expect(editor.commands.sortByColumn({ index: 0, pos: 10 })).toBe(true)
+    expect(grid(editor)).toEqual(['a', 'b'])
+    expect(editor.state.selection).toBeInstanceOf(MarkerSelection)
+    expect(editor.state.selection.anchor).toBe(1)
   })
 
   it('keeps a cell selection in another table unchanged', () => {
@@ -310,6 +366,24 @@ describe('sortByColumn', () => {
     expect(sort!.mapping.map(inC)).toBe(rowStart(afterRows, 2) + 3)
   })
 
+  it('leaves a row that keeps its index untouched, also when the rows around it swap', () => {
+    editor = createEditor(table(row('c'), row('b'), row('a')))
+    editor.commands.setTextSelection(IN_TABLE)
+    const middle = editor.state.doc.firstChild!.child(1)
+    // Inside the text of `b`.
+    const inB = 1 + editor.state.doc.firstChild!.child(0).nodeSize + 3
+    let sort: Transaction | undefined
+
+    editor.on('transaction', ({ transaction }) => {
+      sort = transaction
+    })
+    editor.commands.sortByColumn({ index: 0 })
+
+    expect(grid(editor)).toEqual(['a', 'b', 'c'])
+    expect(editor.state.doc.firstChild!.child(1)).toBe(middle)
+    expect(sort!.mapping.mapResult(inB).deleted).toBe(false)
+  })
+
   it('refuses a position past the end of the document, also under can()', () => {
     editor = createEditor(table(row('b'), row('a')))
 
@@ -318,6 +392,25 @@ describe('sortByColumn', () => {
     expect(editor.can().sortByColumn({ index: 0, pos })).toBe(false)
     expect(editor.commands.sortByColumn({ index: 0, pos })).toBe(false)
     expect(editor.commands.sortByColumn({ index: 0, pos: -1 })).toBe(false)
+  })
+
+  it('sorts the table of a cell selection whose head cell starts with a nested table', () => {
+    editor = createEditor(
+      table(`<tr><td>${table(row('n'))}</td><td><p>b</p></td></tr>`, row('c', 'a')),
+    )
+
+    const firstCellPos = 2
+    const secondCellPos = firstCellPos + editor.state.doc.firstChild!.child(0).child(0).nodeSize
+
+    // A cell selection starts inside its head cell, which here starts with the nested table.
+    editor.view.dispatch(
+      editor.state.tr.setSelection(
+        CellSelection.create(editor.state.doc, secondCellPos, firstCellPos),
+      ),
+    )
+
+    expect(editor.commands.sortByColumn({ index: 1 })).toBe(true)
+    expect(grid(editor)).toEqual(['c|a', 'n|b', 'n'])
   })
 
   it('keeps a selection of the whole document when sorting through pos', () => {
