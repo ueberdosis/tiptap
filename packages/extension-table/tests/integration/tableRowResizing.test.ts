@@ -259,6 +259,26 @@ describe('row resizing', () => {
     expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
   })
 
+  it('does not go on with the drag of a deleted row on another row', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    drag(editor, ROW_HEIGHT + 20)
+
+    const firstRow = editor.state.doc.firstChild!.firstChild!
+
+    editor.view.dispatch(editor.state.tr.delete(1, 1 + firstRow.nodeSize))
+
+    // Still pressed, over the edge of the row that is left.
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+    mouse(paragraph, 'mousemove', ROW_HEIGHT - 2, 1)
+    mouse(window, 'mousemove', ROW_HEIGHT + 30, 1)
+    mouse(window, 'mouseup', ROW_HEIGHT + 30)
+
+    expect(firstRowHeight(editor)).toBeNull()
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+  })
+
   it('does not start a drag with another button than the main one', () => {
     editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
 

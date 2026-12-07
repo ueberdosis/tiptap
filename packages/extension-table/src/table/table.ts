@@ -59,6 +59,7 @@ import { positionInTable } from './utilities/positionInTable.js'
 import { preserveCellSelectionOnContextMenu } from './utilities/preserveCellSelectionOnContextMenu.js'
 import { runOnCurrentState } from './utilities/runOnCurrentState.js'
 import { selectAllInCell } from './utilities/selectAllInCell.js'
+import { setAttributesOnCells } from './utilities/setAttributesOnCells.js'
 import { sortRowsByColumn } from './utilities/sortRowsByColumn.js'
 
 type MarkdownTableToken = {
@@ -300,8 +301,9 @@ declare module '@tiptap/core' {
       mergeOrSplit: () => ReturnType
 
       /**
-       * Set a cell attribute on the selected cells. `null` resets the attribute to its default,
-       * so `colspan` and `rowspan` go back to 1.
+       * Set a cell attribute on the selected cells. `null` is stored as it is, so an attribute
+       * whose default is not `null` can hold `null`. Only `colspan` and `rowspan` go back to 1
+       * for `null`, since they are counts. `undefined` resets the attribute to its default.
        * @param name The attribute name
        * @param value The attribute value
        * @returns True if a selected cell changed. False if the cell does not define the
@@ -784,34 +786,13 @@ export const Table = Node.create<TableOptions>({
         }),
       setCellAttribute:
         (name, value) =>
-        ({ commands }) => {
-          return commands.setCellAttributes({ [name]: value })
+        ({ tr, dispatch }) => {
+          return setAttributesOnCells(tr, { [name]: value }, { keepNull: true }, !!dispatch)
         },
       setCellAttributes:
         attributes =>
         ({ tr, dispatch }) => {
-          const cells = getSelectedCells(tr.selection).flatMap(({ node, pos }) => {
-            const attrs = { ...node.attrs }
-
-            Object.entries(attributes).forEach(([name, value]) => {
-              // An attribute the cell type does not define would be dropped, so it is skipped.
-              // `null` resets to the default, so `colspan` and `rowspan` go back to 1, never null.
-              if (name in attrs) {
-                attrs[name] = value ?? node.type.spec.attrs?.[name]?.default ?? null
-              }
-            })
-
-            // Compares deeply, so the same `colwidth` array twice changes nothing.
-            return node.hasMarkup(node.type, attrs) ? [] : [{ pos, attrs }]
-          })
-
-          if (dispatch) {
-            cells.forEach(({ pos, attrs }) => {
-              tr.setNodeMarkup(pos, null, attrs)
-            })
-          }
-
-          return cells.length > 0
+          return setAttributesOnCells(tr, attributes, { keepNull: false }, !!dispatch)
         },
       clearCells:
         () =>
