@@ -6,7 +6,7 @@ A table can set its outer border and the lines between its cells, and a cell can
 
 ## Set the borders of a table
 
-`setTableBorders()` changes the borders of the table with the cursor, one side at a time like `setCellBorders()`. `editor` is the editor of the [complete example](../install.md#complete-example):
+`setTableBorders()` changes the borders of the selected table, or the table around the selection, one side at a time like `setCellBorders()`. `editor` is the editor of the [complete example](../install.md#complete-example):
 
 ```ts
 editor
@@ -71,11 +71,11 @@ Pasted HTML with these properties keeps its borders. When a style sets a side mo
 
 ## Commands
 
-Both commands act on the table or the cells around the selection.
+`setTableBorders()` acts on the selected table, or the table around the selection. `setCellBorders()` acts on the selected cells, or the cell around the selection.
 
 ### setTableBorders()
 
-Changes the borders of the table with the cursor, side by side.
+Changes the borders of the selected table, or the table around the selection, side by side.
 
 | Argument  | Type                                                          | Description                                                                                                                  |
 | --------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |

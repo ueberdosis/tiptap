@@ -255,6 +255,35 @@ describe('setTableBorders', () => {
 
     expect(cellBorders(editor)[0]).toEqual({ top: '1px solid red' })
   })
+
+  it('sets the borders of a selected table, also one nested in a cell', () => {
+    editor = createEditor(
+      '<table><tbody><tr><td><table><tbody><tr><td><p>inner</p></td></tr></tbody></table></td>' +
+        '<td><p>b</p></td></tr></tbody></table>',
+    )
+
+    // The outer table at 0, its row at 1, its first cell at 2, the nested table at 3.
+    editor.commands.setNodeSelection(3)
+
+    expect(editor.commands.setTableBorders({ top: '2px solid #000' })).toBe(true)
+    expect(tableNode(editor).attrs.borders).toBeNull()
+    expect(editor.state.doc.nodeAt(3)!.attrs.borders).toEqual({ top: '2px solid #000' })
+
+    editor.commands.setNodeSelection(0)
+
+    expect(editor.commands.setTableBorders({ top: '1px solid #000' })).toBe(true)
+    expect(tableNode(editor).attrs.borders).toEqual({ top: '1px solid #000' })
+    expect(editor.state.doc.nodeAt(3)!.attrs.borders).toEqual({ top: '2px solid #000' })
+  })
+
+  it('finds no table for a selection of the whole document, which starts before the table', () => {
+    editor = createEditor(table())
+    editor.commands.selectAll()
+
+    expect(editor.commands.setTableBorders({ top: '2px solid #000' })).toBe(false)
+    expect(editor.commands.setTableCellPadding({ top: 4 })).toBe(false)
+    expect(tableNode(editor).attrs.borders).toBeNull()
+  })
 })
 
 describe('setCellBorders', () => {
