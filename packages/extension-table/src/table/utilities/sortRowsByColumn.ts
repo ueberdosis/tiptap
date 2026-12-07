@@ -107,7 +107,7 @@ export function sortRowsByColumn(
   if (apply) {
     const selection = tr.selection
 
-    moveRows(tr, table.start, rows, order)
+    moveRows(tr, table.start, rows, order, dataRows)
     tr.setSelection(moveSelection(tr.doc, selection, table.start, rows, order))
   }
 
@@ -115,11 +115,28 @@ export function sortRowsByColumn(
 }
 
 /**
- * Puts the rows in `order` with as few moves as possible. The rows of a longest run that is
- * already in order stay, and every other row is deleted and inserted at its new place.
+ * Puts the rows in `order` with as few moves as possible. Header rows stay, and so do the
+ * data rows of a longest run that is already in order. Every other row is deleted and
+ * inserted at its new place.
  */
-function moveRows(tr: Transaction, tableStart: number, rows: PMNode[], order: number[]) {
-  const staying = new Set(longestIncreasingSubsequence(order))
+function moveRows(
+  tr: Transaction,
+  tableStart: number,
+  rows: PMNode[],
+  order: number[],
+  dataRows: number[],
+) {
+  const isData = new Set(dataRows)
+  const headersBefore = (index: number) =>
+    rows.slice(0, index).filter((_, row) => !isData.has(row)).length
+  // A data row can stay only when it ends up between the same header rows as before.
+  const candidates = order.filter(
+    (row, slot) => isData.has(row) && headersBefore(row) === headersBefore(slot),
+  )
+  const staying = new Set([
+    ...rows.map((_, row) => row).filter(row => !isData.has(row)),
+    ...longestIncreasingSubsequence(candidates),
+  ])
   let pos = tableStart + rows.reduce((size, row) => size + row.nodeSize, 0)
 
   // From the end, so the positions of the rows before stay valid.
