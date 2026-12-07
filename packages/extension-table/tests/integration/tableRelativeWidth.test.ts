@@ -314,4 +314,25 @@ describe('relative table width', () => {
     expect(cells.child(1).attrs.colwidth).toEqual([300])
     expect(editor.state.doc.firstChild?.attrs.width).toBe(80)
   })
+
+  it('keeps a column width that changed during a drag', () => {
+    editor = createStyledEditor({ width: 50 }, true)
+
+    const { view } = editor
+    const { window } = startMeasuredDrag(view)
+    // The second cell of the only row: table, row, first cell with an empty paragraph.
+    const secondCellPos = 1 + 1 + view.state.doc.firstChild!.firstChild!.firstChild!.nodeSize
+    const secondCell = view.state.doc.nodeAt(secondCellPos)!
+
+    view.dispatch(
+      view.state.tr.setNodeMarkup(secondCellPos, null, { ...secondCell.attrs, colwidth: [400] }),
+    )
+    window.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 150 }))
+
+    const cells = editor.state.doc.firstChild!.firstChild!
+
+    expect(cells.child(0).attrs.colwidth).toEqual([100])
+    expect(cells.child(1).attrs.colwidth).toEqual([400])
+    expect(editor.state.doc.firstChild?.attrs.width).toBe(50)
+  })
 })
