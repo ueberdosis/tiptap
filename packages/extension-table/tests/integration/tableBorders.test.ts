@@ -294,6 +294,21 @@ describe('setCellBorders', () => {
     expect(editor.can().setCellBorders({ top: '1px solid #000' })).toBe(false)
   })
 
+  it('sets the borders and padding of a cell that a node selection selects, in a chain', () => {
+    editor = twoCells()
+
+    expect(
+      editor
+        .chain()
+        .setNodeSelection(SECOND_CELL)
+        .setCellBorders({ top: '1px solid #000' })
+        .setCellPadding({ left: 4 })
+        .run(),
+    ).toBe(true)
+    expect(cellBorders(editor)[1]).toEqual({ top: '1px solid #000' })
+    expect(tableNode(editor).firstChild!.child(1).attrs.padding).toEqual({ left: 4 })
+  })
+
   it('keeps a side when its new value is invalid', () => {
     editor = twoCells()
     editor.commands.setTextSelection(IN_TABLE)

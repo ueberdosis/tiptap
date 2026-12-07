@@ -1,12 +1,12 @@
 import type { CommandProps } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
-import { cellAround, CellSelection } from '@tiptap/pm/tables'
 
+import { getSelectedCells } from './getSelectedCells.js'
 import { isSameAttribute } from './isSameAttribute.js'
 
 /**
- * Sets an attribute of each selected cell, or of the cell with the cursor, to a value
+ * Sets an attribute of each selected cell, as `getSelectedCells()` finds them, to a value
  * computed from the cell.
  *
  * @param normalize - Brings a value into one form, so a value stored with its keys in
@@ -21,24 +21,11 @@ export function updateSelectedCells(
   normalize: (value: unknown) => unknown,
   next: (cell: PMNode) => unknown,
 ): boolean {
-  const changes: Array<{ pos: number; value: unknown }> = []
-  const change = (cell: PMNode, pos: number) => {
-    const value = next(cell)
+  const changes = getSelectedCells(tr.selection).flatMap(({ node, pos }) => {
+    const value = next(node)
 
-    if (!isSameAttribute(value, cell.attrs[name], normalize)) {
-      changes.push({ pos, value })
-    }
-  }
-
-  if (tr.selection instanceof CellSelection) {
-    tr.selection.forEachCell(change)
-  } else {
-    const $cell = cellAround(tr.selection.$head)
-
-    if ($cell?.nodeAfter) {
-      change($cell.nodeAfter, $cell.pos)
-    }
-  }
+    return isSameAttribute(value, node.attrs[name], normalize) ? [] : [{ pos, value }]
+  })
 
   if (dispatch) {
     // Attributes do not change the size of a node, so the positions stay valid.
