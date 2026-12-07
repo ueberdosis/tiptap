@@ -177,6 +177,36 @@ describe('table and cell borders', () => {
 })
 
 describe('setTableBorders', () => {
+  it('shows the borders over an important one in HTMLAttributes.style, as getHTML() writes it', () => {
+    const element = document.createElement('div')
+    const override = '--tt-table-border-top: 1px solid red !important'
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ resizable: true, HTMLAttributes: { style: override } }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: table(),
+    })
+    editor.commands.setTextSelection(IN_TABLE)
+    const shown = () =>
+      element.querySelector('table')!.style.getPropertyValue('--tt-table-border-top')
+
+    expect(editor.commands.setTableBorders({ top: '2px solid blue' })).toBe(true)
+    expect(shown()).toBe('2px solid blue')
+    expect(editor.getHTML()).toContain('--tt-table-border-top: 2px solid blue')
+
+    expect(editor.commands.setTableBorders(null)).toBe(true)
+    expect(shown()).toBe('1px solid red')
+  })
+
   it('sets the borders of the table around the selection, and removes them', () => {
     editor = createEditor(table())
     editor.commands.setTextSelection(IN_TABLE)
