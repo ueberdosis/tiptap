@@ -1,7 +1,6 @@
 import './styles.scss'
 
 import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details'
-import UniqueID from '@tiptap/extension-unique-id'
 import { Placeholder } from '@tiptap/extensions'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -19,7 +18,6 @@ export default () => {
       }),
       DetailsSummary,
       DetailsContent,
-      UniqueID.configure({ types: ['details'] }),
       Placeholder.configure({
         includeChildren: true,
         placeholder: ({ node }) => {
@@ -33,7 +31,7 @@ export default () => {
     ],
     content: `
       <p>Look at these details</p>
-      <details data-id="details-1">
+      <details>
         <summary>This is a summary</summary>
         <p>Surprise!</p>
       </details>
@@ -49,12 +47,11 @@ export default () => {
     `,
   })
 
-  const { canSetDetails, canUnsetDetails, html } = useEditorState({
+  const { canSetDetails, canUnsetDetails } = useEditorState({
     editor,
     selector: ctx => ({
       canSetDetails: ctx.editor.can().setDetails() ?? false,
       canUnsetDetails: ctx.editor.can().unsetDetails() ?? false,
-      html: ctx.editor.getHTML(),
     }),
   })
 
@@ -95,12 +92,6 @@ export default () => {
         </div>
       </div>
       <EditorContent editor={editor} />
-      <div className="output-group">
-        <p>HTML</p>
-        <pre>
-          <code>{html}</code>
-        </pre>
-      </div>
     </>
   )
 }
