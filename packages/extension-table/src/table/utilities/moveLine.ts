@@ -39,20 +39,18 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: Table
       return false
     }
 
-    if (!dispatch) {
-      return true
-    }
-
     const target = lineRange(map, isRow, to)
     const size = origin[1] - origin[0] + 1
     const start = landingIndex(origin, target, size)
+    const movedTable = moveTableLines(table.node, isRow, origin, start)
+
+    if (!movedTable || !dispatch) {
+      return !!movedTable
+    }
+
     const before = tr.selection
 
-    tr.replaceWith(
-      table.pos,
-      table.pos + table.node.nodeSize,
-      moveTableLines(table.node, isRow, origin, start),
-    )
+    tr.replaceWith(table.pos, table.pos + table.node.nodeSize, movedTable)
 
     if (isRow) {
       keepRowAttributes(tr, table, newIndexOf(origin, start, count))
