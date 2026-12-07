@@ -88,6 +88,17 @@ describe('clipToRowHeight', () => {
     )
   })
 
+  it('keeps content next to a wrapper, which the editor never writes', () => {
+    const editor = createEditor(
+      false,
+      '<table><tbody><tr><td><div data-tt-cell-content=""><p>a</p></div><p>b</p></td></tr></tbody></table>',
+    )
+
+    editors.push(editor)
+
+    expect(editor.state.doc.textContent).toBe('ab')
+  })
+
   it('does not clip a cell that spans rows', () => {
     const editor = createEditor(
       true,

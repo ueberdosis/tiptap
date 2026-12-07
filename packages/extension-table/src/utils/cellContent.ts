@@ -40,13 +40,22 @@ export function renderCellContent(clipToRowHeight: boolean, rowspan: number): DO
 
 /**
  * Finds the element that holds a cell's content: the wrapper when the HTML has one, so a
- * cell parses the same with and without `clipToRowHeight`.
+ * cell parses the same with and without `clipToRowHeight`. A wrapper next to other content,
+ * which the editor never writes, is parsed as part of the cell, so nothing is dropped.
  */
 export function findCellContent(cell: Node): HTMLElement {
   const element = cell as HTMLElement
-  const wrapper = Array.from(element.children).find(child =>
-    child.hasAttribute(CELL_CONTENT_ATTRIBUTE),
+  // Elements and text count, but not whitespace between tags or comments.
+  const children = Array.from(element.childNodes).filter(child =>
+    child.nodeType === child.TEXT_NODE
+      ? !!child.textContent?.trim()
+      : child.nodeType === child.ELEMENT_NODE,
   )
+  const [wrapper] = children
 
-  return (wrapper as HTMLElement | undefined) ?? element
+  return children.length === 1 &&
+    wrapper.nodeType === wrapper.ELEMENT_NODE &&
+    (wrapper as HTMLElement).hasAttribute(CELL_CONTENT_ATTRIBUTE)
+    ? (wrapper as HTMLElement)
+    : element
 }
