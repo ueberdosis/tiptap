@@ -35,7 +35,8 @@ class WordClipboardSerializer extends DOMSerializer {
  *
  * It sets the editor's `clipboardSerializer`, and ProseMirror uses only one: the first it
  * finds. So `editorProps.clipboardSerializer` or a plugin before this one turns it off, and it
- * replaces the serializer of every plugin after it.
+ * replaces the serializer of every plugin after it. That is why the row adds it only with its
+ * `wordClipboard` option.
  */
 export function copyRowHeightsForWord(schema: Schema): Plugin {
   const { nodes, marks } = DOMSerializer.fromSchema(schema)

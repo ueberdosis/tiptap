@@ -52,7 +52,7 @@ export default () => {
   const editor = useEditor({
     extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
     content: `
-        <p>Click a cell, then turn its row, its column or only that cell into header cells. Click the same button again to turn them back into normal cells.</p>
+        <p>Click a cell, then turn the first row, the first column or only that cell into header cells. Click the same button again to turn them back into normal cells.</p>
         <table>
           <tbody>
             <tr>
