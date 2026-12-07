@@ -1,6 +1,9 @@
+import { Blockquote } from '@tiptap/extension-blockquote'
+import { Bold } from '@tiptap/extension-bold'
 import { Code } from '@tiptap/extension-code'
 import Document from '@tiptap/extension-document'
 import HardBreak from '@tiptap/extension-hard-break'
+import Heading from '@tiptap/extension-heading'
 import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
@@ -304,5 +307,120 @@ describe('table markdown — pipe escaping when serializing cells', () => {
     const serialized = manager.serialize(manager.parse(codeSpanMarkdown))
 
     expect(serialized).toContain('`a \\|\\| b`')
+  })
+})
+
+describe('table markdown — consecutive tables and surrounding blocks', () => {
+  const manager = new MarkdownManager({
+    extensions: [Document, Paragraph, Text, Heading, Blockquote, Bold, Code, HardBreak, TableKit],
+  })
+
+  it('serializes a single table without leading or trailing blank lines', () => {
+    const doc = manager.parse('| a |\n| --- |\n| b |')
+
+    expect(manager.serialize(doc)).toBe('| a   |\n| --- |\n| b   |')
+  })
+
+  it('keeps two consecutive tables stable across repeated round trips', () => {
+    const initial = '| a |\n| --- |\n| b |\n\n| c |\n| --- |\n| d |'
+    const expected = '| a   |\n| --- |\n| b   |\n\n| c   |\n| --- |\n| d   |'
+
+    let markdown = initial
+    for (let pass = 0; pass < 4; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual(['table', 'table'])
+      markdown = manager.serialize(doc)
+      expect(markdown).toBe(expected)
+    }
+
+    expect(markdown).not.toContain('&nbsp;')
+  })
+
+  it('keeps three consecutive tables stable across repeated round trips', () => {
+    let markdown = '| a |\n| --- |\n| 1 |\n\n| b |\n| --- |\n| 2 |\n\n| c |\n| --- |\n| 3 |'
+    const expected =
+      '| a   |\n| --- |\n| 1   |\n\n| b   |\n| --- |\n| 2   |\n\n| c   |\n| --- |\n| 3   |'
+
+    for (let pass = 0; pass < 4; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual(['table', 'table', 'table'])
+      markdown = manager.serialize(doc)
+      expect(markdown).toBe(expected)
+    }
+  })
+
+  it('preserves an intentional empty paragraph between two tables across round trips', () => {
+    const initial = '| a |\n| --- |\n| b |\n\n\n\n| c |\n| --- |\n| d |'
+    const expected = '| a   |\n| --- |\n| b   |\n\n\n\n| c   |\n| --- |\n| d   |'
+
+    let markdown = initial
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual(['table', 'paragraph', 'table'])
+      expect(doc.content?.[1]).toEqual({ type: 'paragraph', content: [] })
+      markdown = manager.serialize(doc)
+      expect(markdown).toBe(expected)
+    }
+  })
+
+  it('round-trips a table surrounded by paragraphs without extra blank lines', () => {
+    let markdown = 'Before\n\n| a |\n| --- |\n| b |\n\nAfter'
+    const expected = 'Before\n\n| a   |\n| --- |\n| b   |\n\nAfter'
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual([
+        'paragraph',
+        'table',
+        'paragraph',
+      ])
+      markdown = manager.serialize(doc)
+      expect(markdown).toBe(expected)
+    }
+  })
+
+  it('round-trips a table followed by a heading without extra blank lines', () => {
+    let markdown = '| a |\n| --- |\n| b |\n\n# Heading'
+    const expected = '| a   |\n| --- |\n| b   |\n\n# Heading'
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual(['table', 'heading'])
+      markdown = manager.serialize(doc)
+      expect(markdown).toBe(expected)
+    }
+  })
+
+  it('round-trips a table inside a blockquote without stray quote lines', () => {
+    let markdown = '> | a |\n> | --- |\n> | b |'
+    const expected = '> | a   |\n> | --- |\n> | b   |'
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual(['blockquote'])
+      expect((doc.content?.[0]?.content ?? []).map(node => node.type)).toEqual(['table'])
+      markdown = manager.serialize(doc)
+      expect(markdown).toBe(expected)
+    }
+  })
+
+  it('round-trips consecutive tables containing inline formatting, pipes, and line breaks', () => {
+    let markdown =
+      '| Col |\n| --- |\n| **bold** and `a \\|\\| b` |\n\n| Notes |\n| --- |\n| line 1<br>line 2 |'
+    let previous = ''
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual(['table', 'table'])
+      markdown = manager.serialize(doc)
+      if (pass > 0) {
+        expect(markdown).toBe(previous)
+      }
+      previous = markdown
+    }
+
+    expect(markdown).toContain('**bold**')
+    expect(markdown).toContain('`a \\|\\| b`')
+    expect(markdown).toContain('line 1<br>line 2')
   })
 })
