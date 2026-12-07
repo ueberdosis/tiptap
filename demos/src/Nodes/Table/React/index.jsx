@@ -9,15 +9,16 @@ import { isInTable, selectedRect } from '@tiptap/pm/tables'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
 
-// The index of the cursor's row and column, or null outside a table.
+// The index of the cursor's row and column, or null outside a table. A merged cell ends
+// before `bottom` and `right`, so they are the row below it and the column right of it.
 const getCursorCell = state => {
   if (!isInTable(state)) {
     return null
   }
 
-  const { top, left } = selectedRect(state)
+  const { top, left, bottom, right } = selectedRect(state)
 
-  return { row: top, column: left }
+  return { row: top, column: left, bottom, right }
 }
 
 const Sidebar = ({ editor }) => {
@@ -40,7 +41,7 @@ const Sidebar = ({ editor }) => {
         canMoveRowUp:
           !!cell && ctx.editor.can().moveRow({ from: cell.row, to: cell.row - 1, select: false }),
         canMoveRowDown:
-          !!cell && ctx.editor.can().moveRow({ from: cell.row, to: cell.row + 1, select: false }),
+          !!cell && ctx.editor.can().moveRow({ from: cell.row, to: cell.bottom, select: false }),
         canDuplicateRow:
           !!cell && ctx.editor.can().duplicateRow({ index: cell.row, select: false }),
         canDeleteRow: ctx.editor.can().deleteRow(),
@@ -51,7 +52,7 @@ const Sidebar = ({ editor }) => {
           ctx.editor.can().moveColumn({ from: cell.column, to: cell.column - 1, select: false }),
         canMoveColumnRight:
           !!cell &&
-          ctx.editor.can().moveColumn({ from: cell.column, to: cell.column + 1, select: false }),
+          ctx.editor.can().moveColumn({ from: cell.column, to: cell.right, select: false }),
         canDuplicateColumn:
           !!cell && ctx.editor.can().duplicateColumn({ index: cell.column, select: false }),
         canDeleteColumn: ctx.editor.can().deleteColumn(),
@@ -115,11 +116,7 @@ const Sidebar = ({ editor }) => {
         </button>
         <button
           onClick={() =>
-            editor
-              .chain()
-              .focus()
-              .moveRow({ from: cell.row, to: cell.row + 1, select: false })
-              .run()
+            editor.chain().focus().moveRow({ from: cell.row, to: cell.bottom, select: false }).run()
           }
           disabled={!editorState.canMoveRowDown}
         >
@@ -172,7 +169,7 @@ const Sidebar = ({ editor }) => {
             editor
               .chain()
               .focus()
-              .moveColumn({ from: cell.column, to: cell.column + 1, select: false })
+              .moveColumn({ from: cell.column, to: cell.right, select: false })
               .run()
           }
           disabled={!editorState.canMoveColumnRight}

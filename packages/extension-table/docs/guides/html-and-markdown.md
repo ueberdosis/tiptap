@@ -1,6 +1,6 @@
 # Tables in HTML and Markdown
 
-A table is stored in `getJSON()` and `getHTML()` with its column widths as attributes, and Markdown keeps only the text, the header row and the alignment.
+A table is stored in `getJSON()` and `getHTML()` with its column widths as attributes, and Markdown keeps the text with its inline formatting, the header row and the alignment.
 
 ## What getJSON() stores
 
@@ -46,7 +46,7 @@ The editor reads a cell's width from `colwidth`, such as `colwidth="180,120"`. I
 
 ## The wrapper in saved HTML
 
-In the editor, every table sits in a `<div class="tableWrapper">`. `getHTML()` has no wrapper by default, so a page that shows saved HTML gets tables without it. The Table option `renderWrapper` affects only `renderHTML` and `getHTML()`:
+With the default `View`, every table in the editor sits in a `<div class="tableWrapper">`. `getHTML()` has no wrapper by default, so a page that shows saved HTML gets tables without it. The Table option `renderWrapper` affects only `renderHTML` and `getHTML()`:
 
 ```ts
 TableKit.configure({
@@ -54,13 +54,13 @@ TableKit.configure({
 })
 ```
 
-With it, `getHTML()` returns each table inside `<div class="tableWrapper">`, and the same CSS works in the editor and on the page. Reading HTML ignores the wrapper.
+With it, `getHTML()` returns each table inside `<div class="tableWrapper">`, and the same CSS works in the editor and on the page. Reading HTML ignores the wrapper. With `View: null`, the editor renders tables with `renderHTML` as well, so there `renderWrapper` also decides whether the editor has the wrapper.
 
 ## Repair a broken table
 
-A table is broken when its rows have different numbers of cells, or a merged cell spans past the end of the table. After each change to a table, such as typing in it, the editor repairs that table by adding the missing cells and shortening the spans.
+A table is broken when its rows cover different numbers of columns, or a merged cell spans past the end of the table. After each change to a table, such as typing in it, the editor repairs that table by adding the missing cells and shortening the spans.
 
-Content you load with `setContent()` is repaired right away, because loading it is a change. A table in the `content` you create the editor with stays as it is until the user changes it. To repair it at once, call `fixTables()` right after you create the editor. It takes no arguments and returns `true`, also when nothing needed repair.
+Content you load with `setContent()` in a mounted editor is repaired right away, because loading it is a change. A table in the `content` you create the editor with stays as it is until the user changes it, and so does content you load into an editor without a view, such as a headless one. To repair it at once, call `fixTables()` right after you create the editor or load the content. It takes no arguments and returns `true`, also when nothing needed repair.
 
 ```ts
 const editor = new Editor({
@@ -77,14 +77,14 @@ editor.commands.fixTables()
 
 With the [Markdown](/editor/markdown) extension, tables are read from and written to GitHub Flavored Markdown tables. A Markdown table has a header row and plain cells, so writing a table changes some content, as this table shows:
 
-| Editor table                                | In Markdown                                                           |
-| ------------------------------------------- | --------------------------------------------------------------------- |
-| Header cells                                | Kept. A table without a header row gets an empty one.                 |
-| Alignment (`align`)                         | Kept, taken from the first cell of the column that has one.           |
-| Cell with several paragraphs or line breaks | One line, with `<br>` between the lines. Reading restores the breaks. |
-| Merged cell                                 | One ordinary cell. Rows with fewer cells are padded with empty ones.  |
-| Pipe character in a cell                    | Written as `\|`.                                                      |
-| Column widths                               | Left out.                                                             |
-| `colspan` and `rowspan`                     | Left out.                                                             |
+| Editor table                                | In Markdown                                                                                                                                        |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header cells                                | Only a header row is kept. Header cells elsewhere, such as a header column, become ordinary cells. A table without a header row gets an empty one. |
+| Alignment (`align`)                         | Kept, taken from the first cell of the column that has one.                                                                                        |
+| Cell with several paragraphs or line breaks | One line, with `<br>` between the lines. Reading restores the breaks in the browser. On a server without `DOMParser`, `<br>` stays text.           |
+| Merged cell                                 | One ordinary cell, so cells after it move to the left. Rows with fewer cells are padded with empty ones.                                           |
+| Pipe character in a cell                    | Written as `\|`.                                                                                                                                   |
+| Column widths                               | Left out.                                                                                                                                          |
+| `colspan` and `rowspan`                     | Left out.                                                                                                                                          |
 
 A Markdown table becomes a table with a header row of `tableHeader` cells.

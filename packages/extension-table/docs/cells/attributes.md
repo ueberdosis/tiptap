@@ -85,6 +85,8 @@ Header cells are a node of their own. To align them too, extend `TableHeader` th
 An attribute that belongs to the whole table, such as striped rows, goes on the `Table` node. Extend `Table` the same way, and set the attribute with `updateAttributes()` while the cursor is in the table:
 
 ```ts
+import { Table } from '@tiptap/extension-table'
+
 const CustomTable = Table.extend({
   addAttributes() {
     return {
