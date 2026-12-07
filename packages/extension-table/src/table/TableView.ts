@@ -109,13 +109,13 @@ export class TableView implements NodeView {
       }
     }
 
-    // User styles from the ProseMirror document node, which may come from HTML parsing
-    // (e.g. <table style="...">), replace the style of the extension-configured
-    // HTMLAttributes. The cell padding and borders are merged in as `getHTML()` merges them:
-    // they replace a declaration of the same property, also one marked `!important`.
-    const userStyle = node.attrs.style || HTMLAttributes.style
+    // Merged in the order of `renderHTML`, so the editor shows what `getHTML()` writes: the
+    // extension-configured style, then the node's own style, which may come from HTML
+    // parsing (e.g. <table style="...">), then the cell padding and borders. A later
+    // declaration of the same property replaces an earlier one, also one marked `!important`.
     const { style } = mergeAttributes(
-      { style: userStyle ? String(userStyle) : '' },
+      { style: HTMLAttributes.style ? String(HTMLAttributes.style) : '' },
+      { style: node.attrs.style ? String(node.attrs.style) : '' },
       { style: tableCustomProperties(node) },
     )
 
