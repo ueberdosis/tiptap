@@ -11,21 +11,28 @@ import React from 'react'
 const Sidebar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canInsertTable: ctx.editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
-      canDeleteTable: ctx.editor.can().deleteTable(),
-      canAddRowBefore: ctx.editor.can().addRowBefore(),
-      canAddRowAfter: ctx.editor.can().addRowAfter(),
-      canDeleteRow: ctx.editor.can().deleteRow(),
-      canAddColumnBefore: ctx.editor.can().addColumnBefore(),
-      canAddColumnAfter: ctx.editor.can().addColumnAfter(),
-      canDeleteColumn: ctx.editor.can().deleteColumn(),
-      canMergeCells: ctx.editor.can().mergeCells(),
-      canSplitCell: ctx.editor.can().splitCell(),
-      canToggleHeaderCell: ctx.editor.can().toggleHeaderCell(),
-      canToggleHeaderRow: ctx.editor.can().toggleHeaderRow(),
-      canToggleHeaderColumn: ctx.editor.can().toggleHeaderColumn(),
-    }),
+    selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
+      return {
+        canInsertTable: ctx.editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+        canDeleteTable: ctx.editor.can().deleteTable(),
+        canAddRowBefore: ctx.editor.can().addRowBefore(),
+        canAddRowAfter: ctx.editor.can().addRowAfter(),
+        canDeleteRow: ctx.editor.can().deleteRow(),
+        canAddColumnBefore: ctx.editor.can().addColumnBefore(),
+        canAddColumnAfter: ctx.editor.can().addColumnAfter(),
+        canDeleteColumn: ctx.editor.can().deleteColumn(),
+        canMergeCells: ctx.editor.can().mergeCells(),
+        canSplitCell: ctx.editor.can().splitCell(),
+        canToggleHeaderCell: ctx.editor.can().toggleHeaderCell(),
+        canToggleHeaderRow: ctx.editor.can().toggleHeaderRow(),
+        canToggleHeaderColumn: ctx.editor.can().toggleHeaderColumn(),
+      }
+    },
   })
 
   return (

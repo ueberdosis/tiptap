@@ -11,16 +11,23 @@ import React from 'react'
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canInsertTable: ctx.editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
-      canAddRowBefore: ctx.editor.can().addRowBefore(),
-      canAddRowAfter: ctx.editor.can().addRowAfter(),
-      canAddColumnBefore: ctx.editor.can().addColumnBefore(),
-      canAddColumnAfter: ctx.editor.can().addColumnAfter(),
-      canDeleteRow: ctx.editor.can().deleteRow(),
-      canDeleteColumn: ctx.editor.can().deleteColumn(),
-      canDeleteTable: ctx.editor.can().deleteTable(),
-    }),
+    selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
+      return {
+        canInsertTable: ctx.editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+        canAddRowBefore: ctx.editor.can().addRowBefore(),
+        canAddRowAfter: ctx.editor.can().addRowAfter(),
+        canAddColumnBefore: ctx.editor.can().addColumnBefore(),
+        canAddColumnAfter: ctx.editor.can().addColumnAfter(),
+        canDeleteRow: ctx.editor.can().deleteRow(),
+        canDeleteColumn: ctx.editor.can().deleteColumn(),
+        canDeleteTable: ctx.editor.can().deleteTable(),
+      }
+    },
   })
 
   if (!editor) {
