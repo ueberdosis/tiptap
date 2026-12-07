@@ -142,6 +142,17 @@ export function rowResizing({
       }
 
       return {
+        // A drag whose row was deleted ends without a release. Its window listeners go
+        // with it, or the next move over another row's edge would go on with it there.
+        update: (view, previousState) => {
+          const before = rowResizingPluginKey.getState(previousState)
+          const now = rowResizingPluginKey.getState(view.state)
+
+          if (before?.dragging && now?.activeRow === -1) {
+            dragListeners.get(view)?.remove()
+            dragListeners.delete(view)
+          }
+        },
         destroy: () => dragListeners.get(editorView)?.remove(),
       }
     },
@@ -338,10 +349,7 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
   const win = view.dom.ownerDocument.defaultView ?? window
 
   const move = (pointer: MouseEvent) => {
-    // The drag ended without a release when its row was deleted.
-    const ended = (rowResizingPluginKey.getState(view.state)?.activeRow ?? -1) < 0
-
-    if (!pointer.buttons || ended) {
+    if (!pointer.buttons) {
       finish(pointer)
 
       return
