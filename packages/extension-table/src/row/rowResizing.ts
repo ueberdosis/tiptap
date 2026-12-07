@@ -174,8 +174,8 @@ export function rowResizing({
 
           return false
         },
-        mousedown: (view, event) => startDrag(view, event),
-        dblclick: (view, event) => resetHeight(view, event),
+        mousedown: (view, event) => startDrag(view, event, handleWidth),
+        dblclick: (view, event) => resetHeight(view, event, handleWidth),
       },
     },
   })
@@ -222,9 +222,12 @@ function findRowAtEdge(view: EditorView, event: MouseEvent, handleWidth: number)
 
   // The zone reaches `handleWidth` to both sides of the edge, as for columns. The line a
   // stylesheet draws sits on the edge, so its lower half is over the next row's cells.
+  // In a row lower than twice the zone, both zones reach the pointer, and the nearer edge wins.
   const { top, bottom } = target.getBoundingClientRect()
-  const atBottom = Math.abs(bottom - event.clientY) <= handleWidth
-  const atTop = !atBottom && Math.abs(event.clientY - top) <= handleWidth
+  const toBottom = Math.abs(bottom - event.clientY)
+  const toTop = Math.abs(event.clientY - top)
+  const atBottom = toBottom <= handleWidth && toBottom <= toTop
+  const atTop = !atBottom && toTop <= handleWidth
 
   if (!atBottom && !atTop) {
     return -1
@@ -317,13 +320,25 @@ function isSameHeight(current: unknown, next: RowHeight): boolean {
   return JSON.stringify(normalizeRowHeight(current)) === JSON.stringify(next)
 }
 
-function startDrag(view: EditorView, event: MouseEvent): boolean {
+// The row whose edge is under the pointer of a press or double click. The handle drawn on
+// hover can be stale, since content that scrolls under a still pointer sends no `mousemove`.
+function rowAtPress(view: EditorView, event: MouseEvent, handleWidth: number): number {
   const resizeState = rowResizingPluginKey.getState(view.state)
 
-  if (!view.editable || !resizeState || resizeState.activeRow < 0 || resizeState.dragging) {
-    return false
+  if (!view.editable || !resizeState || resizeState.dragging) {
+    return -1
   }
 
+  const activeRow = findRowAtEdge(view, event, handleWidth)
+
+  if (activeRow > -1 && activeRow !== resizeState.activeRow) {
+    setMeta(view, { setActiveRow: activeRow })
+  }
+
+  return activeRow
+}
+
+function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): boolean {
   // Only the main button drags, and on the corner of a cell the column's handle wins.
   if (
     event.button !== 0 ||
@@ -332,8 +347,14 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
     return false
   }
 
-  const rowDOM = view.nodeDOM(resizeState.activeRow)
-  const startRow = view.state.doc.nodeAt(resizeState.activeRow)
+  const activeRow = rowAtPress(view, event, handleWidth)
+
+  if (activeRow < 0) {
+    return false
+  }
+
+  const rowDOM = view.nodeDOM(activeRow)
+  const startRow = view.state.doc.nodeAt(activeRow)
 
   if (!(rowDOM instanceof HTMLElement) || !startRow) {
     return false
@@ -341,59 +362,65 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
 
   const startY = event.clientY
   const startHeight = measureRowHeight(rowDOM, startRow.attrs.height)
-  const belowContent = view.state.doc.resolve(resizeState.activeRow).parent.attrs
-    .rowResizeBelowContent
+  const belowContent = view.state.doc.resolve(activeRow).parent.attrs.rowResizeBelowContent
   const contentHeight = belowContent === true ? measureContentHeight(rowDOM) : null
-  const offsetAt = (pointer: MouseEvent) =>
-    Math.max(MIN_ROW_HEIGHT - startHeight, pointer.clientY - startY)
+  const offsetAt = (clientY: number) => Math.max(MIN_ROW_HEIGHT - startHeight, clientY - startY)
   const win = view.dom.ownerDocument.defaultView ?? window
+  // Where the pointer last was with the button held. A button released outside the window
+  // sends no `mouseup`, and the move that comes back in is no longer part of the drag.
+  let heldY = startY
 
   const move = (pointer: MouseEvent) => {
     if (!pointer.buttons) {
-      finish(pointer)
+      finish(heldY)
 
       return
     }
 
-    setMeta(view, { setDragging: { startHeight, contentHeight, offset: offsetAt(pointer) } })
+    heldY = pointer.clientY
+    setMeta(view, { setDragging: { startHeight, contentHeight, offset: offsetAt(heldY) } })
   }
+
+  const release = (pointer: MouseEvent) => finish(pointer.clientY)
 
   const listeners: WindowListeners = {
     add: () => {
-      win.addEventListener('mouseup', finish)
+      win.addEventListener('mouseup', release)
       win.addEventListener('mousemove', move)
     },
     remove: () => {
-      win.removeEventListener('mouseup', finish)
+      win.removeEventListener('mouseup', release)
       win.removeEventListener('mousemove', move)
     },
   }
 
-  const finish = (pointer: MouseEvent) => {
+  const finish = (clientY: number) => {
     listeners.remove()
     dragListeners.delete(view)
 
-    const { activeRow } = rowResizingPluginKey.getState(view.state) ?? { activeRow: -1 }
-    const row = activeRow > -1 ? view.state.doc.nodeAt(activeRow) : null
+    const { activeRow: row } = rowResizingPluginKey.getState(view.state) ?? { activeRow: -1 }
+    const rowNode = row > -1 ? view.state.doc.nodeAt(row) : null
     const tr = view.state.tr.setMeta(rowResizingPluginKey, { setDragging: null })
 
-    const height = row
-      ? draggedRowHeight(row.attrs.height, startHeight + offsetAt(pointer), contentHeight)
+    const height = rowNode
+      ? draggedRowHeight(rowNode.attrs.height, startHeight + offsetAt(clientY), contentHeight)
       : null
 
     // A click on the handle is no drag, so an auto row stays auto.
-    const moved = Math.abs(pointer.clientY - startY) > CLICK_TOLERANCE
+    const moved = Math.abs(clientY - startY) > CLICK_TOLERANCE
 
-    if (row && height && moved && !isSameHeight(row.attrs.height, height)) {
-      tr.setNodeAttribute(activeRow, 'height', height)
+    if (rowNode && height && moved && !isSameHeight(rowNode.attrs.height, height)) {
+      tr.setNodeAttribute(row, 'height', height)
     }
 
     view.dispatch(tr)
   }
 
-  setMeta(view, { setDragging: { startHeight, contentHeight, offset: 0 } })
+  // On before the drag starts: a transaction listener that deletes the row in reply to the
+  // start ends the drag right away, and the listeners have to be there to come off.
   dragListeners.set(view, listeners)
   listeners.add()
+  setMeta(view, { setDragging: { startHeight, contentHeight, offset: 0 } })
   event.preventDefault()
 
   return true
@@ -401,17 +428,17 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
 
 // A double click on the handle gives the row back its height from the content. The two
 // clicks before it are no drag, so they change nothing.
-function resetHeight(view: EditorView, event: MouseEvent): boolean {
-  const resizeState = rowResizingPluginKey.getState(view.state)
+function resetHeight(view: EditorView, event: MouseEvent, handleWidth: number): boolean {
+  const activeRow = rowAtPress(view, event, handleWidth)
 
-  if (!view.editable || !resizeState || resizeState.activeRow < 0 || resizeState.dragging) {
+  if (activeRow < 0) {
     return false
   }
 
-  const row = view.state.doc.nodeAt(resizeState.activeRow)
+  const row = view.state.doc.nodeAt(activeRow)
 
   if (row && row.attrs.height !== null) {
-    view.dispatch(view.state.tr.setNodeAttribute(resizeState.activeRow, 'height', null))
+    view.dispatch(view.state.tr.setNodeAttribute(activeRow, 'height', null))
   }
 
   event.preventDefault()
