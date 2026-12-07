@@ -105,8 +105,8 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     : 0
 
   // `columnResizing` would write pixel widths into the proportions, so the table would jump.
-  // Without a measured container, nothing resizes.
-  if (!tableElement || !colgroup || !containerWidth) {
+  // Without a measured container and table, nothing resizes.
+  if (!tableElement || !colgroup || !containerWidth || !tableElement.offsetWidth) {
     event.preventDefault()
 
     return true
