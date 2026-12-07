@@ -833,7 +833,8 @@ export const Table = Node.create<TableOptions>({
       setTableCellPadding:
         padding =>
         ({ tr, dispatch }) => {
-          const table = findTable(tr.selection.$from)
+          const tablePos = positionInTable(tr)
+          const table = tablePos === null ? undefined : findTable(tr.doc.resolve(tablePos))
           const next = table ? mergeCellPadding(table.node.attrs.cellPadding, padding) : null
 
           if (!table || isSameCellPadding(next, table.node.attrs.cellPadding)) {

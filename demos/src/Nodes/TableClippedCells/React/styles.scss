@@ -23,6 +23,15 @@
       box-sizing: border-box;
       min-width: 1em;
       padding: 6px 8px;
+      /* The chain the extension clips with, so padding set with a command shows too */
+      padding-top: var(
+        --tt-table-cell-padding-top,
+        var(--tt-table-style-cell-padding-top, var(--tt-table-default-cell-padding-top, 0px))
+      );
+      padding-bottom: var(
+        --tt-table-cell-padding-bottom,
+        var(--tt-table-style-cell-padding-bottom, var(--tt-table-default-cell-padding-bottom, 0px))
+      );
       position: relative;
       vertical-align: top;
 
