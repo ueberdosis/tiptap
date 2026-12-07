@@ -182,11 +182,12 @@ function applyMeta(tr: Transaction, previous: RowResizeState): RowResizeState {
   }
 
   if (previous.activeRow > -1 && tr.docChanged) {
-    // A row inserted right above the active one is inserted at its position, so the
-    // position has to move past it. A deleted row maps to the row after it, which the drag
-    // must not resize, so the drag ends.
-    const { pos: activeRow, deleted } = tr.mapping.mapResult(previous.activeRow, 1)
-    const row = deleted ? null : tr.doc.nodeAt(activeRow)
+    // Mapped from inside the row: the position before it counts as deleted also when only
+    // the row's attributes change, and a row inserted right above lands at that position.
+    // A deleted row would map to the row after it, which the drag must not resize.
+    const inside = tr.mapping.mapResult(previous.activeRow + 1, 1)
+    const activeRow = inside.pos - 1
+    const row = inside.deleted ? null : tr.doc.nodeAt(activeRow)
 
     return row?.type.spec.tableRole === 'row'
       ? { ...previous, activeRow }

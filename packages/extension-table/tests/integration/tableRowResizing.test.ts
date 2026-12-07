@@ -223,6 +223,20 @@ describe('row resizing', () => {
     expect(rows[1].attrs.height).toEqual({ rule: 'atLeast', value: 62 })
   })
 
+  it('goes on with the drag when the attributes of the dragged row change mid-drag', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+    editor.commands.setTextSelection(3)
+
+    drag(editor, ROW_HEIGHT + 20)
+    editor.commands.updateAttributes('tableRow', { height: { rule: 'atLeast', value: 10 } })
+
+    expect(rowResizingPluginKey.getState(editor.state)?.activeRow).toBe(1)
+
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
+  })
+
   it('ends the drag when the dragged row is deleted mid-drag', () => {
     editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
 
