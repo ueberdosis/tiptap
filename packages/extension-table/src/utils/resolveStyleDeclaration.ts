@@ -8,6 +8,10 @@ const IMPORTANT = /\s*!\s*important\s*$/i
  * Parsers read the `style` attribute rather than `element.style`, because a browser turns a
  * color into `rgb(...)` there, and not every environment lists custom properties in it.
  *
+ * It is not a full CSS parser. A `;` after an escaped quote or inside a comment still ends a
+ * declaration, and a declaration with an empty value is skipped, also for a custom property,
+ * where a browser would accept it.
+ *
  * @param style - The value of a `style` attribute.
  * @param property - The property, such as `background-color` or `--tt-table-cell-padding-top`.
  * @param isValid - Whether the property accepts a value. Accepts any value that is not empty
