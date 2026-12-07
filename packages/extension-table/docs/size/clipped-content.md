@@ -18,7 +18,7 @@ Each cell then puts its content into a `<div data-tt-cell-content>`, which cuts 
 Some content is never cut off:
 
 - **A cell that spans rows** with `rowspan`. Its rows grow past their exact height instead.
-- **A table nested in a cell.** An exact row around it does not cut it off.
+- **The cells of a table nested in a cell.** A nested row without its own height resets the exact height, so it does not take the height of the outer row. The outer cell still cuts off the nested table like any other content that does not fit.
 
 The cut-off line is the row height minus the cell's top and bottom padding. The cell reads that padding from the custom property `--tt-table-cell-padding-block`, so set it next to your cell padding, such as `12px` for `padding: 6px 8px`. Without it, the padding counts as `0px`, and the content runs into the bottom padding before it is cut off. HTML saved with the option on loads the same with it off, and the other way around.
 

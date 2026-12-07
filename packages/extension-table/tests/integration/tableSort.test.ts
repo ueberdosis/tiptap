@@ -3,7 +3,9 @@ import Document from '@tiptap/extension-document'
 import Image from '@tiptap/extension-image'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
-import { NodeSelection } from '@tiptap/pm/state'
+import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Transaction } from '@tiptap/pm/state'
+import { AllSelection, NodeSelection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
 import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -273,5 +275,57 @@ describe('sortByColumn', () => {
     expect(editor.state.selection).toBeInstanceOf(CellSelection)
     ;(editor.state.selection as CellSelection).forEachCell(cell => texts.push(cell.textContent))
     expect(texts).toEqual(['n1', 'n2', 'n3', 'n4'])
+  })
+
+  it('leaves the rows that keep their order untouched', () => {
+    editor = createEditor(table(row('a'), row('d'), row('b'), row('c'), row('e')))
+    editor.commands.setTextSelection(IN_TABLE)
+    const before = Array.from({ length: 5 }, (_, index) =>
+      editor!.state.doc.firstChild!.child(index),
+    )
+    let sort: Transaction | undefined
+
+    editor.on('transaction', ({ transaction }) => {
+      sort = transaction
+    })
+    editor.commands.sortByColumn({ index: 0 })
+
+    const after = editor.state.doc.firstChild!
+
+    expect(grid(editor)).toEqual(['a', 'b', 'c', 'd', 'e'])
+    // Only `d` moves, so the other rows are the same nodes.
+    expect([0, 1, 2, 4].map(index => after.child(index))).toEqual(
+      [0, 2, 3, 4].map(index => before[index]),
+    )
+    expect(sort?.steps).toHaveLength(2)
+
+    // An edit someone made at the same time in the text of `c` maps into `c`, as
+    // collaboration rebases it.
+    const rowStart = (rows: PMNode[], index: number) =>
+      1 + rows.slice(0, index).reduce((size, node) => size + node.nodeSize, 0)
+    const inC = rowStart(before, 3) + 3
+    const afterRows = Array.from({ length: 5 }, (_, index) => after.child(index))
+
+    expect(sort!.mapping.mapResult(inC).deleted).toBe(false)
+    expect(sort!.mapping.map(inC)).toBe(rowStart(afterRows, 2) + 3)
+  })
+
+  it('refuses a position past the end of the document, also under can()', () => {
+    editor = createEditor(table(row('b'), row('a')))
+
+    const pos = editor.state.doc.content.size + 10
+
+    expect(editor.can().sortByColumn({ index: 0, pos })).toBe(false)
+    expect(editor.commands.sortByColumn({ index: 0, pos })).toBe(false)
+    expect(editor.commands.sortByColumn({ index: 0, pos: -1 })).toBe(false)
+  })
+
+  it('keeps a selection of the whole document when sorting through pos', () => {
+    editor = createEditor(table(row('b'), row('a')))
+    editor.commands.selectAll()
+
+    expect(editor.commands.sortByColumn({ index: 0, pos: IN_TABLE })).toBe(true)
+    expect(grid(editor)).toEqual(['a', 'b'])
+    expect(editor.state.selection).toBeInstanceOf(AllSelection)
   })
 })
