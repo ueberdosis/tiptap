@@ -17,9 +17,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 // jsdom lays nothing out, so every cell and row is given the same 40px tall box.
 const ROW_HEIGHT = 40
 
+// `rowResizable: null` leaves the option out, so Table uses its default.
 const createEditor = (
   row: string,
-  rowResizable = true,
+  rowResizable: boolean | null = true,
   clipToRowHeight = false,
   rowResizeBelowContent = false,
 ) => {
@@ -33,7 +34,7 @@ const createEditor = (
       Document,
       Paragraph,
       Text,
-      Table.configure({ rowResizable }),
+      Table.configure(rowResizable === null ? {} : { rowResizable }),
       TableRow,
       TableCell.configure({ clipToRowHeight }),
       TableHeader.configure({ clipToRowHeight }),
@@ -196,7 +197,7 @@ describe('row resizing', () => {
   })
 
   it('is off by default', () => {
-    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', false)
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', null)
 
     mouse(editor.view.dom.querySelector('td p') as HTMLElement, 'mousemove', ROW_HEIGHT - 2)
 
@@ -307,6 +308,9 @@ describe('row resizing', () => {
     editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
 
     const removed = vi.spyOn(window, 'removeEventListener')
+    // After `destroy()`, `editor.view` is a stand-in. A leaked listener calls the real view.
+    const view = editor.view
+    const dispatched = vi.spyOn(view, 'dispatch')
 
     drag(editor, ROW_HEIGHT + 20)
     editor.destroy()
@@ -316,8 +320,7 @@ describe('row resizing', () => {
     expect(events).toContain('mousemove')
     expect(events).toContain('mouseup')
 
-    const dispatched = vi.spyOn(editor.view, 'dispatch')
-
+    dispatched.mockClear()
     mouse(window, 'mousemove', ROW_HEIGHT + 30, 1)
     mouse(window, 'mouseup', ROW_HEIGHT + 30)
 
@@ -366,6 +369,94 @@ describe('row resizing', () => {
     mouse(window, 'mousemove', ROW_HEIGHT + 40, 0)
 
     expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
+  })
+
+  it('ends a drag released outside the window where the button was last held', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    drag(editor, ROW_HEIGHT + 20)
+    // The pointer comes back in lower down, with the button already released.
+    mouse(window, 'mousemove', ROW_HEIGHT + 60, 0)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
+  })
+
+  it('does not drag or reset the row of a stale handle when the press is away from the edge', () => {
+    editor = createEditor(
+      '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
+    )
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+    // The handle shows, then the content scrolls under the still pointer.
+    mouse(paragraph, 'mousemove', ROW_HEIGHT - 2)
+    mouse(paragraph, 'mousedown', 20, 1)
+
+    expect(rowResizingPluginKey.getState(editor.state)).toEqual({ activeRow: -1, dragging: null })
+    // The press takes the stale handle and cursor away, without waiting for a move.
+    expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
+    expect(editor.view.dom.classList.contains('row-resize-cursor')).toBe(false)
+
+    // On the paragraph, so it also ends the cell selection the press started.
+    mouse(paragraph, 'mouseup', 20)
+    mouse(paragraph, 'dblclick', 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: 40 })
+  })
+
+  it('takes the nearer edge when the zones of both edges reach the pointer', () => {
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ rowResizable: true, handleWidth: 25 }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content:
+        '<table><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr>' +
+        '<tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>',
+    })
+
+    // 18px below the second row's top edge and 22px above its bottom edge.
+    mouse(editor.view.dom.querySelectorAll('td p')[2], 'mousemove', 18)
+
+    // The first row, whose bottom edge is the second row's top edge, at position 1.
+    expect(rowResizingPluginKey.getState(editor.state)?.activeRow).toBe(1)
+  })
+
+  it('stops listening to the window when a transaction listener deletes the row as the drag starts', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    const current = editor
+    const deleteFirstRow = () => {
+      const row = current.state.doc.firstChild!.firstChild!
+
+      if (row.textContent === 'ab' && rowResizingPluginKey.getState(current.state)?.dragging) {
+        current.view.dispatch(current.state.tr.delete(1, 1 + row.nodeSize))
+      }
+    }
+
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+    editor.on('transaction', deleteFirstRow)
+    mouse(paragraph, 'mousemove', ROW_HEIGHT - 2)
+    mouse(paragraph, 'mousedown', ROW_HEIGHT - 2, 1)
+    editor.off('transaction', deleteFirstRow)
+
+    expect(editor.state.doc.firstChild!.childCount).toBe(1)
+
+    // Still pressed, over the edge of the row that is left.
+    mouse(editor.view.dom.querySelector('td p') as HTMLElement, 'mousemove', ROW_HEIGHT - 2, 1)
+    mouse(window, 'mousemove', ROW_HEIGHT + 30, 1)
+    mouse(window, 'mouseup', ROW_HEIGHT + 30)
+
+    expect(firstRowHeight(editor)).toBeNull()
   })
 
   it('draws the handle on every cell that ends in the row, also one that spans into it', () => {
@@ -467,6 +558,10 @@ describe('row resizing', () => {
     // The column's handle needs `posAtCoords`, which finds nothing without a layout.
     editor.view.dispatch(editor.state.tr.setMeta(columnResizingPluginKey, { setHandle: 2 }))
     paragraph.dispatchEvent(new MouseEvent('mousedown', { ...corner, buttons: 1 }))
+
+    expect(columnResizingPluginKey.getState(editor.state)?.dragging).toBeTruthy()
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+
     mouse(window, 'mousemove', ROW_HEIGHT + 20, 1)
     mouse(window, 'mouseup', ROW_HEIGHT + 20)
 
