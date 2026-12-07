@@ -246,36 +246,37 @@ describe('cell commands', () => {
 
       expect(editor.can().clearCells()).toBe(false)
 
-      it('empties a cell with a required, validated attribute and keeps its value', () => {
-        const CellWithKind = TableCell.extend({
-          addAttributes() {
-            return {
-              ...this.parent?.(),
-              kind: {
-                isRequired: true,
-                validate: 'string',
-                parseHTML: element => element.getAttribute('data-kind'),
-                renderHTML: attributes => ({ 'data-kind': attributes.kind }),
-              },
-            }
-          },
-        })
-
-        editor = new Editor({
-          extensions: [Document, Paragraph, Text, Table, TableRow, CellWithKind, TableHeader],
-          content:
-            '<table><tbody><tr><td data-kind="note"><p>a</p></td><td data-kind="plain"><p>b</p></td></tr></tbody></table>',
-        })
-        editor.commands.setTextSelection(3)
-
-        expect(editor.can().clearCells()).toBe(true)
-        expect(editor.commands.clearCells()).toBe(true)
-        expect(editor.state.doc.firstChild!.firstChild!.firstChild!.attrs.kind).toBe('note')
-        expect(editor.state.doc.textContent).toBe('b')
-      })
       editor.commands.setTextSelection(2)
 
       expect(editor.can().clearCells()).toBe(false)
+    })
+
+    it('empties a cell with a required, validated attribute and keeps its value', () => {
+      const CellWithKind = TableCell.extend({
+        addAttributes() {
+          return {
+            ...this.parent?.(),
+            kind: {
+              isRequired: true,
+              validate: 'string',
+              parseHTML: element => element.getAttribute('data-kind'),
+              renderHTML: attributes => ({ 'data-kind': attributes.kind }),
+            },
+          }
+        },
+      })
+
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Table, TableRow, CellWithKind, TableHeader],
+        content:
+          '<table><tbody><tr><td data-kind="note"><p>a</p></td><td data-kind="plain"><p>b</p></td></tr></tbody></table>',
+      })
+      editor.commands.setTextSelection(3)
+
+      expect(editor.can().clearCells()).toBe(true)
+      expect(editor.commands.clearCells()).toBe(true)
+      expect(editor.state.doc.firstChild!.firstChild!.firstChild!.attrs.kind).toBe('note')
+      expect(editor.state.doc.textContent).toBe('b')
     })
   })
 })
