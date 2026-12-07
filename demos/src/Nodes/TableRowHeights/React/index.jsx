@@ -29,10 +29,17 @@ const findRowHeight = editor => {
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canSetHeight: ctx.editor.can().updateAttributes('tableRow', { height: AUTO }),
-      rowHeight: findRowHeight(ctx.editor),
-    }),
+    selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
+      return {
+        canSetHeight: ctx.editor.can().updateAttributes('tableRow', { height: AUTO }),
+        rowHeight: findRowHeight(ctx.editor),
+      }
+    },
   })
 
   const setHeight = height => editor.chain().focus().updateAttributes('tableRow', { height }).run()
