@@ -14,6 +14,8 @@ export const CELL_EDGE_ATTRIBUTE = 'data-tt-cell-edge'
 
 const cellEdgesPluginKey = new PluginKey<DecorationSet>('tableCellEdges')
 
+const SIDES = ['top', 'bottom', 'start', 'end']
+
 // A table that did not change is the same node, so its edges are not computed again.
 const edgesOfTable = new WeakMap<PMNode, Array<{ offset: number; edges: string }>>()
 
@@ -25,23 +27,29 @@ function findEdges(table: PMNode) {
   }
 
   const map = TableMap.get(table)
-  const found: Array<{ offset: number; edges: string }> = []
+  const sides = new Map<number, Set<string>>()
+  const mark = (row: number, col: number, side: string) => {
+    const offset = map.map[row * map.width + col]
 
-  // `cellsInRect` lists a cell that spans rows or columns once, so `findCell` gives its
-  // whole extent.
-  map.cellsInRect({ left: 0, top: 0, right: map.width, bottom: map.height }).forEach(offset => {
-    const rect = map.findCell(offset)
-    const edges = [
-      rect.top === 0 && 'top',
-      rect.bottom === map.height && 'bottom',
-      rect.left === 0 && 'start',
-      rect.right === map.width && 'end',
-    ].filter(Boolean)
+    sides.set(offset, (sides.get(offset) ?? new Set()).add(side))
+  }
 
-    if (edges.length) {
-      found.push({ offset, edges: edges.join(' ') })
-    }
-  })
+  // One pass over the slots on the outside of the grid. A cell that covers several of them
+  // gets each side once.
+  for (let col = 0; col < map.width; col += 1) {
+    mark(0, col, 'top')
+    mark(map.height - 1, col, 'bottom')
+  }
+
+  for (let row = 0; row < map.height; row += 1) {
+    mark(row, 0, 'start')
+    mark(row, map.width - 1, 'end')
+  }
+
+  const found = Array.from(sides, ([offset, marked]) => ({
+    offset,
+    edges: SIDES.filter(side => marked.has(side)).join(' '),
+  }))
 
   edgesOfTable.set(table, found)
 
