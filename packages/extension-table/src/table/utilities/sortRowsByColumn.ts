@@ -84,7 +84,10 @@ export function sortRowsByColumn(
   // before it, and the comparator runs many times per row.
   let rowStart = 0
   const texts = rows.map((row, rowIndex) => {
-    const cell = row.nodeAt(map.map[rowIndex * map.width + index] - rowStart - 1)
+    // A row with too few cells has no cell in the column, and the map points to the
+    // table's first cell there, outside this row. That cell sorts as empty.
+    const offset = map.map[rowIndex * map.width + index] - rowStart - 1
+    const cell = offset >= 0 && offset < row.content.size ? row.nodeAt(offset) : null
 
     rowStart += row.nodeSize
 

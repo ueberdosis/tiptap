@@ -320,8 +320,9 @@ function isSameHeight(current: unknown, next: RowHeight): boolean {
   return JSON.stringify(normalizeRowHeight(current)) === JSON.stringify(next)
 }
 
-// The row whose edge is under the pointer of a press or double click. The handle drawn on
-// hover can be stale, since content that scrolls under a still pointer sends no `mousemove`.
+// The row whose edge is under the pointer of a press or double click, as the plugin state has
+// it afterwards. The handle drawn on hover can be stale, since content that scrolls under a
+// still pointer sends no `mousemove`, so the press moves or removes it.
 function rowAtPress(view: EditorView, event: MouseEvent, handleWidth: number): number {
   const resizeState = rowResizingPluginKey.getState(view.state)
 
@@ -331,11 +332,12 @@ function rowAtPress(view: EditorView, event: MouseEvent, handleWidth: number): n
 
   const activeRow = findRowAtEdge(view, event, handleWidth)
 
-  if (activeRow > -1 && activeRow !== resizeState.activeRow) {
+  if (activeRow !== resizeState.activeRow) {
     setMeta(view, { setActiveRow: activeRow })
   }
 
-  return activeRow
+  // A transaction listener can change the document in reply, and the row with it.
+  return rowResizingPluginKey.getState(view.state)?.activeRow ?? -1
 }
 
 function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): boolean {
