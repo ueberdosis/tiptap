@@ -363,14 +363,15 @@ export default {
     overflow-x: auto;
   }
 
-  &.resize-cursor {
-    cursor: ew-resize;
-    cursor: col-resize;
-  }
-
   &.row-resize-cursor {
     cursor: ns-resize;
     cursor: row-resize;
+  }
+
+  /* Last, since at a cell's corner both classes are set and the column's drag wins */
+  &.resize-cursor {
+    cursor: ew-resize;
+    cursor: col-resize;
   }
 }
 
