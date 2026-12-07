@@ -67,7 +67,13 @@ export function sortRowsByColumn(
 
   const rows = Array.from({ length: table.node.childCount }, (_, row) => table.node.child(row))
   // One pass over the cells, since `findCell()` would scan the grid for each of them.
-  const spansRows = rows.some(row => row.content.content.some(cell => cell.attrs.rowspan > 1))
+  let spansRows = false
+
+  rows.forEach(row =>
+    row.forEach(cell => {
+      spansRows ||= cell.attrs.rowspan > 1
+    }),
+  )
 
   if (spansRows) {
     return false
