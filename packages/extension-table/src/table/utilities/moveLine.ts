@@ -1,27 +1,19 @@
 import type { CommandProps } from '@tiptap/core'
 import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
-import {
-  CellSelection,
-  findTable,
-  moveTableColumn,
-  moveTableRow,
-  TableMap,
-} from '@tiptap/pm/tables'
+import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
 
 import type { TableMoveOptions } from '../table.js'
+import { moveTableLines } from './moveTableLines.js'
 import { positionInTable } from './positionInTable.js'
-import { runOnCurrentState } from './runOnCurrentState.js'
 
 /**
- * Moves a row or column with prosemirror-tables, after checking the indexes, which it would
- * throw on. Then it selects the row or column where it landed, or, with `select: false`,
- * keeps a text, node or cell selection on the cells it was in. Other selections are mapped
- * like after any edit that replaces the table.
+ * Moves a row or column together with the ones its merged cells span, then selects them
+ * where they landed, or, with `select: false`, keeps a text, node or cell selection on the
+ * cells it was in. Other selections are mapped like after any edit that replaces the table.
  *
- * prosemirror-tables moves a row or column together with the ones its merged cells span, and
- * selects the target index, which is not where that group lands. It replaces the whole
- * table, so without help a cursor would stay at its offset and end up in another cell.
+ * The move replaces the whole table, so without help a cursor would stay at its offset and
+ * end up in another cell.
  */
 export function moveLine(isRow: boolean, { from, to, select = true, pos }: TableMoveOptions) {
   return (props: CommandProps): boolean => {
@@ -41,23 +33,26 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: Table
       return false
     }
 
-    const before = tr.selection
-    const move = isRow ? moveTableRow : moveTableColumn
-    // A cell of this table, since a text position near `tablePos` can be in a nested table.
-    const inTable = CellSelection.create(tr.doc, table.start + map.map[0])
-    const moved = runOnCurrentState(
-      move({ from, to, select: false, pos: tablePos }),
-      inTable,
-    )(props)
+    const origin = lineRange(map, isRow, from)
 
-    if (!moved || !dispatch) {
-      return moved
+    if (to >= origin[0] && to <= origin[1]) {
+      return false
     }
 
-    const origin = lineRange(map, isRow, from)
+    if (!dispatch) {
+      return true
+    }
+
     const target = lineRange(map, isRow, to)
     const size = origin[1] - origin[0] + 1
     const start = landingIndex(origin, target, size, count)
+    const before = tr.selection
+
+    tr.replaceWith(
+      table.pos,
+      table.pos + table.node.nodeSize,
+      moveTableLines(table.node, isRow, origin, start),
+    )
 
     if (isRow) {
       keepRowAttributes(tr, table, newIndexOf(origin, start, count))
@@ -129,8 +124,8 @@ function outerCellAt($pos: ResolvedPos, table: { depth: number; start: number })
 }
 
 /**
- * Gives each moved row back its own attributes, such as its height. prosemirror-tables
- * rebuilds the table from the rows at their old indexes, so without this a row's attributes
+ * Gives each moved row back its own attributes, such as its height. The move rebuilds the
+ * table from the rows at their old indexes, so without this a row's attributes
  * stay at the index and go to whichever row lands there. Cells keep theirs, since they move.
  */
 function keepRowAttributes(
@@ -196,8 +191,8 @@ function lineRange(map: TableMap, isRow: boolean, index: number): [number, numbe
   return range
 }
 
-// Where prosemirror-tables puts the moved group, the same arithmetic as its
-// `moveRowInArrayOfRows`, so the selection lands on it.
+// Where the moved group lands, the same arithmetic as prosemirror-tables' own
+// `moveRowInArrayOfRows`, so a move gives the same result as with its commands.
 function landingIndex(
   origin: [number, number],
   target: [number, number],
