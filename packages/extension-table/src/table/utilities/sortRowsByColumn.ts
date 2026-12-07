@@ -5,6 +5,7 @@ import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
 
 import { isCellSelection } from './isCellSelection.js'
 import { longestIncreasingSubsequence } from './longestIncreasingSubsequence.js'
+import { positionInTable } from './positionInTable.js'
 
 export type SortDirection = 'asc' | 'desc'
 
@@ -38,22 +39,17 @@ function isHeaderRow(row: PMNode): boolean {
  *
  * @param tr - The transaction to sort in.
  * @param options - The column, the direction, and the table's position or a position inside
- * it, in `tr.doc`.
+ * it, in `tr.doc`. Without `pos`, the table of the selection.
  * @param apply - Whether to change `tr`, or only check.
  * @returns Whether the rows can be sorted and their order changes.
  */
 export function sortRowsByColumn(
   tr: Transaction,
-  { index, direction, pos }: { index: number; direction: SortDirection; pos: number },
+  { index, direction, pos }: { index: number; direction: SortDirection; pos?: number },
   apply: boolean,
 ): boolean {
-  if (!Number.isInteger(pos) || pos < 0 || pos > tr.doc.content.size) {
-    return false
-  }
-
-  // The table's own position, as a node view's `getPos()` gives it, lies just outside it.
-  const atTable = tr.doc.nodeAt(pos)?.type.spec.tableRole === 'table'
-  const table = findTable(tr.doc.resolve(atTable ? pos + 1 : pos))
+  const tablePos = positionInTable(tr, pos)
+  const table = tablePos === null ? undefined : findTable(tr.doc.resolve(tablePos))
 
   if (!table) {
     return false

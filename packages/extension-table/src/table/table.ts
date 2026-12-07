@@ -781,11 +781,7 @@ export const Table = Node.create<TableOptions>({
       sortByColumn:
         ({ index, direction = 'asc', pos }) =>
         ({ tr, dispatch }) => {
-          return sortRowsByColumn(
-            tr,
-            { index, direction, pos: pos ?? tr.selection.from },
-            !!dispatch,
-          )
+          return sortRowsByColumn(tr, { index, direction, pos }, !!dispatch)
         },
     }
   },

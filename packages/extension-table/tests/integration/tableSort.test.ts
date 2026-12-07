@@ -320,6 +320,25 @@ describe('sortByColumn', () => {
     expect(editor.commands.sortByColumn({ index: 0, pos: -1 })).toBe(false)
   })
 
+  it('sorts the table of a cell selection whose head cell starts with a nested table', () => {
+    editor = createEditor(
+      table(`<tr><td>${table(row('n'))}</td><td><p>b</p></td></tr>`, row('c', 'a')),
+    )
+
+    const firstCellPos = 2
+    const secondCellPos = firstCellPos + editor.state.doc.firstChild!.child(0).child(0).nodeSize
+
+    // A cell selection starts inside its head cell, which here starts with the nested table.
+    editor.view.dispatch(
+      editor.state.tr.setSelection(
+        CellSelection.create(editor.state.doc, secondCellPos, firstCellPos),
+      ),
+    )
+
+    expect(editor.commands.sortByColumn({ index: 1 })).toBe(true)
+    expect(grid(editor)).toEqual(['c|a', 'n|b', 'n'])
+  })
+
   it('keeps a selection of the whole document when sorting through pos', () => {
     editor = createEditor(table(row('b'), row('a')))
     editor.commands.selectAll()
