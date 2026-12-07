@@ -358,6 +358,44 @@ describe('moving and selecting rows and columns', () => {
     expect(selectedText(editor)).toBe('efh')
   })
 
+  it('moves a row that merged cells cover completely together with their rows', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr><td rowspan="2"><p>a</p></td><td rowspan="2"><p>b</p></td></tr>' +
+        '<tr></tr>' +
+        '<tr><td><p>c</p></td><td><p>d</p></td></tr>' +
+        '<tr><td><p>e</p></td><td><p>f</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.commands.moveRow({ from: 0, to: 3 })).toBe(true)
+    expect(grid(editor)).toEqual(['cd', 'ef', 'ab', ''])
+    expect(selectedText(editor)).toBe('ab')
+
+    expect(editor.commands.moveRow({ from: 0, to: 2 })).toBe(true)
+    expect(grid(editor)).toEqual(['ef', 'ab', '', 'cd'])
+    expect(editor.commands.moveRow({ from: 2, to: 1 })).toBe(false)
+  })
+
+  it('moves a column that merged cells cover completely together with their columns', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr><td colspan="2"><p>a</p></td><td><p>b</p></td></tr>' +
+        '<tr><td colspan="2"><p>c</p></td><td><p>d</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.commands.moveColumn({ from: 0, to: 2 })).toBe(true)
+    expect(grid(editor)).toEqual(['ba', 'dc'])
+    expect(editor.state.doc.firstChild!.firstChild!.lastChild!.attrs.colspan).toBe(2)
+  })
+
   it('reads pos in the document as it is at that step of a chain', () => {
     editor = createEditor()
     editor.commands.setTextSelection(1)
