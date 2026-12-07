@@ -129,4 +129,12 @@ describe('rowResizeBelowContent', () => {
 
     expect(editor.can().setRowResizeBelowContent(true)).toBe(false)
   })
+
+  it('returns false for a selection of the whole document, which starts before the table', () => {
+    editor = createEditor(table())
+    editor.commands.selectAll()
+
+    expect(editor.commands.setRowResizeBelowContent(true)).toBe(false)
+    expect(setting(editor)).toBe(false)
+  })
 })
