@@ -1,4 +1,5 @@
 import { Editor } from '@tiptap/core'
+import CodeBlock from '@tiptap/extension-code-block'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
@@ -440,6 +441,32 @@ describe('moving and selecting rows and columns', () => {
 
     expect(editor.commands.moveColumn({ from: 1, to: 4 })).toBe(true)
     expect(grid(editor)).toEqual(['bcad', '4561237'])
+  })
+
+  it('refuses a move that puts content into a cell type that does not allow it', () => {
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        CodeBlock,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader.extend({ content: 'paragraph+' }),
+      ],
+      content:
+        '<table><tbody>' +
+        '<tr><th><p>a</p></th><th><p>b</p></th></tr>' +
+        '<tr><td><pre><code>c</code></pre></td><td><p>d</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.can().moveRow({ from: 1, to: 0 })).toBe(false)
+    expect(editor.commands.moveRow({ from: 1, to: 0 })).toBe(false)
+    expect(grid(editor)).toEqual(['ab', 'cd'])
+    expect(editor.can().moveColumn({ from: 1, to: 0 })).toBe(true)
   })
 
   it('reads pos in the document as it is at that step of a chain', () => {
