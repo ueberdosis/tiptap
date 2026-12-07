@@ -826,6 +826,23 @@ describe('moving rows and columns of a broken table', () => {
     editor.destroy()
   })
 
+  it('moves a row in a table whose column widths do not match its cells', () => {
+    const editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr><td colspan="2" colwidth="100"><p>a</p></td></tr>' +
+        '<tr><td><p>b</p></td><td><p>c</p></td></tr>' +
+        '</tbody></table>',
+    })
+
+    editor.commands.setTextSelection(4)
+
+    expect(editor.commands.moveRow({ from: 0, to: 1 })).toBe(true)
+    expect(grid(editor)).toEqual(['bc', 'a'])
+    editor.destroy()
+  })
+
   it('refuses a move in a table whose rows have no cells', () => {
     const editor = new Editor({
       extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
