@@ -51,9 +51,11 @@ A cell whose content is cut off gets `data-tt-clipped` in the editor, also in a 
 }
 
 .tiptap :is(td, th)[data-tt-clipped]:hover > [data-tt-cell-content] {
-  max-height: none;
+  max-height: none !important;
 }
 ```
+
+The wrapper sets its `max-height` in its inline style, so the rule needs `!important` to win over it.
 
 The cell keeps `data-tt-clipped` while it is shown whole, so the mark does not flicker. When the pointer or the focus leaves the cell, or the cursor moves, the editor measures it again, so a cell that was shortened while it was shown whole loses the mark. The attribute is not in `getHTML()`.
 
