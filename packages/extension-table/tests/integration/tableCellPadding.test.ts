@@ -9,6 +9,7 @@ import {
   TableRow,
 } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
+import { NodeSelection } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { normalizeCellPadding } from '../../src/cell/cellPadding.js'
@@ -298,20 +299,33 @@ describe('cell padding', () => {
   })
 
   it('sets the padding of a selected table, also one nested in a cell', () => {
-    editor = createEditor(
-      '<table><tbody><tr><td><table><tbody><tr><td><p>inner</p></td></tr></tbody></table></td>' +
+    // Without `allowTableNodeSelection`, a node selection of a table becomes a cell selection.
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ allowTableNodeSelection: true }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content:
+        '<table><tbody><tr><td><table><tbody><tr><td><p>inner</p></td></tr></tbody></table></td>' +
         '<td><p>b</p></td></tr></tbody></table>',
-    )
+    })
 
     // The outer table at 0, its row at 1, its first cell at 2, the nested table at 3.
     editor.commands.setNodeSelection(3)
 
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection)
     expect(editor.commands.setTableCellPadding({ top: 4 })).toBe(true)
     expect(tableNode(editor).attrs.cellPadding).toBeNull()
     expect(firstCell(editor).firstChild!.attrs.cellPadding).toEqual({ top: 4 })
 
     editor.commands.setNodeSelection(0)
 
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection)
     expect(editor.commands.setTableCellPadding({ top: 2 })).toBe(true)
     expect(tableNode(editor).attrs.cellPadding).toEqual({ top: 2 })
   })
