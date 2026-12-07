@@ -263,6 +263,28 @@ describe('Android stored mark boundaries', () => {
     expect(editor.getHTML()).toBe('<p>hello<strong>!</strong></p>')
   })
 
+  it.each([
+    ['the whole word', 1, 'address '],
+    ['only the changed letters', 3, 'dress '],
+  ])(
+    'keeps a corrected word plain when only the space follows the toggle (%s)',
+    (_label, from, text) => {
+      createEditor('<p>adres</p>')
+      editor.commands.toggleBold()
+      replaceComposition(from, 6, text, 9)
+
+      expect(editor.getHTML()).toBe('<p>address<strong> </strong></p>')
+    },
+  )
+
+  it('keeps a corrected astral letter plain', () => {
+    createEditor('<p>a𐐨p</p>')
+    editor.commands.toggleBold()
+    reconcile('a𐐩q!')
+
+    expect(editor.getHTML()).toBe('<p>a𐐩q<strong>!</strong></p>')
+  })
+
   it('keeps the toggle boundary after an emoji in rewritten text', () => {
     createEditor('<p><strong>a</strong>😀</p>')
     editor.commands.toggleItalic()

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { findRestoredLength, findRewrittenEnd, findRewrittenStart } from './rewrittenText.js'
+import {
+  findCorrectedWordEnd,
+  findRestoredLength,
+  findRewrittenEnd,
+  findRewrittenStart,
+} from './rewrittenText.js'
 
 describe('findRewrittenEnd', () => {
   it.each([
@@ -13,6 +18,7 @@ describe('findRewrittenEnd', () => {
     ['prose', 'pros!', 4],
     ['a😀', 'a😁b', 3],
     ['ap', 'a𐐨!', 3],
+    ['a𐐨p', 'a𐐩q!', 4],
   ])('finds the end of %s in %s', (oldText, newText, end) => {
     expect(findRewrittenEnd(oldText, newText)).toBe(end)
   })
@@ -30,6 +36,17 @@ describe('findRewrittenStart', () => {
     ['pd', 'X𐐨d', 1],
   ])('finds the start of %s in %s', (oldText, newText, start) => {
     expect(findRewrittenStart(oldText, newText)).toBe(start)
+  })
+})
+
+describe('findCorrectedWordEnd', () => {
+  it.each([
+    ['res', 'dress ', 4, 5],
+    ['o', 'lo ', 2, 2],
+    ['prose', 'prosex ', 5, 5],
+    ['prose', 'prasemirror', 5, 5],
+  ])('moves the end of %s in %s from %i to %i', (oldText, newText, end, wordEnd) => {
+    expect(findCorrectedWordEnd(oldText, newText, end)).toBe(wordEnd)
   })
 })
 

@@ -1,23 +1,27 @@
-/** Text alignment for words that a keyboard rewrites, measured in UTF-16 units like document positions. */
+/** Text alignment for words that a keyboard rewrites. Matches whole characters and returns UTF-16 offsets like document positions. */
 
 const isHighSurrogate = (code: number) => code >= 0xd800 && code <= 0xdbff
 
-const isLowSurrogate = (code: number) => code >= 0xdc00 && code <= 0xdfff
+// Emoji count as part of a word, other symbols end it like punctuation
+const separatorPattern = /[\s\p{P}\p{Sm}\p{Sc}\p{Sk}]/u
 
-// Reverse by code points so emoji and other two-unit characters stay readable
-const reverseText = (text: string) => [...text].reverse().join('')
+const isSeparator = (character: string) => separatorPattern.test(character)
 
-/** Returns the length of the longest common subsequence of `oldText` and each prefix of `newText`. */
-function commonLengthsByPrefix(oldText: string, newText: string): number[] {
-  let lengths: number[] = Array.from({ length: newText.length + 1 }, () => 0)
+const lengthInUnits = (characters: readonly string[]) => characters.join('').length
 
-  // Read UTF-16 units like document positions, so emoji halves line up
-  for (const character of oldText.split('')) {
+/** Returns the length of the longest common subsequence of `oldCharacters` and each prefix of `newCharacters`. */
+function commonLengthsByPrefix(
+  oldCharacters: readonly string[],
+  newCharacters: readonly string[],
+): number[] {
+  let lengths: number[] = Array.from({ length: newCharacters.length + 1 }, () => 0)
+
+  for (const character of oldCharacters) {
     const next = [0]
 
-    for (let index = 1; index <= newText.length; index += 1) {
+    for (let index = 1; index <= newCharacters.length; index += 1) {
       next[index] =
-        character === newText[index - 1]
+        character === newCharacters[index - 1]
           ? lengths[index - 1] + 1
           : Math.max(lengths[index], next[index - 1])
     }
@@ -27,65 +31,69 @@ function commonLengthsByPrefix(oldText: string, newText: string): number[] {
   return lengths
 }
 
-const isWordCharacter = (character: string) => /[\p{L}\p{N}]/u.test(character)
-
-/** Counts the characters at the end of `oldText` that have no match in `newText`. */
-function countUnmatchedEnd(oldText: string, newText: string, common: number): number {
-  const matched = commonLengthsByPrefix(newText, oldText).indexOf(common)
-
-  return Array.from(oldText.slice(matched)).length
+/** Counts the characters at the end of `oldCharacters` that have no match in `newCharacters`. */
+function countUnmatchedEnd(
+  oldCharacters: readonly string[],
+  newCharacters: readonly string[],
+  common: number,
+): number {
+  return oldCharacters.length - commonLengthsByPrefix(newCharacters, oldCharacters).indexOf(common)
 }
 
-/** Moves `end` over letters that replaced or moved the unmatched end of the old word. */
-function skipCorrectedLetters(newText: string, end: number, count: number): number {
+/** Moves `end` over characters that replaced or moved the unmatched end of the old word. */
+function skipCorrectedCharacters(newCharacters: readonly string[], end: number, count: number) {
+  const limit = Math.min(end + count, newCharacters.length)
   let correctedEnd = end
 
-  for (let skipped = 0; skipped < count && correctedEnd < newText.length; skipped += 1) {
-    const letter = String.fromCodePoint(newText.codePointAt(correctedEnd) ?? 0)
-
-    if (!isWordCharacter(letter)) {
-      break
-    }
-
-    correctedEnd += letter.length
+  while (correctedEnd < limit && !isSeparator(newCharacters[correctedEnd])) {
+    correctedEnd += 1
   }
 
   return correctedEnd
 }
 
-/** Returns how much of `newText` holds the letters of `oldText`, or `null` when they share none. */
-function findAlignedLength(oldText: string, newText: string): number | null {
-  const lengths = commonLengthsByPrefix(oldText, newText)
-  const common = lengths[newText.length]
+/** Returns how many characters of `newCharacters` hold the old word, or `null` when they share none. */
+function findAlignedLength(
+  oldCharacters: readonly string[],
+  newCharacters: readonly string[],
+): number | null {
+  const lengths = commonLengthsByPrefix(oldCharacters, newCharacters)
+  const common = lengths[newCharacters.length]
 
   if (!common) {
     return null
   }
 
-  const unmatchedEnd = countUnmatchedEnd(oldText, newText, common)
+  const unmatchedEnd = countUnmatchedEnd(oldCharacters, newCharacters, common)
 
-  return skipCorrectedLetters(newText, lengths.indexOf(common), unmatchedEnd)
+  return skipCorrectedCharacters(newCharacters, lengths.indexOf(common), unmatchedEnd)
 }
 
 /** Finds where `oldText` ends inside its rewritten `newText`, or `null` when they share no characters. */
 export function findRewrittenEnd(oldText: string, newText: string): number | null {
-  const end = findAlignedLength(oldText, newText)
+  const newCharacters = Array.from(newText)
+  const end = findAlignedLength(Array.from(oldText), newCharacters)
 
-  // Never split an emoji between its two UTF-16 halves
-  return end !== null && isHighSurrogate(newText.charCodeAt(end - 1)) ? end + 1 : end
+  return end === null ? null : lengthInUnits(newCharacters.slice(0, end))
 }
 
 /** Finds where `oldText` starts inside its rewritten `newText`, aligning both from their ends. */
 export function findRewrittenStart(oldText: string, newText: string): number | null {
-  const length = findAlignedLength(reverseText(oldText), reverseText(newText))
+  const reversedNew = Array.from(newText).reverse()
+  const length = findAlignedLength(Array.from(oldText).reverse(), reversedNew)
 
-  if (length === null) {
-    return null
+  return length === null ? null : newText.length - lengthInUnits(reversedNew.slice(0, length))
+}
+
+/** Moves `end` to the end of a corrected word once a space or punctuation finishes it. Keeps `end` when the keyboard only added text. */
+export function findCorrectedWordEnd(oldText: string, newText: string, end: number): number {
+  if (newText.startsWith(oldText)) {
+    return end
   }
 
-  const start = newText.length - length
+  const wordRest = newText.slice(end).search(separatorPattern)
 
-  return isLowSurrogate(newText.charCodeAt(start)) ? start - 1 : start
+  return wordRest > 0 ? end + wordRest : end
 }
 
 /** Counts the leading characters that `insertedText` shares with `deletedText`. */

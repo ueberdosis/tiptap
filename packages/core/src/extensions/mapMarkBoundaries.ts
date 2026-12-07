@@ -1,7 +1,12 @@
 import type { Transaction } from '@tiptap/pm/state'
 import type { Mark, Node as ProseMirrorNode } from '@tiptap/pm/model'
 
-import { findRestoredLength, findRewrittenEnd, findRewrittenStart } from './rewrittenText.js'
+import {
+  findCorrectedWordEnd,
+  findRestoredLength,
+  findRewrittenEnd,
+  findRewrittenStart,
+} from './rewrittenText.js'
 
 export interface MarkBoundary {
   marks: readonly Mark[]
@@ -25,8 +30,20 @@ type CaretSuffixPosition = Pick<MarkBoundary, 'from' | 'deletedText' | 'deletedC
 export type PendingMarks = readonly MarkBoundary[]
 
 /** Places a boundary inside text that the keyboard rewrote or inserted again after deleting it. */
-function findRewrittenOffset(oldText: string, newText: string, restoring: boolean): number | null {
-  return restoring ? findRestoredLength(oldText, newText) : findRewrittenEnd(oldText, newText)
+function findRewrittenOffset(
+  oldText: string,
+  newText: string,
+  restoring: boolean,
+  endsOldText: boolean,
+): number | null {
+  if (restoring) {
+    return findRestoredLength(oldText, newText)
+  }
+
+  const end = findRewrittenEnd(oldText, newText)
+
+  // A boundary inside the old word keeps its place, only the word end follows the correction
+  return end !== null && endsOldText ? findCorrectedWordEnd(oldText, newText, end) : end
 }
 
 function textAfter(transaction: Transaction, index: number, from: number, to: number): string {
@@ -58,7 +75,7 @@ function placeBoundary(
   transaction: Transaction,
   index: number,
   boundary: BoundaryPosition,
-  range: { oldStart: number; newStart: number; available: number },
+  range: { oldStart: number; oldEnd: number; newStart: number; available: number },
 ): BoundaryPosition {
   const oldText =
     transaction.docs[index].textBetween(range.oldStart, boundary.from) + boundary.deletedText
@@ -78,7 +95,10 @@ function placeBoundary(
   const restoring = boundary.deletedOffset > 0
   // Positions only match characters in plain text
   const isPlainText = oldText.length === offset && newText.length === range.available
-  const rewritten = isPlainText ? findRewrittenOffset(oldText, newText, restoring) : null
+  const endsOldText = boundary.from >= range.oldEnd
+  const rewritten = isPlainText
+    ? findRewrittenOffset(oldText, newText, restoring, endsOldText)
+    : null
   const partlyRestored = restoring
     ? keepRestoring(boundary, oldText, newText, range.newStart, rewritten)
     : null
@@ -113,7 +133,12 @@ function mapBoundary(pending: MarkBoundary, transaction: Transaction): MarkBound
       if (containsBoundary || restoresBoundary) {
         const available = Math.max(newEnd, caret) - newStart
 
-        next = placeBoundary(transaction, index, position, { oldStart, newStart, available })
+        next = placeBoundary(transaction, index, position, {
+          oldStart,
+          oldEnd,
+          newStart,
+          available,
+        })
       }
     })
     position = next
