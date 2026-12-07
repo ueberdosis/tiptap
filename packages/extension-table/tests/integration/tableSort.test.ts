@@ -5,7 +5,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
-import { AllSelection, NodeSelection, Selection } from '@tiptap/pm/state'
+import { AllSelection, NodeSelection, Selection, TextSelection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
 import type { Mappable } from '@tiptap/pm/transform'
 import Text from '@tiptap/extension-text'
@@ -420,6 +420,62 @@ describe('sortByColumn', () => {
     expect(editor.commands.sortByColumn({ index: 0, pos: IN_TABLE })).toBe(true)
     expect(grid(editor)).toEqual(['a', 'b'])
     expect(editor.state.selection).toBeInstanceOf(AllSelection)
+  })
+
+  it('puts a cursor in the anchor cell when a short row moves into a selected range', () => {
+    const cellPos = (text: string) => {
+      let found = -1
+
+      editor!.state.doc.descendants((node, pos) => {
+        if (node.type.name === 'tableCell' && node.textContent === text) {
+          found = pos
+        }
+      })
+
+      return found
+    }
+    const content = table(row('4', 'X'), row('1', 'Y'), row('3', 'Z'), row('2'))
+
+    // The short row lands between the corners of the range.
+    editor = createEditor(content)
+    editor.commands.setCellSelection({ anchorCell: cellPos('X'), headCell: cellPos('Z') })
+
+    editor.chain().sortByColumn({ index: 0 }).deleteSelection().run()
+
+    expect(grid(editor)).toEqual(['1|Y', '2|', '3|Z', '4|X'])
+    expect(editor.state.selection).toBeInstanceOf(TextSelection)
+    expect(editor.state.selection.$from.parent.textContent).toBe('X')
+    editor.destroy()
+
+    // The short row lands on a corner of the range.
+    editor = createEditor(content)
+    editor.commands.setCellSelection({ anchorCell: cellPos('Y'), headCell: cellPos('Z') })
+
+    expect(editor.commands.sortByColumn({ index: 0 })).toBe(true)
+    expect(editor.state.selection.$from.parent.textContent).toBe('Y')
+  })
+
+  it('sorts a row without cells as an empty row', () => {
+    const cellRow = (text: string) => ({
+      type: 'tableRow',
+      content: [
+        { type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] },
+      ],
+    })
+
+    // Loaded content is not repaired, so the row stays without cells until the sort.
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content: {
+        type: 'doc',
+        content: [{ type: 'table', content: [cellRow('2'), { type: 'tableRow' }, cellRow('1')] }],
+      },
+    })
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.sortByColumn({ index: 0 })).toBe(true)
+    // The repair after the sort gives the row its cell.
+    expect(grid(editor)).toEqual(['1', '2', ''])
   })
 
   it('sorts a row with no cell in the column as empty', () => {
