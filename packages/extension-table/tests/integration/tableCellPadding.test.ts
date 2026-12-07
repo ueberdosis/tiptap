@@ -70,6 +70,18 @@ describe('cell padding', () => {
     expect(firstCell(editor).attrs.padding).toEqual({ top: 0 })
   })
 
+  it('parses the declaration that wins when a side is set more than once', () => {
+    editor = createEditor(
+      table(
+        '--tt-table-cell-padding-top: 4px; --tt-table-cell-padding-top: 12px',
+        '--tt-table-cell-padding-top: 6px !important; --tt-table-cell-padding-top: 2px',
+      ),
+    )
+
+    expect(tableNode(editor).attrs.cellPadding).toEqual({ top: 12 })
+    expect(firstCell(editor).attrs.padding).toEqual({ top: 6 })
+  })
+
   it('sets the table padding for the table around the selection, and removes it', () => {
     editor = createEditor(table())
     editor.commands.setTextSelection(IN_TABLE)
