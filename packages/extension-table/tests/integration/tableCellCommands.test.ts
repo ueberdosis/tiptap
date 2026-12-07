@@ -149,6 +149,19 @@ describe('cell commands', () => {
       expect(editor.chain().insertContent('x').setCellAttribute('align', 'center').run()).toBe(true)
       expect(cells(editor)[0]).toMatchObject({ text: 'xa', align: 'center' })
     })
+
+    it('sets them on a node selection of a cell in a chain', () => {
+      editor = createEditor()
+
+      expect(
+        editor
+          .chain()
+          .setNodeSelection(SECOND_ROW_FIRST_CELL)
+          .setCellAttribute('align', 'right')
+          .run(),
+      ).toBe(true)
+      expect(cells(editor).map(cell => cell.align)).toEqual([null, null, 'right', null])
+    })
   })
 
   describe('clearCells', () => {
