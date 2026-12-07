@@ -71,7 +71,9 @@ export function sortRowsByColumn(
 
   rows.forEach(row =>
     row.forEach(cell => {
-      spansRows ||= cell.attrs.rowspan > 1
+      if (cell.attrs.rowspan > 1) {
+        spansRows = true
+      }
     }),
   )
 
