@@ -5,7 +5,7 @@ const isHighSurrogate = (code: number) => code >= 0xd800 && code <= 0xdbff
 // Emoji count as part of a word, other symbols end it like punctuation
 const separatorPattern = /[\s\p{P}\p{Sm}\p{Sc}\p{Sk}]/u
 
-const isSeparator = (character: string) => separatorPattern.test(character)
+export const isSeparator = (character: string) => separatorPattern.test(character)
 
 const lengthInUnits = (characters: readonly string[]) => characters.join('').length
 
@@ -85,15 +85,32 @@ export function findRewrittenStart(oldText: string, newText: string): number | n
   return length === null ? null : newText.length - lengthInUnits(reversedNew.slice(0, length))
 }
 
-/** Moves `end` to the end of a corrected word once a space or punctuation finishes it. Keeps `end` when the keyboard only added text. */
-export function findCorrectedWordEnd(oldText: string, newText: string, end: number): number {
-  if (newText.startsWith(oldText)) {
-    return end
-  }
-
+/** Moves `end` to the end of a word that a space or punctuation finishes, in the new text or right after it. */
+export function findCorrectedWordEnd(
+  oldText: string,
+  newText: string,
+  end: number,
+  separatorFollows = false,
+): number {
   const wordRest = newText.slice(end).search(separatorPattern)
 
-  return wordRest > 0 ? end + wordRest : end
+  if (wordRest > 0) {
+    return end + wordRest
+  }
+
+  // A rewritten word that stops before an existing space is finished, appended letters are not
+  return wordRest < 0 && separatorFollows && !newText.startsWith(oldText) ? newText.length : end
+}
+
+/** Checks whether `character` ends a word. An empty string ends it too. */
+export const endsWord = (character: string) => !character || isSeparator(character)
+
+// Only letters complete a word, an emoji is new text
+const finishedWordPattern = new RegExp(`^[\\p{L}\\p{N}\\p{M}]+(?=${separatorPattern.source})`, 'u')
+
+/** Returns the length of the letters at the start of `text` when a separator finishes them there, otherwise 0. */
+export function findFinishedWordLength(text: string): number {
+  return finishedWordPattern.exec(text)?.[0].length ?? 0
 }
 
 /** Counts the leading characters that `insertedText` shares with `deletedText`. */

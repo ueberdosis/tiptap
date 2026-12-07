@@ -2,10 +2,13 @@ import type { Transaction } from '@tiptap/pm/state'
 import type { Mark, Node as ProseMirrorNode } from '@tiptap/pm/model'
 
 import {
+  endsWord,
   findCorrectedWordEnd,
+  findFinishedWordLength,
   findRestoredLength,
   findRewrittenEnd,
   findRewrittenStart,
+  isSeparator,
 } from './rewrittenText.js'
 
 export interface MarkBoundary {
@@ -29,12 +32,47 @@ type CaretSuffixPosition = Pick<MarkBoundary, 'from' | 'deletedText' | 'deletedC
 
 export type PendingMarks = readonly MarkBoundary[]
 
+interface WordEnds {
+  /** Whether the old word ends at the boundary. */
+  endsOldText: boolean
+  /** Whether a space or punctuation follows the rewritten text. */
+  separatorFollows: boolean
+}
+
+const docAfter = (transaction: Transaction, index: number) =>
+  transaction.docs[index + 1] ?? transaction.doc
+
+const characterAfter = (doc: ProseMirrorNode, position: number) =>
+  doc.resolve(position).nodeAfter?.text?.charAt(0) ?? ''
+
+const characterBefore = (doc: ProseMirrorNode, position: number) =>
+  doc.resolve(position).nodeBefore?.text?.slice(-1) ?? ''
+
+function textAfter(transaction: Transaction, index: number, from: number, to: number): string {
+  return docAfter(transaction, index).textBetween(from, to)
+}
+
+function findWordEnds(
+  transaction: Transaction,
+  index: number,
+  boundary: BoundaryPosition,
+  range: { oldEnd: number; newStart: number; available: number },
+): WordEnds {
+  const oldNext = characterAfter(transaction.docs[index], boundary.from)
+  const newNext = characterAfter(docAfter(transaction, index), range.newStart + range.available)
+
+  return {
+    endsOldText: boundary.from >= range.oldEnd && endsWord(oldNext),
+    separatorFollows: isSeparator(newNext),
+  }
+}
+
 /** Places a boundary inside text that the keyboard rewrote or inserted again after deleting it. */
 function findRewrittenOffset(
   oldText: string,
   newText: string,
   restoring: boolean,
-  endsOldText: boolean,
+  { endsOldText, separatorFollows }: WordEnds,
 ): number | null {
   if (restoring) {
     return findRestoredLength(oldText, newText)
@@ -43,11 +81,9 @@ function findRewrittenOffset(
   const end = findRewrittenEnd(oldText, newText)
 
   // A boundary inside the old word keeps its place, only the word end follows the correction
-  return end !== null && endsOldText ? findCorrectedWordEnd(oldText, newText, end) : end
-}
-
-function textAfter(transaction: Transaction, index: number, from: number, to: number): string {
-  return (transaction.docs[index + 1] ?? transaction.doc).textBetween(from, to)
+  return end !== null && endsOldText
+    ? findCorrectedWordEnd(oldText, newText, end, separatorFollows)
+    : end
 }
 
 /** Keeps the rest of a deleted word while the keyboard inserts only its beginning again. */
@@ -95,9 +131,13 @@ function placeBoundary(
   const restoring = boundary.deletedOffset > 0
   // Positions only match characters in plain text
   const isPlainText = oldText.length === offset && newText.length === range.available
-  const endsOldText = boundary.from >= range.oldEnd
   const rewritten = isPlainText
-    ? findRewrittenOffset(oldText, newText, restoring, endsOldText)
+    ? findRewrittenOffset(
+        oldText,
+        newText,
+        restoring,
+        findWordEnds(transaction, index, boundary, range),
+      )
     : null
   const partlyRestored = restoring
     ? keepRestoring(boundary, oldText, newText, range.newStart, rewritten)
@@ -110,6 +150,29 @@ function placeBoundary(
       deletedText: '',
     }
   )
+}
+
+/** Keeps letters that the keyboard adds to the word before the boundary, together with a space or punctuation, in that word. */
+function skipFinishedWord(
+  transaction: Transaction,
+  index: number,
+  from: number,
+  range: { newStart: number; newEnd: number },
+): number {
+  const oldDoc = transaction.docs[index]
+
+  if (endsWord(characterBefore(oldDoc, from)) || !endsWord(characterAfter(oldDoc, from))) {
+    return range.newStart
+  }
+
+  const insertedText = textAfter(transaction, index, range.newStart, range.newEnd)
+
+  // Positions only match characters in plain text
+  if (insertedText.length !== range.newEnd - range.newStart) {
+    return range.newStart
+  }
+
+  return range.newStart + findFinishedWordLength(insertedText)
 }
 
 function mapBoundary(pending: MarkBoundary, transaction: Transaction): MarkBoundary {
@@ -129,6 +192,7 @@ function mapBoundary(pending: MarkBoundary, transaction: Transaction): MarkBound
       const compositionEnd = Math.max(oldEnd, map.invert().map(caret))
       const containsBoundary = oldStart < oldEnd && from > oldStart && from <= compositionEnd
       const restoresBoundary = deletedOffset > 0 && from === oldStart
+      const insertsAtBoundary = oldStart === oldEnd && from === oldStart && !deletedOffset
 
       if (containsBoundary || restoresBoundary) {
         const available = Math.max(newEnd, caret) - newStart
@@ -139,6 +203,8 @@ function mapBoundary(pending: MarkBoundary, transaction: Transaction): MarkBound
           newStart,
           available,
         })
+      } else if (insertsAtBoundary) {
+        next = { ...next, from: skipFinishedWord(transaction, index, from, { newStart, newEnd }) }
       }
     })
     position = next

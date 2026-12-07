@@ -277,6 +277,60 @@ describe('Android stored mark boundaries', () => {
     },
   )
 
+  it.each([
+    ['acros', 'across'],
+    ['succes', 'success'],
+  ])(
+    'keeps a completed word plain when the keyboard adds letters and a space (%s)',
+    (word, corrected) => {
+      createEditor(`<p>${word}</p>`)
+      editor.commands.toggleBold()
+      const end = word.length + 1
+
+      // Gboard sends the missing letters and the space as one insertion
+      replaceComposition(end, end, `${corrected.slice(word.length)} `, corrected.length + 2)
+
+      expect(editor.getHTML()).toBe(`<p>${corrected}<strong> </strong></p>`)
+    },
+  )
+
+  it('formats letters typed one by one after the word', () => {
+    createEditor('<p>acros</p>')
+    editor.commands.toggleBold()
+    replaceComposition(6, 6, 's', 7)
+    replaceComposition(7, 7, ' ', 8)
+
+    expect(editor.getHTML()).toBe('<p>acros<strong>s </strong></p>')
+  })
+
+  it('keeps a corrected word plain when a space already follows it', () => {
+    createEditor('<p>adres more</p>')
+    editor.commands.setTextSelection(6)
+    editor.commands.toggleBold()
+    // Gboard replaces the word from a suggestion and adds no second space
+    replaceComposition(3, 5, 'dres', 8)
+
+    expect(editor.getHTML()).toBe('<p>address more</p>')
+  })
+
+  it('formats a letter typed before an existing space', () => {
+    createEditor('<p>adres more</p>')
+    editor.commands.setTextSelection(6)
+    editor.commands.toggleBold()
+    replaceComposition(6, 6, 's', 7)
+
+    expect(editor.getHTML()).toBe('<p>adres<strong>s</strong> more</p>')
+  })
+
+  it('does not extend the corrected word over an unchanged letter after the toggle', () => {
+    createEditor('<p><strong>res</strong>s x</p>')
+    editor.commands.setTextSelection(4)
+    editor.commands.toggleBold()
+    replaceComposition(1, 4, 'dres', 7)
+
+    expect(editor.getHTML()).toBe('<p><strong>dres</strong>s x</p>')
+  })
+
   it('keeps a corrected astral letter plain', () => {
     createEditor('<p>a𐐨p</p>')
     editor.commands.toggleBold()
