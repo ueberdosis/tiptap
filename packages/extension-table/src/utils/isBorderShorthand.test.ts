@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vite-plus/test'
+
+import { isBorderShorthand } from './isBorderShorthand.js'
+
+describe('isBorderShorthand', () => {
+  it.each([
+    '1px solid red',
+    'solid',
+    'none',
+    '2px dashed #e11d48',
+    'thick double rgb(0, 0, 0)',
+    '1px solid oklch(70% 0.1 200)',
+    '1px solid color-mix(in srgb, red, blue)',
+    'red 1px solid',
+    '1px solid var(--gray-3)',
+    'var(--border)',
+    '0 none',
+    'calc(1px + 1px) solid',
+    'initial',
+  ])('accepts %s', value => {
+    expect(isBorderShorthand(value)).toBe(true)
+  })
+
+  it.each([
+    'banana',
+    '1px solid banana',
+    '1px 2px solid',
+    'solid dashed',
+    'red blue',
+    '1 solid',
+    '',
+    'initial solid',
+  ])('rejects %s', value => {
+    expect(isBorderShorthand(value)).toBe(false)
+  })
+})

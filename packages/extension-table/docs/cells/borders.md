@@ -34,7 +34,7 @@ editor.chain().focus().setCellBorders({ bottom: '3px double #111827' }).run()
 
 A shorthand sets that side, `null` removes it so the cell takes the table's border again, and a side you leave out stays as it is. `setCellBorders(null)` removes all of a cell's own borders. The cell stores them in its `borders` attribute.
 
-A value with `;`, quotes, braces or a parenthesis that is not closed is not a border shorthand. Both commands ignore it, so it never removes a side, and return `false` when no side is valid.
+A border shorthand has a width, a line style and a color, each at most once and in any order, such as `1px solid #d1d5db`. A `var()` can stand for any of them. A value like `banana`, or one with `;`, quotes, braces or a parenthesis that is not closed, is not a border shorthand. The editor checks the value as text, so it gives the same answer in the browser and on a server. Both commands ignore it, so it never removes a side, and return `false` when no side is valid.
 
 ## Which border a side gets
 

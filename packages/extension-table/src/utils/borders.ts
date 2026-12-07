@@ -2,6 +2,7 @@
 // the cell's, which differ only in their sides and custom properties.
 import type { Attribute } from '@tiptap/core'
 
+import { isBorderShorthand } from './isBorderShorthand.js'
 import { resolveStyleDeclaration } from './resolveStyleDeclaration.js'
 
 type Properties = Record<string, string>
@@ -40,7 +41,12 @@ function normalizeBorder(value: unknown): string | null {
 
   const border = value.trim().replace(/\s+/g, ' ')
 
-  return border && BORDER.test(border) && hasBalancedParentheses(border) ? border : null
+  return border &&
+    BORDER.test(border) &&
+    hasBalancedParentheses(border) &&
+    isBorderShorthand(border)
+    ? border
+    : null
 }
 
 /**
