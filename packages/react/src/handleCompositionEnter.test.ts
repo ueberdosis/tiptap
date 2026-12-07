@@ -230,6 +230,20 @@ describe('Android Enter inside a composition', () => {
     )
   })
 
+  it('keeps the formatting of the composed word when another change formats an earlier word', async () => {
+    createEditor('<p>Second lineabc<strong>de</strong> of text here</p>', 17)
+    composeEnter('de')
+    splitWithHead('Second lineabc<strong>d</strong>e', ' of text here')
+    flushDOMChanges(editor.view)
+    editor.view.dispatch(editor.state.tr.addMark(1, 7, editor.schema.marks.bold.create()))
+
+    await endComposition('de\n')
+
+    expect(editor.getHTML()).toBe(
+      '<p><strong>Second</strong> lineabc<strong>de</strong></p><p> of text here</p>',
+    )
+  })
+
   it('keeps formatting that another change adds before the caret', async () => {
     createEditor('<p>Hello rest</p>', 6)
     composeEnter('Hello')
@@ -294,6 +308,39 @@ describe('Android Enter inside a composition', () => {
     await endComposition('Hello\n')
 
     expect(editor.getHTML()).toBe('<p>Hello</p>')
+  })
+
+  it.each([
+    [
+      'inserts text into it',
+      (editor: Editor) => editor.state.tr.insert(8, editor.schema.text('X')),
+      ' rXest',
+    ],
+    ['deletes part of it', (editor: Editor) => editor.state.tr.delete(7, 9), ' st'],
+  ])(
+    'restores the text after the caret when another change %s before the browser moves it',
+    async (_label, change, tail) => {
+      createEditor('<p>Hello rest</p>', 6)
+      composeEnter('Hello')
+      editor.view.dispatch(change(editor))
+      splitWithHead('Hello', tail)
+
+      await endComposition('Hello\n')
+
+      expect(editor.getHTML()).toBe(`<p>Hello</p><p>${tail}</p>`)
+      expect(editor.view.dom.querySelectorAll('[data-node-view-content-react]')).toHaveLength(2)
+    },
+  )
+
+  it('keeps formatting that another change gives the text after the caret', async () => {
+    createEditor('<p>Hello rest</p>', 6)
+    composeEnter('Hello')
+    editor.view.dispatch(editor.state.tr.addMark(6, 11, editor.schema.marks.bold.create()))
+    splitWithHead('Hello', ' rest')
+
+    await endComposition('Hello\n')
+
+    expect(editor.getHTML()).toBe('<p>Hello</p><p><strong> rest</strong></p>')
   })
 
   it('keeps the text after the caret when another change rewrites the text before it', async () => {

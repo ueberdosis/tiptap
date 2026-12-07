@@ -11,11 +11,11 @@ import { getSelectionContentDOM } from './getSelectionContentDOM.js'
 
 /** The caret and the text after it, saved before the browser splits the content natively. */
 interface CompositionEnter {
-  /** Whether a change other than the keyboard input touched the caret or the text after it. */
+  /** Whether a change other than the keyboard input deleted the saved text after the caret, or edited it after the browser moved it. */
   changedElsewhere: boolean
   contentDOM: HTMLElement
-  /** Whether a change other than the keyboard input changed the text before the caret. */
-  headChangedElsewhere: boolean
+  /** How far into the paragraph changes other than the keyboard input edited the text before the caret. */
+  headEditEnd: number
   /** The text before the caret, as it was when the keyboard sent Enter. */
   head: Fragment
   /** Every change made to the document since the caret was saved. */
@@ -59,7 +59,7 @@ function captureCompositionEnter(editor: Editor, event: InputEvent): Composition
   return {
     changedElsewhere: false,
     contentDOM,
-    headChangedElsewhere: false,
+    headEditEnd: 0,
     head: $from.parent.content.cut(0, $from.parentOffset),
     mapping: new Mapping(),
     position: $from.pos,
@@ -100,34 +100,24 @@ function isKeyboardChange(transaction: Transaction): boolean {
   return Boolean(transaction.getMeta('composition') ?? appended?.getMeta('composition'))
 }
 
-/** Checks whether `transaction` changes the text before the caret, including its formatting. */
-function changesHead(
-  { head, mapping, position }: CompositionEnter,
+/** Returns where `transaction` stops changing the text before the caret, as an offset into the paragraph, or 0. */
+function findHeadEditEnd(
+  { mapping, position }: CompositionEnter,
   transaction: Transaction,
-): boolean {
-  const from = mapping.map(position - head.size, 1)
+): number {
   const to = mapping.map(position, -1)
+  const from = transaction.before.resolve(to).start()
   const newFrom = transaction.mapping.map(from, 1)
   const newTo = transaction.mapping.map(to, -1)
 
   if (newTo < newFrom) {
-    return true
+    return Number.POSITIVE_INFINITY
   }
 
-  return !transaction.before.slice(from, to).eq(transaction.doc.slice(newFrom, newTo))
-}
+  const before = transaction.before.slice(from, to).content
+  const after = transaction.doc.slice(newFrom, newTo).content
 
-function trackTransaction(saved: CompositionEnter, transaction: Transaction): void {
-  // Keyboard input may rewrite the text, only other changes make the saved text stale
-  if (!transaction.getMeta('composition') && changesTail(saved, transaction.mapping)) {
-    saved.changedElsewhere = true
-  }
-
-  if (transaction.docChanged && !isKeyboardChange(transaction) && changesHead(saved, transaction)) {
-    saved.headChangedElsewhere = true
-  }
-
-  saved.mapping.appendMapping(transaction.mapping)
+  return before.findDiffEnd(after)?.b ?? 0
 }
 
 const textOf = (content: Fragment) =>
@@ -147,6 +137,47 @@ function isTailKept({ mapping, position, tail }: CompositionEnter, doc: ProseMir
     textOf($from.parent.content.cut($from.parentOffset, $from.parentOffset + tail.size)) ===
     textOf(tail)
   )
+}
+
+/** Saves the text after the caret again when another change edits it before the browser moves it. */
+function recaptureTail(saved: CompositionEnter, doc: ProseMirrorNode): void {
+  const position = saved.mapping.map(saved.position, 1)
+  const $position = doc.resolve(position)
+  const tail = $position.parent.content.cut($position.parentOffset)
+
+  if (tail.eq(saved.tail)) {
+    return
+  }
+
+  // Text that another change deleted stays deleted
+  if (!tail.size) {
+    saved.changedElsewhere = true
+    return
+  }
+
+  saved.mapping = new Mapping()
+  saved.position = position
+  saved.tail = tail
+}
+
+function trackTransaction(saved: CompositionEnter, transaction: Transaction): void {
+  // Keyboard input may rewrite the text, only other changes make the saved text stale
+  const isOtherChange = transaction.docChanged && !transaction.getMeta('composition')
+  const tailInPlace = isOtherChange && isTailKept(saved, transaction.before)
+
+  if (isOtherChange && !tailInPlace && changesTail(saved, transaction.mapping)) {
+    saved.changedElsewhere = true
+  }
+
+  if (transaction.docChanged && !isKeyboardChange(transaction)) {
+    saved.headEditEnd = Math.max(saved.headEditEnd, findHeadEditEnd(saved, transaction))
+  }
+
+  saved.mapping.appendMapping(transaction.mapping)
+
+  if (tailInPlace) {
+    recaptureTail(saved, transaction.doc)
+  }
 }
 
 /** Checks whether another change already split the block at the caret. */
@@ -169,17 +200,19 @@ function isRepairNeeded(saved: CompositionEnter, doc: ProseMirrorNode): boolean 
   return !saved.changedElsewhere && !isSplitAtCaret(saved, doc) && !isTailKept(saved, doc)
 }
 
-/** Finds where the text before the caret lost the formatting it had when Enter was sent, if the text is unchanged. */
-function findLostFormatting(head: Fragment, $end: ResolvedPos): number | null {
+/** Finds where the text before the caret lost the formatting it had when Enter was sent, after `editEnd` and if the text is unchanged. */
+function findLostFormatting(head: Fragment, $end: ResolvedPos, editEnd: number): number | null {
   const current = $end.parent.content.cut(0, $end.parentOffset)
 
   if (current.size !== head.size || textOf(current) !== textOf(head)) {
     return null
   }
 
-  const offset = current.findDiffStart(head)
+  // Keep formatting that other changes gave the text before the caret
+  const start = Math.min(editEnd, current.size)
+  const offset = current.cut(start).findDiffStart(head.cut(start))
 
-  return offset === null ? null : $end.start() + offset
+  return offset === null ? null : $end.start() + start + offset
 }
 
 /** Puts the saved text back after the composed word, which the keyboard may have corrected. */
@@ -188,7 +221,7 @@ function restoreTail(view: EditorView, saved: CompositionEnter): void {
   const end = mapping.map(position + tail.size, 1)
   const $end = view.state.doc.resolve(end)
   // Reading the native split can move formatting between the composed word and the moved text
-  const lost = saved.headChangedElsewhere ? null : findLostFormatting(saved.head, $end)
+  const lost = findLostFormatting(saved.head, $end, saved.headEditEnd)
   const head = lost === null ? $end.parent.content : saved.head
   // Start at the caret so undo reverts the restore together with the keyboard change
   const from = Math.min(lost ?? end, mapping.map(position, 1))
