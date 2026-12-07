@@ -3,6 +3,7 @@ import CodeBlock from '@tiptap/extension-code-block'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import { GapCursor } from '@tiptap/pm/gapcursor'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { NodeSelection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
@@ -302,6 +303,27 @@ describe('moving and selecting rows and columns', () => {
     expect(editor.commands.moveRow({ from: 0, to: 2, select: false })).toBe(true)
     expect(editor.state.selection).toBeInstanceOf(NodeSelection)
     expect(editor.state.selection.from).toBe(TABLE_POS)
+  })
+
+  it('finds no table for a selection of the whole document or a gap cursor before a table', () => {
+    // The table first, so both selections start right before it.
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content: `${content.replace('<p>before</p>', '')}<p>after</p>`,
+    })
+
+    editor.commands.selectAll()
+
+    expect(editor.can().moveRow({ from: 0, to: 2 })).toBe(false)
+    expect(editor.can().selectRow({ index: 0 })).toBe(false)
+
+    const { state } = editor
+
+    editor.view.dispatch(state.tr.setSelection(new GapCursor(state.doc.resolve(0))))
+
+    expect(editor.state.selection).toBeInstanceOf(GapCursor)
+    expect(editor.can().moveRow({ from: 0, to: 2 })).toBe(false)
+    expect(grid(editor)).toEqual(['abc', 'def', 'ghi'])
   })
 
   it('keeps a cell selection on its cells without selecting', () => {
