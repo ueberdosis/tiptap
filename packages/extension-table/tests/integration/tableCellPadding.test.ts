@@ -297,6 +297,25 @@ describe('cell padding', () => {
     expect(innerCell.attrs.padding).toEqual({ left: 2 })
   })
 
+  it('sets the padding of a selected table, also one nested in a cell', () => {
+    editor = createEditor(
+      '<table><tbody><tr><td><table><tbody><tr><td><p>inner</p></td></tr></tbody></table></td>' +
+        '<td><p>b</p></td></tr></tbody></table>',
+    )
+
+    // The outer table at 0, its row at 1, its first cell at 2, the nested table at 3.
+    editor.commands.setNodeSelection(3)
+
+    expect(editor.commands.setTableCellPadding({ top: 4 })).toBe(true)
+    expect(tableNode(editor).attrs.cellPadding).toBeNull()
+    expect(firstCell(editor).firstChild!.attrs.cellPadding).toEqual({ top: 4 })
+
+    editor.commands.setNodeSelection(0)
+
+    expect(editor.commands.setTableCellPadding({ top: 2 })).toBe(true)
+    expect(tableNode(editor).attrs.cellPadding).toEqual({ top: 2 })
+  })
+
   it('reads the own padding, then a style, then the default, per side', () => {
     expect(CELL_PADDING_VALUES.top).toBe(
       'var(--tt-table-cell-padding-top, var(--tt-table-style-cell-padding-top, var(--tt-table-default-cell-padding-top, 0px)))',
@@ -403,5 +422,27 @@ describe('setCellPadding', () => {
     editor.commands.setTableCellPadding({ top: 20 })
 
     expect(paddings(editor)[0]).toEqual({ top: 4, left: 2 })
+  })
+
+  it('removes a stored value with nothing valid in it with null, and keeps it otherwise', () => {
+    editor = createEditor(table())
+
+    const store = (pos: number, name: string) =>
+      editor!.view.dispatch(editor!.state.tr.setNodeAttribute(pos, name, 'junk'))
+
+    // The table at 0 and its first cell at 2.
+    store(0, 'cellPadding')
+    store(2, 'padding')
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setTableCellPadding({ top: -1 })).toBe(false)
+    expect(editor.commands.setCellPadding({ top: -1 })).toBe(false)
+    expect(tableNode(editor).attrs.cellPadding).toBe('junk')
+    expect(firstCell(editor).attrs.padding).toBe('junk')
+
+    expect(editor.commands.setTableCellPadding(null)).toBe(true)
+    expect(editor.commands.setCellPadding(null)).toBe(true)
+    expect(tableNode(editor).attrs.cellPadding).toBeNull()
+    expect(firstCell(editor).attrs.padding).toBeNull()
   })
 })

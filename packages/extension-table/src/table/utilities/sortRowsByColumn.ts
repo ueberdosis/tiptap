@@ -80,12 +80,23 @@ export function sortRowsByColumn(
   }
 
   const dataRows = rows.map((_, row) => row).filter(row => !isHeaderRow(rows[row]))
-  const textOf = (row: number) =>
-    table.node.nodeAt(map.map[row * map.width + index])?.textContent.trim() ?? ''
+  // Read once per row and from the row itself, since `nodeAt()` on the table scans the rows
+  // before it, and the comparator runs many times per row.
+  let rowStart = 0
+  const texts = rows.map((row, rowIndex) => {
+    // A row with too few cells has no cell in the column, and the map points to the
+    // table's first cell there, outside this row. That cell sorts as empty.
+    const offset = map.map[rowIndex * map.width + index] - rowStart - 1
+    const cell = offset >= 0 && offset < row.content.size ? row.nodeAt(offset) : null
+
+    rowStart += row.nodeSize
+
+    return cell?.textContent.trim() ?? ''
+  })
 
   const sorted = [...dataRows].sort((a, b) => {
-    const textA = textOf(a)
-    const textB = textOf(b)
+    const textA = texts[a]
+    const textB = texts[b]
 
     if (!textA || !textB) {
       return Number(!textA) - Number(!textB)
