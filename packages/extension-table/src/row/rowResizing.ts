@@ -7,6 +7,7 @@ import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 import type { RowHeight } from './rowHeight.js'
+import { MISSING_SLOT } from '../table/utilities/missingSlot.js'
 import { findCellContent } from '../utils/cellContent.js'
 import { normalizeRowHeight } from './rowHeight.js'
 import { ROW_EXACT_HEIGHT_PROPERTY } from './rowHeightProperties.js'
@@ -430,6 +431,12 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
     listeners.remove()
     dragListeners.delete(view)
 
+    // The drag ends in a transaction of its own, so it ends also when a transaction filter
+    // rejects the height. A filter that rejects this end itself is not handled: the drag
+    // then stays set without its listeners.
+    setMeta(view, { setDragging: null })
+
+    // Read after the end, since a transaction listener can change the document in reply.
     const { activeRow: row } = rowResizingPluginKey.getState(view.state) ?? { activeRow: -1 }
     const rowNode = row > -1 ? view.state.doc.nodeAt(row) : null
     const height = rowNode
@@ -438,10 +445,6 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
 
     // A click on the handle is no drag, so an auto row stays auto.
     const moved = Math.abs(clientY - startY) > CLICK_TOLERANCE
-
-    // The drag ends in a transaction of its own, so it ends also when a transaction filter
-    // rejects the height.
-    setMeta(view, { setDragging: null })
 
     if (rowNode && height && moved && !isSameHeight(rowNode.attrs.height, height)) {
       view.dispatch(view.state.tr.setNodeAttribute(row, 'height', height))
@@ -533,7 +536,8 @@ function drawHandles(state: EditorState): DecorationSet | null {
     // that also holds the slot below spans past this row.
     const below = rowIndex + 1 < map.height ? map.map[(rowIndex + 1) * map.width + col] : -1
 
-    if (drawn.has(cellPos) || below === cellPos) {
+    // A short row that is not repaired yet has no cell in its last slots.
+    if (cellPos === MISSING_SLOT || drawn.has(cellPos) || below === cellPos) {
       continue
     }
 
