@@ -65,17 +65,14 @@ export function sortRowsByColumn(
     return false
   }
 
-  const spansRows = map.map.some(cellPos => {
-    const { top, bottom } = map.findCell(cellPos)
-
-    return bottom - top > 1
-  })
+  const rows = Array.from({ length: table.node.childCount }, (_, row) => table.node.child(row))
+  // One pass over the cells, since `findCell()` would scan the grid for each of them.
+  const spansRows = rows.some(row => row.content.content.some(cell => cell.attrs.rowspan > 1))
 
   if (spansRows) {
     return false
   }
 
-  const rows = Array.from({ length: table.node.childCount }, (_, row) => table.node.child(row))
   const dataRows = rows.map((_, row) => row).filter(row => !isHeaderRow(rows[row]))
   const textOf = (row: number) =>
     table.node.nodeAt(map.map[row * map.width + index])?.textContent.trim() ?? ''

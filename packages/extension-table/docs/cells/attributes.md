@@ -78,7 +78,7 @@ HTML you saved with `getHTML()` loads through the same `parseHTML`, so it loses 
 
 ## Set an attribute on several cells
 
-`setCellAttribute()` sets one attribute and `setCellAttributes()` several in one undo step. Both act on the cell with the cursor, or on every selected cell, and `null` resets a value to the default of the attribute, so `colspan` and `rowspan` go back to 1. Arrays such as `colwidth` are compared by their content:
+`setCellAttribute()` sets one attribute and `setCellAttributes()` several in one undo step. Both act on the cell with the cursor, or on every selected cell. In `setCellAttributes()`, `null` resets a value to the default of the attribute. `setCellAttribute()` stores `null` as it is, so an attribute whose default is something else can hold `null`. In both, `colspan` and `rowspan` go back to 1 for `null`. Arrays such as `colwidth` are compared by their content:
 
 ```ts
 editor.chain().focus().setCellAttribute('align', 'right').run()
@@ -169,10 +169,10 @@ Both commands run on the cell of the cursor, or on every selected cell.
 
 `setCellAttribute()` sets one attribute, as [Set an attribute on several cells](#set-an-attribute-on-several-cells) shows.
 
-| Argument | Type     | Description                                                    |
-| -------- | -------- | -------------------------------------------------------------- |
-| `name`   | `string` | The name of a cell attribute, such as `align` or one you added |
-| `value`  | `any`    | The new value, or `null` to reset it to the default            |
+| Argument | Type     | Description                                                         |
+| -------- | -------- | ------------------------------------------------------------------- |
+| `name`   | `string` | The name of a cell attribute, such as `align` or one you added      |
+| `value`  | `any`    | The new value. `null` is stored, except for `colspan` and `rowspan` |
 
 `null` resets the attribute to its default, which is 1 for `colspan` and `rowspan`.
 
