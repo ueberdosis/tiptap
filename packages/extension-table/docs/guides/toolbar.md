@@ -52,15 +52,11 @@ function moveRowDown() {
 
   const { top, bottom } = selectedRect(editor.state)
 
-  return editor
-    .chain()
-    .focus()
-    .moveRow({ from: top, to: bottom })
-    .run()
+  return editor.chain().focus().moveRow({ from: top, to: bottom }).run()
 }
 ```
 
-`bottom` is the index of the row below the selection. In a cell that spans several rows, `top + 1` is a row of the same cell, so the move needs `bottom`. In the bottom row, `bottom` is not a row of the table, so `moveRow()` returns `false`. A button that asks `can().moveRow({ from: top, to: bottom })` is disabled there. A column works the same way with `left`, `right` and `moveColumn()`.
+`bottom` is the index of the row below the selection. In a cell that spans several rows, `top + 1` is a row of the same cell, so the move needs `bottom`. `bottom` comes from the cursor's cell only, so when a cell next to it spans more rows, `bottom` is a row of that cell and the move is not available. In the bottom row, `bottom` is not a row of the table, so `moveRow()` returns `false`. A button that asks `can().moveRow({ from: top, to: bottom })` is disabled there. A column works the same way with `left`, `right` and `moveColumn()`.
 
 To copy the row of the cursor, pass the same index to [`duplicateRow({ index: top })`](../rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column).
 To sort by the column of the cursor, pass `left` to [`sortByColumn({ index: left })`](../rows-and-columns/sort.md).
