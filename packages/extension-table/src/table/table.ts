@@ -58,12 +58,16 @@ export interface TableMoveOptions {
   /** The index of the row or column to move, counted from 0. */
   from: number
 
-  /** The index the row or column gets. */
+  /**
+   * The index of the row or column to move it to. When that row or column belongs to a merged
+   * cell, the moved ones land before all of that cell's rows or columns when they move up or
+   * left, and after them when they move down or right.
+   */
   to: number
 
   /**
-   * Whether to select the row or column where it lands. With `false`, the selection stays on
-   * the cells it was on.
+   * Whether to select the row or column where it lands. With `false`, a cursor stays in its
+   * cell, and a cell selection keeps its first and last cell, wherever they land.
    * @default true
    */
   select?: boolean
