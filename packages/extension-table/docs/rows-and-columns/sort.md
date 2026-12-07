@@ -50,7 +50,9 @@ The selection stays where it is when it is outside the sorted table, a cell sele
 
 ## Collaboration
 
-`sortByColumn()` replaces the whole content of the table in one step. When two people edit the same document, an edit that someone else makes in that table at the same moment can be lost.
+`sortByColumn()` moves only the rows that change places, and leaves the longest run of rows that are already in order untouched. When two people edit the same document, an edit that someone else makes at the same moment in a row that stays in place is kept.
+
+A row that moves is deleted and inserted again at its new place. An edit that someone else makes in that row at the same moment can be lost.
 
 ## Commands
 
@@ -64,4 +66,4 @@ Sorts the rows of a table by the text in one column. See [Sort rows by a column]
 | `direction` | `'asc'` or `'desc'` | `'asc'`       | `'asc'` sorts A to Z, `'desc'` sorts Z to A          |
 | `pos`       | `number`            | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table and when `index` is not a column of the table. Also returns `false` when the table has a cell that spans several rows, and when the rows are already in that order.
+Returns `false` outside a table, for a `pos` outside the document, and when `index` is not a column of the table. Also returns `false` when the table has a cell that spans several rows, and when the rows are already in that order.

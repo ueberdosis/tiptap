@@ -1,10 +1,10 @@
-import { Fragment } from '@tiptap/pm/model'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
-import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state'
+import { AllSelection, NodeSelection, Selection, TextSelection } from '@tiptap/pm/state'
 import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
 
 import { isCellSelection } from './isCellSelection.js'
+import { longestIncreasingSubsequence } from './longestIncreasingSubsequence.js'
 
 export type SortDirection = 'asc' | 'desc'
 
@@ -31,8 +31,10 @@ function isHeaderRow(row: PMNode): boolean {
  * in both directions. A table with a cell that spans rows is not sorted, since its rows
  * cannot move apart.
  *
- * The whole content of the table is replaced in one step rather than row by row. In a
- * collaborative editor, an edit made in the same table at the same time can be lost.
+ * Only the rows that change places move, each with its own steps, and the longest run of rows
+ * that keep their order stays untouched. In a collaborative editor, an edit made at the same
+ * time in a row that stays survives the sort. An edit in a row that moves can be lost, since
+ * a move deletes the row and inserts it again.
  *
  * @param tr - The transaction to sort in.
  * @param options - The column, the direction, and the table's position or a position inside
@@ -45,6 +47,10 @@ export function sortRowsByColumn(
   { index, direction, pos }: { index: number; direction: SortDirection; pos: number },
   apply: boolean,
 ): boolean {
+  if (!Number.isInteger(pos) || pos < 0 || pos > tr.doc.content.size) {
+    return false
+  }
+
   // The table's own position, as a node view's `getPos()` gives it, lies just outside it.
   const atTable = tr.doc.nodeAt(pos)?.type.spec.tableRole === 'table'
   const table = findTable(tr.doc.resolve(atTable ? pos + 1 : pos))
@@ -101,11 +107,7 @@ export function sortRowsByColumn(
   if (apply) {
     const selection = tr.selection
 
-    tr.replaceWith(
-      table.start,
-      table.start + table.node.content.size,
-      Fragment.from(order.map(row => rows[row])),
-    )
+    moveRows(tr, table.start, rows, order)
     tr.setSelection(moveSelection(tr.doc, selection, table.start, rows, order))
   }
 
@@ -113,8 +115,35 @@ export function sortRowsByColumn(
 }
 
 /**
- * Keeps the selection where it belongs after the sort. Replacing the table's rows would
- * otherwise put it at the end of the table.
+ * Puts the rows in `order` with as few moves as possible. The rows of a longest run that is
+ * already in order stay, and every other row is deleted and inserted at its new place.
+ */
+function moveRows(tr: Transaction, tableStart: number, rows: PMNode[], order: number[]) {
+  const staying = new Set(longestIncreasingSubsequence(order))
+  let pos = tableStart + rows.reduce((size, row) => size + row.nodeSize, 0)
+
+  // From the end, so the positions of the rows before stay valid.
+  for (let row = rows.length - 1; row >= 0; row -= 1) {
+    pos -= rows[row].nodeSize
+
+    if (!staying.has(row)) {
+      tr.delete(pos, pos + rows[row].nodeSize)
+    }
+  }
+
+  // From the start, so every row before the slot is already in place.
+  order.forEach(row => {
+    if (!staying.has(row)) {
+      tr.insert(pos, rows[row])
+    }
+
+    pos += rows[row].nodeSize
+  })
+}
+
+/**
+ * Keeps the selection where it belongs after the sort. A moved row is deleted and inserted
+ * again, which would otherwise put a selection in it next to where the row was.
  *
  * A cursor or text selection moves with its row, so it stays on its text. A cell selection
  * stays on the same rows and columns, since it marks a range of the table. Moving only its
@@ -182,6 +211,10 @@ function moveSelection(
 
   if (selection instanceof NodeSelection) {
     return NodeSelection.create(doc, move(selection.from))
+  }
+
+  if (selection instanceof AllSelection) {
+    return new AllSelection(doc)
   }
 
   return Selection.near(doc.resolve(move(selection.from)))
