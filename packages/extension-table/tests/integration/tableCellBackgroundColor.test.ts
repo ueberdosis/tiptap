@@ -63,6 +63,15 @@ describe('cell background color', () => {
     expect(colors(editor)).toEqual(['red'])
   })
 
+  it('takes the declaration a browser renders: important first, invalid values skipped', () => {
+    editor = createEditor(
+      '<tr><td style="background-color: red !important; background-color: blue"><p>a</p></td>' +
+        '<td style="background-color: red; background-color: not-a-color"><p>b</p></td></tr>',
+    )
+
+    expect(colors(editor)).toEqual(['red', 'red'])
+  })
+
   it('reads the color next to other declarations, and ignores an empty one', () => {
     editor = createEditor(
       '<tr><td style="text-align: right; background-color: #fde68a"><p>a</p></td>' +

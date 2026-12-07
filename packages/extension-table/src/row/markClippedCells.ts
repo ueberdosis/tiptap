@@ -135,7 +135,8 @@ function sizeOf(element: Element): string {
  * After a change of the document, only the tables the change is in are measured again. A
  * table without exact rows reads only the computed style of its rows, to find rows a table
  * style makes exact, and no cell. A table is also measured again when the content of its
- * clipped cells changes size, for example when a column gets narrower or a font loads.
+ * clipped cells changes size, for example when a column gets narrower or a font loads, and
+ * when the pointer, the focus or the cursor leaves a cell that a stylesheet showed whole.
  */
 export function markClippedCells(): Plugin<DecorationSet> {
   return new Plugin<DecorationSet>({
@@ -168,6 +169,9 @@ export function markClippedCells(): Plugin<DecorationSet> {
       const measured = new WeakMap<Node, { table: PMNode; offsets: number[] }>()
       // Elements that changed size since the last measurement.
       const resized = new Set<Element>()
+      // Tables with a cell a stylesheet showed whole when they were measured, so the mark of
+      // that cell is its last one. Ending the hover or the edit may not change any size.
+      const shownWhole = new Set<Node>()
       // An observer reports each element once when it starts to watch it. The measurement
       // that started to watch it saw that size, so a first report of the same size is skipped.
       const sizesWhenObserved = new Map<Element, string>()
@@ -250,11 +254,21 @@ export function markClippedCells(): Plugin<DecorationSet> {
           if (!offsets) {
             const seen = new Set<Element>()
 
+            if (tableDOM) {
+              shownWhole.delete(tableDOM)
+            }
+
             offsets = measureTable(
               view,
               node,
               pos,
-              cellPos => before.has(cellPos),
+              cellPos => {
+                if (tableDOM) {
+                  shownWhole.add(tableDOM)
+                }
+
+                return before.has(cellPos)
+              },
               element => seen.add(element),
             )
             watch(tableDOM, seen)
@@ -289,12 +303,29 @@ export function markClippedCells(): Plugin<DecorationSet> {
         }
       }
 
+      // A stylesheet shows a cell whole on hover, on focus or on the cell with the cursor.
+      // When that ends, the tables with such a cell are measured again.
+      const measureShownWhole = () => {
+        if (!shownWhole.size) {
+          return
+        }
+
+        shownWhole.forEach(tableDOM => measured.delete(tableDOM))
+        shownWhole.clear()
+        schedule()
+      }
+
+      view.dom.addEventListener('mouseout', measureShownWhole)
+      view.dom.addEventListener('focusout', measureShownWhole)
+
       schedule()
 
       return {
         update(_, previousState) {
           if (view.state.doc !== previousState.doc) {
             schedule()
+          } else if (!view.state.selection.eq(previousState.selection)) {
+            measureShownWhole()
           }
         },
         destroy() {
@@ -302,6 +333,8 @@ export function markClippedCells(): Plugin<DecorationSet> {
             cancelAnimationFrame(frame)
           }
 
+          view.dom.removeEventListener('mouseout', measureShownWhole)
+          view.dom.removeEventListener('focusout', measureShownWhole)
           observer?.disconnect()
         },
       }

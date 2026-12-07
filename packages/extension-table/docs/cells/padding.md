@@ -53,7 +53,7 @@ The padding is stored as CSS custom properties in the inline style, on the `<tab
 </table>
 ```
 
-Pasted HTML with these properties keeps its padding, as long as the values are in pixels. The sides are physical, `top`, `right`, `bottom` and `left`, so they stay the same in a right-to-left document.
+Pasted HTML with these properties keeps its padding, as long as the values are in pixels. When a style sets a side more than once, the editor reads the value a browser would use: one marked `!important`, or else the last one. The sides are physical, `top`, `right`, `bottom` and `left`, so they stay the same in a right-to-left document.
 
 An Extension that keeps the whole `style` of a `<table>` in an attribute of its own, such as a global `style` attribute, keeps these properties there too. The table's `cellPadding` wins while it sets a side. After `setTableCellPadding(null)`, or `null` for a side, that side shows the value from the other attribute again, so remove the property there as well. The table extension does not change attributes it does not own.
 

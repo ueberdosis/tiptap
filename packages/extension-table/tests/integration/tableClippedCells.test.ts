@@ -217,6 +217,41 @@ describe('clipped cells', () => {
     expect(marked(editor)).toEqual(['xabc'])
   })
 
+  it('measures again when a cell that was shown whole is clipped again', async () => {
+    editor = createEditor(doc(row(exact, cell('abc'))))
+    await measured()
+
+    expanded = true
+    // The cell is shortened while it is shown whole, so it fits once it is clipped again.
+    editor.commands.deleteRange({ from: 4, to: 6 })
+    await measured()
+
+    expect(marked(editor)).toEqual(['c'])
+
+    expanded = false
+    editor.view.dom
+      .querySelector('td')!
+      .dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+    await measured()
+
+    expect(marked(editor)).toEqual([])
+  })
+
+  it('measures again when the cursor leaves a cell that was shown whole', async () => {
+    editor = createEditor(doc(row(exact, cell('abc'))))
+    await measured()
+
+    expanded = true
+    editor.commands.deleteRange({ from: 4, to: 6 })
+    await measured()
+
+    expanded = false
+    editor.commands.setTextSelection(5)
+    await measured()
+
+    expect(marked(editor)).toEqual([])
+  })
+
   it('skips cells that span rows, rows that are not exact, and editors without clipping', async () => {
     editor = createEditor(doc(row(exact, cell('abc', 2), cell('b')), row(exact, cell('c'))))
     await measured()
