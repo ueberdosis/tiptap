@@ -261,4 +261,78 @@ describe('relative table width', () => {
     expect(cells.child(1).attrs.colwidth).toEqual([325])
     expect(editor.state.doc.firstChild?.attrs.width).toBe(50)
   })
+
+  // The test DOM has no layout: a 1000 pixel container and a table at half of it.
+  const startMeasuredDrag = (view: Editor['view']) => {
+    const window = view.dom.ownerDocument.defaultView!
+    const table = view.dom.querySelector('table') as HTMLTableElement
+
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue({
+      paddingLeft: '0px',
+      paddingRight: '0px',
+    } as CSSStyleDeclaration)
+    Object.defineProperty(table.parentElement, 'clientWidth', { value: 1000 })
+    Object.defineProperty(table, 'offsetWidth', { value: 500 })
+
+    view.dispatch(view.state.tr.setMeta(columnResizingPluginKey, { setHandle: 2 }))
+    view.dom
+      .querySelector('td')!
+      .dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, clientX: 100 }))
+
+    return { window, table }
+  }
+
+  // Ending the drag redraws the resize handle, so the table view applies the node's styles
+  // again although the document did not change.
+  it('restores the column styles when a drag ends where it started', () => {
+    editor = createStyledEditor({ width: 50 }, true)
+
+    const { window, table } = startMeasuredDrag(editor.view)
+    const before = table.querySelector('colgroup')!.innerHTML
+
+    window.dispatchEvent(new window.MouseEvent('mousemove', { buttons: 1, clientX: 150 }))
+    expect(table.querySelector('colgroup')!.innerHTML).not.toBe(before)
+
+    window.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 100 }))
+
+    expect(table.querySelector('colgroup')!.innerHTML).toBe(before)
+    expect(table.style.width).toBe('50%')
+  })
+
+  it('keeps widths that changed during a drag', () => {
+    editor = createStyledEditor({ width: 50 }, true)
+
+    const { view } = editor
+    const { window } = startMeasuredDrag(view)
+
+    view.dispatch(view.state.tr.setNodeAttribute(0, 'width', 80))
+    window.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 150 }))
+
+    const cells = editor.state.doc.firstChild!.firstChild!
+
+    expect(cells.child(0).attrs.colwidth).toEqual([100])
+    expect(cells.child(1).attrs.colwidth).toEqual([300])
+    expect(editor.state.doc.firstChild?.attrs.width).toBe(80)
+  })
+
+  it('keeps a column width that changed during a drag', () => {
+    editor = createStyledEditor({ width: 50 }, true)
+
+    const { view } = editor
+    const { window } = startMeasuredDrag(view)
+    // The second cell of the only row: table, row, first cell with an empty paragraph.
+    const secondCellPos = 1 + 1 + view.state.doc.firstChild!.firstChild!.firstChild!.nodeSize
+    const secondCell = view.state.doc.nodeAt(secondCellPos)!
+
+    view.dispatch(
+      view.state.tr.setNodeMarkup(secondCellPos, null, { ...secondCell.attrs, colwidth: [400] }),
+    )
+    window.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 150 }))
+
+    const cells = editor.state.doc.firstChild!.firstChild!
+
+    expect(cells.child(0).attrs.colwidth).toEqual([100])
+    expect(cells.child(1).attrs.colwidth).toEqual([400])
+    expect(editor.state.doc.firstChild?.attrs.width).toBe(50)
+  })
 })
