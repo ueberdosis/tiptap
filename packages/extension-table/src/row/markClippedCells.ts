@@ -322,10 +322,13 @@ export function markClippedCells(): Plugin<DecorationSet> {
 
       return {
         update(_, previousState) {
+          // A change in one table can move the cursor out of another, so both are checked.
+          if (!view.state.selection.eq(previousState.selection)) {
+            measureShownWhole()
+          }
+
           if (view.state.doc !== previousState.doc) {
             schedule()
-          } else if (!view.state.selection.eq(previousState.selection)) {
-            measureShownWhole()
           }
         },
         destroy() {
