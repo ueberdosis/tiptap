@@ -28,7 +28,7 @@ Because the wrapper puts the content one level deeper, select paragraphs as `td 
 
 ## Let users drag a row below its content
 
-A row dragged with [row resizing](./row-heights.md#let-users-resize-rows) gets an `atLeast` height, so it stays as tall as its content. Only a row that is already exact stays exact and can be dragged smaller. To let the user drag any row smaller, turn on `rowResizeBelowContent` for the table with the cursor:
+A row dragged with [row resizing](./row-heights.md#let-users-resize-rows) gets an `atLeast` height, so it stays as tall as its content. Only a row that is already exact stays exact and can be dragged smaller. To let the user drag any row smaller, turn on `rowResizeBelowContent` for the selected table, or the table around the selection:
 
 ```ts
 editor.commands.setRowResizeBelowContent(true)
@@ -71,7 +71,7 @@ Pass `clipToRowHeight` under `tableCell` and `tableHeader` in `TableKit.configur
 
 ### setRowResizeBelowContent()
 
-Lets the user drag the rows of the table with the cursor below their content, or stops it.
+Lets the user drag the rows of the selected table, or the table around the selection, below their content, or stops it.
 
 | Argument  | Type      | Description                                                                                                                                            |
 | --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
