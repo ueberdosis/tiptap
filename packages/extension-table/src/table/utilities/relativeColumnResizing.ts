@@ -157,7 +157,8 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     const current = findDragTarget(view)
 
     // Widths that changed during the drag, through collaboration for example, stay.
-    // The drag started from the old ones and would undo the change.
+    // The drag started from the old ones and would undo the change. Only the first row is
+    // compared, since a column normally has the same `colwidth` in every row.
     const unchanged = (table: PMNode) =>
       getRelativeWidth(table) === width && isEqual(getColumnWidths(table), startWidths)
 
