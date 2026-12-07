@@ -27,7 +27,7 @@ export interface TableCellOptions {
    * @default false
    * @example true
    */
-  clipToRowHeight: boolean
+  clipToRowHeight?: boolean
 }
 
 /**
@@ -91,6 +91,10 @@ export const TableCell = Node.create<TableCellOptions>({
     omitDefaultSpanAttribute(attributes, HTMLAttributes, 'colspan')
     omitDefaultSpanAttribute(attributes, HTMLAttributes, 'rowspan')
 
-    return ['td', attributes, renderCellContent(this.options.clipToRowHeight, node.attrs.rowspan)]
+    return [
+      'td',
+      attributes,
+      renderCellContent(this.options.clipToRowHeight === true, node.attrs.rowspan),
+    ]
   },
 })
