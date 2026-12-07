@@ -2,6 +2,8 @@
 // the cell's, which differ only in their sides and custom properties.
 import type { Attribute } from '@tiptap/core'
 
+import { resolveStyleDeclaration } from './resolveStyleDeclaration.js'
+
 type Properties = Record<string, string>
 
 type Borders<P extends Properties> = Partial<Record<keyof P, string>>
@@ -121,19 +123,13 @@ export function bordersStyle(value: unknown, properties: Properties): string {
     .join('; ')
 }
 
-// Read from the attribute, since `element.style` does not list custom properties in every
-// environment. A property name only matches at the start of a declaration, so
-// `--tt-table-border-top` does not match inside `--x-tt-table-border-top`.
+// Like a browser, the declaration that wins counts, even when it is not a valid border.
 function parseBorders(element: HTMLElement, properties: Properties) {
   const style = element.getAttribute('style') ?? ''
-  const borders: Record<string, string> = {}
+  const borders: Record<string, string | null> = {}
 
   Object.keys(properties).forEach(side => {
-    const match = new RegExp(`(?:^|;)\\s*${properties[side]}\\s*:\\s*([^;]+)`).exec(style)
-
-    if (match) {
-      borders[side] = match[1]
-    }
+    borders[side] = resolveStyleDeclaration(style, properties[side])
   })
 
   return normalizeBorders(borders, properties)

@@ -65,7 +65,7 @@ The borders are stored as CSS custom properties in the inline style, on the `<ta
 </table>
 ```
 
-Pasted HTML with these properties keeps its borders.
+Pasted HTML with these properties keeps its borders. When a style sets a side more than once, the editor reads the value a browser would use: one marked `!important`, or else the last one.
 
 `data-tt-cell-edge` is only in the editor, so a page that shows the saved HTML cannot tell the edge from the inside with it. In a table without merged cells, select the edge cells there with `:first-child` and `:last-child` of the rows and cells instead.
 
