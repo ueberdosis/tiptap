@@ -11,11 +11,18 @@ import React from 'react'
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canAlignLeft: ctx.editor.can().setCellAttribute('align', 'left'),
-      canAlignCenter: ctx.editor.can().setCellAttribute('align', 'center'),
-      canAlignRight: ctx.editor.can().setCellAttribute('align', 'right'),
-    }),
+    selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
+      return {
+        canAlignLeft: ctx.editor.can().setCellAttribute('align', 'left'),
+        canAlignCenter: ctx.editor.can().setCellAttribute('align', 'center'),
+        canAlignRight: ctx.editor.can().setCellAttribute('align', 'right'),
+      }
+    },
   })
 
   if (!editor) {
