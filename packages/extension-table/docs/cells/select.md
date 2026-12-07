@@ -106,4 +106,4 @@ Returns `true`.
 
 ### clearCells()
 
-Empties the selected cells, or the cell of the cursor, and keeps the cells with their attributes. Takes no arguments. Returns `false` outside a table, and when every selected cell already holds only an empty paragraph.
+Empties the selected cells, or the cell of the cursor, and keeps the cells with their attributes. Takes no arguments. Returns `false` outside a table, and when every selected cell already holds only the empty content a new cell gets, which is an empty paragraph with the default schema.
