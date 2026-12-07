@@ -664,7 +664,7 @@ export const Table = Node.create<TableOptions>({
       duplicateRow:
         ({ index, select = true, pos }) =>
         ({ tr, dispatch }) => {
-          const tablePos = positionInTable(tr.doc, pos ?? tr.selection.from)
+          const tablePos = positionInTable(tr, pos)
 
           return (
             tablePos !== null &&
@@ -674,7 +674,7 @@ export const Table = Node.create<TableOptions>({
       duplicateColumn:
         ({ index, select = true, pos }) =>
         ({ tr, dispatch }) => {
-          const tablePos = positionInTable(tr.doc, pos ?? tr.selection.from)
+          const tablePos = positionInTable(tr, pos)
 
           return (
             tablePos !== null &&
