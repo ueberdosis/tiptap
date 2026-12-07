@@ -25,7 +25,8 @@ const findCellColwidth = editor => {
 const ColwidthOutput = ({ editor }) => {
   const colwidth = useEditorState({
     editor,
-    selector: ctx => findCellColwidth(ctx.editor),
+    // The editor does not exist yet on the first render.
+    selector: ctx => (ctx.editor ? findCellColwidth(ctx.editor) : ''),
   })
 
   return <div className="output-group">{colwidth}</div>
