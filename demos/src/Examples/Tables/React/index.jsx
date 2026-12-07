@@ -33,25 +33,33 @@ export const tableHTML = `
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canAddColumnBefore: ctx.editor.can().addColumnBefore() ?? false,
-      canAddColumnAfter: ctx.editor.can().addColumnAfter() ?? false,
-      canDeleteColumn: ctx.editor.can().deleteColumn() ?? false,
-      canAddRowBefore: ctx.editor.can().addRowBefore() ?? false,
-      canAddRowAfter: ctx.editor.can().addRowAfter() ?? false,
-      canDeleteRow: ctx.editor.can().deleteRow() ?? false,
-      canDeleteTable: ctx.editor.can().deleteTable() ?? false,
-      canMergeCells: ctx.editor.can().mergeCells() ?? false,
-      canSplitCell: ctx.editor.can().splitCell() ?? false,
-      canToggleHeaderColumn: ctx.editor.can().toggleHeaderColumn() ?? false,
-      canToggleHeaderRow: ctx.editor.can().toggleHeaderRow() ?? false,
-      canToggleHeaderCell: ctx.editor.can().toggleHeaderCell() ?? false,
-      canMergeOrSplit: ctx.editor.can().mergeOrSplit() ?? false,
-      canSetCellAttribute: ctx.editor.can().setCellAttribute('backgroundColor', '#FAF594') ?? false,
-      canFixTables: ctx.editor.can().fixTables() ?? false,
-      canGoToNextCell: ctx.editor.can().goToNextCell() ?? false,
-      canGoToPreviousCell: ctx.editor.can().goToPreviousCell() ?? false,
-    }),
+    selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
+      return {
+        canAddColumnBefore: ctx.editor.can().addColumnBefore() ?? false,
+        canAddColumnAfter: ctx.editor.can().addColumnAfter() ?? false,
+        canDeleteColumn: ctx.editor.can().deleteColumn() ?? false,
+        canAddRowBefore: ctx.editor.can().addRowBefore() ?? false,
+        canAddRowAfter: ctx.editor.can().addRowAfter() ?? false,
+        canDeleteRow: ctx.editor.can().deleteRow() ?? false,
+        canDeleteTable: ctx.editor.can().deleteTable() ?? false,
+        canMergeCells: ctx.editor.can().mergeCells() ?? false,
+        canSplitCell: ctx.editor.can().splitCell() ?? false,
+        canToggleHeaderColumn: ctx.editor.can().toggleHeaderColumn() ?? false,
+        canToggleHeaderRow: ctx.editor.can().toggleHeaderRow() ?? false,
+        canToggleHeaderCell: ctx.editor.can().toggleHeaderCell() ?? false,
+        canMergeOrSplit: ctx.editor.can().mergeOrSplit() ?? false,
+        canSetCellAttribute:
+          ctx.editor.can().setCellAttribute('backgroundColor', '#FAF594') ?? false,
+        canFixTables: ctx.editor.can().fixTables() ?? false,
+        canGoToNextCell: ctx.editor.can().goToNextCell() ?? false,
+        canGoToPreviousCell: ctx.editor.can().goToPreviousCell() ?? false,
+      }
+    },
   })
 
   if (!editor) {

@@ -126,6 +126,27 @@ describe('cell commands', () => {
       expect(firstCell?.attrs).toMatchObject({ colspan: 1, rowspan: 1 })
     })
 
+    it('stores null as it is, while setCellAttributes resets it to the default', () => {
+      const CellWithSize = TableCell.extend({
+        addAttributes() {
+          return { ...this.parent?.(), size: { default: 'auto' } }
+        },
+      })
+
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Table, TableRow, CellWithSize, TableHeader],
+        content: '<table><tbody><tr><td><p>a</p></td></tr></tbody></table>',
+      })
+      editor.commands.setTextSelection(3)
+      const size = () => editor!.state.doc.firstChild!.firstChild!.firstChild!.attrs.size
+
+      expect(editor.commands.setCellAttribute('size', null)).toBe(true)
+      expect(size()).toBeNull()
+
+      expect(editor.commands.setCellAttributes({ size: null })).toBe(true)
+      expect(size()).toBe('auto')
+    })
+
     it('returns false for an attribute the cell does not define', () => {
       editor = createEditor()
       editor.commands.setTextSelection(IN_FIRST_CELL)

@@ -35,10 +35,17 @@ const sort = (editor, direction) => {
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canSortAscending: canSort(ctx.editor, 'asc'),
-      canSortDescending: canSort(ctx.editor, 'desc'),
-    }),
+    selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
+      return {
+        canSortAscending: canSort(ctx.editor, 'asc'),
+        canSortDescending: canSort(ctx.editor, 'desc'),
+      }
+    },
   })
 
   if (!editor) {

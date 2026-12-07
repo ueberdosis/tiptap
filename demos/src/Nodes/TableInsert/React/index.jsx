@@ -11,12 +11,19 @@ import React from 'react'
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canInsertTable: ctx.editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
-      canInsertTableWithoutHeaderRow: ctx.editor
-        .can()
-        .insertTable({ rows: 3, cols: 3, withHeaderRow: false }),
-    }),
+    selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
+      return {
+        canInsertTable: ctx.editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+        canInsertTableWithoutHeaderRow: ctx.editor
+          .can()
+          .insertTable({ rows: 3, cols: 3, withHeaderRow: false }),
+      }
+    },
   })
 
   if (!editor) {
