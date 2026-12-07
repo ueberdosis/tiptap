@@ -6,7 +6,7 @@ The padding is the space between the border of a cell and its content. A table c
 
 ## Set the padding of a table
 
-`setTableCellPadding()` changes the padding of every cell in the table with the cursor, in pixels, one side at a time like `setCellPadding()`. `editor` is the editor of the [complete example](../install.md#complete-example):
+`setTableCellPadding()` changes the padding of every cell in the selected table, or the table around the selection, in pixels, one side at a time like `setCellPadding()`. `editor` is the editor of the [complete example](../install.md#complete-example):
 
 ```ts
 editor.chain().focus().setTableCellPadding({ top: 4, right: 12, bottom: 4, left: 12 }).run()
@@ -59,11 +59,11 @@ An Extension that keeps the whole `style` of a `<table>` in an attribute of its 
 
 ## Commands
 
-Both commands act on the table or the cells around the selection.
+`setTableCellPadding()` acts on the selected table, or the table around the selection. `setCellPadding()` acts on the selected cells, or the cell around the selection.
 
 ### setTableCellPadding()
 
-Changes the padding of the cells of the table with the cursor, side by side.
+Changes the padding of the cells of the selected table, or the table around the selection, side by side.
 
 | Argument  | Type                                       | Description                                                                                                                                                           |
 | --------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

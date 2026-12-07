@@ -391,7 +391,10 @@ describe('row resizing', () => {
     mouse(paragraph, 'mousemove', ROW_HEIGHT - 2)
     mouse(paragraph, 'mousedown', 20, 1)
 
-    expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+    expect(rowResizingPluginKey.getState(editor.state)).toEqual({ activeRow: -1, dragging: null })
+    // The press takes the stale handle and cursor away, without waiting for a move.
+    expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
+    expect(editor.view.dom.classList.contains('row-resize-cursor')).toBe(false)
 
     // On the paragraph, so it also ends the cell selection the press started.
     mouse(paragraph, 'mouseup', 20)
