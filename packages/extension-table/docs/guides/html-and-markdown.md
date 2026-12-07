@@ -1,6 +1,6 @@
 # Tables in HTML and Markdown
 
-A table is stored in `getJSON()` and `getHTML()` with its column widths and row heights as attributes, and Markdown keeps the text with its inline formatting, the header row and the alignment.
+A table is stored in `getJSON()` and `getHTML()` with its column widths and row heights as attributes, and Markdown keeps the text with the inline formatting Markdown can express, the header row and the alignment.
 
 ## What getJSON() stores
 
@@ -95,7 +95,7 @@ With it, `getHTML()` returns each table inside `<div class="tableWrapper">`, and
 
 A table is broken when its rows cover different numbers of columns, or a merged cell spans past the end of the table. After each change to a table, such as typing in it, the editor repairs that table by adding the missing cells and shortening the spans.
 
-Content you load with `setContent()` in a mounted editor is repaired right away, because loading it is a change. A table in the `content` you create the editor with stays as it is until the user changes it, and so does content you load into an editor without a view, such as a headless one. To repair it at once, call `fixTables()` right after you create the editor or load the content. It takes no arguments and returns `true`, also when nothing needed repair.
+Content you load with `setContent()` in a mounted editor is repaired right away, because loading it is a change. A table in the `content` you create the editor with stays as it is until the user changes it, and so does content you load into an editor that has never been mounted, such as a headless one. To repair it at once, call `fixTables()` right after you create the editor or load the content. It takes no arguments and returns `true`, also when nothing needed repair.
 
 ```ts
 const editor = new Editor({
@@ -119,6 +119,8 @@ With the [Markdown](/editor/markdown) extension, tables are read from and writte
 | Cell with several paragraphs or line breaks | One line, with `<br>` between the lines. Reading restores the breaks in the browser. On a server without `DOMParser`, `<br>` stays text.           |
 | Merged cell                                 | One ordinary cell, so cells after it move to the left. Rows with fewer cells are padded with empty ones.                                           |
 | Pipe character in a cell                    | Written as `\|`.                                                                                                                                   |
+| Several spaces in a row                     | One space, also inside inline code. Spaces at the start and end of a cell are left out.                                                            |
+| Formatting Markdown has no syntax for       | Left out, such as a text color. The text stays.                                                                                                    |
 | Row heights and column widths               | Left out.                                                                                                                                          |
 | `backgroundColor`, `colspan` and `rowspan`  | Left out.                                                                                                                                          |
 
