@@ -43,7 +43,9 @@ export function normalizeRowHeight(value: unknown): RowHeight | null {
     return { rule }
   }
 
-  if ((rule === 'atLeast' || rule === 'exact') && typeof height === 'number' && height > 0) {
+  const isHeight = typeof height === 'number' && Number.isFinite(height) && height > 0
+
+  if ((rule === 'atLeast' || rule === 'exact') && isHeight) {
     return { rule, value: height }
   }
 
@@ -63,9 +65,10 @@ function parsePixels(length: string): number | null {
     return null
   }
 
-  const value = parseFloat(number) * PIXELS_PER_UNIT[unit ?? 'px']
+  // Rounded first, so a height that rounds to 0 is no height.
+  const value = Math.round(parseFloat(number) * PIXELS_PER_UNIT[unit ?? 'px'] * 100) / 100
 
-  return value > 0 ? Math.round(value * 100) / 100 : null
+  return Number.isFinite(value) && value > 0 ? value : null
 }
 
 /**
