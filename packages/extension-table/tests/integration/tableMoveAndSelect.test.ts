@@ -658,4 +658,42 @@ describe('moving rows and columns of a table with a nested table', () => {
     expect(editor.state.selection.$head.parentOffset).toBe(1)
     editor.destroy()
   })
+
+  // A cell selection starts inside its head cell, which here starts with the nested table.
+  const selectFirstOuterRow = (editor: Editor) => {
+    const tablePos = editor.state.doc.child(0).nodeSize
+    const firstCellPos = tablePos + 2
+    const secondCellPos = firstCellPos + editor.state.doc.child(1).child(0).child(0).nodeSize
+
+    editor.view.dispatch(
+      editor.state.tr.setSelection(
+        CellSelection.create(editor.state.doc, secondCellPos, firstCellPos),
+      ),
+    )
+  }
+
+  it('moves a row of the outer table when its cells are selected', () => {
+    const editor = createNestedEditor()
+
+    selectFirstOuterRow(editor)
+
+    expect(editor.commands.moveRow({ from: 0, to: 1 })).toBe(true)
+    expect(outerRows(editor)).toEqual(['cd', 'n1n2b'])
+    editor.destroy()
+  })
+
+  it('selects a row and a column of the outer table when its cells are selected', () => {
+    const editor = createNestedEditor()
+
+    selectFirstOuterRow(editor)
+
+    expect(editor.commands.selectRow({ index: 1 })).toBe(true)
+    expect(selectedText(editor)).toBe('cd')
+
+    selectFirstOuterRow(editor)
+
+    expect(editor.commands.selectColumn({ index: 1 })).toBe(true)
+    expect(selectedText(editor)).toBe('bd')
+    editor.destroy()
+  })
 })
