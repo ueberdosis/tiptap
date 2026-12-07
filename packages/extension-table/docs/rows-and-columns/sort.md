@@ -24,7 +24,7 @@ The sort key is the whole text of the cell in that column, all paragraphs joined
 
 - **Header rows**, whose cells are all header cells, keep their places. The other rows sort around them, so a header row at the top stays at the top, and one in the middle stays there too.
 - **Digits** that follow each other compare as one whole number, so "Item 2" comes before "Item 10". A point or a minus sign is not part of that number, so "1.5" comes before "1.25", and "-3" before "-10".
-- **Letters** compare in the sort order of the browser's language, without case and accents, so "Emile" and "émile" count as the same text.
+- **Letters** compare in the sort order of the browser's language, without case, and without accents where the language treats them as variants of a letter. So "Emile" and "émile" count as the same text in English.
 - **Rows with the same text** keep their order.
 - **Rows with an empty cell** in the column go last, both A to Z and Z to A. A cell that holds only spaces counts as empty.
 
@@ -50,7 +50,7 @@ The selection stays where it is when it is outside the sorted table, a cell sele
 
 ## Collaboration
 
-`sortByColumn()` moves only the rows that change places, and leaves the longest run of rows that are already in order untouched. When two people edit the same document, an edit that someone else makes at the same moment in a row that stays in place is kept.
+`sortByColumn()` moves only the rows that change places. It leaves every row that keeps its index untouched, and the longest run of rows that are already in order between them. When two people edit the same document, an edit that someone else makes at the same moment in a row that stays in place is kept.
 
 A row that moves is deleted and inserted again at its new place. An edit that someone else makes in that row at the same moment can be lost.
 
