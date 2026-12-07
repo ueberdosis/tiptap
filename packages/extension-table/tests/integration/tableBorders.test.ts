@@ -98,6 +98,18 @@ describe('table and cell borders', () => {
     expect(cellBorders(editor)[0]).toEqual({ start: '3px double red' })
   })
 
+  it('parses the declaration that wins when a side is set more than once', () => {
+    editor = createEditor(
+      table(
+        '--tt-table-border-top: 1px solid red; --tt-table-border-top: 2px dashed blue',
+        '--tt-table-cell-border-start: 3px double red !important; --tt-table-cell-border-start: 1px solid',
+      ),
+    )
+
+    expect(tableNode(editor).attrs.borders).toEqual({ top: '2px dashed blue' })
+    expect(cellBorders(editor)[0]).toEqual({ start: '3px double red' })
+  })
+
   it('does not take a cell property for a table property', () => {
     editor = createEditor(table('--tt-table-cell-border-top: 1px solid red'))
 
@@ -114,11 +126,13 @@ describe('table and cell borders', () => {
   })
 
   it('drops a value with an unbalanced parenthesis, which would swallow what follows', () => {
+    // A browser reads the rest of the style into the value of the top border, as does the
+    // editor, so the bottom border is gone too.
     editor = createEditor(
       table('--tt-table-border-top: 1px solid rgb(0; --tt-table-border-bottom: 1px solid red'),
     )
 
-    expect(tableNode(editor).attrs.borders).toEqual({ bottom: '1px solid red' })
+    expect(tableNode(editor).attrs.borders).toBeNull()
 
     editor.commands.setTextSelection(IN_TABLE)
 
