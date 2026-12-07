@@ -344,6 +344,15 @@ describe('setCellPadding', () => {
     expect(editor.can().setCellPadding({ left: 12 })).toBe(false)
   })
 
+  it('sets the padding of a cell that a node selection selects, in a chain', () => {
+    editor = twoCells()
+
+    expect(editor.chain().setNodeSelection(SECOND_CELL).setCellPadding({ left: 4 }).run()).toBe(
+      true,
+    )
+    expect(paddings(editor)).toEqual([{ top: 4, left: 2 }, { left: 4 }])
+  })
+
   it('removes a side with null, and the padding when no side is left', () => {
     editor = twoCells()
     editor.commands.setTextSelection(IN_TABLE)
