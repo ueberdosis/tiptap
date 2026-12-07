@@ -4,6 +4,7 @@ import { Code } from '@tiptap/extension-code'
 import Document from '@tiptap/extension-document'
 import HardBreak from '@tiptap/extension-hard-break'
 import Heading from '@tiptap/extension-heading'
+import { BulletList, ListItem } from '@tiptap/extension-list'
 import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
@@ -312,7 +313,19 @@ describe('table markdown — pipe escaping when serializing cells', () => {
 
 describe('table markdown — consecutive tables and surrounding blocks', () => {
   const manager = new MarkdownManager({
-    extensions: [Document, Paragraph, Text, Heading, Blockquote, Bold, Code, HardBreak, TableKit],
+    extensions: [
+      Document,
+      Paragraph,
+      Text,
+      Heading,
+      Blockquote,
+      BulletList,
+      ListItem,
+      Bold,
+      Code,
+      HardBreak,
+      TableKit,
+    ],
   })
 
   it('serializes a single table without leading or trailing blank lines', () => {
@@ -422,5 +435,29 @@ describe('table markdown — consecutive tables and surrounding blocks', () => {
     expect(markdown).toContain('**bold**')
     expect(markdown).toContain('`a \\|\\| b`')
     expect(markdown).toContain('line 1<br>line 2')
+  })
+
+  it('round-trips consecutive tables inside a list item without merging them', () => {
+    let markdown = '- Item\n\n  | a |\n  | --- |\n  | b |\n\n  | c |\n  | --- |\n  | d |'
+    let previous = ''
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      const listItem = doc.content?.[0]?.content?.[0]
+
+      expect(doc.content?.map(node => node.type)).toEqual(['bulletList'])
+      expect(listItem?.type).toBe('listItem')
+      expect((listItem?.content ?? []).map(node => node.type)).toEqual([
+        'paragraph',
+        'table',
+        'table',
+      ])
+
+      markdown = manager.serialize(doc)
+      if (pass > 0) {
+        expect(markdown).toBe(previous)
+      }
+      previous = markdown
+    }
   })
 })
