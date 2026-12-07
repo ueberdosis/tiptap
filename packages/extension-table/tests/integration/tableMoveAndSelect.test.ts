@@ -469,6 +469,31 @@ describe('moving and selecting rows and columns', () => {
     expect(editor.can().moveColumn({ from: 1, to: 0 })).toBe(true)
   })
 
+  it('refuses a column move that puts a code block into a header column', () => {
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        CodeBlock,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader.extend({ content: 'paragraph+' }),
+      ],
+      content:
+        '<table><tbody>' +
+        '<tr><th><p>a</p></th><td><pre><code>b</code></pre></td></tr>' +
+        '<tr><th><p>c</p></th><td><p>d</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.can().moveColumn({ from: 1, to: 0 })).toBe(false)
+    expect(editor.commands.moveColumn({ from: 1, to: 0 })).toBe(false)
+    expect(grid(editor)).toEqual(['ab', 'cd'])
+  })
+
   it('reads pos in the document as it is at that step of a chain', () => {
     editor = createEditor()
     editor.commands.setTextSelection(1)
