@@ -1,5 +1,5 @@
 import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
-import type { EditorState, Transaction } from '@tiptap/pm/state'
+import type { EditorState, Selection, Transaction } from '@tiptap/pm/state'
 import { TextSelection } from '@tiptap/pm/state'
 import { CellSelection, cellAround, TableMap } from '@tiptap/pm/tables'
 
@@ -88,7 +88,7 @@ function textEnd(doc: PMNode, pos: number): number | null {
 }
 
 // The case in which prosemirror-tables shrinks a text selection to its first textblock.
-function endsAtStartOfOtherCell({ $from, $to }: TextSelection): boolean {
+function endsAtStartOfOtherCell({ $from, $to }: Selection): boolean {
   return $to.parentOffset === 0 && cellAround($from)?.pos !== cellAround($to)?.pos
 }
 
