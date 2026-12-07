@@ -29,27 +29,21 @@ The result is a cell selection, so commands that act on one act on the whole row
 
 ```ts
 import { findParentNode } from '@tiptap/core'
+import { TableMap } from '@tiptap/pm/tables'
 
 const table = findParentNode(node => node.type.name === 'table')(editor.state.selection)
 
 if (table) {
-  const cellPositions: number[] = []
-
-  table.node.descendants((node, pos) => {
-    if (node.type.name === 'tableCell' || node.type.name === 'tableHeader') {
-      cellPositions.push(table.start + pos)
-      return false
-    }
-  })
+  const map = TableMap.get(table.node)
 
   editor.commands.setCellSelection({
-    anchorCell: cellPositions[0],
-    headCell: cellPositions[cellPositions.length - 1],
+    anchorCell: table.start + map.map[0],
+    headCell: table.start + map.map[map.map.length - 1],
   })
 }
 ```
 
-`findParentNode()` returns the table as `table.node` and the position where its content starts as `table.start`. The positions that `descendants()` gives count from that start, so `table.start + pos` is the position in the document.
+`findParentNode()` returns the table as `table.node` and the position where its content starts as `table.start`. `TableMap` lists, for every slot of the grid, the position of the cell that covers it, counted from that start. The first slot is the top-left corner and the last slot is the bottom-right corner, even when a merged cell covers it, so the selection holds the whole table.
 
 ## Select the whole table
 
