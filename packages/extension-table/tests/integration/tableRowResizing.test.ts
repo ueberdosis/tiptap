@@ -531,6 +531,127 @@ describe('row resizing', () => {
     expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
   })
 
+  it('lets a growing row show its content while it grows, over an exact height from a stylesheet', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    const style = document.querySelector('style[data-tiptap-style-table-row-resizing]')
+
+    expect(style?.textContent).toContain('[data-tt-row-resize-preview="atLeast"]')
+    expect(style?.textContent).toContain('--tt-table-row-exact-height: none !important')
+  })
+
+  it('ends the drag when a transaction filter rejects the height', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+    editor.registerPlugin(new Plugin({ filterTransaction: tr => !tr.docChanged }))
+
+    drag(editor, ROW_HEIGHT + 20)
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toBeNull()
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+    expect(editor.view.dom.querySelector('tr[data-tt-row-resize-preview]')).toBeNull()
+
+    // The next press starts a drag again.
+    drag(editor, ROW_HEIGHT + 30)
+
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).not.toBeNull()
+  })
+
+  it('stops listening to the window when a transaction filter rejects the start of the drag', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    let rejectStart = true
+
+    editor.registerPlugin(
+      new Plugin({
+        filterTransaction: tr => !(rejectStart && tr.getMeta(rowResizingPluginKey)?.setDragging),
+      }),
+    )
+
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+    mouse(paragraph, 'mousemove', ROW_HEIGHT - 2)
+    mouse(paragraph, 'mousedown', ROW_HEIGHT - 2, 1)
+    rejectStart = false
+
+    mouse(window, 'mousemove', ROW_HEIGHT + 20, 1)
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+    expect(firstRowHeight(editor)).toBeNull()
+  })
+
+  it('goes on with the drag when a cell is inserted at the start of the dragged row', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    drag(editor, ROW_HEIGHT + 20)
+
+    const cell = editor.schema.nodes.tableCell.createAndFill()!
+
+    // The first row starts at 1, so its first cell at 2.
+    editor.view.dispatch(editor.state.tr.insert(2, cell))
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
+  })
+
+  it('does not take the top edge of the first row, which resizes nothing', () => {
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ rowResizable: true, handleWidth: 25 }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: '<table><tbody><tr><td><p>a</p></td></tr></tbody></table>',
+    })
+
+    // 18px below the top edge and 22px above the bottom edge of the first row.
+    mouse(editor.view.dom.querySelector('td p') as HTMLElement, 'mousemove', 18)
+
+    expect(rowResizingPluginKey.getState(editor.state)?.activeRow).toBe(1)
+  })
+
+  it('ends the drag only when the main button is released', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    drag(editor, ROW_HEIGHT + 20)
+    window.dispatchEvent(
+      new MouseEvent('mouseup', { bubbles: true, clientY: ROW_HEIGHT + 20, button: 2, buttons: 1 }),
+    )
+
+    expect(firstRowHeight(editor)).toBeNull()
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).not.toBeNull()
+
+    // Only the right button held: the main one was released outside the window.
+    mouse(window, 'mousemove', ROW_HEIGHT + 40, 2)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
+  })
+
+  it('does not reset the row of a stale handle on a double click away from the edge', () => {
+    editor = createEditor(
+      '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
+    )
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+    // The handle shows, then the content scrolls under the still pointer.
+    mouse(paragraph, 'mousemove', ROW_HEIGHT - 2)
+
+    expect(rowResizingPluginKey.getState(editor.state)?.activeRow).toBe(1)
+
+    mouse(paragraph, 'dblclick', 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: 40 })
+  })
+
   it('leaves the drag to the column when the pointer is on the corner of a cell', () => {
     const element = document.createElement('div')
 
