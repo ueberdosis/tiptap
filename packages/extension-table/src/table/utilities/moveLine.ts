@@ -45,7 +45,7 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: Table
 
     const target = lineRange(map, isRow, to)
     const size = origin[1] - origin[0] + 1
-    const start = landingIndex(origin, target, size, count)
+    const start = landingIndex(origin, target, size)
     const before = tr.selection
 
     tr.replaceWith(
@@ -191,15 +191,9 @@ function lineRange(map: TableMap, isRow: boolean, index: number): [number, numbe
   return range
 }
 
-// Where the moved group lands, the same arithmetic as prosemirror-tables' own
-// `moveRowInArrayOfRows`, so a move gives the same result as with its commands.
-function landingIndex(
-  origin: [number, number],
-  target: [number, number],
-  size: number,
-  count: number,
-): number {
-  const index = origin[0] > target[0] ? target[0] : target[1] - (size % 2 === 0 ? 1 : 0)
-
-  return Math.min(Math.max(index, 0), count - size)
+// Where the moved group starts after the move: on the target's first row or column when it
+// moves up or left, and right after the target's last one when it moves down or right. Both
+// are edges of the target's span, so the group never lands inside a merged cell.
+function landingIndex(origin: [number, number], target: [number, number], size: number): number {
+  return origin[0] > target[0] ? target[0] : target[1] - size + 1
 }
