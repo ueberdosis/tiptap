@@ -13,6 +13,7 @@ import { positionInTable } from './positionInTable.js'
  * @param normalize - Brings a value into one form, so a value stored with its keys in
  *   another order is no change.
  * @param next - The new value for the table, in the form `normalize` gives.
+ * @param removes - Whether the change removes the whole value, see `isSameAttribute()`.
  * @returns False outside a table and when the attribute already has that value.
  */
 export function setTableAttribute(
@@ -21,12 +22,13 @@ export function setTableAttribute(
   name: string,
   normalize: (value: unknown) => unknown,
   next: (table: PMNode) => unknown,
+  removes: boolean,
 ): boolean {
   const tablePos = positionInTable(tr)
   const table = tablePos === null ? undefined : findTable(tr.doc.resolve(tablePos))
   const value = table ? next(table.node) : null
 
-  if (!table || isSameAttribute(value, table.node.attrs[name], normalize)) {
+  if (!table || isSameAttribute(value, table.node.attrs[name], normalize, removes)) {
     return false
   }
 

@@ -872,14 +872,24 @@ export const Table = Node.create<TableOptions>({
       setTableCellPadding:
         padding =>
         ({ tr, dispatch }) =>
-          setTableAttribute(tr, dispatch, 'cellPadding', normalizeCellPadding, table =>
-            mergeCellPadding(table.attrs.cellPadding, padding),
+          setTableAttribute(
+            tr,
+            dispatch,
+            'cellPadding',
+            normalizeCellPadding,
+            table => mergeCellPadding(table.attrs.cellPadding, padding),
+            padding === null,
           ),
       setCellPadding:
         padding =>
         ({ tr, dispatch }) =>
-          updateSelectedCells(tr, dispatch, 'padding', normalizeCellPadding, cell =>
-            mergeCellPadding(cell.attrs.padding, padding),
+          updateSelectedCells(
+            tr,
+            dispatch,
+            'padding',
+            normalizeCellPadding,
+            cell => mergeCellPadding(cell.attrs.padding, padding),
+            padding === null,
           ),
       setTableBorders:
         borders =>
@@ -890,6 +900,7 @@ export const Table = Node.create<TableOptions>({
             'borders',
             value => normalizeBorders(value, TABLE_BORDER_PROPERTIES),
             table => mergeBorders(table.attrs.borders, borders, TABLE_BORDER_PROPERTIES),
+            borders === null,
           ),
       setCellBorders:
         borders =>
@@ -900,6 +911,7 @@ export const Table = Node.create<TableOptions>({
             'borders',
             value => normalizeBorders(value, CELL_BORDER_PROPERTIES),
             cell => mergeBorders(cell.attrs.borders, borders, CELL_BORDER_PROPERTIES),
+            borders === null,
           ),
       goToNextCell:
         () =>

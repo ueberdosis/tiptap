@@ -12,6 +12,7 @@ import { isSameAttribute } from './isSameAttribute.js'
  * @param normalize - Brings a value into one form, so a value stored with its keys in
  *   another order is no change.
  * @param next - The new value for a cell, in the form `normalize` gives.
+ * @param removes - Whether the change removes the whole value, see `isSameAttribute()`.
  * @returns True if a cell's attribute changed, otherwise false.
  */
 export function updateSelectedCells(
@@ -20,11 +21,12 @@ export function updateSelectedCells(
   name: string,
   normalize: (value: unknown) => unknown,
   next: (cell: PMNode) => unknown,
+  removes: boolean,
 ): boolean {
   const changes = getSelectedCells(tr.selection).flatMap(({ node, pos }) => {
     const value = next(node)
 
-    return isSameAttribute(value, node.attrs[name], normalize) ? [] : [{ pos, value }]
+    return isSameAttribute(value, node.attrs[name], normalize, removes) ? [] : [{ pos, value }]
   })
 
   if (dispatch) {

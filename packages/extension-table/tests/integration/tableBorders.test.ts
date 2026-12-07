@@ -379,6 +379,24 @@ describe('a value stored in another form', () => {
     expect(cellBorders(editor)).toEqual([null, null])
     expect(editor.can().setCellBorders(null)).toBe(false)
   })
+
+  it('is kept by a change with nothing valid in it', () => {
+    editor = createEditor(table())
+    store(editor, 0, 'cellPadding', 'junk')
+    store(editor, 0, 'borders', { top: 'red;' })
+    store(editor, FIRST_CELL, 'padding', 'junk')
+    store(editor, FIRST_CELL, 'borders', { top: 'red;' })
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setTableCellPadding({ top: -1 })).toBe(false)
+    expect(editor.commands.setTableBorders({ top: 'banana' })).toBe(false)
+    expect(editor.commands.setCellPadding({})).toBe(false)
+    expect(editor.commands.setCellBorders({ top: 'banana' })).toBe(false)
+    expect(tableNode(editor).attrs.cellPadding).toBe('junk')
+    expect(tableNode(editor).attrs.borders).toEqual({ top: 'red;' })
+    expect(tableNode(editor).firstChild!.firstChild!.attrs.padding).toBe('junk')
+    expect(cellBorders(editor)[0]).toEqual({ top: 'red;' })
+  })
 })
 
 describe('CELL_BORDER_VALUES', () => {
