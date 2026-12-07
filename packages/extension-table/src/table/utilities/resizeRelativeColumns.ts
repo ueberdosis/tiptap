@@ -51,11 +51,12 @@ export function resizeRelativeColumns({
 
   const pair = widths[column] + widths[column + 1]
 
-  // A pair narrower than two minimum widths, from stored proportions, keeps its widths
-  // instead of turning one of them negative.
-  const lowest = Math.min(minWidth, pair / 2)
+  // A column already narrower than the minimum, from stored proportions, may stay so.
+  // It neither jumps to the minimum nor pushes its neighbour below zero.
+  const leftMin = Math.min(minWidth, widths[column])
+  const rightMin = Math.min(minWidth, widths[column + 1])
 
-  next[column] = Math.min(Math.max(widths[column] + delta, lowest), pair - lowest)
+  next[column] = Math.min(Math.max(widths[column] + delta, leftMin), pair - rightMin)
   next[column + 1] = pair - next[column]
 
   return { widths: next, width }
