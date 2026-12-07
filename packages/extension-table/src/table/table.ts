@@ -273,7 +273,8 @@ declare module '@tiptap/core' {
       toggleHeaderRow: () => ReturnType
 
       /**
-       * Let the rows of the table around the selection be dragged smaller than their content.
+       * Let the rows of the selected table, or the table around the selection, be dragged
+       * smaller than their content.
        * A row dragged below its content then gets an exact height, which clips the content
        * when the cells have `clipToRowHeight` on. Off, the default, a dragged row gets at
        * least the dragged height, so it grows to its content, as in Word. A row that is
@@ -750,7 +751,8 @@ export const Table = Node.create<TableOptions>({
       setRowResizeBelowContent:
         enabled =>
         ({ tr, dispatch }) => {
-          const table = findTable(tr.selection.$from)
+          const tablePos = positionInTable(tr)
+          const table = tablePos === null ? undefined : findTable(tr.doc.resolve(tablePos))
 
           if (!table || table.node.attrs.rowResizeBelowContent === enabled) {
             return false

@@ -422,6 +422,16 @@ describe('sortByColumn', () => {
     expect(editor.state.selection).toBeInstanceOf(AllSelection)
   })
 
+  it('sorts a row with no cell in the column as empty', () => {
+    // The content is loaded without a repair. The sort itself is a change, so the short
+    // row gets its missing cell afterwards.
+    editor = createEditor(table(row('b', 'x'), row('a'), row('c', 'y')))
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.sortByColumn({ index: 1, direction: 'desc' })).toBe(true)
+    expect(grid(editor)).toEqual(['c|y', 'b|x', 'a|'])
+  })
+
   it('leaves a header row in the middle untouched', () => {
     editor = createEditor(table(row('d'), row('c'), header('H'), row('b'), row('a')))
     editor.commands.setTextSelection(IN_TABLE)
