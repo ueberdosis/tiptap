@@ -24,7 +24,7 @@ Mod-A widens the selection one step each time the user presses it:
 
 In an empty cell, or with a cell selection of some cells, the first Mod-A selects every cell of the table.
 
-A text selection that starts outside the table, or that runs from one cell into another, goes straight to the whole document. So does a cell selection that already covers every row and column.
+A text selection that starts outside the table, or that runs from one cell into another, goes straight to the whole document. So does a cell selection that already covers every row and column. When the two cells are in a table nested in a cell of another table, Mod-A first selects the content of that outer cell.
 
 In a table nested in a cell of another table, a cell selection of the whole inner table goes on to every cell of the outer table. Mod-A goes out one table per press, and selects the whole document after the outermost one.
 
