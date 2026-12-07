@@ -18,7 +18,7 @@ import { positionInTable } from './positionInTable.js'
 export function moveLine(isRow: boolean, { from, to, select = true, pos }: TableMoveOptions) {
   return (props: CommandProps): boolean => {
     const { tr, dispatch } = props
-    const tablePos = positionInTable(tr.doc, pos ?? tr.selection.from)
+    const tablePos = positionInTable(tr, pos)
     const table = tablePos === null ? undefined : findTable(tr.doc.resolve(tablePos))
 
     if (tablePos === null || !table) {
