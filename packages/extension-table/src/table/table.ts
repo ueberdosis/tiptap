@@ -661,7 +661,10 @@ export const Table = Node.create<TableOptions>({
         () =>
         ({ tr, dispatch }) => {
           const cells = getSelectedCells(tr.selection)
-            .map(cell => ({ ...cell, empty: cell.node.type.createAndFill()?.content }))
+            .map(cell => ({
+              ...cell,
+              empty: cell.node.type.createAndFill(cell.node.attrs)?.content,
+            }))
             .filter(({ node, empty }) => empty && !node.content.eq(empty))
 
           if (dispatch) {
