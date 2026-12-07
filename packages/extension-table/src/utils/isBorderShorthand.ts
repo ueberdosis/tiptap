@@ -17,11 +17,68 @@ const LINE_WIDTHS = new Set(['thin', 'medium', 'thick'])
 
 const WIDE_KEYWORDS = new Set(['initial', 'inherit', 'unset', 'revert', 'revert-layer'])
 
-// A length such as `1px`, `0.5em` or `0`. Each part matches one way only.
-const LENGTH =
-  /^(?:(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt|pc|cm|mm|q|in|em|rem|ex|ch|vw|vh|vmin|vmax)|0)$/i
+// The length units of CSS Values 4.
+const UNITS = [
+  'px',
+  'cm',
+  'mm',
+  'q',
+  'in',
+  'pt',
+  'pc',
+  'em',
+  'rem',
+  'ex',
+  'rex',
+  'cap',
+  'rcap',
+  'ch',
+  'rch',
+  'ic',
+  'ric',
+  'lh',
+  'rlh',
+  'vw',
+  'svw',
+  'lvw',
+  'dvw',
+  'vh',
+  'svh',
+  'lvh',
+  'dvh',
+  'vi',
+  'svi',
+  'lvi',
+  'dvi',
+  'vb',
+  'svb',
+  'lvb',
+  'dvb',
+  'vmin',
+  'svmin',
+  'lvmin',
+  'dvmin',
+  'vmax',
+  'svmax',
+  'lvmax',
+  'dvmax',
+  'cqw',
+  'cqh',
+  'cqi',
+  'cqb',
+  'cqmin',
+  'cqmax',
+]
 
-const CALC = /^calc\(.*\)$/i
+// A length such as `1px`, `0.5em`, `1e0px` or `0`. Each part matches one way only, so it
+// cannot backtrack.
+const LENGTH = new RegExp(
+  `^(?:(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:e[+-]?\\d+)?(?:${UNITS.join('|')})|0)$`,
+  'i',
+)
+
+// A width computed by a math function.
+const MATH = /^(?:calc|min|max|clamp)\(.*\)$/i
 const VAR = /^var\(.*\)$/i
 
 // Splits at spaces outside parentheses, so `rgb(0, 0, 0)` stays one part.
@@ -78,7 +135,7 @@ export function isBorderShorthand(value: string): boolean {
 
       if (LINE_STYLES.has(lower)) {
         kind = 'style'
-      } else if (LINE_WIDTHS.has(lower) || LENGTH.test(part) || CALC.test(part)) {
+      } else if (LINE_WIDTHS.has(lower) || LENGTH.test(part) || MATH.test(part)) {
         kind = 'width'
       } else if (isCssColor(part)) {
         kind = 'color'
