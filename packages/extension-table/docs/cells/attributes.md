@@ -169,9 +169,9 @@ Both commands run on the cell of the cursor, or on every selected cell.
 
 `setCellAttribute()` sets one attribute, as [Set an attribute on several cells](#set-an-attribute-on-several-cells) shows.
 
-| Argument | Type     | Description                                                    |
-| -------- | -------- | -------------------------------------------------------------- |
-| `name`   | `string` | The name of a cell attribute, such as `align` or one you added |
+| Argument | Type     | Description                                                         |
+| -------- | -------- | ------------------------------------------------------------------- |
+| `name`   | `string` | The name of a cell attribute, such as `align` or one you added      |
 | `value`  | `any`    | The new value. `null` is stored, except for `colspan` and `rowspan` |
 
 `null` resets the attribute to its default, which is 1 for `colspan` and `rowspan`.
