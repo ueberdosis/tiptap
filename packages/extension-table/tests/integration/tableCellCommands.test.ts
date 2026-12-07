@@ -1,4 +1,4 @@
-import { Editor } from '@tiptap/core'
+import { Editor, Mark } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
@@ -153,6 +153,53 @@ describe('cell commands', () => {
 
       expect(editor.commands.setCellAttribute('allign', 'x')).toBe(false)
       expect(cells(editor)[0]).toEqual({ text: 'a', align: null, colwidth: null })
+    })
+
+    it('returns false for a name that only an object prototype has', () => {
+      editor = createEditor()
+      editor.commands.setTextSelection(IN_FIRST_CELL)
+
+      expect(editor.can().setCellAttributes({ toString: 'x' })).toBe(false)
+      expect(editor.commands.setCellAttribute('constructor', 'x')).toBe(false)
+    })
+
+    it('returns false for a cell with a mark when the value does not change', () => {
+      editor = new Editor({
+        extensions: [
+          Document,
+          Paragraph,
+          Text,
+          Table,
+          TableRow.extend({ marks: '_' }),
+          TableCell,
+          TableHeader,
+          Mark.create({ name: 'highlight', renderHTML: () => ['mark', 0] }),
+        ],
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'table',
+              content: [
+                {
+                  type: 'tableRow',
+                  content: [
+                    {
+                      type: 'tableCell',
+                      marks: [{ type: 'highlight' }],
+                      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a' }] }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      })
+      editor.commands.setTextSelection(3)
+
+      expect(editor.state.doc.firstChild!.firstChild!.firstChild!.marks).toHaveLength(1)
+      expect(editor.can().setCellAttribute('align', null)).toBe(false)
     })
 
     it('returns false when the value does not change', () => {

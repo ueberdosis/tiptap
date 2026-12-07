@@ -236,4 +236,42 @@ describe('duplicating rows and columns', () => {
     expect(editor.state.selection.$head.parent.textContent).toBe('d')
     expect(editor.state.selection.$head.parentOffset).toBe(1)
   })
+
+  it('duplicates in the outer table when a selected cell starts with a nested table', () => {
+    editor = createEditor(
+      '<table><tbody>' +
+        '<tr><td><table><tbody><tr><td><p>n</p></td></tr></tbody></table></td><td><p>b</p></td></tr>' +
+        '</tbody></table>',
+    )
+
+    const firstCellPos = 2
+    const secondCellPos = firstCellPos + editor.state.doc.child(0).child(0).child(0).nodeSize
+
+    // A cell selection starts inside its head cell, which here starts with the nested table.
+    editor.view.dispatch(
+      editor.state.tr.setSelection(
+        CellSelection.create(editor.state.doc, secondCellPos, firstCellPos),
+      ),
+    )
+
+    expect(editor.commands.duplicateRow({ index: 0, select: false })).toBe(true)
+    expect(editor.state.doc.child(0).childCount).toBe(2)
+    expect(editor.state.doc.child(0).child(0).child(0).child(0).childCount).toBe(1)
+  })
+
+  it('refuses a table whose rows have no cells', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph' },
+          { type: 'table', content: [{ type: 'tableRow' }, { type: 'tableRow' }] },
+        ],
+      },
+    })
+
+    expect(editor.can().duplicateRow({ index: 0, pos: 2 })).toBe(false)
+    expect(editor.commands.duplicateRow({ index: 0, pos: 2 })).toBe(false)
+  })
 })

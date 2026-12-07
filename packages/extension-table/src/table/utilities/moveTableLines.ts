@@ -9,9 +9,9 @@ type Grid = (PMNode | null)[][]
  * the slot it lands in. `origin` has to hold every row or column its merged cells span.
  *
  * It follows prosemirror-tables' own move: cells take their attributes and content along,
- * while each slot keeps the cell type it had, so header cells stay in place. Unlike
- * prosemirror-tables, it counts a row or column that no cell starts in, such as a row that
- * merged cells cover completely, so the whole span moves.
+ * while each slot keeps the cell type it had, so header cells stay in place. A moved row keeps
+ * its own attributes. Unlike prosemirror-tables, it counts a row or column that no cell starts
+ * in, such as a row that merged cells cover completely, so the whole span moves.
  */
 export function moveTableLines(
   table: PMNode,
@@ -20,11 +20,16 @@ export function moveTableLines(
   start: number,
 ): PMNode | null {
   const grid = isRow ? toGrid(table) : transpose(toGrid(table))
-  const moved = grid.splice(origin[0], origin[1] - origin[0] + 1)
+  const rows = Array.from({ length: table.childCount }, (_, index) => table.child(index))
+  const size = origin[1] - origin[0] + 1
 
-  grid.splice(start, 0, ...moved)
+  grid.splice(start, 0, ...grid.splice(origin[0], size))
 
-  return fromGrid(table, isRow ? grid : transpose(grid))
+  if (isRow) {
+    rows.splice(start, 0, ...rows.splice(origin[0], size))
+  }
+
+  return fromGrid(table, isRow ? grid : transpose(grid), rows)
 }
 
 // toGrid, fromGrid and transpose share the grid shape: one entry per slot, the cell in the
@@ -44,37 +49,36 @@ function toGrid(table: PMNode): Grid {
   )
 }
 
-function fromGrid(table: PMNode, grid: Grid): PMNode | null {
+// `rows` are the rows whose attributes each row of the result takes.
+function fromGrid(table: PMNode, grid: Grid, rows: PMNode[]): PMNode | null {
   const map = TableMap.get(table)
-  const rows: PMNode[] = []
-  let fits = true
+  const cells = grid.map((slots, row) =>
+    slots.flatMap((cell, col) => {
+      const type = table.nodeAt(map.map[row * map.width + col])?.type
 
-  grid.forEach((slots, row) => {
-    const cells: PMNode[] = []
+      return cell && type ? [{ cell, type }] : []
+    }),
+  )
 
-    slots.forEach((cell, col) => {
-      const typeOfSlot = table.nodeAt(map.map[row * map.width + col])?.type
+  // A schema can allow less in a header cell than in a body cell, or the other way round.
+  // Checked before any node is built, since building a row can throw for a row that does not fit.
+  const fits = cells.every(row => row.every(({ cell, type }) => type.validContent(cell.content)))
 
-      if (!cell || !typeOfSlot) {
-        return
-      }
+  if (!fits) {
+    return null
+  }
 
-      // A schema can allow less in a header cell than in a body cell, or the other way round.
-      if (!typeOfSlot.validContent(cell.content)) {
-        fits = false
-
-        return
-      }
-
-      cells.push(typeOfSlot.createChecked(cell.attrs, cell.content, cell.marks))
-    })
-
-    const oldRow = table.child(row)
-
-    rows.push(oldRow.type.createChecked(oldRow.attrs, cells, oldRow.marks))
-  })
-
-  return fits ? table.type.createChecked(table.attrs, rows, table.marks) : null
+  return table.type.createChecked(
+    table.attrs,
+    cells.map((rowCells, row) =>
+      rows[row].type.createChecked(
+        rows[row].attrs,
+        rowCells.map(({ cell, type }) => type.createChecked(cell.attrs, cell.content, cell.marks)),
+        rows[row].marks,
+      ),
+    ),
+    table.marks,
+  )
 }
 
 function transpose(grid: Grid): Grid {
