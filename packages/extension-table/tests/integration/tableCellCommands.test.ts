@@ -149,6 +149,19 @@ describe('cell commands', () => {
       expect(editor.chain().insertContent('x').setCellAttribute('align', 'center').run()).toBe(true)
       expect(cells(editor)[0]).toMatchObject({ text: 'xa', align: 'center' })
     })
+
+    it('sets them on a node selection of a cell in a chain', () => {
+      editor = createEditor()
+
+      expect(
+        editor
+          .chain()
+          .setNodeSelection(SECOND_ROW_FIRST_CELL)
+          .setCellAttribute('align', 'right')
+          .run(),
+      ).toBe(true)
+      expect(cells(editor).map(cell => cell.align)).toEqual([null, null, 'right', null])
+    })
   })
 
   describe('clearCells', () => {
@@ -236,6 +249,34 @@ describe('cell commands', () => {
       editor.commands.setTextSelection(2)
 
       expect(editor.can().clearCells()).toBe(false)
+    })
+
+    it('empties a cell with a required, validated attribute and keeps its value', () => {
+      const CellWithKind = TableCell.extend({
+        addAttributes() {
+          return {
+            ...this.parent?.(),
+            kind: {
+              isRequired: true,
+              validate: 'string',
+              parseHTML: element => element.getAttribute('data-kind'),
+              renderHTML: attributes => ({ 'data-kind': attributes.kind }),
+            },
+          }
+        },
+      })
+
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Table, TableRow, CellWithKind, TableHeader],
+        content:
+          '<table><tbody><tr><td data-kind="note"><p>a</p></td><td data-kind="plain"><p>b</p></td></tr></tbody></table>',
+      })
+      editor.commands.setTextSelection(3)
+
+      expect(editor.can().clearCells()).toBe(true)
+      expect(editor.commands.clearCells()).toBe(true)
+      expect(editor.state.doc.firstChild!.firstChild!.firstChild!.attrs.kind).toBe('note')
+      expect(editor.state.doc.textContent).toBe('b')
     })
   })
 })

@@ -152,7 +152,7 @@ export interface TableOptions {
    * @default false
    * @example true
    */
-  markCursorCell: boolean
+  markCursorCell?: boolean
 }
 
 declare module '@tiptap/core' {
@@ -384,8 +384,9 @@ declare module '@tiptap/core' {
        * numbers, so "Item 2" comes before "Item 10", and case is ignored. A table with a cell
        * that spans rows is not sorted.
        *
-       * The whole content of the table is replaced in one step, so in a collaborative editor
-       * an edit made in the same table at the same time can be lost.
+       * Only the rows that change places move, so in a collaborative editor an edit made at
+       * the same time in a row that stays is kept. An edit in a row that moves can be lost,
+       * since a move deletes the row and inserts it again.
        * @param options The index of the column, the direction (default 'asc'), and a position
        * inside the table (default: the selection). In a chain, `pos` is read in the document
        * as the commands before it left it.
@@ -696,7 +697,10 @@ export const Table = Node.create<TableOptions>({
         () =>
         ({ tr, dispatch }) => {
           const cells = getSelectedCells(tr.selection)
-            .map(cell => ({ ...cell, empty: cell.node.type.createAndFill()?.content }))
+            .map(cell => ({
+              ...cell,
+              empty: cell.node.type.createAndFill(cell.node.attrs)?.content,
+            }))
             .filter(({ node, empty }) => empty && !node.content.eq(empty))
 
           if (dispatch) {
