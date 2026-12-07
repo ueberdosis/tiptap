@@ -92,6 +92,32 @@ test.describe(`${demoPath}/${demoName}`, () => {
         expect(html).toBe('<ul><li><p>AB</p></li></ul>')
       })
 
+      for (const key of ['Backspace', 'Delete']) {
+        test(`${key} in an empty paragraph joins the lists around it`, async ({ page }) => {
+          const editor = await getEditor(page)
+          await placeCaretInEmptyParagraph(
+            editor,
+            '<ul><li><p>A</p></li></ul><p></p><ul><li><p>B</p></li></ul>',
+          )
+          await editor.press(key)
+
+          expect(await editor.evaluate((el: any) => el.editor.getHTML())).toBe(
+            '<ul><li><p>A</p></li><li><p>B</p></li></ul>',
+          )
+        })
+      }
+
+      test('Delete after the last nested item joins the demo lists', async ({ page }) => {
+        const editor = await getEditor(page)
+        await editor.getByText('A nested item', { exact: true }).click()
+        await editor.press('End')
+        await editor.press('Delete')
+
+        await expect(editor.locator(':scope > ul')).toHaveCount(1)
+        await expect(editor.locator(':scope > ul > li')).toHaveCount(3)
+        await expect(editor.locator('li li > p')).toHaveText('A nested item')
+      })
+
       test('tab in a paragraph after a list sinks it into the last item', async ({ page }) => {
         const editor = await getEditor(page)
         await placeCaretBefore(editor, '<ul><li><p>A</p></li></ul><p>B</p>', 'B')
