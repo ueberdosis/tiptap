@@ -11,11 +11,18 @@ import React from 'react'
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canMergeCells: ctx.editor.can().mergeCells(),
-      canSplitCell: ctx.editor.can().splitCell(),
-      canMergeOrSplit: ctx.editor.can().mergeOrSplit(),
-    }),
+    selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
+      return {
+        canMergeCells: ctx.editor.can().mergeCells(),
+        canSplitCell: ctx.editor.can().splitCell(),
+        canMergeOrSplit: ctx.editor.can().mergeOrSplit(),
+      }
+    },
   })
 
   if (!editor) {
