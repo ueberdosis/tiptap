@@ -322,7 +322,8 @@ declare module '@tiptap/core' {
       /**
        * Empty the selected cells and keep the cells with their attributes. With a cell
        * selection of a row or column, it clears the whole row or column.
-       * @returns True if a selected cell had content, otherwise false
+       * @returns True if a selected cell held more than the empty content a new cell gets,
+       * which is an empty paragraph with the default schema, otherwise false
        * @example editor.commands.clearCells()
        */
       clearCells: () => ReturnType
