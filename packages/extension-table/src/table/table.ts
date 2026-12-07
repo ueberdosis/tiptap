@@ -16,7 +16,6 @@ import {
   addColumnBefore,
   addRowAfter,
   addRowBefore,
-  cellAround,
   CellSelection,
   columnResizing,
   deleteColumn,
@@ -34,7 +33,7 @@ import {
 import type { EditorView, NodeView } from '@tiptap/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
-import type { CellPadding, CellPaddingChange } from '../cell/cellPadding.js'
+import type { CellPaddingChange } from '../cell/cellPadding.js'
 import {
   cellPaddingStyle,
   createCellPaddingAttribute,
@@ -850,24 +849,11 @@ export const Table = Node.create<TableOptions>({
       setCellPadding:
         padding =>
         ({ tr, dispatch }) => {
-          const changes: Array<{ pos: number; padding: CellPadding | null }> = []
-          const change = (node: PMNode, pos: number) => {
+          const changes = getSelectedCells(tr.selection).flatMap(({ node, pos }) => {
             const next = mergeCellPadding(node.attrs.padding, padding)
 
-            if (!isSameCellPadding(next, node.attrs.padding)) {
-              changes.push({ pos, padding: next })
-            }
-          }
-
-          if (tr.selection instanceof CellSelection) {
-            tr.selection.forEachCell(change)
-          } else {
-            const $cell = cellAround(tr.selection.$head)
-
-            if ($cell?.nodeAfter) {
-              change($cell.nodeAfter, $cell.pos)
-            }
-          }
+            return isSameCellPadding(next, node.attrs.padding) ? [] : [{ pos, padding: next }]
+          })
 
           if (dispatch) {
             // Attributes do not change the size of a node, so the positions stay valid.
