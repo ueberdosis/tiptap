@@ -55,7 +55,7 @@ A cell whose content is cut off gets `data-tt-clipped` in the editor, also in a 
 }
 ```
 
-The cell keeps `data-tt-clipped` while it is shown whole, so the mark does not flicker. The attribute is not in `getHTML()`.
+The cell keeps `data-tt-clipped` while it is shown whole, so the mark does not flicker. When the pointer or the focus leaves the cell, or the cursor moves, the editor measures it again, so a cell that was shortened while it was shown whole loses the mark. The attribute is not in `getHTML()`.
 
 ## Options
 
