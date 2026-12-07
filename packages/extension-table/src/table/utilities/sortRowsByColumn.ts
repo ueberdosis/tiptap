@@ -2,6 +2,7 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { AllSelection, NodeSelection, Selection, TextSelection } from '@tiptap/pm/state'
 import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
+import { StepMap } from '@tiptap/pm/transform'
 
 import { isCellSelection } from './isCellSelection.js'
 import { longestIncreasingSubsequence } from './longestIncreasingSubsequence.js'
@@ -211,16 +212,27 @@ function moveSelection(
   if (isCellSelection(selection)) {
     const oldMap = TableMap.get(selection.$anchorCell.node(-1))
     const newMap = TableMap.get(doc.resolve(tableStart).parent)
-    const samePlace = (cellPos: number) => {
-      const { top, left } = oldMap.findCell(cellPos - tableStart)
+    const anchor = oldMap.findCell(selection.$anchorCell.pos - tableStart)
+    const head = oldMap.findCell(selection.$headCell.pos - tableStart)
+    const rect = oldMap.rectBetween(
+      selection.$anchorCell.pos - tableStart,
+      selection.$headCell.pos - tableStart,
+    )
+    // Anchor and head go to opposite corners of the selected range. Their own top and left
+    // would lose the part of a cell that spans columns past them.
+    const anchorAtTop = anchor.top <= head.top
+    const anchorAtLeft = anchor.left <= head.left
+    const cellAt = (top: boolean, left: boolean) => {
+      const row = top ? rect.top : rect.bottom - 1
+      const col = left ? rect.left : rect.right - 1
 
-      return tableStart + newMap.map[top * newMap.width + left]
+      return tableStart + newMap.map[row * newMap.width + col]
     }
 
     return CellSelection.create(
       doc,
-      samePlace(selection.$anchorCell.pos),
-      samePlace(selection.$headCell.pos),
+      cellAt(anchorAtTop, anchorAtLeft),
+      cellAt(!anchorAtTop, !anchorAtLeft),
     )
   }
 
@@ -234,6 +246,11 @@ function moveSelection(
 
   if (selection instanceof AllSelection) {
     return new AllSelection(doc)
+  }
+
+  // The sort changes nothing outside the table, so a selection there stays as it is.
+  if (selection.to < tableStart || selection.from > tableEnd) {
+    return selection.map(doc, StepMap.empty)
   }
 
   return Selection.near(doc.resolve(move(selection.from)))
