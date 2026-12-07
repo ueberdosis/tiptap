@@ -51,15 +51,22 @@ const findCellBorders = editor => {
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canSetOuterFrame: ctx.editor.can().setTableBorders(OUTER_FRAME),
-      canSetInsideLines: ctx.editor.can().setTableBorders(INSIDE_LINES),
-      canHideBorders: ctx.editor.can().setTableBorders(NO_BORDERS),
-      canResetTableBorders: ctx.editor.can().setTableBorders(null),
-      canSetCellBorder: ctx.editor.can().setCellBorders(THICK_BOTTOM),
-      canResetCellBorders: ctx.editor.can().setCellBorders(null),
-      cellBorders: findCellBorders(ctx.editor),
-    }),
+    selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
+      return {
+        canSetOuterFrame: ctx.editor.can().setTableBorders(OUTER_FRAME),
+        canSetInsideLines: ctx.editor.can().setTableBorders(INSIDE_LINES),
+        canHideBorders: ctx.editor.can().setTableBorders(NO_BORDERS),
+        canResetTableBorders: ctx.editor.can().setTableBorders(null),
+        canSetCellBorder: ctx.editor.can().setCellBorders(THICK_BOTTOM),
+        canResetCellBorders: ctx.editor.can().setCellBorders(null),
+        cellBorders: findCellBorders(ctx.editor),
+      }
+    },
   })
 
   return (
