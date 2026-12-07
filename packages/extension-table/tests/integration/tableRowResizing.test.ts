@@ -10,6 +10,7 @@ import {
   TableRow,
 } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
+import type { Transaction } from '@tiptap/pm/state'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { columnResizingPluginKey } from '@tiptap/pm/tables'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -571,14 +572,92 @@ describe('row resizing', () => {
     const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
 
     mouse(paragraph, 'mousemove', ROW_HEIGHT - 2)
-    mouse(paragraph, 'mousedown', ROW_HEIGHT - 2, 1)
+
+    const press = new MouseEvent('mousedown', {
+      bubbles: true,
+      cancelable: true,
+      clientY: ROW_HEIGHT - 2,
+      buttons: 1,
+    })
+
+    paragraph.dispatchEvent(press)
     rejectStart = false
+
+    // The press was on the handle, so it starts no selection either.
+    expect(press.defaultPrevented).toBe(true)
 
     mouse(window, 'mousemove', ROW_HEIGHT + 20, 1)
     mouse(window, 'mouseup', ROW_HEIGHT + 20)
 
     expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
     expect(firstRowHeight(editor)).toBeNull()
+  })
+
+  it('writes the height to the dragged row when a transaction listener changes the document as the drag ends', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    const current = editor
+    const insertRowAbove = ({ transaction }: { transaction: Transaction }) => {
+      const meta = transaction.getMeta(rowResizingPluginKey)
+
+      if (meta && 'setDragging' in meta && meta.setDragging === null) {
+        current.off('transaction', insertRowAbove)
+
+        const row = current.schema.nodes.tableRow.create(null, [
+          current.schema.nodes.tableCell.createAndFill()!,
+          current.schema.nodes.tableCell.createAndFill()!,
+        ])
+
+        current.view.dispatch(current.state.tr.insert(1, row))
+      }
+    }
+
+    drag(editor, ROW_HEIGHT + 20)
+    editor.on('transaction', insertRowAbove)
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    const rows = editor.state.doc.firstChild!.content.content
+
+    expect(rows.map(row => row.textContent)).toEqual(['', 'ab', 'cd'])
+    expect(rows[0].attrs.height).toBeNull()
+    expect(rows[1].attrs.height).toEqual({ rule: 'atLeast', value: 62 })
+  })
+
+  it('draws no handle for a missing cell of a short row', () => {
+    const element = document.createElement('div')
+    const cellRow = (...texts: string[]) => ({
+      type: 'tableRow',
+      content: texts.map(text => ({
+        type: 'tableCell',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+      })),
+    })
+
+    document.body.appendChild(element)
+    // Loaded content is not repaired, so the second row stays short.
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ rowResizable: true }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: {
+        type: 'doc',
+        content: [{ type: 'table', content: [cellRow('a', 'b'), cellRow('c')] }],
+      },
+    })
+
+    const rows = editor.view.dom.querySelectorAll('tr')
+
+    mouse(rows[1].querySelector('p') as HTMLElement, 'mousemove', ROW_HEIGHT - 2)
+
+    expect(rows[0].querySelector('.row-resize-handle')).toBeNull()
+    expect(rows[1].querySelectorAll('.row-resize-handle')).toHaveLength(1)
   })
 
   it('goes on with the drag when a cell is inserted at the start of the dragged row', () => {
