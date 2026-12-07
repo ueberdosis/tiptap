@@ -39,7 +39,10 @@ export function resizeRelativeColumns({
     // The last border stops at the container's edge. A table already wider only shrinks.
     const room = Math.max(0, ((FULL_WIDTH - width) / 100) * containerWidth)
 
-    next[column] = Math.max(minWidth, widths[column] + Math.min(delta, room))
+    // A column already narrower than the minimum may stay so, but never grows past the room.
+    const lowest = Math.min(minWidth, widths[column])
+
+    next[column] = Math.max(lowest, widths[column] + Math.min(delta, room))
 
     const grown = ((next[column] - widths[column]) / containerWidth) * 100
 
@@ -48,7 +51,11 @@ export function resizeRelativeColumns({
 
   const pair = widths[column] + widths[column + 1]
 
-  next[column] = Math.min(Math.max(widths[column] + delta, minWidth), pair - minWidth)
+  // A pair narrower than two minimum widths, from stored proportions, keeps its widths
+  // instead of turning one of them negative.
+  const lowest = Math.min(minWidth, pair / 2)
+
+  next[column] = Math.min(Math.max(widths[column] + delta, lowest), pair - lowest)
   next[column + 1] = pair - next[column]
 
   return { widths: next, width }
