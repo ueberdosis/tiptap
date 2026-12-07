@@ -10,7 +10,7 @@ import {
   TableRow,
 } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
-import { EditorState } from '@tiptap/pm/state'
+import { EditorState, NodeSelection } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { cellEdges } from '../../src/table/utilities/cellEdges.js'
@@ -257,20 +257,33 @@ describe('setTableBorders', () => {
   })
 
   it('sets the borders of a selected table, also one nested in a cell', () => {
-    editor = createEditor(
-      '<table><tbody><tr><td><table><tbody><tr><td><p>inner</p></td></tr></tbody></table></td>' +
+    // Without `allowTableNodeSelection`, a node selection of a table becomes a cell selection.
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ allowTableNodeSelection: true }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content:
+        '<table><tbody><tr><td><table><tbody><tr><td><p>inner</p></td></tr></tbody></table></td>' +
         '<td><p>b</p></td></tr></tbody></table>',
-    )
+    })
 
     // The outer table at 0, its row at 1, its first cell at 2, the nested table at 3.
     editor.commands.setNodeSelection(3)
 
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection)
     expect(editor.commands.setTableBorders({ top: '2px solid #000' })).toBe(true)
     expect(tableNode(editor).attrs.borders).toBeNull()
     expect(editor.state.doc.nodeAt(3)!.attrs.borders).toEqual({ top: '2px solid #000' })
 
     editor.commands.setNodeSelection(0)
 
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection)
     expect(editor.commands.setTableBorders({ top: '1px solid #000' })).toBe(true)
     expect(tableNode(editor).attrs.borders).toEqual({ top: '1px solid #000' })
     expect(editor.state.doc.nodeAt(3)!.attrs.borders).toEqual({ top: '2px solid #000' })
