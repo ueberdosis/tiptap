@@ -447,12 +447,21 @@ describe('sortByColumn', () => {
     expect(editor.state.selection.$from.parent.textContent).toBe('X')
     editor.destroy()
 
-    // The short row lands on a corner of the range.
+    // The short row lands on the anchor corner of the range.
     editor = createEditor(content)
     editor.commands.setCellSelection({ anchorCell: cellPos('Y'), headCell: cellPos('Z') })
 
     expect(editor.commands.sortByColumn({ index: 0 })).toBe(true)
     expect(editor.state.selection.$from.parent.textContent).toBe('Y')
+    editor.destroy()
+
+    // The short row lands on the head corner of the range.
+    editor = createEditor(content)
+    editor.commands.setCellSelection({ anchorCell: cellPos('X'), headCell: cellPos('Y') })
+
+    expect(editor.commands.sortByColumn({ index: 0 })).toBe(true)
+    expect(editor.state.selection).toBeInstanceOf(TextSelection)
+    expect(editor.state.selection.$from.parent.textContent).toBe('X')
   })
 
   it('sorts a row without cells as an empty row', () => {
