@@ -7,6 +7,7 @@ import { StepMap } from '@tiptap/pm/transform'
 
 import { isCellSelection } from './isCellSelection.js'
 import { longestIncreasingSubsequence } from './longestIncreasingSubsequence.js'
+import { MISSING_SLOT } from './missingSlot.js'
 import { positionInTable } from './positionInTable.js'
 
 export type SortDirection = 'asc' | 'desc'
@@ -26,10 +27,6 @@ function isHeaderRow(row: PMNode): boolean {
 
   return header
 }
-
-// The map holds this for a slot of a row with too few cells. A cell starts after its row's
-// opening token, so no cell has it.
-const MISSING_SLOT = 0
 
 function hasMissingSlot(map: TableMap, rect: Rect): boolean {
   for (let row = rect.top; row < rect.bottom; row += 1) {
