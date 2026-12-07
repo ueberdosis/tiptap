@@ -159,6 +159,34 @@ describe('select all in a table cell', () => {
     expect(editor.state.selection).toBeInstanceOf(AllSelection)
   })
 
+  it('goes from a cell that starts with a nested table to the outer table', () => {
+    editor = createEditor(
+      '<table><tbody><tr>' +
+        '<td><table><tbody><tr><td><p>inner</p></td></tr></tbody></table><p>tail</p></td>' +
+        '<td><p>outer</p></td>' +
+        '</tr></tbody></table>',
+    )
+    let inTail = -1
+
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'tail') {
+        inTail = pos + 2
+      }
+    })
+    editor.commands.setTextSelection(inTail)
+
+    selectAll(editor)
+
+    const { from, to } = editor.state.selection
+
+    expect(editor.state.doc.textBetween(from, to)).toBe('innertail')
+
+    selectAll(editor)
+
+    expect(selectedCellCount(editor)).toBe(2)
+    expect((editor.state.selection as CellSelection).$anchorCell.depth).toBe(2)
+  })
+
   it('goes from some cells of a nested table to the whole nested table', () => {
     editor = createEditor(
       '<table><tbody><tr>' +
