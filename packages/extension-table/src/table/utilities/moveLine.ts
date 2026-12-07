@@ -30,7 +30,7 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: Table
 
     // A broken table has no grid to move lines in, until the editor repairs it. Column widths
     // that do not match the cells do not break the grid.
-    if (map.problems?.some(problem => problem.type !== 'colwidth_mismatch')) {
+    if (map.problems?.some(problem => problem.type !== 'colwidth mismatch')) {
       return false
     }
 
