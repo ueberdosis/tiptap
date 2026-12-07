@@ -1,6 +1,7 @@
 // Parsing, validating and rendering one attribute, so the three stay in one file.
 import type { Attribute } from '@tiptap/core'
 
+import { resolveStyleDeclaration } from '../utils/resolveStyleDeclaration.js'
 import { CELL_PADDING_PROPERTIES } from './cellPaddingProperties.js'
 
 /**
@@ -102,16 +103,15 @@ export function cellPaddingStyle(value: unknown): string {
     .join('; ')
 }
 
-// Read from the attribute, since `element.style` does not list custom properties in every
-// environment. Only pixel values are read: the attribute stores pixels.
+// Only pixel values are read: the attribute stores pixels. Like a browser, the declaration
+// that wins counts, even when it is not in pixels.
 function parseCellPadding(element: HTMLElement): CellPadding | null {
   const style = element.getAttribute('style') ?? ''
   const padding: Record<string, number> = {}
 
   SIDES.forEach(side => {
-    const match = new RegExp(`${CELL_PADDING_PROPERTIES[side]}\\s*:\\s*([\\d.]+)px`, 'i').exec(
-      style,
-    )
+    const value = resolveStyleDeclaration(style, CELL_PADDING_PROPERTIES[side])
+    const match = value ? /^([\d.]+)px$/i.exec(value) : null
 
     if (match) {
       padding[side] = Number(match[1])
