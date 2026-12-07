@@ -14,6 +14,19 @@ export interface TableRowOptions {
    * @example { class: 'foo' }
    */
   HTMLAttributes: Record<string, any>
+
+  /**
+   * Writes Word's `mso-height-rule: exactly` on exact rows in the HTML the editor copies,
+   * so Word pastes them as exact rows and not as at least rows. `getHTML()` does not have it.
+   *
+   * It sets the editor's `clipboardSerializer`, and ProseMirror uses only the first one it
+   * finds, also for a copy without a table. So a `clipboardSerializer` in `editorProps` or in
+   * an Extension with a higher priority turns this off, and one in an Extension with a lower
+   * priority is not used while this is on.
+   * @default false
+   * @example true
+   */
+  wordClipboard?: boolean
 }
 
 /**
@@ -26,6 +39,7 @@ export const TableRow = Node.create<TableRowOptions>({
   addOptions() {
     return {
       HTMLAttributes: {},
+      wordClipboard: false,
     }
   },
 
@@ -65,6 +79,6 @@ export const TableRow = Node.create<TableRowOptions>({
   },
 
   addProseMirrorPlugins() {
-    return [copyRowHeightsForWord(this.editor.schema)]
+    return this.options.wordClipboard ? [copyRowHeightsForWord(this.editor.schema)] : []
   },
 })

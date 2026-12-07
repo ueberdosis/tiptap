@@ -141,7 +141,15 @@ describe('table row height', () => {
   it("writes Word's exact rule into copied HTML only, for exact rows only", () => {
     editor = new Editor({
       element: document.createElement('div'),
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table,
+        TableRow.configure({ wordClipboard: true }),
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td></tr>' +
@@ -164,12 +172,37 @@ describe('table row height', () => {
     expect(firstRow(editor)?.attrs.height).toEqual({ rule: 'exact', value: 40 })
   })
 
+  it('leaves the clipboard alone without the wordClipboard option', () => {
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td></tr>' +
+        '</tbody></table>',
+    })
+
+    const { doc } = editor.state
+    const { dom } = editor.view.serializeForClipboard(doc.slice(0, doc.content.size))
+
+    expect(dom.querySelector('tr')?.getAttribute('style')).not.toContain('mso-height-rule')
+    expect(editor.view.someProp('clipboardSerializer')).toBeUndefined()
+  })
+
   it('leaves the clipboard to a clipboardSerializer in editorProps', () => {
     const element = document.createElement('div')
 
     editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table,
+        TableRow.configure({ wordClipboard: true }),
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td></tr>' +
