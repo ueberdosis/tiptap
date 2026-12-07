@@ -56,11 +56,11 @@
               editor
                 .chain()
                 .focus()
-                .moveRow({ from: cell.row, to: cell.row + 1, select: false })
+                .moveRow({ from: cell.row, to: cell.bottom, select: false })
                 .run()
             "
             :disabled="
-              !cell || !editor.can().moveRow({ from: cell.row, to: cell.row + 1, select: false })
+              !cell || !editor.can().moveRow({ from: cell.row, to: cell.bottom, select: false })
             "
           >
             Move down
@@ -107,12 +107,12 @@
               editor
                 .chain()
                 .focus()
-                .moveColumn({ from: cell.column, to: cell.column + 1, select: false })
+                .moveColumn({ from: cell.column, to: cell.right, select: false })
                 .run()
             "
             :disabled="
               !cell ||
-              !editor.can().moveColumn({ from: cell.column, to: cell.column + 1, select: false })
+              !editor.can().moveColumn({ from: cell.column, to: cell.right, select: false })
             "
           >
             Move right
@@ -176,15 +176,16 @@ import { Gapcursor } from '@tiptap/extensions'
 import { isInTable, selectedRect } from '@tiptap/pm/tables'
 import { Editor, EditorContent } from '@tiptap/vue'
 
-// The index of the cursor's row and column, or null outside a table.
+// The index of the cursor's row and column, or null outside a table. A merged cell ends
+// before `bottom` and `right`, so they are the row below it and the column right of it.
 const getCursorCell = state => {
   if (!isInTable(state)) {
     return null
   }
 
-  const { top, left } = selectedRect(state)
+  const { top, left, bottom, right } = selectedRect(state)
 
-  return { row: top, column: left }
+  return { row: top, column: left, bottom, right }
 }
 
 export default {

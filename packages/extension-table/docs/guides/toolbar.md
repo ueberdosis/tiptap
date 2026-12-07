@@ -50,17 +50,17 @@ function moveRowDown() {
     return false
   }
 
-  const { top } = selectedRect(editor.state)
+  const { top, bottom } = selectedRect(editor.state)
 
   return editor
     .chain()
     .focus()
-    .moveRow({ from: top, to: top + 1 })
+    .moveRow({ from: top, to: bottom })
     .run()
 }
 ```
 
-In the bottom row, `top + 1` is not a row of the table, so `moveRow()` returns `false`. A button that asks `can().moveRow({ from: top, to: top + 1 })` is disabled there. A column works the same way with `left` and `moveColumn()`.
+`bottom` is the index of the row below the selection. In a cell that spans several rows, `top + 1` is a row of the same cell, so the move needs `bottom`. In the bottom row, `bottom` is not a row of the table, so `moveRow()` returns `false`. A button that asks `can().moveRow({ from: top, to: bottom })` is disabled there. A column works the same way with `left`, `right` and `moveColumn()`.
 
 ## Offer Delete table
 
