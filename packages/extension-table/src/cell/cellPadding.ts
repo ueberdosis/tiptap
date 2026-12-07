@@ -79,10 +79,21 @@ export function mergeCellPadding(
 }
 
 /**
- * Whether two cell paddings are the same, whatever the order of their sides.
+ * Whether a change leaves the stored padding as it is, whatever the order of its sides.
+ *
+ * Only a removal, `null` for the whole padding, removes a stored value with nothing valid in
+ * it. Any other change that leaves nothing valid is ignored and keeps it.
+ *
+ * @param next - The padding after the change.
+ * @param stored - The padding stored now.
+ * @param removes - Whether the change removes the whole padding.
  */
-export function isSameCellPadding(a: unknown, b: unknown): boolean {
-  return JSON.stringify(normalizeCellPadding(a)) === JSON.stringify(normalizeCellPadding(b))
+export function isSameCellPadding(next: unknown, stored: unknown, removes: boolean): boolean {
+  if (removes) {
+    return stored === null
+  }
+
+  return JSON.stringify(normalizeCellPadding(next)) === JSON.stringify(normalizeCellPadding(stored))
 }
 
 /**

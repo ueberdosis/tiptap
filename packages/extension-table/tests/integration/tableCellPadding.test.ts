@@ -423,4 +423,26 @@ describe('setCellPadding', () => {
 
     expect(paddings(editor)[0]).toEqual({ top: 4, left: 2 })
   })
+
+  it('removes a stored value with nothing valid in it with null, and keeps it otherwise', () => {
+    editor = createEditor(table())
+
+    const store = (pos: number, name: string) =>
+      editor!.view.dispatch(editor!.state.tr.setNodeAttribute(pos, name, 'junk'))
+
+    // The table at 0 and its first cell at 2.
+    store(0, 'cellPadding')
+    store(2, 'padding')
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setTableCellPadding({ top: -1 })).toBe(false)
+    expect(editor.commands.setCellPadding({ top: -1 })).toBe(false)
+    expect(tableNode(editor).attrs.cellPadding).toBe('junk')
+    expect(firstCell(editor).attrs.padding).toBe('junk')
+
+    expect(editor.commands.setTableCellPadding(null)).toBe(true)
+    expect(editor.commands.setCellPadding(null)).toBe(true)
+    expect(tableNode(editor).attrs.cellPadding).toBeNull()
+    expect(firstCell(editor).attrs.padding).toBeNull()
+  })
 })
