@@ -27,10 +27,10 @@ export function selectAllInCell(state: EditorState): Transaction | null {
     return $outerCell ? selectTable(state, $outerCell) : null
   }
 
-  const $cell = cellAround(selection.$head)
+  const $cell = sharedCell(selection.$from, selection.to)
   const cell = $cell?.nodeAfter
 
-  if (!$cell || !cell || cellAround(selection.$anchor)?.pos !== $cell.pos) {
+  if (!$cell || !cell) {
     return null
   }
 
@@ -58,4 +58,21 @@ function selectTable(state: EditorState, $cell: ResolvedPos): Transaction {
       tableStart + map.map[map.map.length - 1],
     ),
   )
+}
+
+/**
+ * The innermost cell that holds both ends of a selection, as a position right before it.
+ * The content of a cell that starts with a nested table starts inside that table, so the
+ * cell around one end alone would be the nested one.
+ */
+function sharedCell($from: ResolvedPos, to: number): ResolvedPos | null {
+  for (let depth = $from.sharedDepth(to); depth > 0; depth -= 1) {
+    const role = $from.node(depth).type.spec.tableRole
+
+    if (role === 'cell' || role === 'header_cell') {
+      return $from.doc.resolve($from.before(depth))
+    }
+  }
+
+  return null
 }
