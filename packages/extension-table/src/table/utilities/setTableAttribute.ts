@@ -4,9 +4,11 @@ import type { Transaction } from '@tiptap/pm/state'
 import { findTable } from '@tiptap/pm/tables'
 
 import { isSameAttribute } from './isSameAttribute.js'
+import { positionInTable } from './positionInTable.js'
 
 /**
- * Sets an attribute of the table around the selection to a value computed from the table.
+ * Sets an attribute of the table of the selection to a value computed from the table: the
+ * selected table for a node selection of one, otherwise the table around the selection.
  *
  * @param normalize - Brings a value into one form, so a value stored with its keys in
  *   another order is no change.
@@ -20,7 +22,8 @@ export function setTableAttribute(
   normalize: (value: unknown) => unknown,
   next: (table: PMNode) => unknown,
 ): boolean {
-  const table = findTable(tr.selection.$from)
+  const tablePos = positionInTable(tr)
+  const table = tablePos === null ? undefined : findTable(tr.doc.resolve(tablePos))
   const value = table ? next(table.node) : null
 
   if (!table || isSameAttribute(value, table.node.attrs[name], normalize)) {
