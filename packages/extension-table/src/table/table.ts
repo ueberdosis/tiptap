@@ -336,8 +336,8 @@ declare module '@tiptap/core' {
       clearCells: () => ReturnType
 
       /**
-       * Change the padding of the cells of the table around the selection, side by side in
-       * pixels, as `setCellPadding` does for cells: a number sets that side, `null` removes
+       * Change the padding of the cells of the selected table, or the table around the
+       * selection, side by side in pixels, as `setCellPadding` does for cells: a number sets that side, `null` removes
        * it so the cells fall back to the stylesheet, and sides left out stay as they are.
        * Invalid sides are ignored. `null` instead of an object removes the table's padding.
        * A cell's own padding stays, as in Word. Give cells their own with `setCellPadding`.
@@ -838,7 +838,7 @@ export const Table = Node.create<TableOptions>({
           const table = tablePos === null ? undefined : findTable(tr.doc.resolve(tablePos))
           const next = table ? mergeCellPadding(table.node.attrs.cellPadding, padding) : null
 
-          if (!table || isSameCellPadding(next, table.node.attrs.cellPadding)) {
+          if (!table || isSameCellPadding(next, table.node.attrs.cellPadding, padding === null)) {
             return false
           }
 
@@ -854,7 +854,9 @@ export const Table = Node.create<TableOptions>({
           const changes = getSelectedCells(tr.selection).flatMap(({ node, pos }) => {
             const next = mergeCellPadding(node.attrs.padding, padding)
 
-            return isSameCellPadding(next, node.attrs.padding) ? [] : [{ pos, padding: next }]
+            return isSameCellPadding(next, node.attrs.padding, padding === null)
+              ? []
+              : [{ pos, padding: next }]
           })
 
           if (dispatch) {
