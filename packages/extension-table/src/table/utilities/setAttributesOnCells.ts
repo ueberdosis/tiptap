@@ -26,7 +26,8 @@ export function setAttributesOnCells(
     const attrs = { ...node.attrs }
 
     Object.entries(attributes).forEach(([name, value]) => {
-      if (!(name in attrs)) {
+      // The node's own attributes have no prototype, unlike the copy, so `toString` is not one.
+      if (!(name in node.attrs)) {
         return
       }
 
@@ -36,7 +37,7 @@ export function setAttributesOnCells(
     })
 
     // Compares deeply, so the same `colwidth` array twice changes nothing.
-    return node.hasMarkup(node.type, attrs) ? [] : [{ pos, attrs }]
+    return node.hasMarkup(node.type, attrs, node.marks) ? [] : [{ pos, attrs }]
   })
 
   if (apply) {
