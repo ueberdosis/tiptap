@@ -252,6 +252,29 @@ describe('clipped cells', () => {
     expect(marked(editor)).toEqual([])
   })
 
+  it('measures again when the cursor leaves with an edit in another table', async () => {
+    editor = createEditor({
+      type: 'doc',
+      content: [table(row(exact, cell('abc'))), table(row(null, cell('z')))],
+    })
+    await measured()
+
+    expanded = true
+    editor.commands.deleteRange({ from: 4, to: 6 })
+    await measured()
+
+    expect(marked(editor)).toEqual(['c'])
+
+    expanded = false
+    // Inside "z" in the second table: the cursor moves and the document changes at once.
+    const inZ = editor.state.doc.firstChild!.nodeSize + 4
+
+    editor.chain().setTextSelection(inZ).insertContent('y').run()
+    await measured()
+
+    expect(marked(editor)).toEqual([])
+  })
+
   it('skips cells that span rows, rows that are not exact, and editors without clipping', async () => {
     editor = createEditor(doc(row(exact, cell('abc', 2), cell('b')), row(exact, cell('c'))))
     await measured()
