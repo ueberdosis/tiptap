@@ -579,9 +579,6 @@ describe('row resizing', () => {
 
     expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
     expect(firstRowHeight(editor)).toBeNull()
-
-    // Ends the cell selection the press started, on the document only, not the window.
-    document.dispatchEvent(new MouseEvent('mouseup'))
   })
 
   it('goes on with the drag when a cell is inserted at the start of the dragged row', () => {
