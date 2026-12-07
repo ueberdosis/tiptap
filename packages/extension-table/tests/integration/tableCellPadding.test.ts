@@ -187,6 +187,38 @@ describe('cell padding', () => {
     expect(style.getPropertyValue('--tt-table-cell-padding-top')).toBe('4px')
   })
 
+  it('shows the padding over an important one in HTMLAttributes.style, as getHTML() writes it', () => {
+    const element = document.createElement('div')
+    const override = '--tt-table-cell-padding-top: 8px !important'
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ resizable: true, HTMLAttributes: { style: override } }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: table(),
+    })
+    editor.commands.setTextSelection(IN_TABLE)
+    const shown = () =>
+      element.querySelector('table')!.style.getPropertyValue('--tt-table-cell-padding-top')
+
+    expect(editor.commands.setTableCellPadding({ top: 12 })).toBe(true)
+    expect(shown()).toBe('12px')
+    expect(editor.getHTML()).toContain('--tt-table-cell-padding-top: 12px')
+    expect(editor.getHTML()).not.toContain('8px')
+
+    expect(editor.commands.setTableCellPadding(null)).toBe(true)
+    expect(shown()).toBe('8px')
+    expect(editor.getHTML()).toContain(override)
+  })
+
   it('sets the padding of a nested table and its cells, not of the table around it', () => {
     editor = createEditor(
       '<table><tbody><tr><td><table><tbody><tr><td><p>inner</p></td></tr></tbody></table></td>' +
