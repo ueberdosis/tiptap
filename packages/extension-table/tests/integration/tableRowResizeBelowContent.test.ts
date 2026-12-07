@@ -3,6 +3,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
+import { NodeSelection } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const table = (attributes = '') =>
@@ -106,19 +107,32 @@ describe('rowResizeBelowContent', () => {
   })
 
   it('is set for a selected table, also one nested in a cell', () => {
-    editor = createEditor(
-      '<table><tbody><tr><td><table><tbody><tr><td><p>a</p></td></tr></tbody></table></td></tr></tbody></table>',
-    )
+    // Without `allowTableNodeSelection`, a node selection of a table becomes a cell selection.
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ allowTableNodeSelection: true }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content:
+        '<table><tbody><tr><td><table><tbody><tr><td><p>a</p></td></tr></tbody></table></td></tr></tbody></table>',
+    })
 
     // The outer table at 0, its row at 1, its cell at 2, the nested table at 3.
     editor.commands.setNodeSelection(3)
 
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection)
     expect(editor.commands.setRowResizeBelowContent(true)).toBe(true)
     expect(setting(editor)).toBe(false)
     expect(editor.state.doc.nodeAt(3)?.attrs.rowResizeBelowContent).toBe(true)
 
     editor.commands.setNodeSelection(0)
 
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection)
     expect(editor.commands.setRowResizeBelowContent(true)).toBe(true)
     expect(setting(editor)).toBe(true)
   })
