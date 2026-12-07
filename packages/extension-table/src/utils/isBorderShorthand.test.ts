@@ -17,6 +17,19 @@ describe('isBorderShorthand', () => {
     '0 none',
     'calc(1px + 1px) solid',
     'initial',
+    'min(1px, 2px) solid',
+    'max(1px, 0.1em) solid',
+    'clamp(1px, 0.2vw, 3px) dashed',
+    '1dvh solid',
+    '0.1lh solid',
+    '1cqw dotted',
+    '1vi solid',
+    '1cap solid',
+    '1ic solid',
+    '1e0px solid',
+    '1.5E+1px solid',
+    '1px solid Canvas',
+    '1px solid windowtext',
   ])('accepts %s', value => {
     expect(isBorderShorthand(value)).toBe(true)
   })
@@ -30,6 +43,8 @@ describe('isBorderShorthand', () => {
     '1 solid',
     '',
     'initial solid',
+    '1e px solid',
+    '1xyz solid',
   ])('rejects %s', value => {
     expect(isBorderShorthand(value)).toBe(false)
   })

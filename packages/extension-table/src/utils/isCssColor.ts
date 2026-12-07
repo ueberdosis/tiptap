@@ -1,6 +1,13 @@
-// The named colors of CSS Color 4, with `transparent` and `currentcolor`.
+// The named colors of CSS Color 4, with `transparent` and `currentcolor`, its system
+// colors, and the deprecated system colors that Word still writes, such as `windowtext`.
 const NAMED_COLORS = new Set(
   (
+    'canvas canvastext accentcolor accentcolortext buttonborder buttonface buttontext field ' +
+    'fieldtext graytext highlight highlighttext linktext mark marktext selecteditem ' +
+    'selecteditemtext visitedtext activetext activeborder activecaption appworkspace ' +
+    'background buttonhighlight buttonshadow captiontext inactiveborder inactivecaption ' +
+    'inactivecaptiontext infobackground infotext menu menutext scrollbar threeddarkshadow ' +
+    'threedface threedhighlight threedlightshadow threedshadow window windowframe windowtext ' +
     'aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue ' +
     'blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk ' +
     'crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki ' +
