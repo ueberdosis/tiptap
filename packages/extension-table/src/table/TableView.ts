@@ -1,4 +1,5 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
+import { mergeAttributes } from '@tiptap/core'
 import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view'
 
 import { cellPaddingStyle } from '../cell/cellPadding.js'
@@ -103,27 +104,23 @@ export class TableView implements NodeView {
     // Apply extension-configured HTMLAttributes to the table element
     // (e.g. class, data-* set via Table.configure({ HTMLAttributes }))
     for (const [key, value] of Object.entries(HTMLAttributes)) {
-      if (value !== undefined && value !== null) {
-        if (key === 'style') {
-          this.table.style.cssText = String(value)
-        } else {
-          this.table.setAttribute(key, String(value))
-        }
+      if (value !== undefined && value !== null && key !== 'style') {
+        this.table.setAttribute(key, String(value))
       }
     }
 
-    // Apply user styles from the ProseMirror document node.
-    // This may come from HTML parsing (e.g. <table style="...">) and should
-    // override any style set via extension-configured HTMLAttributes above.
-    if (node.attrs.style) {
-      this.table.style.cssText = node.attrs.style
-    }
+    // User styles from the ProseMirror document node, which may come from HTML parsing
+    // (e.g. <table style="...">), replace the style of the extension-configured
+    // HTMLAttributes. The cell padding is merged in as `getHTML()` merges it: it replaces a
+    // declaration of the same property, also one marked `!important`.
+    const userStyle = node.attrs.style || HTMLAttributes.style
+    const { style } = mergeAttributes(
+      { style: userStyle ? String(userStyle) : '' },
+      { style: cellPaddingStyle(node.attrs.cellPadding) },
+    )
 
-    // Set after the styles above, which replace the whole `style`.
-    const cellPadding = cellPaddingStyle(node.attrs.cellPadding)
-
-    if (cellPadding) {
-      this.table.style.cssText += `; ${cellPadding}`
+    if (style) {
+      this.table.style.cssText = style
     }
 
     this.colgroup = this.table.appendChild(document.createElement('colgroup'))
