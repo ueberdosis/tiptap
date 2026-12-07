@@ -105,6 +105,24 @@ describe('rowResizeBelowContent', () => {
     ])
   })
 
+  it('is set for a selected table, also one nested in a cell', () => {
+    editor = createEditor(
+      '<table><tbody><tr><td><table><tbody><tr><td><p>a</p></td></tr></tbody></table></td></tr></tbody></table>',
+    )
+
+    // The outer table at 0, its row at 1, its cell at 2, the nested table at 3.
+    editor.commands.setNodeSelection(3)
+
+    expect(editor.commands.setRowResizeBelowContent(true)).toBe(true)
+    expect(setting(editor)).toBe(false)
+    expect(editor.state.doc.nodeAt(3)?.attrs.rowResizeBelowContent).toBe(true)
+
+    editor.commands.setNodeSelection(0)
+
+    expect(editor.commands.setRowResizeBelowContent(true)).toBe(true)
+    expect(setting(editor)).toBe(true)
+  })
+
   it('returns false outside a table', () => {
     editor = createEditor(table())
     editor.commands.setTextSelection(AFTER_TABLE)

@@ -97,12 +97,13 @@ This stylesheet draws the borders and padding, shades header cells and selected 
   pointer-events: none;
 }
 
-.tiptap.resize-cursor {
-  cursor: col-resize;
-}
-
 .tiptap.row-resize-cursor {
   cursor: row-resize;
+}
+
+/* Last, since at a cell's corner both classes are set and the column's drag wins */
+.tiptap.resize-cursor {
+  cursor: col-resize;
 }
 
 .tiptap .tableWrapper {
