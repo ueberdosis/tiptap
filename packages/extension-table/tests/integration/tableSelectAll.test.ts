@@ -187,6 +187,30 @@ describe('select all in a table cell', () => {
     expect((editor.state.selection as CellSelection).$anchorCell.depth).toBe(2)
   })
 
+  it('goes from a text selection across two cells of a nested table to the outer cell', () => {
+    editor = createEditor(
+      '<table><tbody><tr>' +
+        '<td><table><tbody><tr><td><p>inner</p></td><td><p>x</p></td></tr></tbody></table></td>' +
+        '<td><p>outer</p></td>' +
+        '</tr></tbody></table>',
+    )
+    const positions: Record<string, number> = {}
+
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText) {
+        positions[node.text!] = pos
+      }
+    })
+    editor.commands.setTextSelection({ from: positions.inner + 1, to: positions.x + 1 })
+
+    selectAll(editor)
+
+    const { from, to } = editor.state.selection
+
+    expect(editor.state.doc.textBetween(from, to)).toBe('innerx')
+    expect(editor.state.selection).not.toBeInstanceOf(CellSelection)
+  })
+
   it('goes from some cells of a nested table to the whole nested table', () => {
     editor = createEditor(
       '<table><tbody><tr>' +
