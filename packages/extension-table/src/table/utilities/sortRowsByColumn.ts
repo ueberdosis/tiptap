@@ -32,8 +32,8 @@ function isHeaderRow(row: PMNode): boolean {
  * in both directions. A table with a cell that spans rows is not sorted, since its rows
  * cannot move apart.
  *
- * Only the rows that change places move, each with its own steps, and the longest run of rows
- * that keep their order stays untouched. In a collaborative editor, an edit made at the same
+ * Only the rows that change places move, each with its own steps. Rows that keep their index
+ * stay untouched, and so does the longest run of rows that keep their order between them. In a collaborative editor, an edit made at the same
  * time in a row that stays survives the sort. An edit in a row that moves can be lost, since
  * a move deletes the row and inserts it again.
  *
@@ -108,7 +108,7 @@ export function sortRowsByColumn(
   if (apply) {
     const selection = tr.selection
 
-    moveRows(tr, table.start, rows, order, dataRows)
+    moveRows(tr, table.start, rows, order)
     tr.setSelection(moveSelection(tr.doc, selection, table.start, rows, order))
   }
 
@@ -116,26 +116,27 @@ export function sortRowsByColumn(
 }
 
 /**
- * Puts the rows in `order` with as few moves as possible. Header rows stay, and so do the
- * data rows of a longest run that is already in order. Every other row is deleted and
- * inserted at its new place.
+ * Puts the rows in `order` with as few moves as possible. Rows that keep their index stay,
+ * header rows among them, and so do the rows of a longest run that is already in order
+ * between them. Every other row is deleted and inserted at its new place.
  */
-function moveRows(
-  tr: Transaction,
-  tableStart: number,
-  rows: PMNode[],
-  order: number[],
-  dataRows: number[],
-) {
-  const isData = new Set(dataRows)
-  const headersBefore = (index: number) =>
-    rows.slice(0, index).filter((_, row) => !isData.has(row)).length
-  // A data row can stay only when it ends up between the same header rows as before.
+function moveRows(tr: Transaction, tableStart: number, rows: PMNode[], order: number[]) {
+  const fixed = rows.map((_, row) => order[row] === row)
+  // How many rows that keep their index come before each index, counted once for all rows.
+  const fixedBefore: number[] = []
+  let count = 0
+
+  fixed.forEach((isFixed, row) => {
+    fixedBefore[row] = count
+    count += Number(isFixed)
+  })
+
+  // Any other row can stay only when it ends up between the same fixed rows as before.
   const candidates = order.filter(
-    (row, slot) => isData.has(row) && headersBefore(row) === headersBefore(slot),
+    (row, slot) => !fixed[row] && fixedBefore[row] === fixedBefore[slot],
   )
   const staying = new Set([
-    ...rows.map((_, row) => row).filter(row => !isData.has(row)),
+    ...rows.map((_, row) => row).filter(row => fixed[row]),
     ...longestIncreasingSubsequence(candidates),
   ])
   let pos = tableStart + rows.reduce((size, row) => size + row.nodeSize, 0)

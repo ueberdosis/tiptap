@@ -310,6 +310,24 @@ describe('sortByColumn', () => {
     expect(sort!.mapping.map(inC)).toBe(rowStart(afterRows, 2) + 3)
   })
 
+  it('leaves a row that keeps its index untouched, also when the rows around it swap', () => {
+    editor = createEditor(table(row('c'), row('b'), row('a')))
+    editor.commands.setTextSelection(IN_TABLE)
+    const middle = editor.state.doc.firstChild!.child(1)
+    // Inside the text of `b`.
+    const inB = 1 + editor.state.doc.firstChild!.child(0).nodeSize + 3
+    let sort: Transaction | undefined
+
+    editor.on('transaction', ({ transaction }) => {
+      sort = transaction
+    })
+    editor.commands.sortByColumn({ index: 0 })
+
+    expect(grid(editor)).toEqual(['a', 'b', 'c'])
+    expect(editor.state.doc.firstChild!.child(1)).toBe(middle)
+    expect(sort!.mapping.mapResult(inB).deleted).toBe(false)
+  })
+
   it('refuses a position past the end of the document, also under can()', () => {
     editor = createEditor(table(row('b'), row('a')))
 
