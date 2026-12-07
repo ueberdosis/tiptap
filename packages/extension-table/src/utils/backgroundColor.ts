@@ -12,13 +12,18 @@ import { resolveStyleDeclaration } from './resolveStyleDeclaration.js'
  * @returns The CSS color, or null
  */
 function parseBackgroundColor(element: HTMLElement): string | null {
-  return resolveStyleDeclaration(element.getAttribute('style') ?? '', 'background-color', value =>
-    isBackgroundColor(element, value),
+  const style = element.getAttribute('style') ?? ''
+
+  // The probe only chooses between declarations. A parser such as happy-dom's rejects valid
+  // colors like `oklch()`, so a value it rejects is still kept when no other value is left.
+  return (
+    resolveStyleDeclaration(style, 'background-color', value => isColor(element, value)) ??
+    resolveStyleDeclaration(style, 'background-color', isValidCSSStyleValue)
   )
 }
 
 // Asks the CSS parser of the element's document, so `not-a-color` is skipped like in a browser.
-function isBackgroundColor(element: HTMLElement, value: string): boolean {
+function isColor(element: HTMLElement, value: string): boolean {
   if (!isValidCSSStyleValue(value)) {
     return false
   }

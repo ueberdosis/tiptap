@@ -72,6 +72,16 @@ describe('cell background color', () => {
     expect(colors(editor)).toEqual(['red', 'red'])
   })
 
+  it('keeps a modern color that the parser of the environment does not know', () => {
+    editor = createEditor(
+      '<tr><td style="background-color: oklch(70% 0.1 200)"><p>a</p></td>' +
+        '<td style="background-color: red; background-color: color-mix(in srgb, red, blue)"><p>b</p></td></tr>',
+    )
+
+    // happy-dom rejects both, so the second cell falls back to the color it does know.
+    expect(colors(editor)).toEqual(['oklch(70% 0.1 200)', 'red'])
+  })
+
   it('reads the color next to other declarations, and ignores an empty one', () => {
     editor = createEditor(
       '<tr><td style="text-align: right; background-color: #fde68a"><p>a</p></td>' +
