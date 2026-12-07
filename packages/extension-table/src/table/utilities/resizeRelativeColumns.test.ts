@@ -52,6 +52,12 @@ describe('resizeRelativeColumns', () => {
     ).toEqual([10, 10, 980])
   })
 
+  it('lets an inner column narrower than the minimum grow from where it is', () => {
+    expect(
+      resizeRelativeColumns({ ...base, widths: [10, 500], width: 51, column: 0, delta: 1 }).widths,
+    ).toEqual([11, 499])
+  })
+
   it('only lets a table wider than its container shrink', () => {
     expect(resizeRelativeColumns({ ...base, width: 120, column: 2, delta: 100 }).width).toBe(120)
   })
