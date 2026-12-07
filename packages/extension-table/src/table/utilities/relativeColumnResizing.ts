@@ -92,8 +92,8 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     : 0
 
   // `columnResizing` would write pixel widths into the proportions, so the table would jump.
-  // Without a measured container, nothing resizes.
-  if (!tableElement || !colgroup || !containerWidth) {
+  // Without a measured container and table, nothing resizes.
+  if (!tableElement || !colgroup || !containerWidth || !tableElement.offsetWidth) {
     event.preventDefault()
 
     return true
@@ -101,7 +101,8 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
 
   // Start from the rendered widths, so the stored proportions become pixels again
   // and the column follows the pointer.
-  const stored = getRelativeShares(getColumnWidths(target.table))
+  const startWidths = getColumnWidths(target.table)
+  const stored = getRelativeShares(startWidths)
   const scale = tableElement.offsetWidth / stored.reduce((total, width) => total + width, 0)
   const widths = stored.map(width => width * scale)
   const startX = event.clientX
@@ -142,10 +143,16 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     const tr = view.state.tr.setMeta(columnResizingPluginKey, { setDragging: null })
     const current = findDragTarget(view)
 
-    if (pointer.clientX !== startX && current) {
-      const { widths: next, width } = resize(pointer)
+    // Widths that changed during the drag, through collaboration for example, stay.
+    // The drag started from the old ones and would undo the change. Only the first row is
+    // compared, since a column normally has the same `colwidth` in every row.
+    const unchanged = (table: PMNode) =>
+      getRelativeWidth(table) === width && isEqual(getColumnWidths(table), startWidths)
 
-      writeColumnWidths(tr, current.table, current.tablePos, next, width)
+    if (pointer.clientX !== startX && current && unchanged(current.table)) {
+      const { widths: next, width: nextWidth } = resize(pointer)
+
+      writeColumnWidths(tr, current.table, current.tablePos, next, nextWidth)
     }
 
     view.dispatch(tr)
@@ -162,4 +169,8 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
   event.preventDefault()
 
   return true
+}
+
+function isEqual(a: Array<number | undefined>, b: Array<number | undefined>): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index])
 }

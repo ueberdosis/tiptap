@@ -56,6 +56,14 @@ describe('getColumnStyles', () => {
         ['width', '50%'],
       ])
     })
+
+    it('counts a stored width that is not positive as missing', () => {
+      expect(getColumnStyles([-100, 100, 300], minWidths, 100).cols).toEqual([
+        ['width', '33.3333%'],
+        ['width', '16.6667%'],
+        ['width', '50%'],
+      ])
+    })
   })
 
   describe('with a default minimum width', () => {
