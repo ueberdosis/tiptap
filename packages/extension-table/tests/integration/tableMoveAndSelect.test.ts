@@ -396,6 +396,52 @@ describe('moving and selecting rows and columns', () => {
     expect(editor.state.doc.firstChild!.firstChild!.lastChild!.attrs.colspan).toBe(2)
   })
 
+  it('moves a group of three merged rows down past a single row and past a merged pair', () => {
+    const rows = (...cells: string[]) => cells.map(cell => `<tr>${cell}</tr>`).join('')
+
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        rows(
+          '<td rowspan="3"><p>a</p></td><td><p>b</p></td>',
+          '<td><p>c</p></td>',
+          '<td><p>d</p></td>',
+          '<td><p>e</p></td><td><p>f</p></td>',
+          '<td rowspan="2"><p>g</p></td><td><p>h</p></td>',
+          '<td><p>i</p></td>',
+          '<td><p>j</p></td><td><p>k</p></td>',
+        ) +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.commands.moveRow({ from: 0, to: 3 })).toBe(true)
+    expect(grid(editor)).toEqual(['ef', 'ab', 'c', 'd', 'gh', 'i', 'jk'])
+
+    expect(editor.commands.moveRow({ from: 1, to: 4 })).toBe(true)
+    expect(grid(editor)).toEqual(['ef', 'gh', 'i', 'ab', 'c', 'd', 'jk'])
+    expect(selectedText(editor)).toBe('abcd')
+  })
+
+  it('moves a group of three merged columns right past a single column and past a merged pair', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr><td colspan="3"><p>a</p></td><td><p>b</p></td><td colspan="2"><p>c</p></td><td><p>d</p></td></tr>' +
+        '<tr><td><p>1</p></td><td><p>2</p></td><td><p>3</p></td><td><p>4</p></td><td><p>5</p></td><td><p>6</p></td><td><p>7</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.commands.moveColumn({ from: 0, to: 3 })).toBe(true)
+    expect(grid(editor)).toEqual(['bacd', '4123567'])
+
+    expect(editor.commands.moveColumn({ from: 1, to: 4 })).toBe(true)
+    expect(grid(editor)).toEqual(['bcad', '4561237'])
+  })
+
   it('reads pos in the document as it is at that step of a chain', () => {
     editor = createEditor()
     editor.commands.setTextSelection(1)
