@@ -11,11 +11,18 @@ import React from 'react'
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canToggleHeaderRow: ctx.editor.can().toggleHeaderRow(),
-      canToggleHeaderColumn: ctx.editor.can().toggleHeaderColumn(),
-      canToggleHeaderCell: ctx.editor.can().toggleHeaderCell(),
-    }),
+    selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
+      return {
+        canToggleHeaderRow: ctx.editor.can().toggleHeaderRow(),
+        canToggleHeaderColumn: ctx.editor.can().toggleHeaderColumn(),
+        canToggleHeaderCell: ctx.editor.can().toggleHeaderCell(),
+      }
+    },
   })
 
   if (!editor) {
