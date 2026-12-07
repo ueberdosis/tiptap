@@ -40,6 +40,18 @@ describe('resizeRelativeColumns', () => {
     })
   })
 
+  it('does not grow a last column narrower than the minimum past the container', () => {
+    expect(
+      resizeRelativeColumns({ ...base, widths: [990, 10], width: 100, column: 1, delta: 1 }),
+    ).toEqual({ widths: [990, 10], width: 100 })
+  })
+
+  it('keeps an inner pair narrower than two minimum widths from going negative', () => {
+    expect(
+      resizeRelativeColumns({ ...base, widths: [10, 10, 980], column: 0, delta: 5 }).widths,
+    ).toEqual([10, 10, 980])
+  })
+
   it('only lets a table wider than its container shrink', () => {
     expect(resizeRelativeColumns({ ...base, width: 120, column: 2, delta: 100 }).width).toBe(120)
   })
