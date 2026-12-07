@@ -1,6 +1,7 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { AllSelection, NodeSelection, Selection, TextSelection } from '@tiptap/pm/state'
+import type { Rect } from '@tiptap/pm/tables'
 import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
 import { StepMap } from '@tiptap/pm/transform'
 
@@ -13,8 +14,9 @@ export type SortDirection = 'asc' | 'desc'
 // "Item 2" before "Item 10", and "a" next to "A".
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
+// A row without cells is no header row, so it sorts as an empty row.
 function isHeaderRow(row: PMNode): boolean {
-  let header = true
+  let header = row.childCount > 0
 
   row.forEach(cell => {
     if (cell.type.spec.tableRole !== 'header_cell') {
@@ -23,6 +25,22 @@ function isHeaderRow(row: PMNode): boolean {
   })
 
   return header
+}
+
+// The map holds this for a slot of a row with too few cells. A cell starts after its row's
+// opening token, so no cell has it.
+const MISSING_SLOT = 0
+
+function hasMissingSlot(map: TableMap, rect: Rect): boolean {
+  for (let row = rect.top; row < rect.bottom; row += 1) {
+    for (let col = rect.left; col < rect.right; col += 1) {
+      if (map.map[row * map.width + col] === MISSING_SLOT) {
+        return true
+      }
+    }
+  }
+
+  return false
 }
 
 /**
@@ -84,8 +102,8 @@ export function sortRowsByColumn(
   // before it, and the comparator runs many times per row.
   let rowStart = 0
   const texts = rows.map((row, rowIndex) => {
-    // A row with too few cells has no cell in the column, and the map points to the
-    // table's first cell there, outside this row. That cell sorts as empty.
+    // A row with too few cells has no cell in the column, and the map holds `MISSING_SLOT`
+    // there, outside this row. That slot sorts as empty.
     const offset = map.map[rowIndex * map.width + index] - rowStart - 1
     const cell = offset >= 0 && offset < row.content.size ? row.nodeAt(offset) : null
 
@@ -239,6 +257,12 @@ function moveSelection(
       const col = left ? rect.left : rect.right - 1
 
       return tableStart + newMap.map[row * newMap.width + col]
+    }
+
+    // A short row moved into the range has no cell in some of its slots. A cell selection
+    // over it would reach outside the range, so a cursor in the anchor cell takes its place.
+    if (hasMissingSlot(newMap, rect)) {
+      return TextSelection.near(doc.resolve(move(selection.$anchorCell.pos) + 1))
     }
 
     return CellSelection.create(
