@@ -24,6 +24,11 @@ const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
     selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
       const cell = getCursorCell(ctx.editor.state)
 
       return {

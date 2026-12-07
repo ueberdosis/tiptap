@@ -29,6 +29,27 @@ describe('table row height', () => {
     expect(editor.getHTML()).toContain('<tr><td>')
   })
 
+  it('reads a long run of digits quickly and rejects what is not a number', () => {
+    // The `height` attribute, since happy-dom parses a long `style` slowly on its own.
+    const digits = '1'.repeat(50000)
+    const started = performance.now()
+
+    editor = createEditor(`<tr height="${digits}x"><td><p>a</p></td></tr>`)
+
+    expect(performance.now() - started).toBeLessThan(1000)
+    expect(firstRow(editor)?.attrs.height).toBeNull()
+
+    editor.destroy()
+    editor = createEditor('<tr style="height: 1.px"><td><p>a</p></td></tr>')
+
+    expect(firstRow(editor)?.attrs.height).toBeNull()
+
+    editor.destroy()
+    editor = createEditor('<tr style="height: .5in"><td><p>a</p></td></tr>')
+
+    expect(firstRow(editor)?.attrs.height).toEqual({ rule: 'atLeast', value: 48 })
+  })
+
   it.each([
     ['a pixel height as at least', '<tr style="height: 40px">', { rule: 'atLeast', value: 40 }],
     ['a point height in pixels', '<tr style="height: 30pt">', { rule: 'atLeast', value: 40 }],
