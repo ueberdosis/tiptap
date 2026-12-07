@@ -152,7 +152,7 @@ export interface TableOptions {
    * @default false
    * @example true
    */
-  markCursorCell: boolean
+  markCursorCell?: boolean
 }
 
 declare module '@tiptap/core' {
