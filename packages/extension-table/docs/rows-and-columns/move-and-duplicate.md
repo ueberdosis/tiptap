@@ -58,7 +58,7 @@ editor.chain().focus().duplicateRow({ index: 1 }).run()
 editor.chain().focus().duplicateColumn({ index: 0 }).run()
 ```
 
-The copy has the content and attributes of the original. Header cells stay header cells, so the copy of a header row is a second header row, and the copy of a header column a second header column. The whole copy is selected afterwards, unless you pass `select: false`, which keeps the selection where it was.
+The copy has the content and attributes of the original. Header cells stay header cells, so the copy of a header row is a second header row, and the copy of a header column a second header column. The whole copy is selected afterwards, unless you pass `select: false`, which keeps the selection where it was. A cell selection keeps its corner cells, so a copy inserted between them is selected too.
 
 A merged cell can stop a copy. When a cell spans rows 1 and 2, `duplicateRow()` returns `false` for both, because a copy of only one of them would cut the cell in half. `duplicateColumn()` does the same for a cell merged across columns.
 
