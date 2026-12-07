@@ -17,7 +17,7 @@ const cellEdgesPluginKey = new PluginKey<DecorationSet>('tableCellEdges')
 const SIDES = ['top', 'bottom', 'start', 'end']
 
 // A table that did not change is the same node, so its edges are not computed again.
-const edgesOfTable = new WeakMap<PMNode, Array<{ offset: number; edges: string }>>()
+const edgesOfTable = new WeakMap<PMNode, Array<{ offset: number; size: number; edges: string }>>()
 
 function findEdges(table: PMNode) {
   const cached = edgesOfTable.get(table)
@@ -46,10 +46,24 @@ function findEdges(table: PMNode) {
     mark(row, map.width - 1, 'end')
   }
 
-  const found = Array.from(sides, ([offset, marked]) => ({
-    offset,
-    edges: SIDES.filter(side => marked.has(side)).join(' '),
-  }))
+  // One walk over the cells gives each edge cell its size, where `nodeAt()` would walk the
+  // row up to the cell for each of them.
+  const found: Array<{ offset: number; size: number; edges: string }> = []
+
+  table.forEach((row, rowOffset) => {
+    row.forEach((cell, cellOffset) => {
+      const offset = rowOffset + 1 + cellOffset
+      const marked = sides.get(offset)
+
+      if (marked) {
+        found.push({
+          offset,
+          size: cell.nodeSize,
+          edges: SIDES.filter(side => marked.has(side)).join(' '),
+        })
+      }
+    })
+  })
 
   edgesOfTable.set(table, found)
 
@@ -58,16 +72,10 @@ function findEdges(table: PMNode) {
 
 // Adds the marks of a table at `pos` and of the tables nested in it.
 function decorateTable(table: PMNode, pos: number, decorations: Decoration[]) {
-  findEdges(table).forEach(({ offset, edges }) => {
-    const cell = table.nodeAt(offset)
+  findEdges(table).forEach(({ offset, size, edges }) => {
+    const from = pos + 1 + offset
 
-    if (cell) {
-      const from = pos + 1 + offset
-
-      decorations.push(
-        Decoration.node(from, from + cell.nodeSize, { [CELL_EDGE_ATTRIBUTE]: edges }),
-      )
-    }
+    decorations.push(Decoration.node(from, from + size, { [CELL_EDGE_ATTRIBUTE]: edges }))
   })
 
   decorateTablesIn(table, pos + 1, decorations)
