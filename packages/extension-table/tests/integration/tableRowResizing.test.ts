@@ -223,6 +223,28 @@ describe('row resizing', () => {
     expect(rows[1].attrs.height).toEqual({ rule: 'atLeast', value: 62 })
   })
 
+  it('ends the drag when the dragged row is deleted mid-drag', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    drag(editor, ROW_HEIGHT + 20)
+
+    const firstRow = editor.state.doc.firstChild!.firstChild!
+
+    editor.view.dispatch(editor.state.tr.delete(1, 1 + firstRow.nodeSize))
+
+    expect(rowResizingPluginKey.getState(editor.state)).toEqual({ activeRow: -1, dragging: null })
+
+    mouse(window, 'mousemove', ROW_HEIGHT + 30, 1)
+    mouse(window, 'mouseup', ROW_HEIGHT + 30)
+
+    const rows = editor.state.doc.firstChild!.content.content
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0].textContent).toBe('cd')
+    expect(rows[0].attrs.height).toBeNull()
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+  })
+
   it('does not start a drag with another button than the main one', () => {
     editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
 

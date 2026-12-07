@@ -183,9 +183,10 @@ function applyMeta(tr: Transaction, previous: RowResizeState): RowResizeState {
 
   if (previous.activeRow > -1 && tr.docChanged) {
     // A row inserted right above the active one is inserted at its position, so the
-    // position has to move past it.
-    const activeRow = tr.mapping.map(previous.activeRow, 1)
-    const row = tr.doc.nodeAt(activeRow)
+    // position has to move past it. A deleted row maps to the row after it, which the drag
+    // must not resize, so the drag ends.
+    const { pos: activeRow, deleted } = tr.mapping.mapResult(previous.activeRow, 1)
+    const row = deleted ? null : tr.doc.nodeAt(activeRow)
 
     return row?.type.spec.tableRole === 'row'
       ? { ...previous, activeRow }
@@ -336,7 +337,10 @@ function startDrag(view: EditorView, event: MouseEvent): boolean {
   const win = view.dom.ownerDocument.defaultView ?? window
 
   const move = (pointer: MouseEvent) => {
-    if (!pointer.buttons) {
+    // The drag ended without a release when its row was deleted.
+    const ended = (rowResizingPluginKey.getState(view.state)?.activeRow ?? -1) < 0
+
+    if (!pointer.buttons || ended) {
       finish(pointer)
 
       return
