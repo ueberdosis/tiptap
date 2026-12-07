@@ -2,4 +2,4 @@
 '@tiptap/extension-table': minor
 ---
 
-Add the `markCursorCell` option to mark the table cell with the cursor, so you can style it with CSS.
+The Table extension can now mark the cell that holds the cursor, so you can style it.
