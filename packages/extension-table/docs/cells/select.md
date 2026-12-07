@@ -33,6 +33,8 @@ In a table cell, select all widens the selection one step at a time. Select all 
 
 In an empty cell, the first Mod-A selects every cell of the table, because there is no content to select. With a cell selection of some cells, Mod-A also selects every cell. With a selection that starts outside the table, it selects the whole document.
 
+Some content cannot be selected as text, such as a horizontal rule at the start or end of the cell, or a nested table whose last cell is empty. Then the first Mod-A selects the cell itself, as a cell selection.
+
 In a table inside a cell of another table, the step after the inner table selects every cell of the outer table. Each further Mod-A goes out one table, and the one after the outermost table selects the whole document.
 
 To make Mod-A in a cell select the whole document right away, extend `Table` and turn off its `Mod-a` shortcut. A shortcut that returns `false` passes the key on, so the editor's own select all runs:
@@ -141,4 +143,4 @@ Returns `true`.
 
 ### clearCells()
 
-Empties the selected cells, or the cell of the cursor, and keeps the cells with their attributes. Takes no arguments. Returns `false` outside a table, and when every selected cell is already empty.
+Empties the selected cells, or the cell of the cursor, and keeps the cells with their attributes. Takes no arguments. Returns `false` outside a table, and when every selected cell already holds only an empty paragraph.

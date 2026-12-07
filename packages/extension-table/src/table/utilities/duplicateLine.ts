@@ -30,6 +30,12 @@ export function duplicateLine(
   }
 
   const map = TableMap.get(table.node)
+
+  // Rows without cells have no columns, so there are no cells to copy.
+  if (map.width === 0) {
+    return false
+  }
+
   const isRow = 'row' in line
   const index = isRow ? line.row : line.column
   const count = isRow ? map.height : map.width
