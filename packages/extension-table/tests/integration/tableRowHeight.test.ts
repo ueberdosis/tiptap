@@ -128,6 +128,25 @@ describe('table row height', () => {
     })
 
     expect(editor.getHTML()).toContain('<tr><td>')
+
+    editor.commands.command(({ tr }) => {
+      tr.setNodeAttribute(1, 'height', { rule: 'exact', value: Infinity })
+
+      return true
+    })
+
+    expect(editor.getHTML()).toContain('<tr><td>')
+  })
+
+  it('reads a height too large to be a number, or one that rounds to 0, as no height', () => {
+    editor = createEditor(`<tr style="height: ${'1'.repeat(310)}px"><td><p>a</p></td></tr>`)
+
+    expect(firstRow(editor)?.attrs.height).toBeNull()
+
+    editor.destroy()
+    editor = createEditor('<tr style="height: 0.004px"><td><p>a</p></td></tr>')
+
+    expect(firstRow(editor)?.attrs.height).toBeNull()
   })
 
   it('round-trips every rule through HTML', () => {

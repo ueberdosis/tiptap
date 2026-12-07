@@ -84,7 +84,7 @@ const CustomTableHeader = TableHeader.extend({
 // [StarterKit, TableKit.configure({ tableCell: false, tableHeader: false }), CustomTableCell, CustomTableHeader]
 ```
 
-`tableCell: false` and `tableHeader: false` leave the original nodes out of [TableKit](../api-reference/table-kit.md#use-an-extended-node), so the editor has only yours. The same override drops `align` or `colwidth` from HTML.
+`tableCell: false` and `tableHeader: false` leave the original nodes out of [TableKit](../api-reference/table-kit.md#use-an-extended-node), so the editor has only yours. Override `align` or `colwidth` the same way to drop them from HTML.
 
 HTML you saved with `getHTML()` loads through the same `parseHTML`, so it loses the color too. Save the document as JSON if you need both.
 
@@ -152,6 +152,8 @@ If your extended cell already defines an attribute named `verticalAlign`, yours 
 An attribute that belongs to the whole table, such as striped rows, goes on the `Table` node. Extend `Table` the same way, and set the attribute with `updateAttributes()` while the cursor is in the table:
 
 ```ts
+import { Table } from '@tiptap/extension-table'
+
 const CustomTable = Table.extend({
   addAttributes() {
     return {
@@ -193,7 +195,7 @@ Both commands run on the cell of the cursor, or on every selected cell.
 
 `null` is stored as the value, except for `colspan` and `rowspan`, which go back to 1. `undefined` resets any attribute to its default.
 
-Returns `true` when a selected cell changed. It returns `false` outside a table, when the cell does not define an attribute with that name, and when the cell already has that value. Older versions returned `true` and wrote nothing for an unknown name or an equal array such as `colwidth`, and changed nothing in a cell selection whose first cell already had the value.
+Returns `true` when a selected cell changed. It returns `false` outside a table, when the cell does not define an attribute with that name, and when the cell already has that value. Older versions returned `true` and wrote nothing for an unknown name or an equal array such as `colwidth`, and changed nothing in a cell selection whose anchor or head cell, whichever comes later in the document, already had the value.
 
 ### setCellAttributes()
 

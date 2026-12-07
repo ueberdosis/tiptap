@@ -18,7 +18,7 @@ Tab lets the key pass on when the cursor is not in a table. It does the same in 
 
 Mod-A widens the selection one step each time the user presses it:
 
-1. The content of the cell, as a text selection.
+1. The content of the cell, as a text selection. When a text selection cannot hold all of it, such as a horizontal rule at an edge of the cell, the cell itself as a cell selection.
 2. Every cell of the table, as a cell selection.
 3. The whole document.
 

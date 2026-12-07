@@ -1,5 +1,6 @@
 import { Editor } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
+import HorizontalRule from '@tiptap/extension-horizontal-rule'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { AllSelection } from '@tiptap/pm/state'
@@ -241,5 +242,90 @@ describe('select all in a table cell', () => {
     selectAll(editor)
 
     expect(editor.state.selection).toBeInstanceOf(AllSelection)
+  })
+
+  describe('a cell whose content a text selection cannot cover', () => {
+    const createEditorWithRule = (html: string) =>
+      new Editor({
+        element: document.createElement('div'),
+        extensions: [
+          Document,
+          Paragraph,
+          Text,
+          HorizontalRule,
+          Table,
+          TableRow,
+          TableCell,
+          TableHeader,
+        ],
+        content: html,
+      })
+
+    const textPos = (text: string) => {
+      let found = -1
+
+      editor!.state.doc.descendants((node, pos) => {
+        if (node.isText && node.text === text) {
+          found = pos + 1
+        }
+      })
+
+      return found
+    }
+
+    // The first cell alone is selected as a cell, in the outer table.
+    const expectFirstCellSelected = () => {
+      expect(selectedCellCount(editor!)).toBe(1)
+      expect((editor!.state.selection as CellSelection).$anchorCell.depth).toBe(2)
+      expect((editor!.state.selection as CellSelection).$anchorCell.pos).toBe(2)
+    }
+
+    it('selects a cell with a horizontal rule at both edges as a cell, then the table', () => {
+      editor = createEditorWithRule(
+        '<table><tbody><tr><td><hr><p>text</p><hr></td><td><p>b</p></td></tr></tbody></table>',
+      )
+      editor.commands.setTextSelection(textPos('text'))
+
+      selectAll(editor)
+
+      expectFirstCellSelected()
+
+      selectAll(editor)
+
+      expect(selectedCellCount(editor)).toBe(2)
+    })
+
+    it('selects a cell that holds only a horizontal rule as a cell', () => {
+      editor = createEditorWithRule(
+        '<table><tbody><tr><td><hr></td><td><p>b</p></td></tr></tbody></table>',
+      )
+      editor.commands.setNodeSelection(3)
+
+      selectAll(editor)
+
+      expectFirstCellSelected()
+    })
+
+    it('does not get stuck on a nested table whose last cell is empty', () => {
+      editor = createEditorWithRule(
+        '<table><tbody><tr>' +
+          '<td><p>para</p><table><tbody><tr><td><p>n</p></td><td><p></p></td></tr></tbody></table></td>' +
+          '<td><p>b</p></td>' +
+          '</tr></tbody></table>',
+      )
+      editor.commands.setTextSelection(textPos('para'))
+
+      selectAll(editor)
+
+      expectFirstCellSelected()
+
+      selectAll(editor)
+
+      expect(selectedCellCount(editor)).toBe(2)
+
+      selectAll(editor)
+
+      expect(editor.state.selection).toBeInstanceOf(AllSelection)
+    })
   })
 })
