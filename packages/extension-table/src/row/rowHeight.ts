@@ -50,14 +50,20 @@ export function normalizeRowHeight(value: unknown): RowHeight | null {
   return null
 }
 
-function parsePixels(length: string): number | null {
-  const match = /^(\d*\.?\d+)(px|pt|in|cm|mm)?$/i.exec(length)
+// A number such as `12`, `1.5` or `.5`. Each part matches one way only, so a long run of
+// digits cannot make the pattern backtrack.
+const NUMBER = /^(?:\d+(?:\.\d+)?|\.\d+)$/
 
-  if (!match) {
+function parsePixels(length: string): number | null {
+  const lower = length.toLowerCase()
+  const unit = Object.keys(PIXELS_PER_UNIT).find(name => lower.endsWith(name))
+  const number = unit ? lower.slice(0, -unit.length) : lower
+
+  if (!NUMBER.test(number)) {
     return null
   }
 
-  const value = parseFloat(match[1]) * PIXELS_PER_UNIT[match[2]?.toLowerCase() ?? 'px']
+  const value = parseFloat(number) * PIXELS_PER_UNIT[unit ?? 'px']
 
   return value > 0 ? Math.round(value * 100) / 100 : null
 }
