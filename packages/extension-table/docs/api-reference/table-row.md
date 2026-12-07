@@ -25,6 +25,7 @@ Pass options under `tableRow` in `TableKit.configure()`, or to `TableRow.configu
 | Option           | Type                  | Default | Description                                          |
 | ---------------- | --------------------- | ------- | ---------------------------------------------------- |
 | `HTMLAttributes` | `Record<string, any>` | `{}`    | Attributes for every `<tr>` element, such as a class |
+| `wordClipboard`  | `boolean`             | `false` | Writes Word's exact row rule into copied HTML. See [Heights in HTML](../guides/html-and-markdown.md#heights-in-html) |
 
 ## See also
 

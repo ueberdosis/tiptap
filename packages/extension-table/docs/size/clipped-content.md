@@ -20,7 +20,7 @@ Each cell then puts its content into a `<div data-tt-cell-content>`, which cuts 
 Some content is never cut off:
 
 - **A cell that spans rows** with `rowspan`. Its rows grow past their exact height instead.
-- **A table nested in a cell.** An exact row around it does not cut it off.
+- **The cells of a table nested in a cell.** A nested row without its own height resets the exact height, so it does not take the height of the outer row. The outer cell still cuts off the nested table like any other content that does not fit.
 
 The cut-off line is the row height minus the cell's top and bottom padding, read the same way as the padding of the [complete stylesheet](../guides/style.md#a-complete-stylesheet). The cell reads that padding from the custom properties the complete stylesheet sets, not from `padding`. With a plain `padding: 6px 8px`, such as in the starter stylesheet of the [installation](../install.md), the cell counts its padding as `0px`, so the content runs into the bottom padding before it is cut off. HTML saved with the option on loads the same with it off, and the other way around.
 
@@ -55,7 +55,7 @@ A cell whose content is cut off gets `data-tt-clipped` in the editor, also in a 
 }
 ```
 
-The cell keeps `data-tt-clipped` while it is shown whole, so the mark does not flicker. The attribute is not in `getHTML()`.
+The cell keeps `data-tt-clipped` while it is shown whole, so the mark does not flicker. When the pointer or the focus leaves the cell, or the cursor moves, the editor measures it again, so a cell that was shortened while it was shown whole loses the mark. The attribute is not in `getHTML()`.
 
 ## Options
 

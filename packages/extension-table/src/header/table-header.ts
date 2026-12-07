@@ -29,7 +29,7 @@ export interface TableHeaderOptions {
    * @default false
    * @example true
    */
-  clipToRowHeight: boolean
+  clipToRowHeight?: boolean
 }
 
 /**
@@ -98,6 +98,10 @@ export const TableHeader = Node.create<TableHeaderOptions>({
     omitDefaultSpanAttribute(attributes, HTMLAttributes, 'colspan')
     omitDefaultSpanAttribute(attributes, HTMLAttributes, 'rowspan')
 
-    return ['th', attributes, renderCellContent(this.options.clipToRowHeight, node.attrs.rowspan)]
+    return [
+      'th',
+      attributes,
+      renderCellContent(this.options.clipToRowHeight === true, node.attrs.rowspan),
+    ]
   },
 })
