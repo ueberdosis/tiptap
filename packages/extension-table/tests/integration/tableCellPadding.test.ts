@@ -1,4 +1,4 @@
-import { Editor } from '@tiptap/core'
+import { Editor, Extension } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import {
@@ -217,6 +217,57 @@ describe('cell padding', () => {
     expect(editor.commands.setTableCellPadding(null)).toBe(true)
     expect(shown()).toBe('8px')
     expect(editor.getHTML()).toContain(override)
+  })
+
+  it('shows HTMLAttributes.style, the node style and the padding together, as getHTML() does', () => {
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({
+          resizable: true,
+          HTMLAttributes: { style: 'color: red; --tt-table-cell-padding-top: 8px' },
+        }),
+        TableRow,
+        TableCell,
+        TableHeader,
+        // A global `style` attribute, which the table itself does not have.
+        Extension.create({
+          name: 'tableStyle',
+          addGlobalAttributes: () => [
+            {
+              types: ['table'],
+              attributes: {
+                style: {
+                  default: null,
+                  parseHTML: element => element.getAttribute('style'),
+                  renderHTML: attributes => (attributes.style ? { style: attributes.style } : {}),
+                },
+              },
+            },
+          ],
+        }),
+      ],
+      content: table('background: blue'),
+    })
+    editor.commands.setTextSelection(IN_TABLE)
+
+    const style = () => element.querySelector('table')!.style
+
+    expect(style().color).toBe('red')
+    expect(style().background).toContain('blue')
+    expect(style().getPropertyValue('--tt-table-cell-padding-top')).toBe('8px')
+
+    editor.commands.setTableCellPadding({ top: 12 })
+
+    expect(style().color).toBe('red')
+    expect(style().background).toContain('blue')
+    expect(style().getPropertyValue('--tt-table-cell-padding-top')).toBe('12px')
   })
 
   it('sets the padding of a nested table and its cells, not of the table around it', () => {
