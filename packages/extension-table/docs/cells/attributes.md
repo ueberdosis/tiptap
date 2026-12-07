@@ -47,7 +47,7 @@ editor.chain().focus().setCellAttributes({ backgroundColor: '#fef3c7' }).run()
 editor.chain().focus().setCellAttributes({ backgroundColor: null }).run()
 ```
 
-The cell renders the value as an inline `background-color` style, so it shows in `getHTML()` without a stylesheet. The editor reads the color from that style too and keeps it as written, so `#fde68a` stays a hex color. It reads only `background-color`, not the `background` shorthand. When the style has `background-color` more than once, the editor keeps the value a browser would show. A value marked `!important` wins over one that is not, a later value wins over an earlier one, and a value that is not a valid color is skipped.
+The cell renders the value as an inline `background-color` style, so it shows in `getHTML()` without a stylesheet. The editor reads the color from that style too and keeps it as written, so `#fde68a` stays a hex color. It reads only `background-color`, not the `background` shorthand. When the style has `background-color` more than once, the editor keeps the value a browser would show. A value marked `!important` wins over one that is not, and a later value wins over an earlier one. A value that is not a valid color is skipped while another value is one. Outside a browser, such as with `generateJSON()` on a server, the DOM library may not know newer colors such as `oklch()`. A single value it does not know is still kept, but next to a color it knows, that color wins.
 
 An empty value, or one with `;`, `{` or `}`, such as `'red; color: blue'`, renders nothing. Any other string goes into the style as it is, without a check that it is a color.
 
