@@ -328,4 +328,21 @@ describe('sortByColumn', () => {
     expect(grid(editor)).toEqual(['a', 'b'])
     expect(editor.state.selection).toBeInstanceOf(AllSelection)
   })
+
+  it('leaves a header row in the middle untouched', () => {
+    editor = createEditor(table(row('d'), row('c'), header('H'), row('b'), row('a')))
+    editor.commands.setTextSelection(IN_TABLE)
+    const before = editor.state.doc.firstChild!
+    // Inside the text of the header row.
+    const inHeader = 1 + before.child(0).nodeSize + before.child(1).nodeSize + 3
+    let sort: Transaction | undefined
+
+    editor.on('transaction', ({ transaction }) => {
+      sort = transaction
+    })
+    editor.commands.sortByColumn({ index: 0 })
+
+    expect(grid(editor)).toEqual(['a', 'b', 'H', 'c', 'd'])
+    expect(sort!.mapping.mapResult(inHeader).deleted).toBe(false)
+  })
 })
