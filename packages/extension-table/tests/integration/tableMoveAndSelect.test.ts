@@ -3,8 +3,10 @@ import CodeBlock from '@tiptap/extension-code-block'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { NodeSelection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
+import type { Mapping } from '@tiptap/pm/transform'
 import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -656,6 +658,188 @@ describe('moving rows and columns of a table with a nested table', () => {
     expect(outerRows(editor)).toEqual(['cd', 'n1n2b'])
     expect(editor.state.selection.$head.parent.textContent).toBe('n2')
     expect(editor.state.selection.$head.parentOffset).toBe(1)
+    editor.destroy()
+  })
+
+  // A cell selection starts inside its head cell, which here starts with the nested table.
+  const selectFirstOuterRow = (editor: Editor) => {
+    const tablePos = editor.state.doc.child(0).nodeSize
+    const firstCellPos = tablePos + 2
+    const secondCellPos = firstCellPos + editor.state.doc.child(1).child(0).child(0).nodeSize
+
+    editor.view.dispatch(
+      editor.state.tr.setSelection(
+        CellSelection.create(editor.state.doc, secondCellPos, firstCellPos),
+      ),
+    )
+  }
+
+  it('moves a row of the outer table when its cells are selected', () => {
+    const editor = createNestedEditor()
+
+    selectFirstOuterRow(editor)
+
+    expect(editor.commands.moveRow({ from: 0, to: 1 })).toBe(true)
+    expect(outerRows(editor)).toEqual(['cd', 'n1n2b'])
+    editor.destroy()
+  })
+
+  it('selects a row and a column of the outer table when its cells are selected', () => {
+    const editor = createNestedEditor()
+
+    selectFirstOuterRow(editor)
+
+    expect(editor.commands.selectRow({ index: 1 })).toBe(true)
+    expect(selectedText(editor)).toBe('cd')
+
+    selectFirstOuterRow(editor)
+
+    expect(editor.commands.selectColumn({ index: 1 })).toBe(true)
+    expect(selectedText(editor)).toBe('bd')
+    editor.destroy()
+  })
+})
+
+describe('moving rows and columns in place', () => {
+  // In a collaborative editor, an edit in a row or cell that keeps its node survives the move.
+  const rowsOf = (editor: Editor) => {
+    const rows: ProseMirrorNode[] = []
+
+    editor.state.doc.child(1).forEach(row => rows.push(row))
+
+    return rows
+  }
+
+  const cellsOf = (editor: Editor) => rowsOf(editor).map(row => row.content.content)
+
+  // The steps of the next transaction, mapped from its old document to its new one.
+  const nextMapping = (editor: Editor) => {
+    const found: { mapping?: Mapping } = {}
+
+    editor.on('transaction', ({ transaction }) => {
+      found.mapping ??= transaction.mapping
+    })
+
+    return found
+  }
+
+  it('keeps the nodes of the rows that do not move', () => {
+    const editor = createEditor()
+    const [first, second, third] = rowsOf(editor)
+
+    editor.commands.setTextSelection(IN_TABLE)
+    editor.commands.moveRow({ from: 0, to: 2 })
+
+    expect(grid(editor)).toEqual(['def', 'ghi', 'abc'])
+    expect(rowsOf(editor)[0]).toBe(second)
+    expect(rowsOf(editor)[1]).toBe(third)
+    expect(rowsOf(editor)[2]).toEqual(first)
+    editor.destroy()
+  })
+
+  it('keeps the nodes of the cells in columns that do not move', () => {
+    const editor = createEditor()
+    const before = cellsOf(editor)
+
+    editor.commands.setTextSelection(IN_TABLE)
+    editor.commands.moveColumn({ from: 2, to: 1 })
+
+    expect(grid(editor)).toEqual(['acb', 'dfe', 'gih'])
+    cellsOf(editor).forEach((cells, row) => {
+      expect(cells[0]).toBe(before[row][0])
+      expect(cells[2]).toBe(before[row][1])
+    })
+    editor.destroy()
+  })
+
+  it('maps a position in a row that does not move to the same text', () => {
+    const editor = createEditor()
+    // Inside the cell with the text `e`, in the row that the moved row passes.
+    const inE = IN_TABLE + rowsOf(editor)[0].nodeSize + 5
+
+    expect(editor.state.doc.textBetween(inE, inE + 1)).toBe('e')
+
+    editor.commands.setTextSelection(IN_TABLE)
+
+    const found = nextMapping(editor)
+
+    editor.commands.moveRow({ from: 0, to: 1 })
+
+    const result = found.mapping!.mapResult(inE)
+
+    expect(result.deleted).toBe(false)
+    expect(editor.state.doc.textBetween(result.pos, result.pos + 1)).toBe('e')
+    editor.destroy()
+  })
+
+  it('changes only the cell type of a row that moves out of the header row', () => {
+    const editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<p>before</p><table><tbody>' +
+        '<tr><th><p>a</p></th><th><p>b</p></th></tr>' +
+        '<tr><td><p>c</p></td><td><p>d</p></td></tr>' +
+        '<tr><td><p>e</p></td><td><p>f</p></td></tr>' +
+        '</tbody></table>',
+    })
+    const third = rowsOf(editor)[2]
+
+    editor.commands.setTextSelection(IN_TABLE)
+    editor.commands.moveRow({ from: 1, to: 0 })
+
+    expect(grid(editor)).toEqual(['cd', 'ab', 'ef'])
+    expect(rowsOf(editor).map(row => row.firstChild!.type.name)).toEqual([
+      'tableHeader',
+      'tableCell',
+      'tableCell',
+    ])
+    expect(rowsOf(editor)[2]).toBe(third)
+    editor.destroy()
+  })
+})
+
+describe('moving rows and columns of a broken table', () => {
+  it('refuses a move in a table whose rows cover different numbers of columns', () => {
+    const editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'table',
+            content: [2, 2, 1].map(cells => ({
+              type: 'tableRow',
+              content: Array.from({ length: cells }, () => ({
+                type: 'tableCell',
+                content: [{ type: 'paragraph' }],
+              })),
+            })),
+          },
+        ],
+      },
+    })
+
+    editor.commands.setTextSelection(3)
+
+    expect(editor.can().moveRow({ from: 0, to: 1 })).toBe(false)
+    expect(editor.can().moveColumn({ from: 0, to: 1 })).toBe(false)
+    editor.destroy()
+  })
+
+  it('refuses a move in a table whose rows have no cells', () => {
+    const editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph' },
+          { type: 'table', content: [{ type: 'tableRow' }, { type: 'tableRow' }] },
+        ],
+      },
+    })
+
+    expect(editor.can().moveRow({ from: 0, to: 1, pos: 2 })).toBe(false)
+    expect(editor.commands.moveRow({ from: 0, to: 1, pos: 2 })).toBe(false)
     editor.destroy()
   })
 })
