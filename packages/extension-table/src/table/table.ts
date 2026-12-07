@@ -707,7 +707,8 @@ export const Table = Node.create<TableOptions>({
       setRowResizeBelowContent:
         enabled =>
         ({ tr, dispatch }) => {
-          const table = findTable(tr.selection.$from)
+          const tablePos = positionInTable(tr)
+          const table = tablePos === null ? undefined : findTable(tr.doc.resolve(tablePos))
 
           if (!table || table.node.attrs.rowResizeBelowContent === enabled) {
             return false
