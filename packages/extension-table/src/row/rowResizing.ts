@@ -454,12 +454,11 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
   listeners.add()
   setMeta(view, { setDragging: { startHeight, contentHeight, offset: 0 } })
 
-  // A transaction filter can reject the start, and a listener can end the drag at once.
+  // A transaction filter can reject the start, and a listener can end the drag at once. The
+  // press was on the handle all the same, so it starts no text or cell selection.
   if (!rowResizingPluginKey.getState(view.state)?.dragging) {
     listeners.remove()
     dragListeners.delete(view)
-
-    return false
   }
 
   event.preventDefault()

@@ -53,8 +53,8 @@ Pass `clipToRowHeight` under `tableCell` and `tableHeader` in `TableKit.configur
 
 Lets the user drag the rows of the selected table, or the table around the selection, below their content, or stops it.
 
-| Argument  | Type      | Description                                                                                                                                                                                  |
-| --------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Argument  | Type      | Description                                                                                                                                                                                       |
+| --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `enabled` | `boolean` | `true` allows it. `false` forbids it. When the setting changes from `true` to `false`, every exact row of the table becomes an `atLeast` row with the same value, also rows that were not dragged |
 
 Returns `false` outside a table, and when the table already has that setting. Then nothing changes, so a table that is already off keeps its exact rows, such as ones loaded with the content.
