@@ -21,6 +21,10 @@ const ROUNDING_TOLERANCE = 1
 // A click that moves the pointer by this many pixels or fewer is no drag.
 const CLICK_TOLERANCE = 2
 
+// The main button, in `MouseEvent.button` and as its bit in `MouseEvent.buttons`.
+const PRIMARY_BUTTON = 0
+const PRIMARY_BUTTONS = 1
+
 type WindowListeners = { add: () => void; remove: () => void }
 
 // The window listeners of the drag in progress. They come off with the plugin view, so an
@@ -41,13 +45,18 @@ const PREVIEW_PROPERTY = '--tt-table-row-resize-height'
 // The row shows the dragged height through an attribute and a property on the editor, not
 // through a style decoration on the row: ProseMirror removes a decoration's style
 // properties from the element when the decoration goes, and with them the row's own height.
-// `!important` beats the row's inline height.
+// `!important` beats the row's inline height, and for `atLeast` an exact height a stylesheet
+// gives the row, as the saved `atLeast` row does.
 const PREVIEW_STYLE = `.ProseMirror tr[${PREVIEW_ATTRIBUTE}] {
   height: var(${PREVIEW_PROPERTY}) !important;
 }
 
 .ProseMirror tr[${PREVIEW_ATTRIBUTE}="exact"] {
   ${ROW_EXACT_HEIGHT_PROPERTY}: var(${PREVIEW_PROPERTY}) !important;
+}
+
+.ProseMirror tr[${PREVIEW_ATTRIBUTE}="atLeast"] {
+  ${ROW_EXACT_HEIGHT_PROPERTY}: none !important;
 }`
 
 export interface RowResizingOptions {
@@ -193,19 +202,33 @@ function applyMeta(tr: Transaction, previous: RowResizeState): RowResizeState {
   }
 
   if (previous.activeRow > -1 && tr.docChanged) {
-    // Mapped from inside the row: the position before it counts as deleted also when only
-    // the row's attributes change, and a row inserted right above lands at that position.
-    // A deleted row would map to the row after it, which the drag must not resize.
-    const inside = tr.mapping.mapResult(previous.activeRow + 1, 1)
-    const activeRow = inside.pos - 1
-    const row = inside.deleted ? null : tr.doc.nodeAt(activeRow)
+    const activeRow = mapRow(tr, previous.activeRow)
 
-    return row?.type.spec.tableRole === 'row'
-      ? { ...previous, activeRow }
-      : { activeRow: -1, dragging: null }
+    return activeRow > -1 ? { ...previous, activeRow } : { activeRow: -1, dragging: null }
   }
 
   return previous
+}
+
+/**
+ * The position of a row after `tr`, or -1 when the row was deleted.
+ *
+ * Mapped from inside the row: the position before it counts as deleted also when only the
+ * row's attributes change, and a row inserted right above lands at that position. A deleted
+ * row would map to the row after it, which the drag must not resize. Mapped to the right
+ * first, so an attribute change keeps the row, then to the left, so a cell inserted at the
+ * start of the row keeps it too.
+ */
+function mapRow(tr: Transaction, rowPos: number): number {
+  for (const assoc of [1, -1]) {
+    const inside = tr.mapping.mapResult(rowPos + 1, assoc)
+
+    if (!inside.deleted && tr.doc.nodeAt(inside.pos - 1)?.type.spec.tableRole === 'row') {
+      return inside.pos - 1
+    }
+  }
+
+  return -1
 }
 
 function setMeta(view: EditorView, meta: RowResizeMeta) {
@@ -220,19 +243,6 @@ function findRowAtEdge(view: EditorView, event: MouseEvent, handleWidth: number)
     return -1
   }
 
-  // The zone reaches `handleWidth` to both sides of the edge, as for columns. The line a
-  // stylesheet draws sits on the edge, so its lower half is over the next row's cells.
-  // In a row lower than twice the zone, both zones reach the pointer, and the nearer edge wins.
-  const { top, bottom } = target.getBoundingClientRect()
-  const toBottom = Math.abs(bottom - event.clientY)
-  const toTop = Math.abs(event.clientY - top)
-  const atBottom = toBottom <= handleWidth && toBottom <= toTop
-  const atTop = !atBottom && toTop <= handleWidth
-
-  if (!atBottom && !atTop) {
-    return -1
-  }
-
   const $cell = cellAround(view.state.doc.resolve(view.posAtDOM(target, 0)))
 
   if (!$cell) {
@@ -242,6 +252,21 @@ function findRowAtEdge(view: EditorView, event: MouseEvent, handleWidth: number)
   const table = $cell.node(-1)
   const tableStart = $cell.start(-1)
   const rect = TableMap.get(table).findCell($cell.pos - tableStart)
+
+  // The zone reaches `handleWidth` to both sides of the edge, as for columns. The line a
+  // stylesheet draws sits on the edge, so its lower half is over the next row's cells.
+  // In a row lower than twice the zone, both zones reach the pointer, and the nearer edge
+  // wins. The top edge of the first row resizes nothing, so it never wins.
+  const { top, bottom } = target.getBoundingClientRect()
+  const toBottom = Math.abs(bottom - event.clientY)
+  const toTop = rect.top > 0 ? Math.abs(event.clientY - top) : Infinity
+  const atBottom = toBottom <= handleWidth && toBottom <= toTop
+  const atTop = !atBottom && toTop <= handleWidth
+
+  if (!atBottom && !atTop) {
+    return -1
+  }
+
   // The row whose bottom edge it is: this cell's last row, or the row above its top edge.
   const edgeRow = atBottom ? rect.bottom - 1 : rect.top - 1
   let rowPos = -1
@@ -343,7 +368,7 @@ function rowAtPress(view: EditorView, event: MouseEvent, handleWidth: number): n
 function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): boolean {
   // Only the main button drags, and on the corner of a cell the column's handle wins.
   if (
-    event.button !== 0 ||
+    event.button !== PRIMARY_BUTTON ||
     (columnResizingPluginKey.getState(view.state)?.activeHandle ?? -1) > -1
   ) {
     return false
@@ -372,8 +397,9 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
   // sends no `mouseup`, and the move that comes back in is no longer part of the drag.
   let heldY = startY
 
+  // Only the main button drags, so another button pressed or released on the way is no end.
   const move = (pointer: MouseEvent) => {
-    if (!pointer.buttons) {
+    if (!(pointer.buttons & PRIMARY_BUTTONS)) {
       finish(heldY)
 
       return
@@ -383,7 +409,11 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
     setMeta(view, { setDragging: { startHeight, contentHeight, offset: offsetAt(heldY) } })
   }
 
-  const release = (pointer: MouseEvent) => finish(pointer.clientY)
+  const release = (pointer: MouseEvent) => {
+    if (pointer.button === PRIMARY_BUTTON) {
+      finish(pointer.clientY)
+    }
+  }
 
   const listeners: WindowListeners = {
     add: () => {
@@ -402,8 +432,6 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
 
     const { activeRow: row } = rowResizingPluginKey.getState(view.state) ?? { activeRow: -1 }
     const rowNode = row > -1 ? view.state.doc.nodeAt(row) : null
-    const tr = view.state.tr.setMeta(rowResizingPluginKey, { setDragging: null })
-
     const height = rowNode
       ? draggedRowHeight(rowNode.attrs.height, startHeight + offsetAt(clientY), contentHeight)
       : null
@@ -411,11 +439,13 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
     // A click on the handle is no drag, so an auto row stays auto.
     const moved = Math.abs(clientY - startY) > CLICK_TOLERANCE
 
-    if (rowNode && height && moved && !isSameHeight(rowNode.attrs.height, height)) {
-      tr.setNodeAttribute(row, 'height', height)
-    }
+    // The drag ends in a transaction of its own, so it ends also when a transaction filter
+    // rejects the height.
+    setMeta(view, { setDragging: null })
 
-    view.dispatch(tr)
+    if (rowNode && height && moved && !isSameHeight(rowNode.attrs.height, height)) {
+      view.dispatch(view.state.tr.setNodeAttribute(row, 'height', height))
+    }
   }
 
   // On before the drag starts: a transaction listener that deletes the row in reply to the
@@ -423,6 +453,14 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
   dragListeners.set(view, listeners)
   listeners.add()
   setMeta(view, { setDragging: { startHeight, contentHeight, offset: 0 } })
+
+  // A transaction filter can reject the start, and a listener can end the drag at once. The
+  // press was on the handle all the same, so it starts no text or cell selection.
+  if (!rowResizingPluginKey.getState(view.state)?.dragging) {
+    listeners.remove()
+    dragListeners.delete(view)
+  }
+
   event.preventDefault()
 
   return true
@@ -491,8 +529,11 @@ function drawHandles(state: EditorState): DecorationSet | null {
   for (let col = 0; col < map.width; col += 1) {
     const cellPos = map.map[rowIndex * map.width + col]
 
-    // Every cell that ends in this row, once, including one that spans down into it.
-    if (drawn.has(cellPos) || map.findCell(cellPos).bottom !== rowIndex + 1) {
+    // Every cell that ends in this row, once, including one that spans down into it. A cell
+    // that also holds the slot below spans past this row.
+    const below = rowIndex + 1 < map.height ? map.map[(rowIndex + 1) * map.width + col] : -1
+
+    if (drawn.has(cellPos) || below === cellPos) {
       continue
     }
 
