@@ -49,6 +49,7 @@ class TableViewWithToolbar extends TableView {
     this.toolbar.contentEditable = 'false'
 
     const button = this.toolbar.appendChild(document.createElement('button'))
+    button.type = 'button'
     button.textContent = 'Delete table'
     button.addEventListener('click', () => {
       const tablePos = view.posAtDOM(this.dom, 0) - 1
