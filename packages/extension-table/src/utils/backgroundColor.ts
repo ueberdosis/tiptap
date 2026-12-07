@@ -1,23 +1,33 @@
 // Parsing and rendering one attribute, so both stay in one file.
-import { type Attribute, isValidCSSStyleValue } from '@tiptap/core'
+import type { Attribute } from '@tiptap/core'
+import { isValidCSSStyleValue } from '@tiptap/core'
+
+import { resolveStyleDeclaration } from './resolveStyleDeclaration.js'
 
 /**
- * Reads a cell's background color from its `background-color` style.
+ * Reads a cell's background color from the `background-color` declaration that wins in its
+ * `style`, like a browser renders it.
  *
  * @param element - The table cell or header element
  * @returns The CSS color, or null
  */
 function parseBackgroundColor(element: HTMLElement): string | null {
-  // Read from the attribute, not `element.style`, which a browser turns into `rgb(...)`.
-  const declarations = (element.getAttribute('style') ?? '').matchAll(
-    /(?:^|;)\s*background-color\s*:\s*([^;]+)/gi,
+  return resolveStyleDeclaration(element.getAttribute('style') ?? '', 'background-color', value =>
+    isBackgroundColor(element, value),
   )
-  // The last value that is not rejected wins.
-  const color = Array.from(declarations, match => match[1])
-    .filter(isValidCSSStyleValue)
-    .at(-1)
+}
 
-  return color?.trim() ?? null
+// Asks the CSS parser of the element's document, so `not-a-color` is skipped like in a browser.
+function isBackgroundColor(element: HTMLElement, value: string): boolean {
+  if (!isValidCSSStyleValue(value)) {
+    return false
+  }
+
+  const probe = element.ownerDocument.createElement('div').style
+
+  probe.setProperty('background-color', value)
+
+  return probe.getPropertyValue('background-color') !== ''
 }
 
 /**
