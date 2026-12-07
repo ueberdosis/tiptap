@@ -72,7 +72,7 @@ const CustomTableHeader = TableHeader.extend({
 // [StarterKit, TableKit.configure({ tableCell: false, tableHeader: false }), CustomTableCell, CustomTableHeader]
 ```
 
-`tableCell: false` and `tableHeader: false` leave the original nodes out of [TableKit](../api-reference/table-kit.md#use-an-extended-node), so the editor has only yours. The same override drops `align` or `colwidth` from HTML.
+`tableCell: false` and `tableHeader: false` leave the original nodes out of [TableKit](../api-reference/table-kit.md#use-an-extended-node), so the editor has only yours. Override `align` or `colwidth` the same way to drop them from HTML.
 
 HTML you saved with `getHTML()` loads through the same `parseHTML`, so it loses the color too. Save the document as JSON if you need both.
 
