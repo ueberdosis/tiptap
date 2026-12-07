@@ -33,13 +33,20 @@ const findPadding = editor => {
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canSetTablePadding: ctx.editor.can().setTableCellPadding(ROOMY_PADDING),
-      canResetTablePadding: ctx.editor.can().setTableCellPadding(null),
-      canSetCellPadding: ctx.editor.can().setCellPadding(INDENT),
-      canResetCellPadding: ctx.editor.can().setCellPadding(null),
-      padding: findPadding(ctx.editor),
-    }),
+    selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
+      return {
+        canSetTablePadding: ctx.editor.can().setTableCellPadding(ROOMY_PADDING),
+        canResetTablePadding: ctx.editor.can().setTableCellPadding(null),
+        canSetCellPadding: ctx.editor.can().setCellPadding(INDENT),
+        canResetCellPadding: ctx.editor.can().setCellPadding(null),
+        padding: findPadding(ctx.editor),
+      }
+    },
   })
 
   return (

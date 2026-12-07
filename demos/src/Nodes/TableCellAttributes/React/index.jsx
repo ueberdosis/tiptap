@@ -11,19 +11,26 @@ import React from 'react'
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
-    selector: ctx => ({
-      canAlignLeft: ctx.editor.can().setCellAttribute('align', 'left'),
-      canAlignCenter: ctx.editor.can().setCellAttribute('align', 'center'),
-      canAlignRight: ctx.editor.can().setCellAttribute('align', 'right'),
-      canSetBackground: ctx.editor.can().setCellAttribute('backgroundColor', '#fef3c7'),
-      canRemoveBackground: ctx.editor.can().setCellAttribute('backgroundColor', null),
-      canCenterOnYellow: ctx.editor
-        .can()
-        .setCellAttributes({ align: 'center', backgroundColor: '#fef3c7' }),
-      canAlignTop: ctx.editor.can().setCellAttribute('verticalAlign', 'top'),
-      canAlignMiddle: ctx.editor.can().setCellAttribute('verticalAlign', 'middle'),
-      canAlignBottom: ctx.editor.can().setCellAttribute('verticalAlign', 'bottom'),
-    }),
+    selector: ctx => {
+      // The editor does not exist yet on the first render.
+      if (!ctx.editor) {
+        return {}
+      }
+
+      return {
+        canAlignLeft: ctx.editor.can().setCellAttribute('align', 'left'),
+        canAlignCenter: ctx.editor.can().setCellAttribute('align', 'center'),
+        canAlignRight: ctx.editor.can().setCellAttribute('align', 'right'),
+        canSetBackground: ctx.editor.can().setCellAttribute('backgroundColor', '#fef3c7'),
+        canRemoveBackground: ctx.editor.can().setCellAttribute('backgroundColor', null),
+        canCenterOnYellow: ctx.editor
+          .can()
+          .setCellAttributes({ align: 'center', backgroundColor: '#fef3c7' }),
+        canAlignTop: ctx.editor.can().setCellAttribute('verticalAlign', 'top'),
+        canAlignMiddle: ctx.editor.can().setCellAttribute('verticalAlign', 'middle'),
+        canAlignBottom: ctx.editor.can().setCellAttribute('verticalAlign', 'bottom'),
+      }
+    },
   })
 
   if (!editor) {

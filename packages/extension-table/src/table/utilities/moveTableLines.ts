@@ -5,7 +5,8 @@ type Grid = (PMNode | null)[][]
 
 /**
  * Returns a copy of `table` with the rows or columns `origin` moved so that the first of them
- * lands at index `start`. `origin` has to hold every row or column its merged cells span.
+ * lands at index `start`, or `null` when a cell's content is not allowed in the cell type of
+ * the slot it lands in. `origin` has to hold every row or column its merged cells span.
  *
  * It follows prosemirror-tables' own move: cells take their attributes and content along,
  * while each slot keeps the cell type it had, so header cells stay in place. Unlike
@@ -17,7 +18,7 @@ export function moveTableLines(
   isRow: boolean,
   origin: [number, number],
   start: number,
-): PMNode {
+): PMNode | null {
   const grid = isRow ? toGrid(table) : transpose(toGrid(table))
   const moved = grid.splice(origin[0], origin[1] - origin[0] + 1)
 
@@ -43,9 +44,10 @@ function toGrid(table: PMNode): Grid {
   )
 }
 
-function fromGrid(table: PMNode, grid: Grid): PMNode {
+function fromGrid(table: PMNode, grid: Grid): PMNode | null {
   const map = TableMap.get(table)
   const rows: PMNode[] = []
+  let fits = true
 
   grid.forEach((slots, row) => {
     const cells: PMNode[] = []
@@ -53,9 +55,18 @@ function fromGrid(table: PMNode, grid: Grid): PMNode {
     slots.forEach((cell, col) => {
       const typeOfSlot = table.nodeAt(map.map[row * map.width + col])?.type
 
-      if (cell && typeOfSlot) {
-        cells.push(typeOfSlot.createChecked(cell.attrs, cell.content, cell.marks))
+      if (!cell || !typeOfSlot) {
+        return
       }
+
+      // A schema can allow less in a header cell than in a body cell, or the other way round.
+      if (!typeOfSlot.validContent(cell.content)) {
+        fits = false
+
+        return
+      }
+
+      cells.push(typeOfSlot.createChecked(cell.attrs, cell.content, cell.marks))
     })
 
     const oldRow = table.child(row)
@@ -63,7 +74,7 @@ function fromGrid(table: PMNode, grid: Grid): PMNode {
     rows.push(oldRow.type.createChecked(oldRow.attrs, cells, oldRow.marks))
   })
 
-  return table.type.createChecked(table.attrs, rows, table.marks)
+  return fits ? table.type.createChecked(table.attrs, rows, table.marks) : null
 }
 
 function transpose(grid: Grid): Grid {
