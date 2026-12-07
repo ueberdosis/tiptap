@@ -196,9 +196,13 @@ While the user drags the bottom edge of a row, the extension shows the new heigh
 .tiptap tr[data-tt-row-resize-preview='exact'] {
   --tt-table-row-exact-height: var(--tt-table-row-resize-height) !important;
 }
+
+.tiptap tr[data-tt-row-resize-preview='atLeast'] {
+  --tt-table-row-exact-height: none !important;
+}
 ```
 
-`--tt-table-row-resize-height` holds the new height on the editor element during the drag. `!important` wins over the height the row stores in its inline style.
+`--tt-table-row-resize-height` holds the new height on the editor element during the drag. `!important` wins over the height the row stores in its inline style, and over an exact height from your stylesheet, so a row that grows shows its content while it grows.
 
 ## Give rows a height in a stylesheet
 
