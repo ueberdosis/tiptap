@@ -52,7 +52,7 @@ In `getHTML()`, a cell with a stored width has a `colwidth` attribute, and the t
 
 The table's style is `width` when every column has a stored width, and `min-width` otherwise. A column without a stored width writes `min-width` instead of `width` on its `<col>`.
 
-The editor reads a cell's width from `colwidth`, such as `colwidth="180,120"`. A cell without one takes the `width` attribute of the matching `<col>`, so HTML from other tools keeps its widths.
+The editor reads a cell's width from `colwidth`, such as `colwidth="180,120"`. In a table without merged cells, a cell without one takes the `width` attribute of the matching `<col>`, so HTML from other tools keeps its widths. The editor matches a cell to a `<col>` by the cell's place in its row, so after a cell that spans columns, the next cell takes the width of the wrong `<col>`. Give such cells a `colwidth`.
 
 ## Heights in HTML
 
