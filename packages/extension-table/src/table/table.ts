@@ -106,7 +106,7 @@ export interface TableOptions {
    * @default false
    * @example true
    */
-  rowResizable: boolean
+  rowResizable?: boolean
 
   /**
    * Controls whether the table should be wrapped in a div with class "tableWrapper" when rendered.
