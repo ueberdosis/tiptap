@@ -367,7 +367,8 @@ declare module '@tiptap/core' {
       setCellPadding: (padding: CellPaddingChange | null) => ReturnType
 
       /**
-       * Set the borders of the table around the selection, as CSS border shorthands, as
+       * Set the borders of the selected table, or the table around the selection, as CSS
+       * border shorthands, as
        * Word's `w:tblBorders`: `top`, `bottom`, `start` and `end` for its outer sides,
        * `insideH` and `insideV` for the sides between cells. It changes side by side, as
        * `setCellBorders` does for cells: a shorthand sets that side, `null` removes it so the
