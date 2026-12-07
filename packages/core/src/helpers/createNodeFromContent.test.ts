@@ -1,3 +1,4 @@
+import Blockquote from '@tiptap/extension-blockquote'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
@@ -320,11 +321,16 @@ describe('createNodeFromContent', () => {
         type: 'paragraph',
         content: [
           {
-            type: 'paragraph',
+            type: 'blockquote',
             content: [
               {
-                type: 'text',
-                text: 'Example Text',
+                type: 'paragraph',
+                content: [
+                  {
+                    type: 'text',
+                    text: 'Example Text',
+                  },
+                ],
               },
             ],
           },
@@ -333,9 +339,13 @@ describe('createNodeFromContent', () => {
     ]
 
     expect(() => {
-      createNodeFromContent(content, getSchemaByResolvedExtensions([Document, Paragraph, Text]), {
-        errorOnInvalidContent: true,
-      })
+      createNodeFromContent(
+        content,
+        getSchemaByResolvedExtensions([Document, Blockquote, Paragraph, Text]),
+        {
+          errorOnInvalidContent: true,
+        },
+      )
     }).toThrow('[tiptap error]: Invalid JSON content')
   })
 
