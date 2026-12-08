@@ -10,7 +10,7 @@ The user makes a cell selection by dragging from one cell into another. Shift-cl
 
 The editor gives each selected cell the class `selectedCell`, so a selection is visible only when your CSS styles that class. The cells need `position: relative` for a tint drawn with `::after`, as [Style tables](../guides/style.md) shows.
 
-Commands act on the whole cell selection. `mergeCells()` merges it, `setCellAttribute()` sets an attribute on every selected cell, and `addRowAfter()` adds a row below all selected rows. A right-click inside a selection of several cells keeps the selection, so a context menu your app opens on right-click acts on all of them.
+Commands act on the whole cell selection. `mergeCells()` merges it, and `addRowAfter()` adds a row below all selected rows. `setCellAttribute()` sets an attribute on every selected cell, but changes nothing when the cell at the later end of the selection already has the value, as [Cell attributes](./attributes.md#set-an-attribute-on-several-cells) explains. A right-click inside a selection of several cells keeps the selection, so a context menu your app opens on right-click acts on all of them.
 
 ## Select a row or column
 
@@ -68,7 +68,7 @@ Selects every cell of a row. See [Select a row or column](#select-a-row-or-colum
 | `index`  | `number` | Required      | The index of the row, counted from 0                 |
 | `pos`    | `number` | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, and when the table has no row at `index`.
+Returns `false` outside a table, for a `pos` outside the document, when the table has no row at `index`, and when its rows have no cells.
 
 ### selectColumn()
 
@@ -79,7 +79,7 @@ Selects every cell of a column. See [Select a row or column](#select-a-row-or-co
 | `index`  | `number` | Required      | The index of the column, counted from 0              |
 | `pos`    | `number` | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, and when the table has no column at `index`.
+Returns `false` outside a table, for a `pos` outside the document, and when the table has no column at `index`, which includes a table whose rows have no cells.
 
 ### setCellSelection()
 
