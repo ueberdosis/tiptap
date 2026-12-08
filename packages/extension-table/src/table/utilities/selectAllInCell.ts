@@ -52,7 +52,18 @@ export function selectAllInCell(state: EditorState): Transaction | null {
     return isAtContent ? selectTable(state, $cell) : state.tr.setSelection(content)
   }
 
+  // The only cell's selection is the whole table, which Delete removes, so its text comes first.
+  if (!isAtContent && isOnlyCell($cell)) {
+    return state.tr.setSelection(content)
+  }
+
   return state.tr.setSelection(CellSelection.create(doc, $cell.pos))
+}
+
+function isOnlyCell($cell: ResolvedPos): boolean {
+  const map = TableMap.get($cell.node(-1))
+
+  return map.cellsInRect({ left: 0, top: 0, right: map.width, bottom: map.height }).length === 1
 }
 
 // Where the text of the first textblock from `pos` on starts, through the nodes that open
