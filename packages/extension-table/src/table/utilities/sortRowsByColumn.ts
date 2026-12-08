@@ -40,6 +40,22 @@ function hasMissingSlot(map: TableMap, rect: Rect): boolean {
   return false
 }
 
+// Whether a cell in the edge columns of `rect` spans columns past it. Call it only on a range
+// without missing slots, since `findCell()` throws on them.
+function hasCellAcrossEdge(map: TableMap, rect: Rect): boolean {
+  for (let row = rect.top; row < rect.bottom; row += 1) {
+    for (const col of [rect.left, rect.right - 1]) {
+      const cell = map.findCell(map.map[row * map.width + col])
+
+      if (cell.left < rect.left || cell.right > rect.right) {
+        return true
+      }
+    }
+  }
+
+  return false
+}
+
 /**
  * Sorts the rows of the table around a position by the text in one column, as Word and
  * spreadsheets do: whole rows move, so each row keeps its cells together.
@@ -49,10 +65,9 @@ function hasMissingSlot(map: TableMap, rect: Rect): boolean {
  * cannot move apart.
  *
  * Only the rows that change places move, each with its own steps. Rows that keep their index
- * stay untouched, and so does the longest run of rows that keep their order between them. In
- * a collaborative editor, an edit made at the same time in a row that stays survives the
- * sort. An edit in a row that moves can be lost, since a move deletes the row and inserts it
- * again.
+ * stay untouched, and so does the longest run of rows that keep their order between them.
+ * The `sortByColumn` command does not run in a collaborative editor, since the collaboration
+ * binding rebuilds the sorted rows in the shared document, untouched ones too.
  *
  * @param tr - The transaction to sort in.
  * @param options - The column, the direction, and the table's position or a position inside
@@ -194,7 +209,8 @@ function moveRows(tr: Transaction, tableStart: number, rows: PMNode[], order: nu
  *
  * A cursor or text selection moves with its row, so it stays on its text. A cell selection
  * stays on the same rows and columns, since it marks a range of the table. Moving only its
- * corner cells with their rows would select a different range.
+ * corner cells with their rows would select a different range. When the rows that land in
+ * the range cannot fill it exactly, it becomes a cursor in its anchor cell.
  */
 function moveSelection(
   doc: PMNode,
@@ -256,9 +272,10 @@ function moveSelection(
       return tableStart + newMap.map[row * newMap.width + col]
     }
 
-    // A short row moved into the range has no cell in some of its slots. A cell selection
-    // over it would reach outside the range, so a cursor in the anchor cell takes its place.
-    if (hasMissingSlot(newMap, rect)) {
+    // A short row moved into the range has no cell in some of its slots, and a row with a
+    // merged cell can bring one that reaches past the range. A cell selection over either
+    // would reach outside the range, so a cursor in the anchor cell takes its place.
+    if (hasMissingSlot(newMap, rect) || hasCellAcrossEdge(newMap, rect)) {
       return TextSelection.near(doc.resolve(move(selection.$anchorCell.pos) + 1))
     }
 

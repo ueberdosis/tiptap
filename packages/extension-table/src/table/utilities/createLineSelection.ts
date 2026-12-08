@@ -7,7 +7,7 @@ import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
  * @param doc - The document.
  * @param line - The index of the row or the column.
  * @param pos - A position inside the table.
- * @returns The selection, or `null` when there is no table or no such row or column.
+ * @returns The selection, or `null` when there is no table, no such row or column, or no cell.
  */
 export function createLineSelection(
   doc: PMNode,
@@ -25,6 +25,11 @@ export function createLineSelection(
   const index = isRow ? line.row : line.column
 
   if (!Number.isInteger(index) || index < 0 || index >= (isRow ? map.height : map.width)) {
+    return null
+  }
+
+  // Rows without cells give a valid row index but no cell to select.
+  if (map.width === 0) {
     return null
   }
 
