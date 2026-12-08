@@ -30,7 +30,7 @@ The sort key is the whole text of the cell in that column, all paragraphs joined
 
 ## When sorting does nothing
 
-`sortByColumn()` returns `false` and changes nothing when the table has a cell that spans several rows, because the rows of that cell cannot move apart. It also returns `false` when the rows are already in that order, or when `index` is not a column of the table.
+`sortByColumn()` returns `false` and changes nothing when the table has a cell that spans several rows, because the rows of that cell cannot move apart. It also returns `false` when the rows are already in that order, or when `index` is not a column of the table. In a collaborative editor it always returns `false`, see [Collaboration](#collaboration).
 
 So a Sort A to Z button that asks `editor.can().sortByColumn({ index: 0 })` is disabled while the table is sorted A to Z.
 
@@ -50,9 +50,9 @@ The selection stays where it is when it is outside the sorted table, a cell sele
 
 ## Collaboration
 
-`sortByColumn()` moves only the rows that change places. It leaves every row that keeps its index untouched, and the longest run of rows that are already in order between them. When two people edit the same document, an edit that someone else makes at the same moment in a row that stays in place is kept.
+`sortByColumn()` is not available while the Collaboration extension is active. It returns `false`, and so does `editor.can().sortByColumn()`, so a sort button shows as disabled.
 
-A row that moves is deleted and inserted again at its new place. An edit that someone else makes in that row at the same moment can be lost.
+The shared document that people edit together cannot move a row. A sort would rebuild the rows there, and an edit that someone else makes in the table at the same moment could be lost, also in a row that keeps its place. The same applies to any other setup of the y-sync plugin of `@tiptap/y-tiptap` or `y-prosemirror`.
 
 ## Commands
 
@@ -66,4 +66,4 @@ Sorts the rows of a table by the text in one column. See [Sort rows by a column]
 | `direction` | `'asc'` or `'desc'` | `'asc'`       | `'asc'` sorts A to Z, `'desc'` sorts Z to A          |
 | `pos`       | `number`            | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, and when `index` is not a column of the table. Also returns `false` when the table has a cell that spans several rows, and when the rows are already in that order.
+Returns `false` outside a table, for a `pos` outside the document, and when `index` is not a column of the table. Also returns `false` when the table has a cell that spans several rows, when the rows are already in that order, and in a [collaborative editor](#collaboration).

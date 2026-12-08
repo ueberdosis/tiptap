@@ -49,10 +49,9 @@ function hasMissingSlot(map: TableMap, rect: Rect): boolean {
  * cannot move apart.
  *
  * Only the rows that change places move, each with its own steps. Rows that keep their index
- * stay untouched, and so does the longest run of rows that keep their order between them. In
- * a collaborative editor, an edit made at the same time in a row that stays survives the
- * sort. An edit in a row that moves can be lost, since a move deletes the row and inserts it
- * again.
+ * stay untouched, and so does the longest run of rows that keep their order between them.
+ * The `sortByColumn` command does not run in a collaborative editor, since the collaboration
+ * binding rebuilds the sorted rows in the shared document, untouched ones too.
  *
  * @param tr - The transaction to sort in.
  * @param options - The column, the direction, and the table's position or a position inside
