@@ -11,6 +11,7 @@ import { MISSING_SLOT } from '../table/utilities/missingSlot.js'
 import { findCellContent } from '../utils/cellContent.js'
 import { normalizeRowHeight } from './rowHeight.js'
 import { ROW_EXACT_HEIGHT_PROPERTY } from './rowHeightProperties.js'
+import { ROW_RESIZE_PREVIEW_ATTRIBUTE } from './rowResizePreviewAttribute.js'
 
 // Keeps a row tall enough to grab its handle again.
 const MIN_ROW_HEIGHT = 10
@@ -40,7 +41,6 @@ const dragListeners = new WeakMap<EditorView, WindowListeners>()
  */
 export const ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE = 'data-tt-row-resize-below-content'
 
-const PREVIEW_ATTRIBUTE = 'data-tt-row-resize-preview'
 const PREVIEW_PROPERTY = '--tt-table-row-resize-height'
 
 // The row shows the dragged height through an attribute and a property on the editor, not
@@ -48,15 +48,15 @@ const PREVIEW_PROPERTY = '--tt-table-row-resize-height'
 // properties from the element when the decoration goes, and with them the row's own height.
 // `!important` beats the row's inline height, and for `atLeast` an exact height a stylesheet
 // gives the row, as the saved `atLeast` row does.
-const PREVIEW_STYLE = `.ProseMirror tr[${PREVIEW_ATTRIBUTE}] {
+const PREVIEW_STYLE = `.ProseMirror tr[${ROW_RESIZE_PREVIEW_ATTRIBUTE}] {
   height: var(${PREVIEW_PROPERTY}) !important;
 }
 
-.ProseMirror tr[${PREVIEW_ATTRIBUTE}="exact"] {
+.ProseMirror tr[${ROW_RESIZE_PREVIEW_ATTRIBUTE}="exact"] {
   ${ROW_EXACT_HEIGHT_PROPERTY}: var(${PREVIEW_PROPERTY}) !important;
 }
 
-.ProseMirror tr[${PREVIEW_ATTRIBUTE}="atLeast"] {
+.ProseMirror tr[${ROW_RESIZE_PREVIEW_ATTRIBUTE}="atLeast"] {
   ${ROW_EXACT_HEIGHT_PROPERTY}: none !important;
 }`
 
@@ -598,7 +598,7 @@ function drawHandles(state: EditorState): DecorationSet | null {
 
     decorations.push(
       Decoration.node(resizeState.activeRow, resizeState.activeRow + row.nodeSize, {
-        [PREVIEW_ATTRIBUTE]: rule,
+        [ROW_RESIZE_PREVIEW_ATTRIBUTE]: rule,
       }),
     )
   }
