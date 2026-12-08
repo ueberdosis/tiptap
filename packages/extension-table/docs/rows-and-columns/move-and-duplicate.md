@@ -19,7 +19,7 @@ The cells move with their content and attributes, such as text alignment and a c
 
 After the move, the whole row or column is selected as a [cell selection](../cells/select.md), so a toolbar that reads the index from the selection moves it on.
 
-Pass `select: false` to keep the selection instead. A cursor or a text selection stays in its cell, at the same place in its text, and moves with it, also inside a table nested in that cell. A cell selection keeps its first and last cell, wherever they land, and a selected table stays selected. Any other selection is mapped through the change.
+Pass `select: false` to keep the selection instead. A cursor or a text selection stays in its cell, at the same place in its text, and moves with it, also inside a table nested in that cell. A cell selection keeps its first and last cell, wherever they land. A node selection stays on its node, such as a selected table, or a row selected with `setNodeSelection()` earlier in the same chain. Any other selection is mapped through the change.
 
 Header cells stay in place but their content moves. In a table with a header row, `moveRow({ from: 0, to: 2 })` moves the header text into ordinary cells, and the content that moves up into the first row becomes header cells. A header column does the same with `moveColumn()`.
 
