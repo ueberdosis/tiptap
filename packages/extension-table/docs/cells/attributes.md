@@ -38,6 +38,8 @@ The cell renders the value as an inline `vertical-align` style. When the editor 
 
 The alignment shows only when the row is taller than the content, such as next to a cell with more text or in a row with a height.
 
+A Markdown table has no vertical alignment, so writing one with the Markdown extension drops `verticalAlign`. Only `align` survives a Markdown round trip.
+
 ## Give a cell a background color
 
 `backgroundColor` is a CSS color such as `'#fef3c7'` or `'rgb(254, 243, 199)'`, or `null`, the default, which leaves the color to your CSS. Set it with `setCellAttributes()`, and pass `null` to remove it:
@@ -144,6 +146,25 @@ editor.chain().focus().setCellAttribute('status', 'done').run()
 Header cells are a node of their own. To give them the attribute too, extend `TableHeader` the same way and set `tableHeader: false`. The data attribute is part of your code, not of the table extension. [Extend an existing extension](/editor/extensions/custom-extensions/extend-existing#attributes) explains `addAttributes()`.
 
 If your extended cell already defines an attribute named `verticalAlign`, yours replaces the built-in one, because it comes after `...this.parent?.()`. Your `parseHTML` and `renderHTML` then decide how it is read and written. Remove yours to use the built-in one, or keep it if it stores other values.
+
+If your app defines `verticalAlign` with `addGlobalAttributes()`, the default and `parseHTML` of the built-in attribute now take precedence, so cells start with `null`. To keep your definition, remove it from `addGlobalAttributes()` and move it into `addAttributes()` of your extended cell and header node, after `...this.parent?.()`:
+
+```ts
+const CustomTableCell = TableCell.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      verticalAlign: {
+        default: 'top',
+        parseHTML: element => element.style.verticalAlign || 'top',
+        renderHTML: attributes => ({ style: `vertical-align: ${attributes.verticalAlign}` }),
+      },
+    }
+  },
+})
+```
+
+Extend `TableHeader` the same way, and set `tableCell: false` and `tableHeader: false` in TableKit.
 
 ## Attributes on the table
 
