@@ -6,13 +6,13 @@ A row is as tall as its content until you give it a height. The height is at lea
 
 ## Set the height of a row
 
-Set the row's `height` attribute with `updateAttributes()`. This makes the row with the cursor at least 60 pixels tall:
+Set the row's `rowHeight` attribute with `updateAttributes()`. This makes the row with the cursor at least 60 pixels tall:
 
 ```ts
 editor
   .chain()
   .focus()
-  .updateAttributes('tableRow', { height: { rule: 'atLeast', value: 60 } })
+  .updateAttributes('tableRow', { rowHeight: { rule: 'atLeast', value: 60 } })
   .run()
 ```
 
@@ -27,6 +27,6 @@ editor
 
 The editor does not check the value, so a height such as `{ rule: 'exact' }` without a `value` is stored but has no effect. Heights render rounded to hundredths of a pixel, as HTML is read, so a height below `0.005` has no effect either.
 
-With cells selected in several rows, the command sets each of those rows. `null` removes the height, and `editor.getAttributes('tableRow').height` reads the height of the row with the cursor. A row you add with `addRowAfter()` or Tab starts without a height.
+With cells selected in several rows, the command sets each of those rows. `null` removes the height, and `editor.getAttributes('tableRow').rowHeight` reads the height of the row with the cursor. A row you add with `addRowAfter()` or Tab starts without a height.
 
 [HTML and Markdown](../guides/html-and-markdown.md#heights-in-html) shows how a height is stored. `@tiptap/extension-table` exports the TypeScript type `RowHeight`.

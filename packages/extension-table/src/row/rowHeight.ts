@@ -102,8 +102,8 @@ function parseRowHeight(element: HTMLElement): RowHeight | null {
 
 // A row's own height always sets the exact height property. `none` is not a length, so a
 // row that is at least or auto is never clipped, also not by a table style's exact height.
-function renderRowHeight(attributes: { height?: unknown }): Record<string, string> {
-  const height = normalizeRowHeight(attributes.height)
+function renderRowHeight(attributes: { rowHeight?: unknown }): Record<string, string> {
+  const height = normalizeRowHeight(attributes.rowHeight)
 
   if (!height) {
     return {}
@@ -125,7 +125,7 @@ function renderRowHeight(attributes: { height?: unknown }): Record<string, strin
 }
 
 /**
- * Creates the `height` attribute of a table row.
+ * Creates the `rowHeight` attribute of a table row.
  *
  * @returns A Tiptap attribute definition that parses and renders a `RowHeight`.
  */

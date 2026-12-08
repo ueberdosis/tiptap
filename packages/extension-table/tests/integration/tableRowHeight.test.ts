@@ -1,4 +1,4 @@
-import { Editor } from '@tiptap/core'
+import { Editor, Extension } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
@@ -25,7 +25,7 @@ describe('table row height', () => {
   it('keeps rows without a height as they are', () => {
     editor = createEditor('<tr><td><p>a</p></td></tr>')
 
-    expect(firstRow(editor)?.attrs.height).toBeNull()
+    expect(firstRow(editor)?.attrs.rowHeight).toBeNull()
     expect(editor.getHTML()).toContain('<tr><td>')
   })
 
@@ -37,17 +37,17 @@ describe('table row height', () => {
     editor = createEditor(`<tr height="${digits}x"><td><p>a</p></td></tr>`)
 
     expect(performance.now() - started).toBeLessThan(1000)
-    expect(firstRow(editor)?.attrs.height).toBeNull()
+    expect(firstRow(editor)?.attrs.rowHeight).toBeNull()
 
     editor.destroy()
     editor = createEditor('<tr style="height: 1.px"><td><p>a</p></td></tr>')
 
-    expect(firstRow(editor)?.attrs.height).toBeNull()
+    expect(firstRow(editor)?.attrs.rowHeight).toBeNull()
 
     editor.destroy()
     editor = createEditor('<tr style="height: .5in"><td><p>a</p></td></tr>')
 
-    expect(firstRow(editor)?.attrs.height).toEqual({ rule: 'atLeast', value: 48 })
+    expect(firstRow(editor)?.attrs.rowHeight).toEqual({ rule: 'atLeast', value: 48 })
   })
 
   it.each([
@@ -81,7 +81,7 @@ describe('table row height', () => {
   ])('parses %s', (_, tag, height) => {
     editor = createEditor(`${tag}<td><p>a</p></td></tr>`)
 
-    expect(firstRow(editor)?.attrs.height).toEqual(height)
+    expect(firstRow(editor)?.attrs.rowHeight).toEqual(height)
   })
 
   it('parses an exact row from the Word clipboard', () => {
@@ -90,7 +90,7 @@ describe('table row height', () => {
         '<td valign=top style="height:1.0cm;mso-height-rule:exactly"><p>x</p></td></tr>',
     )
 
-    expect(firstRow(editor)?.attrs.height).toEqual({ rule: 'exact', value: 37.8 })
+    expect(firstRow(editor)?.attrs.rowHeight).toEqual({ rule: 'exact', value: 37.8 })
   })
 
   it.each([
@@ -110,7 +110,7 @@ describe('table row height', () => {
     editor = createEditor('<tr><td><p>a</p></td></tr>')
 
     editor.commands.command(({ tr }) => {
-      tr.setNodeAttribute(1, 'height', height)
+      tr.setNodeAttribute(1, 'rowHeight', height)
 
       return true
     })
@@ -122,7 +122,7 @@ describe('table row height', () => {
     editor = createEditor('<tr><td><p>a</p></td></tr>')
 
     editor.commands.command(({ tr }) => {
-      tr.setNodeAttribute(1, 'height', { rule: 'exact' })
+      tr.setNodeAttribute(1, 'rowHeight', { rule: 'exact' })
 
       return true
     })
@@ -130,7 +130,7 @@ describe('table row height', () => {
     expect(editor.getHTML()).toContain('<tr><td>')
 
     editor.commands.command(({ tr }) => {
-      tr.setNodeAttribute(1, 'height', { rule: 'exact', value: Infinity })
+      tr.setNodeAttribute(1, 'rowHeight', { rule: 'exact', value: Infinity })
 
       return true
     })
@@ -141,12 +141,12 @@ describe('table row height', () => {
   it('reads a height too large to be a number, or one that rounds to 0, as no height', () => {
     editor = createEditor(`<tr style="height: ${'1'.repeat(310)}px"><td><p>a</p></td></tr>`)
 
-    expect(firstRow(editor)?.attrs.height).toBeNull()
+    expect(firstRow(editor)?.attrs.rowHeight).toBeNull()
 
     editor.destroy()
     editor = createEditor('<tr style="height: 0.004px"><td><p>a</p></td></tr>')
 
-    expect(firstRow(editor)?.attrs.height).toBeNull()
+    expect(firstRow(editor)?.attrs.rowHeight).toBeNull()
   })
 
   it('round-trips every rule through HTML', () => {
@@ -167,8 +167,8 @@ describe('table row height', () => {
     editor = createEditor('<tr><td><p>a</p></td></tr><tr><td><p>b</p></td></tr>')
 
     editor.commands.command(({ tr }) => {
-      tr.setNodeAttribute(1, 'height', { rule: 'exact', value: 0.004 })
-      tr.setNodeAttribute(1 + firstRow(editor!)!.nodeSize, 'height', {
+      tr.setNodeAttribute(1, 'rowHeight', { rule: 'exact', value: 0.004 })
+      tr.setNodeAttribute(1 + firstRow(editor!)!.nodeSize, 'rowHeight', {
         rule: 'exact',
         value: 40.004,
       })
@@ -186,7 +186,7 @@ describe('table row height', () => {
 
     const rows = editor.state.doc.firstChild!.content.content
 
-    expect(rows.map(row => row.attrs.height)).toEqual([null, { rule: 'exact', value: 40 }])
+    expect(rows.map(row => row.attrs.rowHeight)).toEqual([null, { rule: 'exact', value: 40 }])
     expect(editor.getHTML()).toBe(html)
   })
 
@@ -198,11 +198,11 @@ describe('table row height', () => {
     const height = { rule: 'exact', value: 40 }
 
     editor.chain().setCellSelection({ anchorCell: 2, headCell: 9 }).run()
-    editor.commands.updateAttributes('tableRow', { height })
+    editor.commands.updateAttributes('tableRow', { rowHeight: height })
 
     const rows = editor.state.doc.firstChild!.content.content
 
-    expect(rows.map(row => row.attrs.height)).toEqual([height, height, null])
+    expect(rows.map(row => row.attrs.rowHeight)).toEqual([height, height, null])
   })
 
   it("writes Word's exact rule into copied HTML only, for exact rows only", () => {
@@ -236,7 +236,7 @@ describe('table row height', () => {
 
     editor.commands.setContent(dom.innerHTML)
 
-    expect(firstRow(editor)?.attrs.height).toEqual({ rule: 'exact', value: 40 })
+    expect(firstRow(editor)?.attrs.rowHeight).toEqual({ rule: 'exact', value: 40 })
   })
 
   it('leaves the clipboard alone without the wordClipboard option', () => {
@@ -283,5 +283,52 @@ describe('table row height', () => {
     const { dom } = editor.view.serializeForClipboard(doc.slice(0, doc.content.size))
 
     expect(dom.querySelector('tr')?.getAttribute('style')).not.toContain('mso-height-rule')
+  })
+
+  it('keeps a numeric height that an app defines with addGlobalAttributes', () => {
+    const NumericRowHeight = Extension.create({
+      name: 'numericRowHeight',
+
+      addGlobalAttributes() {
+        return [
+          {
+            types: ['tableRow'],
+            attributes: {
+              height: {
+                default: null,
+                parseHTML: element =>
+                  Number.parseFloat(element.getAttribute('data-height') ?? '') || null,
+                renderHTML: attributes =>
+                  attributes.height === null
+                    ? {}
+                    : { 'data-height': (attributes.height as number).toFixed() },
+              },
+            },
+          },
+        ]
+      },
+    })
+
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+        NumericRowHeight,
+      ],
+      content:
+        '<table><tbody>' +
+        '<tr data-height="40" data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td></tr>' +
+        '</tbody></table>',
+    })
+
+    expect(firstRow(editor)?.attrs.height).toBe(40)
+    expect(firstRow(editor)?.attrs.rowHeight).toEqual({ rule: 'exact', value: 40 })
+    expect(() => editor!.getHTML()).not.toThrow()
+    expect(editor.getHTML()).toContain('data-height="40"')
   })
 })
