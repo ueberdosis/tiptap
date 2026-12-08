@@ -11,7 +11,7 @@ const SPANS = ['colspan', 'rowspan']
  *
  * @param tr - The transaction to change.
  * @param attributes - The values by name. `undefined` resets a value to its default. A
- *   required attribute, which has no default, keeps its value.
+ *   required attribute, which has no default, keeps its value on a reset.
  * @param options.keepNull - Stores `null` as it is. Otherwise `null` resets to the default
  *   too. `colspan` and `rowspan` always go back to their default.
  * @param apply - Whether to change `tr`, or only check.

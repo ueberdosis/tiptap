@@ -126,7 +126,7 @@ Both commands run on the cell of the cursor, or on every selected cell.
 | `name`   | `string` | The name of a cell attribute, such as `align` or one you added      |
 | `value`  | `any`    | The new value. `null` is stored, except for `colspan` and `rowspan` |
 
-`null` is stored as the value, except for `colspan` and `rowspan`, which go back to 1. `undefined` resets an attribute to its default. A required attribute has no default, so it keeps its value.
+`null` is stored as the value, except for `colspan` and `rowspan`, which go back to 1. `undefined` resets an attribute to its default. A required attribute has no default, so a reset leaves its value as it is. A new value for a required attribute is still set.
 
 Returns `true` when a selected cell changed. It returns `false` outside a table, when the cells do not define an attribute with that name, and when every selected cell already has that value. Values are compared deeply, so setting the same `colwidth` array again returns `false`.
 
@@ -136,6 +136,6 @@ Sets several attributes in one undo step.
 
 | Argument     | Type                  | Description                                                                                                                                                                                    |
 | ------------ | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `attributes` | `Record<string, any>` | Attribute names with their new values. `null` or `undefined` resets a value to its default, such as 1 for `colspan`. Unknown names and required attributes, which have no default, are skipped |
+| `attributes` | `Record<string, any>` | Attribute names with their new values. `null` or `undefined` resets a value to its default, such as 1 for `colspan`. Unknown names are skipped. A reset of a required attribute, which has no default, is skipped, but a new value is set |
 
 Returns `false` outside a table, and when every selected cell already has all of these values.

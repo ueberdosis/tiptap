@@ -258,7 +258,7 @@ declare module '@tiptap/core' {
        * Set a cell attribute on the selected cells. `null` is stored as it is, so an attribute
        * whose default is not `null` can hold `null`. Only `colspan` and `rowspan` go back to 1
        * for `null`, since they are counts. `undefined` resets the attribute to its default. A
-       * required attribute has no default and keeps its value.
+       * required attribute has no default, so a reset keeps its value. A new value is still set.
        * @param name The attribute name
        * @param value The attribute value
        * @returns True if a selected cell changed. False outside a table, if no selected cell
@@ -270,7 +270,7 @@ declare module '@tiptap/core' {
       /**
        * Set several attributes on the selected cells at once, in one undo step. `null` or
        * `undefined` resets an attribute to its default, so `colspan` and `rowspan` go back to 1.
-       * A required attribute has no default and keeps its value.
+       * A required attribute has no default, so a reset keeps its value. A new value is still set.
        * Names the cell does not define are skipped.
        * @param attributes The attributes and their values
        * @returns True if a selected cell changed, otherwise false
