@@ -24,6 +24,7 @@ const createEditor = (
   rowResizable: boolean | null = true,
   clipToRowHeight = false,
   rowResizeBelowContent = false,
+  editable = true,
 ) => {
   const element = document.createElement('div')
 
@@ -31,6 +32,7 @@ const createEditor = (
 
   return new Editor({
     element,
+    editable,
     extensions: [
       Document,
       Paragraph,
@@ -203,6 +205,31 @@ describe('row resizing', () => {
     mouse(editor.view.dom.querySelector('td p') as HTMLElement, 'mousemove', ROW_HEIGHT - 2)
 
     expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
+  })
+
+  it('resizes rows of an editor that was read-only when it was created, once it is editable', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, false, false, false)
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+    mouse(paragraph, 'mousemove', ROW_HEIGHT - 2)
+
+    expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
+
+    editor.setEditable(true)
+    drag(editor, ROW_HEIGHT + 20)
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
+  })
+
+  it('takes the handle away when the editor becomes read-only', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    mouse(editor.view.dom.querySelector('td p') as HTMLElement, 'mousemove', ROW_HEIGHT - 2)
+    editor.setEditable(false)
+
+    expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
+    expect(editor.view.dom.classList.contains('row-resize-cursor')).toBe(false)
   })
 
   it('gives the height to the dragged row when a row is inserted above it mid-drag', () => {

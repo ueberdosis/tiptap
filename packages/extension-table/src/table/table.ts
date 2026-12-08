@@ -937,7 +937,8 @@ export const Table = Node.create<TableOptions>({
             }),
           ]
         : []),
-      ...(this.options.rowResizable && this.editor.isEditable
+      // Registered also while read-only, since `setEditable()` keeps the plugin list.
+      ...(this.options.rowResizable
         ? [
             rowResizing({
               handleWidth: this.options.handleWidth,
