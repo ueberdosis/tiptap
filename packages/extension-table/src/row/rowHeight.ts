@@ -26,8 +26,16 @@ const PIXELS_PER_UNIT: Record<string, number> = {
 // `element.style`, so it is read from the raw `style` attribute.
 const WORD_EXACT_RULE = /(?:^|;)\s*mso-height-rule\s*:\s*exactly\s*(?:;|$)/i
 
+// Heights are kept to hundredths of a pixel, when parsed and when rendered, so a rendered
+// height reads back as the same height. One that rounds to 0 is no height on both sides.
+function roundPixels(value: number): number | null {
+  const rounded = Math.round(value * 100) / 100
+
+  return Number.isFinite(rounded) && rounded > 0 ? rounded : null
+}
+
 /**
- * Normalizes unknown input into a valid row height.
+ * Normalizes unknown input into a valid row height, rounded to hundredths of a pixel.
  *
  * @param value - A potential row height.
  * @returns A valid `RowHeight`, or `null`.
@@ -43,10 +51,10 @@ export function normalizeRowHeight(value: unknown): RowHeight | null {
     return { rule }
   }
 
-  const isHeight = typeof height === 'number' && Number.isFinite(height) && height > 0
+  const pixels = typeof height === 'number' ? roundPixels(height) : null
 
-  if ((rule === 'atLeast' || rule === 'exact') && isHeight) {
-    return { rule, value: height }
+  if ((rule === 'atLeast' || rule === 'exact') && pixels !== null) {
+    return { rule, value: pixels }
   }
 
   return null
@@ -65,10 +73,7 @@ function parsePixels(length: string): number | null {
     return null
   }
 
-  // Rounded first, so a height that rounds to 0 is no height.
-  const value = Math.round(parseFloat(number) * PIXELS_PER_UNIT[unit ?? 'px'] * 100) / 100
-
-  return Number.isFinite(value) && value > 0 ? value : null
+  return roundPixels(parseFloat(number) * PIXELS_PER_UNIT[unit ?? 'px'])
 }
 
 /**
