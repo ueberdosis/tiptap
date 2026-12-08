@@ -11,7 +11,7 @@ import { replaceMovedLines } from './replaceMovedLines.js'
 /**
  * Moves a row or column together with the ones its merged cells span, then selects them
  * where they landed, or, with `select: false`, keeps a text, node or cell selection on the
- * cells it was in. Other selections are mapped through the steps of the move.
+ * cells or the row it was in. Other selections are mapped through the steps of the move.
  *
  * Only the moved rows, or the cells of the moved columns, are deleted and inserted again, so
  * without help a cursor in them would end up next to where they were.
@@ -66,7 +66,8 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: Table
 
     replaceMovedLines(tr, table, movedTable, isRow, origin, start, newIndex)
 
-    const newMap = TableMap.get(tr.doc.nodeAt(table.pos) as PMNode)
+    const newTable = tr.doc.nodeAt(table.pos) as PMNode
+    const newMap = TableMap.get(newTable)
     const cellStart = (line: number, across: number) =>
       table.start + newMap.map[isRow ? line * newMap.width + across : across * newMap.width + line]
 
@@ -85,9 +86,29 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: Table
       return true
     }
 
-    // A cell keeps its content when it moves, so a position keeps its offset in the cell.
+    const rowStart = (row: number) => {
+      let rowPos = table.start
+
+      for (let index = 0; index < row; index += 1) {
+        rowPos += newTable.child(index).nodeSize
+      }
+
+      return rowPos
+    }
+
+    // A cell keeps its content when it moves, so a position keeps its offset in the cell. A
+    // position right before a row, where a selected row starts, follows that row. The table
+    // keeps its size, so a position outside it stays where it was.
     const follow = (pos: number) => {
-      const cellPos = outerCellAt(before.$anchor.doc.resolve(pos), table)
+      const $pos = before.$anchor.doc.resolve(pos)
+
+      if (isBeforeRow($pos, table)) {
+        const row = $pos.index()
+
+        return rowStart(isRow ? newIndex(row) : row)
+      }
+
+      const cellPos = outerCellAt($pos, table)
 
       if (cellPos === null) {
         return pos
@@ -111,6 +132,11 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: Table
 
     return true
   }
+}
+
+// Whether `$pos` is right before a row of `table`.
+function isBeforeRow($pos: ResolvedPos, table: { depth: number; start: number }): boolean {
+  return $pos.depth === table.depth && $pos.start() === table.start && !!$pos.nodeAfter
 }
 
 /**
