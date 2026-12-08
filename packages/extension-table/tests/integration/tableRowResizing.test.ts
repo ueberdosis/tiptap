@@ -232,6 +232,53 @@ describe('row resizing', () => {
     expect(editor.view.dom.classList.contains('row-resize-cursor')).toBe(false)
   })
 
+  it('cancels the drag when the editor becomes read-only mid-drag', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+    const removeListener = vi.spyOn(window, 'removeEventListener')
+
+    drag(editor, ROW_HEIGHT + 20)
+    editor.setEditable(false)
+
+    expect(rowResizingPluginKey.getState(editor.state)).toEqual({ activeRow: -1, dragging: null })
+    expect(editor.view.dom.querySelector('tr[data-tt-row-resize-preview]')).toBeNull()
+    expect(editor.view.dom.style.getPropertyValue('--tt-table-row-resize-height')).toBe('')
+    expect(removeListener).toHaveBeenCalledWith('mouseup', expect.any(Function))
+    expect(removeListener).toHaveBeenCalledWith('mousemove', expect.any(Function))
+
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toBeNull()
+  })
+
+  it('writes no height when the editor is read-only at the release', () => {
+    let editable = true
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ rowResizable: true }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: '<table><tbody><tr><td><p>a</p></td></tr></tbody></table>',
+      editorProps: { editable: () => editable },
+    })
+
+    drag(editor, ROW_HEIGHT + 20)
+    // Changes the view's `editable` without an update, so only the release sees it.
+    editable = false
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toBeNull()
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+  })
+
   it('gives the height to the dragged row when a row is inserted above it mid-drag', () => {
     editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
 
