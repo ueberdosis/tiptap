@@ -154,7 +154,9 @@ export const ySyncPlugin = (
         binding._forceRerender()
       }
 
-      syncedDoc = view.state.doc
+      // A change appended while mounting never reached Yjs, so the next view must reload
+      const isSynced = view.state.doc === syncedDoc || view.state.doc === docFromYjs
+      syncedDoc = isSynced ? view.state.doc : null
 
       onFirstRender()
 

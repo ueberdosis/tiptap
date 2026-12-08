@@ -1,7 +1,8 @@
 import type { Node } from 'prosemirror-model'
-import { Plugin } from 'prosemirror-state'
+import { EditorState, Plugin } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { ySyncPlugin } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 import { createTestView } from '../utils/createTestView.js'
 import { schema } from '../utils/testSchema.js'
@@ -120,6 +121,41 @@ describe('reconfiguring the editor state', () => {
     expect(view.state.doc.textContent).not.toContain('appended')
 
     view.dispatch(view.state.tr.insertText('local ', view.state.doc.content.size - 1))
+    expect(remote.getXmlFragment('prosemirror').toString()).not.toContain('appended')
+  })
+
+  it('drops a change appended during mount when its plugin is removed', () => {
+    const { remote } = setup()
+    const local = new Y.Doc()
+    Y.applyUpdate(local, Y.encodeStateAsUpdate(remote))
+    local.on('update', (update: Uint8Array) => Y.applyUpdate(remote, update, local))
+    documents.push(local)
+    let hasAppended = false
+    const appendPlugin = new Plugin({
+      appendTransaction: (_transactions, _oldState, state) => {
+        if (hasAppended) return null
+        hasAppended = true
+        return state.tr.insertText('appended ', 1)
+      },
+    })
+    const view = new EditorView(null, {
+      state: EditorState.create({
+        schema,
+        plugins: [ySyncPlugin(local.getXmlFragment('prosemirror')), appendPlugin],
+      }),
+    })
+    views.push(view)
+    expect(view.state.doc.textContent).toContain('appended')
+
+    view.updateState(
+      view.state.reconfigure({
+        plugins: view.state.plugins.filter(plugin => plugin !== appendPlugin),
+      }),
+    )
+    expect(view.state.doc.textContent).not.toContain('appended')
+
+    view.dispatch(view.state.tr.insertText('local ', view.state.doc.content.size - 1))
+    expect(remote.getXmlFragment('prosemirror').toString()).toContain('local ')
     expect(remote.getXmlFragment('prosemirror').toString()).not.toContain('appended')
   })
 
