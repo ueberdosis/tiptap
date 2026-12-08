@@ -308,12 +308,12 @@ The row's own value is in `--tt-table-row-exact-height`, which the row always se
 
 ## Content in clipped cells
 
-With `clipToRowHeight` on, the content of each cell sits in a `<div data-tt-cell-content>`. A rule such as `.tiptap td > p` then no longer matches the paragraphs, so select them through the wrapper too. The wrapper also needs the part of the top and bottom borders that the row height includes in `--tt-table-cell-border-block`, so it cuts off the content inside them. These rules fit the collapsed `1px` borders of the complete stylesheet, where each cell holds half of each border:
+With `clipToRowHeight` on, the content of each cell sits in a `<div data-tt-cell-content>`. A rule such as `.tiptap td > p` then no longer matches the paragraphs, so select them through the wrapper too. The wrapper also needs the part of the top and bottom borders that the row height includes in `--tt-table-cell-border-block-width`, so it cuts off the content inside them. These rules fit the collapsed `1px` borders of the complete stylesheet, where each cell holds half of each border:
 
 ```css
 .tiptap td,
 .tiptap th {
-  --tt-table-cell-border-block: 1px;
+  --tt-table-cell-border-block-width: 1px;
 }
 
 .tiptap :is(td, th) > [data-tt-cell-content] > p {
