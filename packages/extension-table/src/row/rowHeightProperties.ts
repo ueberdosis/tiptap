@@ -30,3 +30,12 @@ export const ROW_EXACT_HEIGHT_VALUE = `var(${ROW_EXACT_HEIGHT_PROPERTY}, var(${R
  * minus this. Set it where the cell padding is set. Defaults to `0px`.
  */
 export const CELL_PADDING_BLOCK_PROPERTY = '--tt-table-cell-padding-block'
+
+/**
+ * The CSS custom property for the part of a cell's top and bottom borders that counts towards
+ * the row height.
+ *
+ * With `border-collapse: collapse`, a cell holds half of each border it shares, so `1px` for
+ * 1px borders. With `separate`, it holds both borders whole. Defaults to `0px`.
+ */
+export const CELL_BORDER_BLOCK_PROPERTY = '--tt-table-cell-border-block'
