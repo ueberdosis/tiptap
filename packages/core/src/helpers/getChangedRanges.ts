@@ -1,4 +1,5 @@
-import type { Step, Transform } from '@tiptap/pm/transform'
+import type { Step, StepMap, Transform } from '@tiptap/pm/transform'
+import { Mapping } from '@tiptap/pm/transform'
 
 import type { Range } from '../types.js'
 import { removeDuplicates } from '../utilities/removeDuplicates.js'
@@ -15,20 +16,50 @@ export type ChangedRange = {
 function simplifyChangedRanges(changes: ChangedRange[]): ChangedRange[] {
   const uniqueChanges = removeDuplicates(changes)
 
-  return uniqueChanges.length === 1
-    ? uniqueChanges
-    : uniqueChanges.filter((change, index) => {
-        const rest = uniqueChanges.filter((_, i) => i !== index)
+  if (uniqueChanges.length === 1) {
+    return uniqueChanges
+  }
 
-        return !rest.some(otherChange => {
-          return (
-            change.oldRange.from >= otherChange.oldRange.from &&
-            change.oldRange.to <= otherChange.oldRange.to &&
-            change.newRange.from >= otherChange.newRange.from &&
-            change.newRange.to <= otherChange.newRange.to
-          )
-        })
-      })
+  return uniqueChanges.filter((change, index) => {
+    for (let otherIndex = 0; otherIndex < uniqueChanges.length; otherIndex += 1) {
+      const otherChange = uniqueChanges[otherIndex]
+
+      if (
+        otherIndex !== index &&
+        change.oldRange.from >= otherChange.oldRange.from &&
+        change.oldRange.to <= otherChange.oldRange.to &&
+        change.newRange.from >= otherChange.newRange.from &&
+        change.newRange.to <= otherChange.newRange.to
+      ) {
+        return false
+      }
+    }
+
+    return true
+  })
+}
+
+/**
+ * Whether a step map can move a position.
+ * Ranges that keep their size and span at most one position
+ * map every position to itself, like attribute or `setNodeMarkup` steps.
+ */
+function stepMapMovesPositions(stepMap: StepMap): boolean {
+  let moves = false
+
+  stepMap.forEach((oldStart, oldEnd, newStart, newEnd) => {
+    const oldSize = oldEnd - oldStart
+
+    if (oldSize !== newEnd - newStart || oldSize > 1) {
+      moves = true
+    }
+  })
+
+  return moves
+}
+
+function hasMirrors(mapping: Mapping): boolean {
+  return mapping.maps.some((_, index) => mapping.getMirror(index) !== undefined)
 }
 
 /**
@@ -38,7 +69,22 @@ function simplifyChangedRanges(changes: ChangedRange[]): ChangedRange[] {
 export function getChangedRanges(transform: Transform): ChangedRange[] {
   const { mapping, steps } = transform
   const changes: ChangedRange[] = []
-  const inverted = mapping.invert()
+
+  // Mirrored maps can jump to any other map, so keep them all
+  const keepAllMaps = hasMirrors(mapping)
+  const movingIndexes: number[] = []
+  const movingMaps: StepMap[] = []
+
+  mapping.maps.forEach((stepMap, index) => {
+    if (keepAllMaps || stepMapMovesPositions(stepMap)) {
+      movingIndexes.push(index)
+      movingMaps.push(stepMap)
+    }
+  })
+
+  const movingMapping = keepAllMaps ? mapping : new Mapping(movingMaps)
+  const inverted = movingMapping.invert()
+  let firstMovingIndex = 0
 
   mapping.maps.forEach((stepMap, index) => {
     const ranges: Range[] = []
@@ -63,7 +109,11 @@ export function getChangedRanges(transform: Transform): ChangedRange[] {
       })
     }
 
-    const rest = mapping.slice(index)
+    while (firstMovingIndex < movingIndexes.length && movingIndexes[firstMovingIndex] < index) {
+      firstMovingIndex += 1
+    }
+
+    const rest = movingMapping.slice(firstMovingIndex)
 
     ranges.forEach(({ from, to }) => {
       const newStart = rest.map(from, -1)
