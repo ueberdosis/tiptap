@@ -21,6 +21,18 @@ const getCursorCell = state => {
   return { row: top, column: left, bottom, right }
 }
 
+// can() returns true for deleteRow() and deleteColumn() even when the selection covers every
+// row or every column, where both commands do nothing. Compare the selection with the table.
+const deletableLines = state => {
+  if (!isInTable(state)) {
+    return { row: false, column: false }
+  }
+
+  const { top, bottom, left, right, map } = selectedRect(state)
+
+  return { row: bottom - top < map.height, column: right - left < map.width }
+}
+
 const Sidebar = ({ editor }) => {
   const editorState = useEditorState({
     editor,
@@ -31,6 +43,7 @@ const Sidebar = ({ editor }) => {
       }
 
       const cell = getCursorCell(ctx.editor.state)
+      const deletable = deletableLines(ctx.editor.state)
 
       return {
         cell,
@@ -42,7 +55,7 @@ const Sidebar = ({ editor }) => {
           !!cell && ctx.editor.can().moveRow({ from: cell.row, to: cell.row - 1, select: false }),
         canMoveRowDown:
           !!cell && ctx.editor.can().moveRow({ from: cell.row, to: cell.bottom, select: false }),
-        canDeleteRow: ctx.editor.can().deleteRow(),
+        canDeleteRow: deletable.row,
         canAddColumnBefore: ctx.editor.can().addColumnBefore(),
         canAddColumnAfter: ctx.editor.can().addColumnAfter(),
         canMoveColumnLeft:
@@ -51,7 +64,7 @@ const Sidebar = ({ editor }) => {
         canMoveColumnRight:
           !!cell &&
           ctx.editor.can().moveColumn({ from: cell.column, to: cell.right, select: false }),
-        canDeleteColumn: ctx.editor.can().deleteColumn(),
+        canDeleteColumn: deletable.column,
         canMergeCells: ctx.editor.can().mergeCells(),
         canSplitCell: ctx.editor.can().splitCell(),
         canToggleHeaderCell: ctx.editor.can().toggleHeaderCell(),

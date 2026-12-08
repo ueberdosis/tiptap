@@ -36,7 +36,9 @@ Do not set `colspan` and `rowspan` yourself, because [`mergeCells()`](./merge-an
 
 `setCellAttribute()` returns `false` outside a table, and when the cell already has the value.
 
-So a button that asks `editor.can().setCellAttribute('align', 'right')` is disabled while the cell is right-aligned. For a cell selection, the command compares the selected cell that comes last in the document.
+So a button that asks `editor.can().setCellAttribute('align', 'right')` is disabled while the cell is right-aligned.
+
+For a cell selection, the command only checks one cell: the one at the later of the two ends of the selection, which is the cell where the user started or stopped dragging. When that cell already has the value, the command returns `false` and changes no cell, even when other selected cells have a different value.
 
 ## Add your own attribute
 
@@ -122,4 +124,4 @@ The command runs on the cell of the cursor, or on every selected cell.
 | `name`   | `string` | The name of a cell attribute, such as `align` or one you added |
 | `value`  | `any`    | The new value, or `null` to remove it                          |
 
-Returns `false` outside a table, and when the cell already has that value.
+Returns `false` outside a table, and when the cell already has that value. For a cell selection, that cell is the one at the later end of the selection, and the other selected cells then stay unchanged.
