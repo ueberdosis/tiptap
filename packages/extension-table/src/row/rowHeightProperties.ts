@@ -38,4 +38,4 @@ export const CELL_PADDING_BLOCK_PROPERTY = '--tt-table-cell-padding-block'
  * With `border-collapse: collapse`, a cell holds half of each border it shares, so `1px` for
  * 1px borders. With `separate`, it holds both borders whole. Defaults to `0px`.
  */
-export const CELL_BORDER_BLOCK_PROPERTY = '--tt-table-cell-border-block'
+export const CELL_BORDER_BLOCK_WIDTH_PROPERTY = '--tt-table-cell-border-block-width'
