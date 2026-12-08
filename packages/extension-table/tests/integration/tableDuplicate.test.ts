@@ -237,6 +237,23 @@ describe('duplicating rows and columns', () => {
     expect(editor.state.selection.$head.parentOffset).toBe(1)
   })
 
+  it('grows a selection of whole lines to a copy at the table edge without selecting', () => {
+    editor = createEditor(plain)
+    editor.commands.setTextSelection(IN_TABLE)
+    editor.commands.selectRow({ index: 0 })
+
+    expect(editor.commands.duplicateColumn({ index: 1, select: false })).toBe(true)
+    expect(selectedText(editor)).toBe('abb')
+
+    editor.destroy()
+    editor = createEditor(plain)
+    editor.commands.setTextSelection(IN_TABLE)
+    editor.commands.selectColumn({ index: 0 })
+
+    expect(editor.commands.duplicateRow({ index: 1, select: false })).toBe(true)
+    expect(selectedText(editor)).toBe('acc')
+  })
+
   it('duplicates in the outer table when a selected cell starts with a nested table', () => {
     editor = createEditor(
       '<table><tbody>' +
