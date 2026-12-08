@@ -128,7 +128,7 @@ export default {
       /* The top and bottom padding together, so an exact row clips inside the padding */
       --tt-table-cell-padding-block: 12px;
       /* Half of each collapsed 1px border, which the row height includes */
-      --tt-table-cell-border-block: 1px;
+      --tt-table-cell-border-block-width: 1px;
 
       border: 1px solid var(--gray-3);
       box-sizing: border-box;
