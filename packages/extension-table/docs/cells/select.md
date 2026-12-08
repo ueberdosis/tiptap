@@ -21,7 +21,7 @@ editor.chain().focus().selectRow({ index: 0 }).run()
 editor.chain().focus().selectColumn({ index: 1 }).run()
 ```
 
-The result is a cell selection, so commands that act on one act on the whole row or column, such as `deleteRow()` or `setCellAttribute()`. Both commands act on the table the selection is in. To select a row in another table, pass `pos`, the position of that table or any position inside it, such as `selectRow({ index: 0, pos: tablePos })`. As with [moving rows](../rows-and-columns/move-and-duplicate.md#a-table-the-cursor-is-not-in), a position right before a nested table means the nested table, and in a chain `pos` is read in the document as it is at that step.
+The result is a cell selection, so commands that act on one act on the whole row or column, such as `deleteRow()` or `setCellAttribute()`. A merged cell can make the selection larger. When a cell of the row spans rows 0 and 1, `selectRow({ index: 1 })` selects both rows, and `deleteRow()` then deletes both. The same goes for a merged cell in a column. Both commands act on the table the selection is in. To select a row in another table, pass `pos`, the position of that table or any position inside it, such as `selectRow({ index: 0, pos: tablePos })`. As with [moving rows](../rows-and-columns/move-and-duplicate.md#a-table-the-cursor-is-not-in), a position right before a nested table means the nested table, and in a chain `pos` is read in the document as it is at that step.
 
 ## Select cells from code
 
