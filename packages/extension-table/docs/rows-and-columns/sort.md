@@ -14,7 +14,7 @@ Pass the `index` of the column, counted from 0 for the first column, and a `dire
 editor.chain().focus().sortByColumn({ index: 0, direction: 'desc' }).run()
 ```
 
-Whole rows move, so each row keeps its cells together. The cursor or a text selection moves with its row and stays on the same text. A cell selection stays on the same rows and columns, so after the sort it holds the cells that moved there.
+Whole rows move, so each row keeps its cells together. The cursor or a text selection moves with its row and stays on the same text. A cell selection stays on the same rows and columns, so after the sort it holds the cells that moved there. When a row that moves into those rows has a merged cell that reaches past the selected columns, or no cell in one of them, the selection becomes a cursor in the cell where it started. A cell selection over that row would cover cells outside the selected columns, and the next table command would change them too.
 
 To sort by the column of the cursor, take its index from the selection. [Build a table toolbar](../guides/toolbar.md) shows how.
 
