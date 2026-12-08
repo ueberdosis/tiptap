@@ -106,6 +106,43 @@ describe('cell commands', () => {
       expect(firstCell?.attrs).toMatchObject({ colspan: 1, rowspan: 1 })
       expect(firstCell?.textContent).toBe('a')
     })
+
+    it('keeps a required attribute without a default when asked to reset it', () => {
+      const CellWithKind = TableCell.extend({
+        addAttributes() {
+          return {
+            ...this.parent?.(),
+            kind: {
+              isRequired: true,
+              validate: 'string',
+              parseHTML: element => element.getAttribute('data-kind'),
+              renderHTML: attributes => ({ 'data-kind': attributes.kind }),
+            },
+          }
+        },
+      })
+
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Table, TableRow, CellWithKind, TableHeader],
+        content:
+          '<table><tbody><tr><td data-kind="note"><p>a</p></td><td data-kind="plain"><p>b</p></td></tr></tbody></table>',
+      })
+      editor.commands.setTextSelection(3)
+
+      const firstCell = () => editor!.state.doc.firstChild!.firstChild!.firstChild!
+
+      expect(editor.can().setCellAttributes({ kind: null })).toBe(false)
+      expect(editor.can().setCellAttributes({ kind: undefined })).toBe(false)
+      expect(editor.can().setCellAttribute('kind', undefined)).toBe(false)
+      expect(editor.commands.setCellAttributes({ kind: null })).toBe(false)
+      expect(editor.commands.setCellAttributes({ kind: undefined })).toBe(false)
+      expect(editor.commands.setCellAttribute('kind', undefined)).toBe(false)
+      expect(firstCell().attrs.kind).toBe('note')
+
+      expect(editor.can().setCellAttributes({ kind: null, align: 'right' })).toBe(true)
+      expect(editor.commands.setCellAttributes({ kind: null, align: 'right' })).toBe(true)
+      expect(firstCell().attrs).toMatchObject({ kind: 'note', align: 'right' })
+    })
   })
 
   describe('setCellAttribute', () => {

@@ -163,6 +163,33 @@ describe('table row height', () => {
     expect(editor.getJSON()).toEqual(json)
   })
 
+  it('renders an exact height as its HTML reads back', () => {
+    editor = createEditor('<tr><td><p>a</p></td></tr><tr><td><p>b</p></td></tr>')
+
+    editor.commands.command(({ tr }) => {
+      tr.setNodeAttribute(1, 'height', { rule: 'exact', value: 0.004 })
+      tr.setNodeAttribute(1 + firstRow(editor!)!.nodeSize, 'height', {
+        rule: 'exact',
+        value: 40.004,
+      })
+
+      return true
+    })
+
+    const html = editor.getHTML()
+
+    // A height that rounds to 0 is no height, in the editor as in the parser.
+    expect(html).toContain('<tr><td>')
+    expect(html).toContain('style="height: 40px; --tt-table-row-exact-height: 40px;"')
+
+    editor.commands.setContent(html)
+
+    const rows = editor.state.doc.firstChild!.content.content
+
+    expect(rows.map(row => row.attrs.height)).toEqual([null, { rule: 'exact', value: 40 }])
+    expect(editor.getHTML()).toBe(html)
+  })
+
   it('sets the height of every row with selected cells', () => {
     editor = createEditor(
       '<tr><td><p>a</p></td></tr><tr><td><p>b</p></td></tr><tr><td><p>c</p></td></tr>',
