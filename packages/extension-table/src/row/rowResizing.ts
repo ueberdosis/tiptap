@@ -362,7 +362,14 @@ function rowAtPress(view: EditorView, event: MouseEvent, handleWidth: number): n
   const activeRow = findRowAtEdge(view, event, handleWidth)
 
   if (activeRow !== resizeState.activeRow) {
+    const before = view.state
+
     setMeta(view, { setActiveRow: activeRow })
+
+    // A transaction filter rejected the move, so the handle is still on the old row.
+    if (view.state === before) {
+      return -1
+    }
   }
 
   // A transaction listener can change the document in reply, and the row with it.
