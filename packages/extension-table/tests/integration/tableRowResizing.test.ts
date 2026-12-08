@@ -558,6 +558,65 @@ describe('row resizing', () => {
     expect(rowResizingPluginKey.getState(editor.state)?.dragging).not.toBeNull()
   })
 
+  it('recovers from a transaction filter that rejects the end of the drag once', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    let locked = true
+
+    editor.registerPlugin(
+      new Plugin({
+        filterTransaction: tr =>
+          !(locked && tr.getMeta(rowResizingPluginKey)?.setDragging === null),
+      }),
+    )
+
+    drag(editor, ROW_HEIGHT + 20)
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    // The end was rejected, so the drag and its preview are still there.
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).not.toBeNull()
+
+    locked = false
+
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+    mouse(paragraph, 'mousemove', 10)
+
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+    expect(editor.view.dom.querySelector('tr[data-tt-row-resize-preview]')).toBeNull()
+
+    drag(editor, ROW_HEIGHT + 30)
+    mouse(window, 'mouseup', ROW_HEIGHT + 30)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 72 })
+  })
+
+  it('ends a drag whose end was rejected on the next press', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    let locked = true
+
+    editor.registerPlugin(
+      new Plugin({
+        filterTransaction: tr =>
+          !(locked && tr.getMeta(rowResizingPluginKey)?.setDragging === null),
+      }),
+    )
+
+    drag(editor, ROW_HEIGHT + 20)
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+    locked = false
+
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+    mouse(paragraph, 'mousedown', ROW_HEIGHT - 2, 1)
+    mouse(window, 'mousemove', ROW_HEIGHT + 30, 1)
+    mouse(window, 'mouseup', ROW_HEIGHT + 30)
+
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 72 })
+  })
+
   it('stops listening to the window when a transaction filter rejects the start of the drag', () => {
     editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
 
@@ -766,6 +825,37 @@ describe('row resizing', () => {
     mouse(window, 'mouseup', ROW_HEIGHT + 20)
 
     expect(firstRowHeight(editor)).toBeNull()
+  })
+
+  it('leaves a double click on the corner of a cell to the column', () => {
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ resizable: true, rowResizable: true }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content:
+        '<table><tbody><tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>' +
+        '<tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>',
+    })
+
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+    const corner = { bubbles: true, cancelable: true, clientX: 98, clientY: ROW_HEIGHT - 2 }
+
+    paragraph.dispatchEvent(new MouseEvent('mousemove', corner))
+    // The column's handle needs `posAtCoords`, which finds nothing without a layout.
+    editor.view.dispatch(editor.state.tr.setMeta(columnResizingPluginKey, { setHandle: 2 }))
+    paragraph.dispatchEvent(new MouseEvent('dblclick', corner))
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: ROW_HEIGHT })
   })
 })
 
