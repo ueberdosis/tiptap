@@ -355,7 +355,8 @@ declare module '@tiptap/core' {
       /**
        * Insert a copy of a row right after it, with its cells' content and attributes. A row
        * with a cell that spans rows is not duplicated. With `select: false`, a cell selection
-       * keeps its corner cells, so a copy inserted between them is selected too.
+       * keeps its corner cells, so a copy inserted between them is selected too. A selection of
+       * whole columns also grows to include a copy of the last row.
        * @param options The index of the row, whether to select the copy (default true), and a
        * position inside the table (default: the selection), in the document as it is at this
        * step of a chain
@@ -368,6 +369,7 @@ declare module '@tiptap/core' {
        * Insert a copy of a column right after it, with its cells' content, attributes and
        * widths. A column with a cell that spans columns is not duplicated. With `select: false`,
        * a cell selection keeps its corner cells, so a copy inserted between them is selected too.
+       * A selection of whole rows also grows to include a copy of the last column.
        * @param options The index of the column, whether to select the copy (default true), and a
        * position inside the table (default: the selection), in the document as it is at this
        * step of a chain
@@ -689,9 +691,13 @@ export const Table = Node.create<TableOptions>({
         },
       fixTables: () =>
         runOnCurrentState((state, dispatch) => {
+          if (!dispatch) {
+            return true
+          }
+
           const tr = fixTables(state)
 
-          if (tr && dispatch) {
+          if (tr) {
             dispatch(tr)
           }
 
