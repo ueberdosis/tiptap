@@ -51,7 +51,7 @@ export const TableRow = Node.create<TableRowOptions>({
       /**
        * The row's height as a `RowHeight`, or `null` when the row sets none.
        */
-      height: createRowHeightAttribute(),
+      rowHeight: createRowHeightAttribute(),
     }
   },
 
@@ -72,7 +72,7 @@ export const TableRow = Node.create<TableRowOptions>({
     // row's cells. A row without a height of its own resets it, or the nested table's cells
     // would be clipped to the outer row. The reset falls through to a table style's height.
     const reset =
-      !normalizeRowHeight(node.attrs.height) && clipsToRowHeight(node.type.schema)
+      !normalizeRowHeight(node.attrs.rowHeight) && clipsToRowHeight(node.type.schema)
         ? { style: `${ROW_EXACT_HEIGHT_PROPERTY}: initial` }
         : {}
 

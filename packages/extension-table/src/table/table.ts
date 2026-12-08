@@ -122,7 +122,7 @@ export interface TableOptions {
    * Enables the resizing of rows by dragging the bottom edge of their cells. A dragged row
    * gets at least the new height, or exactly it when its height was exact, as in Word.
    * A double click on the edge removes the height, so the stylesheet decides it again.
-   * Needs the `height` attribute of `TableRow`.
+   * Needs the `rowHeight` attribute of `TableRow`.
    * @default false
    * @example true
    */
@@ -811,10 +811,10 @@ export const Table = Node.create<TableOptions>({
             // same value, a row taller than its content keeps its height.
             if (!enabled) {
               table.node.forEach((row, offset) => {
-                const height = normalizeRowHeight(row.attrs.height)
+                const height = normalizeRowHeight(row.attrs.rowHeight)
 
                 if (height?.rule === 'exact') {
-                  tr.setNodeAttribute(table.start + offset, 'height', {
+                  tr.setNodeAttribute(table.start + offset, 'rowHeight', {
                     ...height,
                     rule: 'atLeast',
                   })
