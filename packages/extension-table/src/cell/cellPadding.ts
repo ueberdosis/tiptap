@@ -2,6 +2,7 @@
 import type { Attribute } from '@tiptap/core'
 
 import { resolveStyleDeclaration } from '../utils/resolveStyleDeclaration.js'
+import { roundPixels } from '../utils/roundPixels.js'
 import { CELL_PADDING_PROPERTIES } from './cellPaddingProperties.js'
 
 /**
@@ -11,12 +12,6 @@ import { CELL_PADDING_PROPERTIES } from './cellPaddingProperties.js'
 export type CellPadding = { top?: number; right?: number; bottom?: number; left?: number }
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
-
-// Sides are kept to hundredths of a pixel, so a tiny side renders as `0px` and not in
-// exponent notation such as `1e-7px`, which the parser does not read.
-function roundPixels(size: number): number {
-  return Math.round(size * 100) / 100
-}
 
 /**
  * Normalizes unknown input into a cell padding: the sides with a number of at least 0,
