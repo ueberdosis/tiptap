@@ -131,6 +131,9 @@ export function cellPaddingStyle(value: unknown): string {
     .join('; ')
 }
 
+// A CSS number in pixels, with an optional sign and exponent, as in `+4px` or `1e2px`.
+const PIXELS = /^([+-]?(?:\d+|\d*\.\d+)(?:e[+-]?\d+)?)px$/i
+
 // Only pixel values are read: the attribute stores pixels. Like a browser, the declaration
 // that wins counts, even when it is not in pixels.
 function parseCellPadding(element: HTMLElement): CellPadding | null {
@@ -139,7 +142,7 @@ function parseCellPadding(element: HTMLElement): CellPadding | null {
 
   SIDES.forEach(side => {
     const value = resolveStyleDeclaration(style, CELL_PADDING_PROPERTIES[side])
-    const match = value ? /^([\d.]+)px$/i.exec(value) : null
+    const match = value ? PIXELS.exec(value) : null
 
     if (match) {
       padding[side] = Number(match[1])
