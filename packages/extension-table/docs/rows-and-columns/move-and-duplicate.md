@@ -31,9 +31,11 @@ To move the row or column of the cursor, take its index from the selection. [Bui
 
 ### Collaboration
 
-`moveRow()` deletes the moved rows and inserts them again at their new place, and leaves the other rows untouched. `moveColumn()` does the same with the cells of the moved columns, in each row. When two people edit the same document, an edit that someone else makes at the same moment in a row or cell that does not move is kept.
+`moveRow()` deletes the moved rows and inserts them again at their new place, and leaves the other rows untouched. `moveColumn()` does the same with the cells of the moved columns, in each row.
 
-An edit that someone else makes at the same moment in a moved row or cell can be lost. The same goes for a cell that changes between header cell and ordinary cell, because header cells stay in place.
+When two people edit the same document, an edit that someone else makes at the same moment in a row or column outside the range between the old and the new index is kept. In that range, an edit in a moved row or column, or in a row or column it passes, can be lost. For example, after `moveRow({ from: 0, to: 3 })`, an edit in rows 0 to 3 can be lost, and an edit in row 4 is kept.
+
+An edit in a cell that changes between header cell and ordinary cell can be lost too, because header cells stay in place.
 
 ### A table the cursor is not in
 
