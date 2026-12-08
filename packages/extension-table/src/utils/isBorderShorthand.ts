@@ -1,4 +1,4 @@
-import { isCssColor, isCssMathFunction } from './isCssColor.js'
+import { isCssColor, isCssMathFunction, isCssVariable } from './isCssColor.js'
 
 const LINE_STYLES = new Set([
   'none',
@@ -77,8 +77,6 @@ const LENGTH = new RegExp(
   'i',
 )
 
-const VAR = /^var\(.*\)$/i
-
 // Splits at spaces outside parentheses, so `rgb(0, 0, 0)` stays one part.
 function splitParts(value: string): string[] {
   const parts: string[] = []
@@ -124,7 +122,7 @@ export function isBorderShorthand(value: string): boolean {
   return (
     parts.length > 0 &&
     parts.every(part => {
-      if (VAR.test(part)) {
+      if (isCssVariable(part)) {
         return true
       }
 
