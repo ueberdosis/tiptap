@@ -2,7 +2,7 @@
 import type { DOMOutputSpec } from '@tiptap/pm/model'
 
 import {
-  CELL_BORDER_BLOCK_PROPERTY,
+  CELL_BORDER_BLOCK_WIDTH_PROPERTY,
   CELL_PADDING_BLOCK_PROPERTY,
   ROW_EXACT_HEIGHT_VALUE,
 } from '../row/rowHeightProperties.js'
@@ -18,7 +18,7 @@ const CELL_CONTENT_ATTRIBUTE = 'data-tt-cell-content'
 const WRAPPER_STYLE = 'display: flow-root'
 const CLIP_STYLE = [
   WRAPPER_STYLE,
-  `max-height: calc(${ROW_EXACT_HEIGHT_VALUE} - var(${CELL_PADDING_BLOCK_PROPERTY}, 0px) - var(${CELL_BORDER_BLOCK_PROPERTY}, 0px))`,
+  `max-height: calc(${ROW_EXACT_HEIGHT_VALUE} - var(${CELL_PADDING_BLOCK_PROPERTY}, 0px) - var(${CELL_BORDER_BLOCK_WIDTH_PROPERTY}, 0px))`,
   'overflow-y: clip',
 ].join('; ')
 
