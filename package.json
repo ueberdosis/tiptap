@@ -29,6 +29,7 @@
     "test:e2e:report": "playwright show-report",
     "test:release-scripts": "node --test .github/scripts/__tests__/*.test.mjs",
     "check:package-exports": "node scripts/check-package-exports.mjs",
+    "check:vue-types": "tsc -p packages/vue/tests/fixtures/menus/tsconfig.json",
     "test": "vp run build && vp run test:unit",
     "build": "vp run -r build",
     "build:demos": "vp run --filter ./demos --fail-if-no-match build:demos",

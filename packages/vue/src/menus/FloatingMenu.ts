@@ -4,6 +4,10 @@ import { PluginKey } from '@tiptap/pm/state'
 import type { PropType } from 'vue'
 import { defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue'
 
+interface FloatingMenuShouldShow {
+  (props: Parameters<NonNullable<FloatingMenuPluginProps['shouldShow']>>[0]): boolean
+}
+
 export const FloatingMenu = defineComponent({
   name: 'FloatingMenu',
 
@@ -43,7 +47,7 @@ export const FloatingMenu = defineComponent({
     },
 
     shouldShow: {
-      type: Function as PropType<Exclude<Required<FloatingMenuPluginProps>['shouldShow'], null>>,
+      type: Function as PropType<FloatingMenuShouldShow>,
       default: null,
     },
   },
