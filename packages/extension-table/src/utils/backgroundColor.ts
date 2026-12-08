@@ -2,11 +2,15 @@
 import type { Attribute } from '@tiptap/core'
 import { isValidCSSStyleValue } from '@tiptap/core'
 
-import { resolveStyleDeclaration } from './resolveStyleDeclaration.js'
+import type { StyleDeclaration } from './findStyleDeclaration.js'
+import { findStyleDeclaration } from './findStyleDeclaration.js'
+
+// The shorthand also sets the color, so a later `background` overrides `background-color`.
+const BACKGROUND_PROPERTIES = ['background-color', 'background']
 
 /**
- * Reads a cell's background color from the `background-color` declaration that wins in its
- * `style`, like a browser renders it.
+ * Reads a cell's background color from the `background-color` or `background` declaration
+ * that wins in its `style`, like a browser renders it.
  *
  * @param element - The table cell or header element
  * @returns The CSS color, or null
@@ -16,23 +20,69 @@ function parseBackgroundColor(element: HTMLElement): string | null {
 
   // The probe only chooses between declarations. A parser such as happy-dom's rejects valid
   // colors like `oklch()`, so a value it rejects is still kept when no other value is left.
-  return (
-    resolveStyleDeclaration(style, 'background-color', value => isColor(element, value)) ??
-    resolveStyleDeclaration(style, 'background-color', isValidCSSStyleValue)
-  )
+  const declaration =
+    findStyleDeclaration(style, BACKGROUND_PROPERTIES, candidate =>
+      isAccepted(element, candidate),
+    ) ??
+    findStyleDeclaration(style, BACKGROUND_PROPERTIES, ({ value }) => isValidCSSStyleValue(value))
+
+  if (!declaration) {
+    return null
+  }
+
+  if (declaration.property === 'background-color') {
+    return declaration.value
+  }
+
+  return findShorthandColor(element, declaration.value)
 }
 
 // Asks the CSS parser of the element's document, so `not-a-color` is skipped like in a browser.
-function isColor(element: HTMLElement, value: string): boolean {
+function isAccepted(element: HTMLElement, { property, value }: StyleDeclaration): boolean {
   if (!isValidCSSStyleValue(value)) {
     return false
   }
 
   const probe = element.ownerDocument.createElement('div').style
 
-  probe.setProperty('background-color', value)
+  probe.setProperty(property, value)
 
-  return probe.getPropertyValue('background-color') !== ''
+  return probe.getPropertyValue(property) !== ''
+}
+
+// Keeps the color as written. A shorthand without a color resets it, so it returns null.
+function findShorthandColor(element: HTMLElement, shorthand: string): string | null {
+  const parts = splitShorthand(shorthand)
+
+  return (
+    parts.findLast(part => isAccepted(element, { property: 'background-color', value: part })) ??
+    null
+  )
+}
+
+// Splits at spaces and commas outside parentheses, so `rgb(1, 2, 3)` stays one part.
+function splitShorthand(shorthand: string): string[] {
+  const parts: string[] = []
+  let current = ''
+  let depth = 0
+
+  for (const char of shorthand) {
+    if (char === '(') {
+      depth += 1
+    } else if (char === ')') {
+      depth = Math.max(depth - 1, 0)
+    } else if (depth === 0 && (char === ',' || /\s/.test(char))) {
+      parts.push(current)
+      current = ''
+      continue
+    }
+
+    current += char
+  }
+
+  parts.push(current)
+
+  return parts.filter(Boolean)
 }
 
 /**

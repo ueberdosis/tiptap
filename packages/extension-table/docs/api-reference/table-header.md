@@ -23,7 +23,7 @@ The same as [TableCell](./table-cell.md#attributes).
 | `colwidth`        | `number[] \| null`                      | `null`  | `colwidth`, comma separated       | The width in pixels of each column the cell spans                                                                       |
 | `align`           | `'left' \| 'center' \| 'right' \| null` | `null`  | `text-align` in the `style`       | The text alignment                                                                                                      |
 | `verticalAlign`   | `'top' \| 'middle' \| 'bottom' \| null` | `null`  | `vertical-align` in the `style`   | Where the content sits in the height of the row. See [Cell attributes](../cells/attributes.md#align-content-vertically) |
-| `backgroundColor` | `string \| null`                        | `null`  | `background-color` in the `style` | A CSS color                                                                                                             |
+| `backgroundColor` | `string \| null`                        | `null`  | `background-color` or `background` in the `style` | A CSS color                                                                                                             |
 
 ## Options
 

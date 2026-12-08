@@ -37,7 +37,7 @@ const editor = new Editor({
   content: '<p>Put the cursor here and insert a table.</p>',
 })
 
-document.querySelector('.insert-table').addEventListener('click', () => {
+document.querySelector('.insert-table')?.addEventListener('click', () => {
   editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
 })
 ```
