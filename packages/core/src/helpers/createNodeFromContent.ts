@@ -43,7 +43,13 @@ export function createNodeFromContent(
 
       // if the JSON Content is an array of nodes, create a fragment for each node
       if (isArrayContent) {
-        return Fragment.fromArray(content.map(item => schema.nodeFromJSON(item)))
+        const nodes = content.map(item => schema.nodeFromJSON(item))
+
+        if (options.errorOnInvalidContent) {
+          nodes.forEach(node => node.check())
+        }
+
+        return Fragment.fromArray(nodes)
       }
 
       const node = schema.nodeFromJSON(content)
