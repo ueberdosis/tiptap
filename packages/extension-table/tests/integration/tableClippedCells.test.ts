@@ -318,7 +318,12 @@ describe('clipped cells', () => {
   })
 
   it('follows the row resize preview and clears when the drag ends without a change', async () => {
-    editor = createEditor(doc(row(null, cell('abc'))))
+    const belowContentTable = {
+      ...table(row(null, cell('abc'))),
+      attrs: { rowResizeBelowContent: true },
+    }
+
+    editor = createEditor({ type: 'doc', content: [belowContentTable] })
     await measured()
 
     expect(marked(editor)).toEqual([])
