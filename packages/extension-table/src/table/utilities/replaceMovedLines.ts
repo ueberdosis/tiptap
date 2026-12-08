@@ -5,9 +5,11 @@ import { TableMap } from '@tiptap/pm/tables'
 /**
  * Turns the table at `table.pos` into `moved`, the result of `moveTableLines()`, with steps that
  * touch only what moves. Moved rows, or in each row the cells of moved columns, are deleted and
- * inserted at their new place, and every other row and cell keeps its node. So in a
- * collaborative editor, an edit made at the same time in a row or cell that does not move
- * survives the move.
+ * inserted at their new place, and every other row and cell keeps its node. In a
+ * collaborative editor, y-tiptap matches the moved table by node and keeps only the longest
+ * run of rows, or of cells in a row, that stays in order. So an edit made at the same time in
+ * a row or column outside the range between the old and the new index is kept. In that range,
+ * an edit in a moved row or column, or in one it passes, can be lost.
  *
  * A cell that lands in a slot of the other cell type, because header cells stay in place, gets
  * the new type with `setNodeMarkup()`.
