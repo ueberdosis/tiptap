@@ -69,6 +69,8 @@ The editor reads the rule from `data-tt-height-rule`, or from `mso-height-rule: 
 
 The editor reads pixels, points, inches, centimeters and millimeters, and stores the height in pixels. A height in another unit, such as `2em`, gives the row `null`.
 
+A table pasted as a new block keeps its row heights. A table pasted into an existing table loses them. The editor fills the existing cells with the pasted content and leaves out the pasted rows' heights, also for rows it adds to fit the paste.
+
 Word pastes a row from the clipboard as an exact row only when the row has `mso-height-rule: exactly`. Turn on the `wordClipboard` option of the table row to write it on each exact row of the HTML the editor copies. `getHTML()` does not have it.
 
 ```ts
