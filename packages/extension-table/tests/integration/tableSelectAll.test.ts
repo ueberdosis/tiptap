@@ -295,6 +295,58 @@ describe('select all in a table cell', () => {
       expect(selectedCellCount(editor)).toBe(2)
     })
 
+    it('selects only the cell from an empty paragraph followed by a horizontal rule', () => {
+      editor = createEditorWithRule(
+        '<table><tbody><tr><td><p></p><hr></td><td><p>b</p></td></tr></tbody></table>',
+      )
+      // Inside the empty paragraph of the first cell.
+      editor.commands.setTextSelection(4)
+
+      selectAll(editor)
+
+      expectFirstCellSelected()
+
+      selectAll(editor)
+
+      expect(selectedCellCount(editor)).toBe(2)
+    })
+
+    it('keeps a one-cell table when Delete follows the first select all', () => {
+      editor = createEditorWithRule(
+        '<table><tbody><tr><td><hr><p>text</p></td></tr></tbody></table>',
+      )
+      editor.commands.setTextSelection(textPos('text'))
+
+      selectAll(editor)
+
+      const { from, to } = editor.state.selection
+
+      expect(editor.state.doc.textBetween(from, to)).toBe('text')
+
+      editor.view.someProp('handleKeyDown', handle =>
+        handle(editor!.view, new KeyboardEvent('keydown', { key: 'Delete' })),
+      )
+
+      expect(editor.state.doc.firstChild?.type.name).toBe('table')
+      expect(editor.state.doc.textContent).toBe('')
+    })
+
+    it('selects the one-cell table on the second select all', () => {
+      editor = createEditorWithRule(
+        '<table><tbody><tr><td><hr><p>text</p></td></tr></tbody></table>',
+      )
+      editor.commands.setTextSelection(textPos('text'))
+
+      selectAll(editor)
+      selectAll(editor)
+
+      expect(selectedCellCount(editor)).toBe(1)
+
+      selectAll(editor)
+
+      expect(editor.state.selection).toBeInstanceOf(AllSelection)
+    })
+
     it('selects a cell that holds only a horizontal rule as a cell', () => {
       editor = createEditorWithRule(
         '<table><tbody><tr><td><hr></td><td><p>b</p></td></tr></tbody></table>',
