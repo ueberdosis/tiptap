@@ -39,6 +39,28 @@ The cell renders the value as an inline `background-color` style, so it shows in
 
 An empty value, or one with `;`, `{` or `}`, such as `'red; color: blue'`, renders nothing. Any other string goes into the style as it is, without a check that it is a color.
 
+If your app defines `backgroundColor` with `addGlobalAttributes()`, the built-in attribute now takes precedence on import, because node attributes are registered after global ones. Its `parseHTML` decides the value, and both `renderHTML` functions run. To keep your definition, remove it from `addGlobalAttributes()` and move it into `addAttributes()` of your extended cell and header node, after `...this.parent?.()`:
+
+```ts
+const CustomTableCell = TableCell.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      backgroundColor: {
+        default: null,
+        parseHTML: element => element.getAttribute('data-background-color'),
+        renderHTML: attributes =>
+          attributes.backgroundColor
+            ? { 'data-background-color': attributes.backgroundColor }
+            : {},
+      },
+    }
+  },
+})
+```
+
+Extend `TableHeader` the same way, and set `tableCell: false` and `tableHeader: false` in TableKit.
+
 ## Ignore a value in pasted HTML
 
 HTML pasted from Word, Google Docs or a web page can carry a cell's background color in its `style`, and the editor keeps it. To drop it, extend `TableCell` and `TableHeader` and give the attribute a `parseHTML` that returns `null`. A color set with a command still renders:
