@@ -104,6 +104,30 @@ describe('sortByColumn', () => {
     expect(editor.state.selection.$head.parent.textContent).toBe('b')
   })
 
+  it('collapses a text selection to a cursor when rows land between its ends', () => {
+    editor = createEditor(table(row('bb'), row('dd'), row('aa'), row('cc')))
+    const inside = (text: string) => cellPos(editor!, text) + 3
+
+    editor.commands.setTextSelection({ from: inside('bb'), to: inside('dd') })
+
+    expect(editor.commands.sortByColumn({ index: 0 })).toBe(true)
+    expect(grid(editor)).toEqual(['aa', 'bb', 'cc', 'dd'])
+    expect(editor.state.selection.empty).toBe(true)
+    expect(editor.state.selection.head).toBe(inside('dd'))
+  })
+
+  it('keeps a text selection across rows that stay next to each other', () => {
+    editor = createEditor(table(row('bb', '2'), row('dd', '3'), row('aa', '1'), row('cc', '4')))
+    const inside = (text: string) => cellPos(editor!, text) + 3
+
+    editor.commands.setTextSelection({ from: inside('bb'), to: inside('dd') })
+    editor.commands.sortByColumn({ index: 1 })
+
+    expect(grid(editor)).toEqual(['aa|1', 'bb|2', 'dd|3', 'cc|4'])
+    expect(editor.state.selection.from).toBe(inside('bb'))
+    expect(editor.state.selection.to).toBe(inside('dd'))
+  })
+
   it('keeps a cell selection on the same rows and columns', () => {
     editor = createEditor(table(row('c', '1'), row('a', '2'), row('b', '3')))
     // The first column of the first two rows.
