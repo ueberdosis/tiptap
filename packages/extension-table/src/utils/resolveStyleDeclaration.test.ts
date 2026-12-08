@@ -22,6 +22,13 @@ describe('resolveStyleDeclaration', () => {
     expect(resolveStyleDeclaration('color: not-a-color', 'color', isValid)).toBeNull()
   })
 
+  it('lets an empty custom property win, which sets nothing', () => {
+    expect(resolveStyleDeclaration('--a: 1px solid red; --a: ', '--a')).toBeNull()
+    expect(resolveStyleDeclaration('--a: 1px solid red; --a:;', '--a')).toBeNull()
+    expect(resolveStyleDeclaration('--a: red !important; --a: ', '--a')).toBe('red')
+    expect(resolveStyleDeclaration('--a: ; --a: red', '--a')).toBe('red')
+  })
+
   it('matches property names case-insensitively, custom properties case-sensitively', () => {
     expect(resolveStyleDeclaration('Background-Color: red', 'background-color')).toBe('red')
     expect(resolveStyleDeclaration('--A: 1px; --a: 2px', '--a')).toBe('2px')
