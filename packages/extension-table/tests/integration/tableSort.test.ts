@@ -1,4 +1,5 @@
 import { Editor } from '@tiptap/core'
+import Bold from '@tiptap/extension-bold'
 import Document from '@tiptap/extension-document'
 import Image from '@tiptap/extension-image'
 import Paragraph from '@tiptap/extension-paragraph'
@@ -102,6 +103,47 @@ describe('sortByColumn', () => {
     editor.commands.sortByColumn({ index: 0 })
 
     expect(editor.state.selection.$head.parent.textContent).toBe('b')
+  })
+
+  it('collapses a text selection to a cursor when rows land between its ends', () => {
+    editor = createEditor(table(row('bb'), row('dd'), row('aa'), row('cc')))
+    const inside = (text: string) => cellPos(editor!, text) + 3
+
+    editor.commands.setTextSelection({ from: inside('bb'), to: inside('dd') })
+
+    expect(editor.commands.sortByColumn({ index: 0 })).toBe(true)
+    expect(grid(editor)).toEqual(['aa', 'bb', 'cc', 'dd'])
+    expect(editor.state.selection.empty).toBe(true)
+    expect(editor.state.selection.head).toBe(inside('dd'))
+  })
+
+  it('keeps a text selection across rows that stay next to each other', () => {
+    editor = createEditor(table(row('bb', '2'), row('dd', '3'), row('aa', '1'), row('cc', '4')))
+    const inside = (text: string) => cellPos(editor!, text) + 3
+
+    editor.commands.setTextSelection({ from: inside('bb'), to: inside('dd') })
+    editor.commands.sortByColumn({ index: 1 })
+
+    expect(grid(editor)).toEqual(['aa|1', 'bb|2', 'dd|3', 'cc|4'])
+    expect(editor.state.selection.from).toBe(inside('bb'))
+    expect(editor.state.selection.to).toBe(inside('dd'))
+  })
+
+  it('keeps the stored marks of a cursor outside the table when sorting through pos', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Bold, Table, TableRow, TableCell, TableHeader],
+      content: `<p>before</p>${table(row('b'), row('a'))}`,
+    })
+    editor.commands.setTextSelection(3)
+    editor.commands.toggleBold()
+
+    expect(editor.commands.sortByColumn({ index: 0, pos: 10 })).toBe(true)
+    expect(grid(editor)).toEqual(['a', 'b'])
+    expect(editor.state.selection.head).toBe(3)
+
+    editor.commands.insertContent('x')
+
+    expect(editor.getHTML()).toContain('<p>be<strong>x</strong>fore</p>')
   })
 
   it('keeps a cell selection on the same rows and columns', () => {

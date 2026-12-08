@@ -38,6 +38,8 @@ The cell renders the value as an inline `vertical-align` style. When the editor 
 
 The alignment shows only when the row is taller than the content, such as next to a cell with more text or in a row with a height.
 
+A Markdown table has no vertical alignment, so writing one with the Markdown extension drops `verticalAlign`. Only `align` survives a Markdown round trip.
+
 ## Give a cell a background color
 
 `backgroundColor` is a CSS color such as `'#fef3c7'` or `'rgb(254, 243, 199)'`, or `null`, the default, which leaves the color to your CSS. Set it with `setCellAttributes()`, and pass `null` to remove it:
@@ -47,7 +49,7 @@ editor.chain().focus().setCellAttributes({ backgroundColor: '#fef3c7' }).run()
 editor.chain().focus().setCellAttributes({ backgroundColor: null }).run()
 ```
 
-The cell renders the value as an inline `background-color` style, so it shows in `getHTML()` without a stylesheet. The editor reads the color from that style too and keeps it as written, so `#fde68a` stays a hex color. It reads only `background-color`, not the `background` shorthand. When the style has `background-color` more than once, the editor keeps the value a browser would show, except that it does not read CSS comments, so a `;` inside a comment ends the declaration. A value marked `!important` wins over one that is not, and a later value wins over an earlier one. The editor keeps the value without `!important` and renders it without it, so a rule in your stylesheet marked `!important` can override it. A value that is not a valid color is skipped while another value is one. Outside a browser, such as with `generateJSON()` on a server, the DOM library may not know newer colors such as `oklch()`. A single value it does not know is still kept, but next to a color it knows, that color wins.
+The cell renders the value as an inline `background-color` style, so it shows in `getHTML()` without a stylesheet. The editor reads the color from that style too and keeps it as written, so `#fde68a` stays a hex color. It also reads the color of a `background` shorthand, such as `#fde68a` in `background: url(a.png) #fde68a`, because the shorthand sets the color too. A shorthand without a color clears it. When the style has `background-color` or `background` more than once, the editor keeps the value a browser would show, except that it does not read CSS comments, so a `;` inside a comment ends the declaration. A value marked `!important` wins over one that is not, and a later value wins over an earlier one. The editor keeps the value without `!important` and renders it without it, so a rule in your stylesheet marked `!important` can override it. A value that is not a valid color is skipped while another value is one. Outside a browser, such as with `generateJSON()` on a server, the DOM library may not know newer colors such as `oklch()`. A single value it does not know is still kept, but next to a color it knows, that color wins.
 
 An empty value, or one with `;`, `{` or `}`, such as `'red; color: blue'`, renders nothing. Any other string goes into the style as it is, without a check that it is a color.
 
@@ -147,6 +149,25 @@ Header cells are a node of their own. To give them the attribute too, extend `Ta
 
 If your extended cell already defines an attribute named `verticalAlign`, yours replaces the built-in one, because it comes after `...this.parent?.()`. Your `parseHTML` and `renderHTML` then decide how it is read and written. Remove yours to use the built-in one, or keep it if it stores other values.
 
+If your app defines `verticalAlign` with `addGlobalAttributes()`, the default and `parseHTML` of the built-in attribute now take precedence, so cells start with `null`. To keep your definition, remove it from `addGlobalAttributes()` and move it into `addAttributes()` of your extended cell and header node, after `...this.parent?.()`:
+
+```ts
+const CustomTableCell = TableCell.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      verticalAlign: {
+        default: 'top',
+        parseHTML: element => element.style.verticalAlign || 'top',
+        renderHTML: attributes => ({ style: `vertical-align: ${attributes.verticalAlign}` }),
+      },
+    }
+  },
+})
+```
+
+Extend `TableHeader` the same way, and set `tableCell: false` and `tableHeader: false` in TableKit.
+
 ## Attributes on the table
 
 An attribute that belongs to the whole table, such as striped rows, goes on the `Table` node. Extend `Table` the same way, and set the attribute with `updateAttributes()` while the cursor is in the table:
@@ -193,7 +214,7 @@ Both commands run on the cell of the cursor, or on every selected cell.
 | `name`   | `string` | The name of a cell attribute, such as `align` or one you added      |
 | `value`  | `any`    | The new value. `null` is stored, except for `colspan` and `rowspan` |
 
-`null` is stored as the value, except for `colspan` and `rowspan`, which go back to 1. `undefined` resets an attribute to its default. A required attribute has no default, so it keeps its value.
+`null` is stored as the value, except for `colspan` and `rowspan`, which go back to 1. `undefined` resets an attribute to its default. A required attribute has no default, so a reset leaves its value as it is. A new value for a required attribute is still set.
 
 Returns `true` when a selected cell changed. It returns `false` outside a table, when the cells do not define an attribute with that name, and when every selected cell already has that value. Values are compared deeply, so setting the same `colwidth` array again returns `false`.
 
@@ -203,6 +224,6 @@ Sets several attributes in one undo step.
 
 | Argument     | Type                  | Description                                                                                                                                                                                    |
 | ------------ | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `attributes` | `Record<string, any>` | Attribute names with their new values. `null` or `undefined` resets a value to its default, such as 1 for `colspan`. Unknown names and required attributes, which have no default, are skipped |
+| `attributes` | `Record<string, any>` | Attribute names with their new values. `null` or `undefined` resets a value to its default, such as 1 for `colspan`. Unknown names are skipped. A reset of a required attribute, which has no default, is skipped, but a new value is set |
 
 Returns `false` outside a table, and when every selected cell already has all of these values.

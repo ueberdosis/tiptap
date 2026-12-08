@@ -4,6 +4,7 @@ import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
 
 import type { TableMoveOptions } from '../table.js'
+import { hasBrokenGrid } from './hasBrokenGrid.js'
 import { moveTableLines } from './moveTableLines.js'
 import { positionInTable } from './positionInTable.js'
 import { replaceMovedLines } from './replaceMovedLines.js'
@@ -28,9 +29,7 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: Table
 
     const map = TableMap.get(table.node)
 
-    // A broken table has no grid to move lines in, until the editor repairs it. Column widths
-    // that do not match the cells do not break the grid.
-    if (map.problems?.some(problem => problem.type !== 'colwidth mismatch')) {
+    if (hasBrokenGrid(map)) {
       return false
     }
 
