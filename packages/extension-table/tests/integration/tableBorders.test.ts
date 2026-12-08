@@ -192,6 +192,37 @@ describe('table and cell borders', () => {
     expect(property('--tt-table-border-top')).toBe('')
     expect(property('--tt-table-border-inside-v')).toBe('none')
   })
+
+  it('passes the borders and the padding to a custom table view in HTMLAttributes', () => {
+    const received: Record<string, any>[] = []
+
+    class CustomTableView {
+      dom = document.createElement('table')
+
+      contentDOM = this.dom.appendChild(document.createElement('tbody'))
+
+      constructor(_node: unknown, _cellMinWidth: number, _view: unknown, attributes: object) {
+        received.push(attributes)
+      }
+    }
+
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ View: CustomTableView as never }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: table('--tt-table-cell-padding-top: 4px'),
+    })
+    editor.chain().setTextSelection(IN_TABLE).setTableBorders({ top: '1px solid red' }).run()
+
+    expect(received.at(-1)?.style).toContain('--tt-table-cell-padding-top: 4px')
+    expect(received.at(-1)?.style).toContain('--tt-table-border-top: 1px solid red')
+  })
 })
 
 describe('setTableBorders', () => {
