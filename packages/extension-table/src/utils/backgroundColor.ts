@@ -8,6 +8,8 @@ import { findStyleDeclaration } from './findStyleDeclaration.js'
 // The shorthand also sets the color, so a later `background` overrides `background-color`.
 const BACKGROUND_PROPERTIES = ['background-color', 'background']
 
+const COLOR_FUNCTION = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)\(.*\)$/i
+
 /**
  * Reads a cell's background color from the `background-color` or `background` declaration
  * that wins in its `style`, like a browser renders it.
@@ -54,8 +56,10 @@ function isAccepted(element: HTMLElement, { property, value }: StyleDeclaration)
 function findShorthandColor(element: HTMLElement, shorthand: string): string | null {
   const parts = splitShorthand(shorthand)
 
+  // A parser outside a browser may not know a color function, so its shape is enough then.
   return (
     parts.findLast(part => isAccepted(element, { property: 'background-color', value: part })) ??
+    parts.findLast(part => COLOR_FUNCTION.test(part)) ??
     null
   )
 }
