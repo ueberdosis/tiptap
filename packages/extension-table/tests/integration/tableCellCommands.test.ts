@@ -1,9 +1,10 @@
-import { Editor, Mark } from '@tiptap/core'
+import { Editor, Mark, Node } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
+import { GapCursor } from '@tiptap/pm/gapcursor'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const content =
@@ -247,6 +248,70 @@ describe('cell commands', () => {
       expect(editor.commands.setCellAttribute('align', 'right')).toBe(false)
     })
 
+    it('updates a cell selection whose later corner already has the value', () => {
+      editor = createEditor()
+      editor.commands.setTextSelection(LAST_CELL + 2)
+      editor.commands.setCellAttribute('align', 'right')
+      editor.commands.setCellSelection({ anchorCell: FIRST_CELL, headCell: LAST_CELL })
+
+      expect(editor.can().setCellAttribute('align', 'right')).toBe(true)
+      expect(editor.commands.setCellAttribute('align', 'right')).toBe(true)
+      expect(cells(editor).map(cell => cell.align)).toEqual(['right', 'right', 'right', 'right'])
+    })
+
+    it('acts on the cell next to a gap cursor between cells', () => {
+      editor = new Editor({
+        extensions: [
+          Document,
+          Paragraph,
+          Text,
+          Table,
+          TableRow.extend({ allowGapCursor: true }),
+          TableCell,
+          TableHeader,
+        ],
+        content,
+      })
+
+      const betweenFirstCells = 15
+      const rowEnd = 20
+
+      editor.view.dispatch(
+        editor.state.tr.setSelection(new GapCursor(editor.state.doc.resolve(betweenFirstCells))),
+      )
+
+      expect(editor.commands.setCellAttribute('align', 'right')).toBe(true)
+      expect(cells(editor).map(cell => cell.align)).toEqual([null, 'right', null, null])
+
+      editor.view.dispatch(
+        editor.state.tr.setSelection(new GapCursor(editor.state.doc.resolve(rowEnd))),
+      )
+
+      expect(editor.commands.setCellAttribute('align', 'center')).toBe(true)
+      expect(cells(editor).map(cell => cell.align)).toEqual([null, 'center', null, null])
+    })
+
+    it('resets to a default of undefined', () => {
+      const CellWithKind = TableCell.extend({
+        addAttributes() {
+          return { ...this.parent?.(), kind: { default: undefined } }
+        },
+      })
+
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Table, TableRow, CellWithKind, TableHeader],
+        content: '<table><tbody><tr><td><p>a</p></td></tr></tbody></table>',
+      })
+      editor.commands.setTextSelection(3)
+      const kind = () => editor!.state.doc.firstChild!.firstChild!.firstChild!.attrs.kind
+
+      expect(editor.can().setCellAttribute('kind', undefined)).toBe(false)
+      expect(editor.commands.setCellAttribute('kind', 'note')).toBe(true)
+      expect(editor.commands.setCellAttributes({ kind: null })).toBe(true)
+      expect(kind()).toBeUndefined()
+      expect(editor.commands.setCellAttribute('kind', undefined)).toBe(false)
+    })
+
     it('runs in a chain after another command', () => {
       editor = createEditor()
       editor.commands.setTextSelection(IN_FIRST_CELL)
@@ -280,6 +345,46 @@ describe('cell commands', () => {
       expect(cells(editor)[0].align).toBe('right')
       expect(editor.state.selection.$head.parent.type.name).toBe('paragraph')
       expect(editor.state.selection.from).toBe(IN_FIRST_CELL)
+    })
+
+    it('selects the cleared cell when its empty content has no cursor position', () => {
+      const Divider = Node.create({
+        name: 'divider',
+        group: 'block',
+        atom: true,
+        selectable: false,
+        renderHTML: () => ['hr'],
+      })
+      const CellWithDivider = TableCell.extend({ content: 'divider block*' })
+      const cell = (text: string) => ({
+        type: 'tableCell',
+        content: [{ type: 'divider' }, { type: 'paragraph', content: [{ type: 'text', text }] }],
+      })
+
+      editor = new Editor({
+        extensions: [
+          Document,
+          Paragraph,
+          Text,
+          Divider,
+          Table,
+          TableRow,
+          CellWithDivider,
+          TableHeader,
+        ],
+        content: {
+          type: 'doc',
+          content: [
+            { type: 'table', content: [{ type: 'tableRow', content: [cell('a'), cell('b')] }] },
+          ],
+        },
+      })
+
+      // Inside the paragraph of the first cell, after the divider.
+      editor.commands.setTextSelection(5)
+
+      expect(editor.commands.clearCells()).toBe(true)
+      expect(editor.state.selection.toJSON()).toEqual({ type: 'cell', anchor: 2, head: 2 })
     })
 
     it('empties every cell of a row', () => {

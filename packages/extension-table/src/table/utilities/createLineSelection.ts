@@ -1,13 +1,16 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
 
+import { hasBrokenGrid } from './hasBrokenGrid.js'
+
 /**
  * Creates a selection of a whole row or column of the table around a position.
  *
  * @param doc - The document.
  * @param line - The index of the row or the column.
  * @param pos - A position inside the table.
- * @returns The selection, or `null` when there is no table, no such row or column, or no cell.
+ * @returns The selection, or `null` when there is no table, no such row or column, no cell,
+ * or a broken grid.
  */
 export function createLineSelection(
   doc: PMNode,
@@ -30,6 +33,11 @@ export function createLineSelection(
 
   // Rows without cells give a valid row index but no cell to select.
   if (map.width === 0) {
+    return null
+  }
+
+  // Missing cells have no position to select.
+  if (hasBrokenGrid(map)) {
     return null
   }
 
