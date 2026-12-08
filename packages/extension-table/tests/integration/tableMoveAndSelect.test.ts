@@ -323,6 +323,95 @@ describe('moving and selecting rows and columns', () => {
     expect(editor.state.selection.from).toBe(TABLE_POS)
   })
 
+  describe('keeps a node selection on its node in rows of different length', () => {
+    // The second row is longer than the others, so its old position is inside another row
+    // after it moves.
+    const rowsOfDifferentLength =
+      '<table><tbody>' +
+      '<tr><td><p>a</p></td><td><p>b</p></td></tr>' +
+      '<tr><td><p>a longer row</p></td><td><p>y</p></td></tr>' +
+      '<tr><td><p>c</p></td><td><p>d</p></td></tr>' +
+      '</tbody></table>'
+
+    const posOf = (type: string, text: string) => {
+      let found = -1
+
+      editor!.state.doc.descendants((node, pos) => {
+        if (found === -1 && node.type.name === type && node.textContent === text) {
+          found = pos
+        }
+      })
+
+      return found
+    }
+
+    // Once the chain is dispatched, the table plugin turns a selected row or cell into a cell
+    // selection of its cells, so the test reads the selected text either way.
+    const selected = () => {
+      const { selection } = editor!.state
+
+      return selection instanceof NodeSelection ? selection.node.textContent : selectedText(editor!)
+    }
+
+    it.each([
+      [
+        'a row moved up',
+        'tableRow',
+        'a longer rowy',
+        'moveRow',
+        { from: 1, to: 0 },
+        'a longer rowy',
+      ],
+      [
+        'a row moved down',
+        'tableRow',
+        'a longer rowy',
+        'moveRow',
+        { from: 1, to: 2 },
+        'a longer rowy',
+      ],
+      [
+        'a row in a moved column',
+        'tableRow',
+        'a longer rowy',
+        'moveColumn',
+        { from: 1, to: 0 },
+        'ya longer row',
+      ],
+      ['a cell', 'tableCell', 'a longer row', 'moveRow', { from: 1, to: 0 }, 'a longer row'],
+      [
+        'a cell in a moved column',
+        'tableCell',
+        'a longer row',
+        'moveColumn',
+        { from: 0, to: 1 },
+        'a longer row',
+      ],
+      [
+        'a node in a cell',
+        'paragraph',
+        'a longer row',
+        'moveRow',
+        { from: 1, to: 2 },
+        'a longer row',
+      ],
+    ] as const)('%s', (_, type, text, command, move, after) => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+        content: rowsOfDifferentLength,
+      })
+
+      expect(
+        editor
+          .chain()
+          .setNodeSelection(posOf(type, text))
+          [command]({ ...move, select: false })
+          .run(),
+      ).toBe(true)
+      expect(selected()).toBe(after)
+    })
+  })
+
   it('finds no table for a selection of the whole document or a gap cursor before a table', () => {
     // The table first, so both selections start right before it.
     editor = new Editor({

@@ -68,7 +68,8 @@ export interface TableMoveOptions {
 
   /**
    * Whether to select the row or column where it lands. With `false`, a cursor stays in its
-   * cell, and a cell selection keeps its first and last cell, wherever they land.
+   * cell, a cell selection keeps its first and last cell, wherever they land, and a node
+   * selection stays on its node.
    * @default true
    */
   select?: boolean
