@@ -269,16 +269,27 @@ function moveSelection(
     // A short row moved into the range has no cell in some of its slots, and a row with a
     // merged cell can bring one that reaches past the range. A cell selection over either
     // would reach outside the range, so a cursor in the anchor cell takes its place.
-    // A row that was in the range before brings nothing new, unless a slot without a cell
-    // lands on a corner, where the selection needs a cell.
+    // A row that was in the range before brings nothing new, unless it lands on a corner
+    // with no cell there or with a merged cell that reaches past the range. The selection
+    // spans its corner cells, so it would widen to columns that were not selected.
     const bringsCellsOutside = () =>
       Array.from({ length: rect.bottom - rect.top }, (_, index) => rect.top + index).some(
         row =>
           (order[row] < rect.top || order[row] >= rect.bottom) &&
           (hasMissingSlot(newMap, rect, row) || hasCellAcrossEdge(newMap, rect, row)),
       )
+    const widensAtCorner = () => {
+      const corners = newMap.rectBetween(anchorSlot, headSlot)
 
-    if (anchorSlot === MISSING_SLOT || headSlot === MISSING_SLOT || bringsCellsOutside()) {
+      return corners.left !== rect.left || corners.right !== rect.right
+    }
+
+    if (
+      anchorSlot === MISSING_SLOT ||
+      headSlot === MISSING_SLOT ||
+      bringsCellsOutside() ||
+      widensAtCorner()
+    ) {
       return TextSelection.near(doc.resolve(move(selection.$anchorCell.pos) + 1))
     }
 
