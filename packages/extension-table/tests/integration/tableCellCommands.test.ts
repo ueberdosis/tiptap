@@ -289,6 +289,21 @@ describe('cell commands', () => {
 
       expect(editor.commands.setCellAttribute('align', 'center')).toBe(true)
       expect(cells(editor).map(cell => cell.align)).toEqual([null, 'center', null, null])
+
+      editor.commands.setContent(
+        '<table><tbody><tr><td><table><tbody>' +
+          '<tr><td><p>a</p></td><td><p>b</p></td></tr>' +
+          '</tbody></table></td></tr></tbody></table>',
+      )
+
+      const betweenNestedCells = 10
+
+      editor.view.dispatch(
+        editor.state.tr.setSelection(new GapCursor(editor.state.doc.resolve(betweenNestedCells))),
+      )
+
+      expect(editor.commands.setCellAttribute('align', 'right')).toBe(true)
+      expect(cells(editor).map(cell => cell.align)).toEqual([null, null, 'right'])
     })
 
     it('resets to a default of undefined', () => {
