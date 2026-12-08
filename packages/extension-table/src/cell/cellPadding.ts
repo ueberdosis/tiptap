@@ -12,8 +12,15 @@ export type CellPadding = { top?: number; right?: number; bottom?: number; left?
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
 
+// Sides are kept to hundredths of a pixel, so a tiny side renders as `0px` and not in
+// exponent notation such as `1e-7px`, which the parser does not read.
+function roundPixels(size: number): number {
+  return Math.round(size * 100) / 100
+}
+
 /**
- * Normalizes unknown input into a cell padding: the sides with a number of at least 0.
+ * Normalizes unknown input into a cell padding: the sides with a number of at least 0,
+ * rounded to hundredths of a pixel.
  *
  * @param value - A potential cell padding.
  * @returns A `CellPadding` with at least one side, or `null`.
@@ -29,7 +36,7 @@ export function normalizeCellPadding(value: unknown): CellPadding | null {
     const size = (value as Record<string, unknown>)[side]
 
     if (typeof size === 'number' && Number.isFinite(size) && size >= 0) {
-      padding[side] = size
+      padding[side] = roundPixels(size)
     }
   })
 
