@@ -1,14 +1,15 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Selection } from '@tiptap/pm/state'
 import { NodeSelection } from '@tiptap/pm/state'
-import { cellAround } from '@tiptap/pm/tables'
+import { cellAround, cellNear } from '@tiptap/pm/tables'
 
 import { isCellSelection } from './isCellSelection.js'
 
 /**
  * The cells a command on "the selected cells" acts on: every cell of a cell selection, the
- * cell of a node selection of a cell, or the cell around the head of any other selection. A text selection across several cells
- * counts only the cell its head is in.
+ * cell of a node selection of a cell, or the cell around the head of any other selection. A text
+ * selection across several cells counts only the cell its head is in. A gap cursor between cells
+ * counts the cell after it, or the one before it at the end of a row.
  *
  * @returns Each cell with its position, empty outside a table.
  */
@@ -26,7 +27,10 @@ export function getSelectedCells(selection: Selection): Array<{ node: PMNode; po
     return [{ node: selection.node, pos: selection.from }]
   }
 
-  const $cell = cellAround(selection.$head)
+  const { $head } = selection
+  // A gap cursor between the cells of a row acts on the cell next to it.
+  const $cell =
+    cellAround($head) ?? ($head.parent.type.spec.tableRole === 'row' ? cellNear($head) : null)
 
   if ($cell?.nodeAfter) {
     cells.push({ node: $cell.nodeAfter, pos: $cell.pos })
