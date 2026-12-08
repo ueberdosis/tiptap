@@ -71,6 +71,31 @@ describe('cell padding', () => {
     expect(firstCell(editor).attrs.padding).toEqual({ top: 0 })
   })
 
+  it('parses pixel values with a sign or an exponent and renders them back', () => {
+    editor = createEditor(
+      table(
+        '--tt-table-cell-padding-top: +4px; --tt-table-cell-padding-left: 1e2px; --tt-table-cell-padding-right: .5PX',
+        '--tt-table-cell-padding-top: 1e300px',
+      ),
+    )
+
+    expect(tableNode(editor).attrs.cellPadding).toEqual({ top: 4, right: 0.5, left: 100 })
+    expect(firstCell(editor).attrs.padding).toEqual({ top: 1e300 })
+
+    editor.commands.setContent(editor.getHTML())
+
+    expect(tableNode(editor).attrs.cellPadding).toEqual({ top: 4, right: 0.5, left: 100 })
+    expect(firstCell(editor).attrs.padding).toEqual({ top: 1e300 })
+  })
+
+  it('ignores values that are not a single CSS number in pixels', () => {
+    editor = createEditor(
+      table('--tt-table-cell-padding-top: 4.5.6px; --tt-table-cell-padding-left: 4px 2px'),
+    )
+
+    expect(tableNode(editor).attrs.cellPadding).toBeNull()
+  })
+
   it('parses the declaration that wins when a side is set more than once', () => {
     editor = createEditor(
       table(
