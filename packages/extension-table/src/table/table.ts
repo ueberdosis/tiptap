@@ -628,9 +628,13 @@ export const Table = Node.create<TableOptions>({
         },
       fixTables: () =>
         runOnCurrentState((state, dispatch) => {
+          if (!dispatch) {
+            return true
+          }
+
           const tr = fixTables(state)
 
-          if (tr && dispatch) {
+          if (tr) {
             dispatch(tr)
           }
 
