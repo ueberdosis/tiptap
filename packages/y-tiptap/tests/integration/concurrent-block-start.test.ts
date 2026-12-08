@@ -14,6 +14,45 @@ const splitWithPlugin = (view: EditorView) =>
     splitBlock(view.state, transaction => view.dispatch(transaction.setMeta('split', true))),
   ).toBe(true)
 
+const heading = (level: number, text: string) =>
+  schema.node('heading', { level }, schema.text(text))
+
+it.each([
+  { name: 'an H1 with the same text', siblings: () => [heading(1, 'AB')] },
+  { name: 'an identical H2', siblings: () => [heading(2, 'AB')] },
+  {
+    name: 'a paragraph and a copy of the original heading',
+    siblings: (view: EditorView) => [schema.node('paragraph'), view.state.doc.child(0)],
+  },
+])(
+  'keeps concurrent typing in the original heading when inserting $name above it',
+  ({ siblings }) => {
+    const firstDoc = new Y.Doc()
+    const secondDoc = new Y.Doc()
+    const fragment = firstDoc.getXmlFragment('prosemirror')
+    prosemirrorToYXmlFragment(schema.node('doc', null, heading(2, 'AB')), fragment)
+    syncDocuments(firstDoc, secondDoc)
+    const first = createTestView(firstDoc)
+    const second = createTestView(secondDoc)
+    try {
+      const inserted = siblings(first)
+      first.dispatch(first.state.tr.insert(0, inserted))
+      second.dispatch(second.state.tr.insertText('!', 2))
+      syncDocuments(firstDoc, secondDoc)
+
+      const expected = schema.node('doc', null, [...inserted, heading(2, 'A!B')])
+      for (const view of [first, second]) {
+        expect(view.state.doc.toJSON()).toEqual(expected.toJSON())
+      }
+    } finally {
+      first.destroy()
+      second.destroy()
+      firstDoc.destroy()
+      secondDoc.destroy()
+    }
+  },
+)
+
 it.each([
   {
     name: 'pressing Enter',
