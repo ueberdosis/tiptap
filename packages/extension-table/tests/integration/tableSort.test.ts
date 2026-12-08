@@ -477,6 +477,32 @@ describe('sortByColumn', () => {
     expect(editor.state.selection.$from.parent.textContent).toBe('X')
   })
 
+  it('keeps a cell selection that already covered a short row before the sort', () => {
+    editor = createEditor(table(row('3', 'X'), row('2'), row('1', 'Z')))
+    editor.commands.setCellSelection({
+      anchorCell: cellPos(editor, 'X'),
+      headCell: cellPos(editor, 'Z'),
+    })
+
+    expect(editor.commands.sortByColumn({ index: 0 })).toBe(true)
+    expect(grid(editor)).toEqual(['1|Z', '2|', '3|X'])
+    expect(editor.state.selection).toBeInstanceOf(CellSelection)
+  })
+
+  it('puts a cursor in the anchor cell when a short row from the range lands on a corner', () => {
+    editor = createEditor(table(row('2', 'X'), row('1'), row('3', 'Z')))
+    editor.commands.setCellSelection({
+      anchorCell: cellPos(editor, 'X'),
+      headCell: cellPos(editor, 'Z'),
+    })
+
+    expect(editor.commands.sortByColumn({ index: 0 })).toBe(true)
+    // The short row lands on the anchor corner of the range.
+    expect(editor.state.doc.firstChild!.child(0).textContent).toBe('1')
+    expect(editor.state.selection).toBeInstanceOf(TextSelection)
+    expect(editor.state.selection.$from.parent.textContent).toBe('X')
+  })
+
   it('puts a cursor in the anchor cell when a merged cell moves across the selected columns', () => {
     editor = createEditor(
       table(
