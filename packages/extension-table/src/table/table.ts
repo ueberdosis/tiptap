@@ -10,7 +10,7 @@ import {
   Node,
 } from '@tiptap/core'
 import type { DOMOutputSpec, Node as ProseMirrorNode } from '@tiptap/pm/model'
-import { TextSelection } from '@tiptap/pm/state'
+import { Selection, TextSelection } from '@tiptap/pm/state'
 import {
   addColumnAfter,
   addColumnBefore,
@@ -121,7 +121,7 @@ export interface TableOptions {
   /**
    * Enables the resizing of rows by dragging the bottom edge of their cells. A dragged row
    * gets at least the new height, or exactly it when its height was exact, as in Word.
-   * A double click on the edge removes the height, so the row fits its content again.
+   * A double click on the edge removes the height, so the stylesheet decides it again.
    * Needs the `height` attribute of `TableRow`.
    * @default false
    * @example true
@@ -316,7 +316,7 @@ declare module '@tiptap/core' {
        * Set a cell attribute on the selected cells. `null` is stored as it is, so an attribute
        * whose default is not `null` can hold `null`. Only `colspan` and `rowspan` go back to 1
        * for `null`, since they are counts. `undefined` resets the attribute to its default. A
-       * required attribute has no default and keeps its value.
+       * required attribute has no default, so a reset keeps its value. A new value is still set.
        * @param name The attribute name
        * @param value The attribute value
        * @returns True if a selected cell changed. False outside a table, if no selected cell
@@ -328,7 +328,7 @@ declare module '@tiptap/core' {
       /**
        * Set several attributes on the selected cells at once, in one undo step. `null` or
        * `undefined` resets an attribute to its default, so `colspan` and `rowspan` go back to 1.
-       * A required attribute has no default and keeps its value.
+       * A required attribute has no default, so a reset keeps its value. A new value is still set.
        * Names the cell does not define are skipped.
        * @param attributes The attributes and their values
        * @returns True if a selected cell changed, otherwise false
@@ -338,7 +338,8 @@ declare module '@tiptap/core' {
 
       /**
        * Empty the selected cells and keep the cells with their attributes. With a cell
-       * selection of a row or column, it clears the whole row or column.
+       * selection of a row or column, it clears the whole row or column. The cursor stays in a
+       * cleared cell, or the cell is selected when its empty content has no place for a cursor.
        * @returns True if a selected cell held more than the empty content a new cell gets,
        * which is an empty paragraph with the default schema, otherwise false
        * @example editor.commands.clearCells()
@@ -465,7 +466,8 @@ declare module '@tiptap/core' {
       /**
        * Insert a copy of a row right after it, with its cells' content and attributes. A row
        * with a cell that spans rows is not duplicated. With `select: false`, a cell selection
-       * keeps its corner cells, so a copy inserted between them is selected too.
+       * keeps its corner cells, so a copy inserted between them is selected too. A selection of
+       * whole columns also grows to include a copy of the last row.
        * @param options The index of the row, whether to select the copy (default true), and a
        * position inside the table (default: the selection), in the document as it is at this
        * step of a chain
@@ -478,6 +480,7 @@ declare module '@tiptap/core' {
        * Insert a copy of a column right after it, with its cells' content, attributes and
        * widths. A column with a cell that spans columns is not duplicated. With `select: false`,
        * a cell selection keeps its corner cells, so a copy inserted between them is selected too.
+       * A selection of whole rows also grows to include a copy of the last column.
        * @param options The index of the column, whether to select the copy (default true), and a
        * position inside the table (default: the selection), in the document as it is at this
        * step of a chain
@@ -867,9 +870,14 @@ export const Table = Node.create<TableOptions>({
 
             // A cursor inside the removed content would move to the next cell.
             if (!isCellSelection(tr.selection) && cells.length === 1) {
-              const cellStart = tr.mapping.slice(mapFrom).map(cells[0].pos + 1, -1)
+              const cellPos = tr.mapping.slice(mapFrom).map(cells[0].pos)
+              const cellEnd = cellPos + tr.doc.nodeAt(cellPos)!.nodeSize
+              const cursor = Selection.findFrom(tr.doc.resolve(cellPos + 1), 1, true)
 
-              tr.setSelection(TextSelection.near(tr.doc.resolve(cellStart)))
+              // Select the whole cell when its empty content has no place for a cursor.
+              tr.setSelection(
+                cursor && cursor.to < cellEnd ? cursor : CellSelection.create(tr.doc, cellPos),
+              )
             }
           }
 
@@ -931,9 +939,13 @@ export const Table = Node.create<TableOptions>({
         },
       fixTables: () =>
         runOnCurrentState((state, dispatch) => {
+          if (!dispatch) {
+            return true
+          }
+
           const tr = fixTables(state)
 
-          if (tr && dispatch) {
+          if (tr) {
             dispatch(tr)
           }
 
@@ -1063,7 +1075,8 @@ export const Table = Node.create<TableOptions>({
             }),
           ]
         : []),
-      ...(this.options.rowResizable && this.editor.isEditable
+      // Registered also while read-only, since `setEditable()` keeps the plugin list.
+      ...(this.options.rowResizable
         ? [
             rowResizing({
               handleWidth: this.options.handleWidth,
@@ -1089,7 +1102,13 @@ export const Table = Node.create<TableOptions>({
     }
 
     return ({ node, view, HTMLAttributes }) => {
-      const mergedAttributes = mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)
+      // The padding is not a rendered attribute, as `renderHTML` adds it to the style itself.
+      const cellPadding = cellPaddingStyle(node.attrs.cellPadding)
+      const mergedAttributes = mergeAttributes(
+        this.options.HTMLAttributes,
+        HTMLAttributes,
+        cellPadding ? { style: cellPadding } : {},
+      )
 
       return new View(node, this.options.cellMinWidth, view, mergedAttributes) as NodeView
     }

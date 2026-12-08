@@ -1,7 +1,13 @@
 import { Editor } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
-import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import {
+  rowResizingPluginKey,
+  Table,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -42,7 +48,10 @@ const createEditor = (content: object, clipToRowHeight = true, styleExact = fals
       Paragraph,
       Text,
       UndoRedo,
-      Table.configure({ HTMLAttributes: styleExact ? { class: 'style-exact' } : {} }),
+      Table.configure({
+        HTMLAttributes: styleExact ? { class: 'style-exact' } : {},
+        rowResizable: true,
+      }),
       TableRow,
       TableCell.configure({ clipToRowHeight }),
       TableHeader.configure({ clipToRowHeight }),
@@ -164,7 +173,8 @@ describe('clipped cells', () => {
       }
 
       const row = element.closest('tr') as HTMLElement
-      const rule = row.getAttribute('data-tt-height-rule')
+      const rule =
+        row.getAttribute('data-tt-row-resize-preview') ?? row.getAttribute('data-tt-height-rule')
       const exactRow = rule ? rule === 'exact' : isStyleExact(row)
       const maxHeight = exactRow && !expanded ? clipHeight : 'none'
 
@@ -270,6 +280,60 @@ describe('clipped cells', () => {
     const inZ = editor.state.doc.firstChild!.nodeSize + 4
 
     editor.chain().setTextSelection(inZ).insertContent('y').run()
+    await measured()
+
+    expect(marked(editor)).toEqual([])
+  })
+
+  it('forgets a table shown whole once it is replaced', async () => {
+    editor = createEditor({
+      type: 'doc',
+      content: [paragraph('p'), table(row(exact, cell('abc')))],
+    })
+    await measured()
+
+    const tablePos = editor.state.doc.firstChild!.nodeSize
+
+    expanded = true
+    editor.view.dispatch(editor.state.tr.insertText('x', tablePos + 4))
+    await measured()
+
+    const oldTableDOM = editor.view.nodeDOM(tablePos)
+
+    expanded = false
+    const tableEnd = tablePos + editor.state.doc.child(1).nodeSize
+    const selection = editor.state.selection
+
+    editor.view.dispatch(
+      editor.state.tr.replaceWith(tablePos, tableEnd, editor.schema.nodeFromJSON(paragraph('q'))),
+    )
+    await measured()
+
+    expect(editor.state.selection.eq(selection)).toBe(true)
+    expect(editor.view.dom.contains(oldTableDOM)).toBe(false)
+
+    editor.view.dom.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+
+    expect(frames.size).toBe(0)
+  })
+
+  it('follows the row resize preview and clears when the drag ends without a change', async () => {
+    editor = createEditor(doc(row(null, cell('abc'))))
+    await measured()
+
+    expect(marked(editor)).toEqual([])
+
+    const resize = (meta: object) =>
+      editor!.view.dispatch(editor!.state.tr.setMeta(rowResizingPluginKey, meta))
+
+    // Dragged from 60px to 40px, below the content, so the row shows as exact.
+    resize({ setActiveRow: 1 })
+    resize({ setDragging: { startHeight: 60, contentHeight: 60, offset: -20 } })
+    await measured()
+
+    expect(marked(editor)).toEqual(['abc'])
+
+    resize({ setDragging: null })
     await measured()
 
     expect(marked(editor)).toEqual([])

@@ -71,6 +71,31 @@ describe('cell padding', () => {
     expect(firstCell(editor).attrs.padding).toEqual({ top: 0 })
   })
 
+  it('parses pixel values with a sign or an exponent and renders them back', () => {
+    editor = createEditor(
+      table(
+        '--tt-table-cell-padding-top: +4px; --tt-table-cell-padding-left: 1e2px; --tt-table-cell-padding-right: .5PX',
+        '--tt-table-cell-padding-top: 1e300px',
+      ),
+    )
+
+    expect(tableNode(editor).attrs.cellPadding).toEqual({ top: 4, right: 0.5, left: 100 })
+    expect(firstCell(editor).attrs.padding).toEqual({ top: 1e300 })
+
+    editor.commands.setContent(editor.getHTML())
+
+    expect(tableNode(editor).attrs.cellPadding).toEqual({ top: 4, right: 0.5, left: 100 })
+    expect(firstCell(editor).attrs.padding).toEqual({ top: 1e300 })
+  })
+
+  it('ignores values that are not a single CSS number in pixels', () => {
+    editor = createEditor(
+      table('--tt-table-cell-padding-top: 4.5.6px; --tt-table-cell-padding-left: 4px 2px'),
+    )
+
+    expect(tableNode(editor).attrs.cellPadding).toBeNull()
+  })
+
   it('parses the declaration that wins when a side is set more than once', () => {
     editor = createEditor(
       table(
@@ -162,6 +187,43 @@ describe('cell padding', () => {
 
     expect(property('--tt-table-cell-padding-top')).toBe('')
     expect(property('--tt-table-cell-padding-left')).toBe('12px')
+  })
+
+  it('passes the padding to a custom table view in HTMLAttributes', () => {
+    const received: Record<string, any>[] = []
+
+    class CustomTableView {
+      dom: HTMLTableElement
+
+      contentDOM: HTMLTableSectionElement
+
+      constructor(
+        _node: unknown,
+        _cellMinWidth: number,
+        _view: unknown,
+        HTMLAttributes: Record<string, any>,
+      ) {
+        received.push(HTMLAttributes)
+        this.dom = document.createElement('table')
+        this.contentDOM = this.dom.appendChild(document.createElement('tbody'))
+      }
+    }
+
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ View: CustomTableView as never }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: table(),
+    })
+    editor.chain().setTextSelection(IN_TABLE).setTableCellPadding({ top: 6 }).run()
+
+    expect(received.at(-1)?.style).toContain('--tt-table-cell-padding-top: 6px')
   })
 
   it('keeps HTMLAttributes.style next to the padding in TableView', () => {
@@ -435,6 +497,19 @@ describe('setCellPadding', () => {
 
     expect(editor.commands.setCellPadding({ left: -1, bottom: 6 })).toBe(true)
     expect(paddings(editor)[0]).toEqual({ top: 4, bottom: 6, left: 2 })
+  })
+
+  it('ignores a side too large to store and keeps the previous padding', () => {
+    editor = twoCells()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setCellPadding({ top: Number.MAX_VALUE })).toBe(false)
+    expect(paddings(editor)[0]).toEqual({ top: 4, left: 2 })
+
+    editor.commands.setTableCellPadding({ top: 3 })
+
+    expect(editor.commands.setTableCellPadding({ top: Number.MAX_VALUE })).toBe(false)
+    expect(tableNode(editor).attrs.cellPadding).toEqual({ top: 3 })
   })
 
   it('sets the padding of a header cell too', () => {
