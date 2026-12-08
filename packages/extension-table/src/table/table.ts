@@ -43,6 +43,7 @@ import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllC
 import { duplicateLine } from './utilities/duplicateLine.js'
 import { getSelectedCells } from './utilities/getSelectedCells.js'
 import { isCellSelection } from './utilities/isCellSelection.js'
+import { isCollaborative } from './utilities/isCollaborative.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import { markCursorCell } from './utilities/markCursorCell.js'
 import { moveLine } from './utilities/moveLine.js'
@@ -300,7 +301,8 @@ declare module '@tiptap/core' {
       /**
        * Set a cell attribute on the selected cells. `null` is stored as it is, so an attribute
        * whose default is not `null` can hold `null`. Only `colspan` and `rowspan` go back to 1
-       * for `null`, since they are counts. `undefined` resets the attribute to its default.
+       * for `null`, since they are counts. `undefined` resets the attribute to its default. A
+       * required attribute has no default and keeps its value.
        * @param name The attribute name
        * @param value The attribute value
        * @returns True if a selected cell changed. False if the cell does not define the
@@ -313,6 +315,7 @@ declare module '@tiptap/core' {
       /**
        * Set several attributes on the selected cells at once, in one undo step. `null` or
        * `undefined` resets an attribute to its default, so `colspan` and `rowspan` go back to 1.
+       * A required attribute has no default and keeps its value.
        * Names the cell does not define are skipped.
        * @param attributes The attributes and their values
        * @returns True if a selected cell changed, otherwise false
@@ -424,9 +427,10 @@ declare module '@tiptap/core' {
        * numbers, so "Item 2" comes before "Item 10", and case is ignored. A table with a cell
        * that spans rows is not sorted.
        *
-       * Only the rows that change places move, so in a collaborative editor an edit made at
-       * the same time in a row that stays is kept. An edit in a row that moves can be lost,
-       * since a move deletes the row and inserts it again.
+       * Not available in a collaborative editor, where the y-sync plugin of the Collaboration
+       * extension is active. The shared document has no way to move a row, so a sort would
+       * delete and insert rows there, and an edit another user makes at the same time could
+       * be lost.
        * @param options The index of the column, the direction (default 'asc'), and a position
        * inside the table (default: the selection). In a chain, `pos` is read in the document
        * as the commands before it left it.
@@ -872,7 +876,13 @@ export const Table = Node.create<TableOptions>({
         },
       sortByColumn:
         ({ index, direction = 'asc', pos }) =>
-        ({ tr, dispatch }) => {
+        ({ tr, state, dispatch }) => {
+          // The collaboration binding rebuilds the sorted rows in the shared document, also
+          // rows that keep their index, so an edit made at the same time would be lost.
+          if (isCollaborative(state)) {
+            return false
+          }
+
           return sortRowsByColumn(tr, { index, direction, pos }, !!dispatch)
         },
     }
