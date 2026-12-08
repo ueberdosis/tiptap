@@ -1020,6 +1020,31 @@ describe('row resizing below the content', () => {
     expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: 22 })
   })
 
+  it('keeps at least when rowResizeBelowContent is turned off mid-drag', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, true, true)
+
+    drag(editor, ROW_HEIGHT - 20)
+    editor.commands.setRowResizeBelowContent(false)
+
+    const row = editor.view.dom.querySelector('tr') as HTMLElement
+
+    expect(row.getAttribute('data-tt-row-resize-preview')).toBe('atLeast')
+
+    mouse(window, 'mouseup', ROW_HEIGHT - 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 22 })
+  })
+
+  it('makes a row exact when rowResizeBelowContent is turned on mid-drag', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, true, false)
+
+    drag(editor, ROW_HEIGHT - 20)
+    editor.commands.setRowResizeBelowContent(true)
+    mouse(window, 'mouseup', ROW_HEIGHT - 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: 22 })
+  })
+
   it('keeps at least when the row stays taller than its content', () => {
     editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, true, true)
 
