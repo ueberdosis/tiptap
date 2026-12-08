@@ -28,12 +28,10 @@ function isHeaderRow(row: PMNode): boolean {
   return header
 }
 
-function hasMissingSlot(map: TableMap, rect: Rect): boolean {
-  for (let row = rect.top; row < rect.bottom; row += 1) {
-    for (let col = rect.left; col < rect.right; col += 1) {
-      if (map.map[row * map.width + col] === MISSING_SLOT) {
-        return true
-      }
+function hasMissingSlot(map: TableMap, rect: Rect, row: number): boolean {
+  for (let col = rect.left; col < rect.right; col += 1) {
+    if (map.map[row * map.width + col] === MISSING_SLOT) {
+      return true
     }
   }
 
@@ -259,34 +257,32 @@ function moveSelection(
     // would lose the part of a cell that spans columns past them.
     const anchorAtTop = anchor.top <= head.top
     const anchorAtLeft = anchor.left <= head.left
-    const cellAt = (top: boolean, left: boolean) => {
+    const slotAt = (top: boolean, left: boolean) => {
       const row = top ? rect.top : rect.bottom - 1
       const col = left ? rect.left : rect.right - 1
 
-      return tableStart + newMap.map[row * newMap.width + col]
+      return newMap.map[row * newMap.width + col]
     }
+    const anchorSlot = slotAt(anchorAtTop, anchorAtLeft)
+    const headSlot = slotAt(!anchorAtTop, !anchorAtLeft)
 
     // A short row moved into the range has no cell in some of its slots, and a row with a
     // merged cell can bring one that reaches past the range. A cell selection over either
     // would reach outside the range, so a cursor in the anchor cell takes its place.
-    // A row that was in the range before keeps its cells, so a merged cell it brings was
-    // already selected.
-    const bringsCellAcrossEdge = () =>
+    // A row that was in the range before brings nothing new, unless a slot without a cell
+    // lands on a corner, where the selection needs a cell.
+    const bringsCellsOutside = () =>
       Array.from({ length: rect.bottom - rect.top }, (_, index) => rect.top + index).some(
         row =>
           (order[row] < rect.top || order[row] >= rect.bottom) &&
-          hasCellAcrossEdge(newMap, rect, row),
+          (hasMissingSlot(newMap, rect, row) || hasCellAcrossEdge(newMap, rect, row)),
       )
 
-    if (hasMissingSlot(newMap, rect) || bringsCellAcrossEdge()) {
+    if (anchorSlot === MISSING_SLOT || headSlot === MISSING_SLOT || bringsCellsOutside()) {
       return TextSelection.near(doc.resolve(move(selection.$anchorCell.pos) + 1))
     }
 
-    return CellSelection.create(
-      doc,
-      cellAt(anchorAtTop, anchorAtLeft),
-      cellAt(!anchorAtTop, !anchorAtLeft),
-    )
+    return CellSelection.create(doc, tableStart + anchorSlot, tableStart + headSlot)
   }
 
   if (selection instanceof TextSelection) {

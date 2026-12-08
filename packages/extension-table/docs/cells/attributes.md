@@ -195,7 +195,7 @@ Both commands run on the cell of the cursor, or on every selected cell.
 
 `null` is stored as the value, except for `colspan` and `rowspan`, which go back to 1. `undefined` resets an attribute to its default. A required attribute has no default, so it keeps its value.
 
-Returns `true` when a selected cell changed. It returns `false` outside a table, when the cell does not define an attribute with that name, and when the cell already has that value. Older versions returned `true` and wrote nothing for an unknown name or an equal array such as `colwidth`, and changed nothing in a cell selection whose anchor or head cell, whichever comes later in the document, already had the value.
+Returns `true` when a selected cell changed. It returns `false` outside a table, when the cells do not define an attribute with that name, and when every selected cell already has that value. Values are compared deeply, so setting the same `colwidth` array again returns `false`.
 
 ### setCellAttributes()
 
