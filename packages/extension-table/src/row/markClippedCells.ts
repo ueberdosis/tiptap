@@ -7,6 +7,8 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { findCellContent } from '../utils/cellContent.js'
 import { normalizeRowHeight } from './rowHeight.js'
 import { ROW_STYLE_EXACT_HEIGHT_PROPERTY } from './rowHeightProperties.js'
+import { ROW_RESIZE_PREVIEW_ATTRIBUTE } from './rowResizePreviewAttribute.js'
+import { rowResizingPluginKey } from './rowResizing.js'
 
 export const markClippedCellsPluginKey = new PluginKey<DecorationSet>('markClippedCells')
 
@@ -37,6 +39,12 @@ function hasStyleExactHeight(row: Element): boolean {
 }
 
 function isExactRow(row: PMNode, dom: Node | null): boolean {
+  const previewRule = dom instanceof Element ? dom.getAttribute(ROW_RESIZE_PREVIEW_ATTRIBUTE) : null
+
+  if (previewRule) {
+    return previewRule === 'exact'
+  }
+
   const height = normalizeRowHeight(row.attrs.height)
 
   if (height) {
@@ -137,6 +145,7 @@ function sizeOf(element: Element): string {
  * style makes exact, and no cell. A table is also measured again when the content of its
  * clipped cells changes size, for example when a column gets narrower or a font loads, and
  * when the pointer, the focus or the cursor leaves a cell that a stylesheet showed whole.
+ * While a row is dragged to a new height, its table is measured with the previewed height.
  */
 export function markClippedCells(): Plugin<DecorationSet> {
   return new Plugin<DecorationSet>({
@@ -283,8 +292,9 @@ export function markClippedCells(): Plugin<DecorationSet> {
           return false
         })
 
-        // The elements of a table that is gone.
+        // Tables that are gone and their elements.
         observed.forEach(element => !view.dom.contains(element) && unobserve(element))
+        shownWhole.forEach(tableDOM => !view.dom.contains(tableDOM) && shownWhole.delete(tableDOM))
 
         if (clipped.length === before.size && clipped.every(pos => before.has(pos))) {
           return
@@ -315,6 +325,16 @@ export function markClippedCells(): Plugin<DecorationSet> {
         schedule()
       }
 
+      const measureRowTable = (rowPos: number) => {
+        const rowDOM = rowPos > -1 ? view.nodeDOM(rowPos) : null
+        const tableDOM = rowDOM instanceof Element ? findOutermostTableDOM(view, rowDOM) : null
+
+        if (tableDOM) {
+          measured.delete(tableDOM)
+          schedule()
+        }
+      }
+
       view.dom.addEventListener('mouseout', measureShownWhole)
       view.dom.addEventListener('focusout', measureShownWhole)
 
@@ -329,6 +349,16 @@ export function markClippedCells(): Plugin<DecorationSet> {
 
           if (view.state.doc !== previousState.doc) {
             schedule()
+          }
+
+          // The row resize preview changes the row's height without a change of the document.
+          const resizing = rowResizingPluginKey.getState(view.state)
+
+          if (
+            resizing &&
+            resizing.dragging !== rowResizingPluginKey.getState(previousState)?.dragging
+          ) {
+            measureRowTable(resizing.activeRow)
           }
         },
         destroy() {
