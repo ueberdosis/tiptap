@@ -14,9 +14,9 @@ The node is named `tableRow` and renders as `<tr>`. Its content is `(tableCell |
 
 ## Attributes
 
-| Attribute | Type                                                                        | Default | HTML                                                                                            | Description                                                                          |
-| --------- | --------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `height`  | `{ rule: 'auto' } \| { rule: 'atLeast' \| 'exact', value: number } \| null` | `null`  | `data-tt-height-rule` on `<tr>`, plus `height` and `--tt-table-row-exact-height` in its `style` | The row's height in pixels, with its rule. See [Row heights](../size/row-heights.md) |
+| Attribute   | Type                                                                        | Default | HTML                                                                                            | Description                                                                          |
+| ----------- | --------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `rowHeight` | `{ rule: 'auto' } \| { rule: 'atLeast' \| 'exact', value: number } \| null` | `null`  | `data-tt-height-rule` on `<tr>`, plus `height` and `--tt-table-row-exact-height` in its `style` | The row's height in pixels, with its rule. See [Row heights](../size/row-heights.md) |
 
 ## Options
 
