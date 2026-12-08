@@ -36,7 +36,7 @@ export default {
 
   computed: {
     canSetHeight() {
-      return this.editor.can().updateAttributes('tableRow', { height: this.auto })
+      return this.editor.can().updateAttributes('tableRow', { rowHeight: this.auto })
     },
 
     rowHeight() {
@@ -46,7 +46,7 @@ export default {
         const node = $from.node(depth)
 
         if (node.type.name === 'tableRow') {
-          return `height: ${JSON.stringify(node.attrs.height)}`
+          return `rowHeight: ${JSON.stringify(node.attrs.rowHeight)}`
         }
       }
 
@@ -55,8 +55,8 @@ export default {
   },
 
   methods: {
-    setHeight(height) {
-      this.editor.chain().focus().updateAttributes('tableRow', { height }).run()
+    setHeight(rowHeight) {
+      this.editor.chain().focus().updateAttributes('tableRow', { rowHeight }).run()
     },
   },
 

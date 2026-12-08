@@ -25,10 +25,10 @@ The width of a column is stored on its cells in `colwidth`, an array of pixel wi
 
 The height of a row is stored on the row:
 
-| Attribute  | Node | Value                                                          |
-| ---------- | ---- | -------------------------------------------------------------- |
-| `colwidth` | cell | `[180]`, `[180, 120]` for a cell across two columns, or `null` |
-| `height`   | row  | `{ rule: 'exact', value: 40 }` or `null`                       |
+| Attribute   | Node | Value                                                          |
+| ----------- | ---- | -------------------------------------------------------------- |
+| `colwidth`  | cell | `[180]`, `[180, 120]` for a cell across two columns, or `null` |
+| `rowHeight` | row  | `{ rule: 'exact', value: 40 }` or `null`                       |
 
 [Table and column widths](../size/widths.md) and [Row heights](../size/row-heights.md) explain how each value changes the table.
 

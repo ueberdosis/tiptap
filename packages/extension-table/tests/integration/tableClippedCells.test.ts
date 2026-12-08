@@ -27,9 +27,9 @@ const cell = (text: string, rowspan = 1) => ({
 
 const header = (text: string) => ({ ...cell(text), type: 'tableHeader' })
 
-const row = (height: unknown, ...cells: object[]) => ({
+const row = (rowHeight: unknown, ...cells: object[]) => ({
   type: 'tableRow',
-  attrs: { height },
+  attrs: { rowHeight },
   content: cells,
 })
 
@@ -436,7 +436,7 @@ describe('clipped cells', () => {
     expect(marked(editor)).toEqual(['abc'])
 
     editor.commands.command(({ tr }) => {
-      tr.setNodeAttribute(1, 'height', null)
+      tr.setNodeAttribute(1, 'rowHeight', null)
 
       return true
     })

@@ -57,7 +57,7 @@ const drag = (editor: Editor, toY: number) => {
   mouse(window, 'mousemove', toY, 1)
 }
 
-const firstRowHeight = (editor: Editor) => editor.state.doc.firstChild?.firstChild?.attrs.height
+const firstRowHeight = (editor: Editor) => editor.state.doc.firstChild?.firstChild?.attrs.rowHeight
 
 describe('row resizing', () => {
   let editor: Editor | undefined
@@ -294,9 +294,9 @@ describe('row resizing', () => {
 
     const rows = editor.state.doc.firstChild!.content.content
 
-    expect(rows[0].attrs.height).toBeNull()
+    expect(rows[0].attrs.rowHeight).toBeNull()
     expect(rows[1].textContent).toBe('ab')
-    expect(rows[1].attrs.height).toEqual({ rule: 'atLeast', value: 62 })
+    expect(rows[1].attrs.rowHeight).toEqual({ rule: 'atLeast', value: 62 })
   })
 
   it('goes on with the drag when the attributes of the dragged row change mid-drag', () => {
@@ -304,7 +304,7 @@ describe('row resizing', () => {
     editor.commands.setTextSelection(3)
 
     drag(editor, ROW_HEIGHT + 20)
-    editor.commands.updateAttributes('tableRow', { height: { rule: 'atLeast', value: 10 } })
+    editor.commands.updateAttributes('tableRow', { rowHeight: { rule: 'atLeast', value: 10 } })
 
     expect(rowResizingPluginKey.getState(editor.state)?.activeRow).toBe(1)
 
@@ -331,7 +331,7 @@ describe('row resizing', () => {
 
     expect(rows).toHaveLength(1)
     expect(rows[0].textContent).toBe('cd')
-    expect(rows[0].attrs.height).toBeNull()
+    expect(rows[0].attrs.rowHeight).toBeNull()
     expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
   })
 
@@ -581,7 +581,11 @@ describe('row resizing', () => {
 
     const rows = editor.state.doc.firstChild!.content.content
 
-    expect(rows.map(row => row.attrs.height)).toEqual([null, { rule: 'atLeast', value: 62 }, null])
+    expect(rows.map(row => row.attrs.rowHeight)).toEqual([
+      null,
+      { rule: 'atLeast', value: 62 },
+      null,
+    ])
   })
 
   it('resizes the row of a nested table, not the row around it', () => {
@@ -600,8 +604,8 @@ describe('row resizing', () => {
     const outerRow = editor.state.doc.firstChild!.firstChild!
     const innerRow = outerRow.firstChild!.firstChild!.firstChild!
 
-    expect(outerRow.attrs.height).toBeNull()
-    expect(innerRow.attrs.height).toEqual({ rule: 'atLeast', value: 62 })
+    expect(outerRow.attrs.rowHeight).toBeNull()
+    expect(innerRow.attrs.rowHeight).toEqual({ rule: 'atLeast', value: 62 })
   })
 
   it('adds no stylesheet with injectCSS turned off, and still writes the height', () => {
@@ -778,8 +782,8 @@ describe('row resizing', () => {
     const rows = editor.state.doc.firstChild!.content.content
 
     expect(rows.map(row => row.textContent)).toEqual(['', 'ab', 'cd'])
-    expect(rows[0].attrs.height).toBeNull()
-    expect(rows[1].attrs.height).toEqual({ rule: 'atLeast', value: 62 })
+    expect(rows[0].attrs.rowHeight).toBeNull()
+    expect(rows[1].attrs.rowHeight).toEqual({ rule: 'atLeast', value: 62 })
   })
 
   it('draws no handle for a missing cell of a short row', () => {
