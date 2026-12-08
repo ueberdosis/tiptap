@@ -60,7 +60,7 @@ editor.chain().focus().duplicateRow({ index: 1 }).run()
 editor.chain().focus().duplicateColumn({ index: 0 }).run()
 ```
 
-The copy has the content and attributes of the original. Header cells stay header cells, so the copy of a header row is a second header row, and the copy of a header column a second header column. The whole copy is selected afterwards, unless you pass `select: false`, which keeps the selection where it was. With `select: false`, a cell selection keeps its corner cells, so a copy inserted between them is selected too.
+The copy has the content and attributes of the original. Header cells stay header cells, so the copy of a header row is a second header row, and the copy of a header column a second header column. The whole copy is selected afterwards, unless you pass `select: false`, which keeps the selection where it was. With `select: false`, a cell selection keeps its corner cells, so a copy inserted between them is selected too. A selection of whole rows also grows to include a copy of the last column, and a selection of whole columns a copy of the last row.
 
 A merged cell can stop a copy. When a cell spans rows 1 and 2, `duplicateRow()` returns `false` for both, because a copy of only one of them would cut the cell in half. `duplicateColumn()` does the same for a cell merged across columns.
 
@@ -97,7 +97,7 @@ Inserts a copy of a row right after it, and selects the copy. See [Duplicate a r
 | `select` | `boolean` | `true`        | Whether to select the copy                           |
 | `pos`    | `number`  | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, for an `index` with no row, and for a row that a merged cell spans together with another row.
+Returns `false` outside a table, for a `pos` outside the document, for an `index` with no row, and for a row that a merged cell spans together with another row. A table that is [broken](../guides/html-and-markdown.md#repair-a-broken-table) until the editor repairs it, or whose rows have no cells, returns `false` as well.
 
 ### duplicateColumn()
 
