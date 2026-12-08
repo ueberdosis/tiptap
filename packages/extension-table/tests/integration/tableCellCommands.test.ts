@@ -4,6 +4,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
+import { GapCursor } from '@tiptap/pm/gapcursor'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const content =
@@ -256,6 +257,38 @@ describe('cell commands', () => {
       expect(editor.can().setCellAttribute('align', 'right')).toBe(true)
       expect(editor.commands.setCellAttribute('align', 'right')).toBe(true)
       expect(cells(editor).map(cell => cell.align)).toEqual(['right', 'right', 'right', 'right'])
+    })
+
+    it('acts on the cell next to a gap cursor between cells', () => {
+      editor = new Editor({
+        extensions: [
+          Document,
+          Paragraph,
+          Text,
+          Table,
+          TableRow.extend({ allowGapCursor: true }),
+          TableCell,
+          TableHeader,
+        ],
+        content,
+      })
+
+      const betweenFirstCells = 15
+      const rowEnd = 20
+
+      editor.view.dispatch(
+        editor.state.tr.setSelection(new GapCursor(editor.state.doc.resolve(betweenFirstCells))),
+      )
+
+      expect(editor.commands.setCellAttribute('align', 'right')).toBe(true)
+      expect(cells(editor).map(cell => cell.align)).toEqual([null, 'right', null, null])
+
+      editor.view.dispatch(
+        editor.state.tr.setSelection(new GapCursor(editor.state.doc.resolve(rowEnd))),
+      )
+
+      expect(editor.commands.setCellAttribute('align', 'center')).toBe(true)
+      expect(cells(editor).map(cell => cell.align)).toEqual([null, 'center', null, null])
     })
 
     it('runs in a chain after another command', () => {
