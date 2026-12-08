@@ -1,4 +1,5 @@
 import { Editor } from '@tiptap/core'
+import Bold from '@tiptap/extension-bold'
 import Document from '@tiptap/extension-document'
 import Image from '@tiptap/extension-image'
 import Paragraph from '@tiptap/extension-paragraph'
@@ -126,6 +127,23 @@ describe('sortByColumn', () => {
     expect(grid(editor)).toEqual(['aa|1', 'bb|2', 'dd|3', 'cc|4'])
     expect(editor.state.selection.from).toBe(inside('bb'))
     expect(editor.state.selection.to).toBe(inside('dd'))
+  })
+
+  it('keeps the stored marks of a cursor outside the table when sorting through pos', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Bold, Table, TableRow, TableCell, TableHeader],
+      content: `<p>before</p>${table(row('b'), row('a'))}`,
+    })
+    editor.commands.setTextSelection(3)
+    editor.commands.toggleBold()
+
+    expect(editor.commands.sortByColumn({ index: 0, pos: 10 })).toBe(true)
+    expect(grid(editor)).toEqual(['a', 'b'])
+    expect(editor.state.selection.head).toBe(3)
+
+    editor.commands.insertContent('x')
+
+    expect(editor.getHTML()).toContain('<p>be<strong>x</strong>fore</p>')
   })
 
   it('keeps a cell selection on the same rows and columns', () => {
