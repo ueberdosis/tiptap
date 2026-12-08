@@ -145,6 +145,25 @@ Header cells are a node of their own. To give them the attribute too, extend `Ta
 
 If your extended cell already defines an attribute named `verticalAlign`, yours replaces the built-in one, because it comes after `...this.parent?.()`. Your `parseHTML` and `renderHTML` then decide how it is read and written. Remove yours to use the built-in one, or keep it if it stores other values.
 
+If your app defines `verticalAlign` with `addGlobalAttributes()`, the default and `parseHTML` of the built-in attribute now take precedence, so cells start with `null`. To keep your definition, remove it from `addGlobalAttributes()` and move it into `addAttributes()` of your extended cell and header node, after `...this.parent?.()`:
+
+```ts
+const CustomTableCell = TableCell.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      verticalAlign: {
+        default: 'top',
+        parseHTML: element => element.style.verticalAlign || 'top',
+        renderHTML: attributes => ({ style: `vertical-align: ${attributes.verticalAlign}` }),
+      },
+    }
+  },
+})
+```
+
+Extend `TableHeader` the same way, and set `tableCell: false` and `tableHeader: false` in TableKit.
+
 ## Attributes on the table
 
 An attribute that belongs to the whole table, such as striped rows, goes on the `Table` node. Extend `Table` the same way, and set the attribute with `updateAttributes()` while the cursor is in the table:
