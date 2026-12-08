@@ -44,6 +44,15 @@ export const ySyncPlugin = (
       forgetSyncedDoc()
     }
   }
+  const localChanges = new WeakMap<PMNode, readonly Transaction[]>()
+  const rememberLocalChange = (transaction: Transaction, remote: boolean) => {
+    if (!transaction.docChanged || remote) {
+      return
+    }
+    const earlier =
+      transaction.getMeta('appendedTransaction') && localChanges.get(transaction.before)
+    localChanges.set(transaction.doc, earlier ? [...earlier, transaction] : [transaction])
+  }
   const plugin = new Plugin<SyncPluginState>({
     // Keep local changes out while the editor cannot show all shared content
     filterTransaction: transaction =>
@@ -93,6 +102,8 @@ export const ySyncPlugin = (
         rememberDocFromYjs(tr)
         pluginState.isUndoRedoOperation =
           change !== undefined && !!change.isChangeOrigin && !!change.isUndoRedoOperation
+
+        rememberLocalChange(tr, pluginState.isChangeOrigin)
 
         if (
           binding.prosemirrorView === null ||
@@ -161,7 +172,7 @@ export const ySyncPlugin = (
       onFirstRender()
 
       return {
-        update: () => {
+        update: (_, previousState) => {
           const pluginState = getSyncPluginState(view.state)
 
           if (pluginState.snapshot != null || pluginState.prevSnapshot != null) {
@@ -199,7 +210,13 @@ export const ySyncPlugin = (
             () => {
               pluginState.doc.transact(tr => {
                 tr.meta.set('addToHistory', pluginState.addToHistory)
-                binding._prosemirrorChanged(view.state.doc)
+                const document = view.state.doc
+                const changes = localChanges.get(document)
+                localChanges.delete(document)
+                binding._prosemirrorChanged(
+                  document,
+                  changes?.[0].before === previousState.doc ? changes : undefined,
+                )
               }, ySyncPluginKey)
             },
             () => {
