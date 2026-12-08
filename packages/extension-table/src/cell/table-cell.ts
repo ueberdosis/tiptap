@@ -22,7 +22,7 @@ export interface TableCellOptions {
    * Wraps the content of each cell, so it is clipped in a row with an exact height.
    * Without this option, an exact row grows with its content like one with a minimum
    * height. Set `--tt-table-cell-padding-block` to the top and bottom padding of the cell
-   * together, and `--tt-table-cell-border-block` to the part of its top and bottom borders
+   * together, and `--tt-table-cell-border-block-width` to the part of its top and bottom borders
    * in the row height, so the content is clipped inside them. The content sits one element
    * deeper, so a selector such as `td > p` no longer matches it.
    * @default false

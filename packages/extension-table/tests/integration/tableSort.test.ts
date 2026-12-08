@@ -39,6 +39,19 @@ const grid = (editor: Editor) => {
   return rows
 }
 
+// The position right before the cell with this text.
+const cellPos = (editor: Editor, text: string) => {
+  let found = -1
+
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name === 'tableCell' && node.textContent === text) {
+      found = pos
+    }
+  })
+
+  return found
+}
+
 // A position inside the first cell of a table that starts the document.
 const IN_TABLE = 4
 
@@ -468,30 +481,42 @@ describe('sortByColumn', () => {
     editor = createEditor(
       table(
         row('b', '1', '2'),
-        '<tr><td><p>a</p></td><td colspan="2"><p>m</p></td></tr>',
         row('c', '3', '4'),
+        '<tr><td><p>a</p></td><td colspan="2"><p>m</p></td></tr>',
       ),
     )
 
-    const cellPos = (text: string) => {
-      let found = -1
-
-      editor!.state.doc.descendants((node, pos) => {
-        if (node.type.name === 'tableCell' && node.textContent === text) {
-          found = pos
-        }
-      })
-
-      return found
-    }
-
-    // The middle column only. After the sort, `m` lands in it and spans the last column too.
-    editor.commands.setCellSelection({ anchorCell: cellPos('1'), headCell: cellPos('3') })
+    // The middle column of the first two rows. After the sort, `m` moves into them and spans
+    // the last column too.
+    editor.commands.setCellSelection({
+      anchorCell: cellPos(editor, '1'),
+      headCell: cellPos(editor, '3'),
+    })
     editor.chain().sortByColumn({ index: 0 }).deleteSelection().run()
 
     expect(grid(editor)).toEqual(['a|m', 'b|1|2', 'c|3|4'])
     expect(editor.state.selection).toBeInstanceOf(TextSelection)
     expect(editor.state.selection.$from.parent.textContent).toBe('1')
+  })
+
+  it('keeps a cell selection that already reached into a merged cell before the sort', () => {
+    editor = createEditor(
+      table(
+        row('b', '1', '2'),
+        '<tr><td><p>a</p></td><td colspan="2"><p>m</p></td></tr>',
+        row('c', '3', '4'),
+      ),
+    )
+
+    // The middle column of every row, so `m` is selected before and after the sort.
+    editor.commands.setCellSelection({
+      anchorCell: cellPos(editor, '1'),
+      headCell: cellPos(editor, '3'),
+    })
+    editor.commands.sortByColumn({ index: 0 })
+
+    expect(grid(editor)).toEqual(['a|m', 'b|1|2', 'c|3|4'])
+    expect(editor.state.selection).toBeInstanceOf(CellSelection)
   })
 
   it('sorts a row without cells as an empty row', () => {

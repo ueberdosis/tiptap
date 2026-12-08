@@ -26,7 +26,7 @@ const createEditor = (clipToRowHeight: boolean, html = content) =>
   })
 
 const wrapper =
-  '<div data-tt-cell-content="" style="display: flow-root; max-height: calc(var(--tt-table-row-exact-height, var(--tt-table-style-row-exact-height)) - var(--tt-table-cell-padding-block, 0px) - var(--tt-table-cell-border-block, 0px)); overflow-y: clip;">'
+  '<div data-tt-cell-content="" style="display: flow-root; max-height: calc(var(--tt-table-row-exact-height, var(--tt-table-style-row-exact-height)) - var(--tt-table-cell-padding-block, 0px) - var(--tt-table-cell-border-block-width, 0px)); overflow-y: clip;">'
 
 describe('clipToRowHeight', () => {
   const editors: Editor[] = []

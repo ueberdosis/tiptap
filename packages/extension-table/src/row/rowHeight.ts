@@ -1,6 +1,7 @@
 // Parsing, validating and rendering one attribute, so the three stay in one file.
 import type { Attribute } from '@tiptap/core'
 
+import { roundPixels } from '../utils/roundPixels.js'
 import { ROW_EXACT_HEIGHT_PROPERTY } from './rowHeightProperties.js'
 
 /**
@@ -26,10 +27,10 @@ const PIXELS_PER_UNIT: Record<string, number> = {
 // `element.style`, so it is read from the raw `style` attribute.
 const WORD_EXACT_RULE = /(?:^|;)\s*mso-height-rule\s*:\s*exactly\s*(?:;|$)/i
 
-// Heights are kept to hundredths of a pixel, when parsed and when rendered, so a rendered
-// height reads back as the same height. One that rounds to 0 is no height on both sides.
-function roundPixels(value: number): number | null {
-  const rounded = Math.round(value * 100) / 100
+// Heights are rounded when parsed and when rendered, so a rendered height reads back as the
+// same height. One that rounds to 0 is no height on both sides.
+function toHeight(value: number): number | null {
+  const rounded = roundPixels(value)
 
   return Number.isFinite(rounded) && rounded > 0 ? rounded : null
 }
@@ -51,7 +52,7 @@ export function normalizeRowHeight(value: unknown): RowHeight | null {
     return { rule }
   }
 
-  const pixels = typeof height === 'number' ? roundPixels(height) : null
+  const pixels = typeof height === 'number' ? toHeight(height) : null
 
   if ((rule === 'atLeast' || rule === 'exact') && pixels !== null) {
     return { rule, value: pixels }
@@ -73,7 +74,7 @@ function parsePixels(length: string): number | null {
     return null
   }
 
-  return roundPixels(parseFloat(number) * PIXELS_PER_UNIT[unit ?? 'px'])
+  return toHeight(parseFloat(number) * PIXELS_PER_UNIT[unit ?? 'px'])
 }
 
 /**
