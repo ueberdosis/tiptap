@@ -45,7 +45,7 @@ function isExactRow(row: PMNode, dom: Node | null): boolean {
     return previewRule === 'exact'
   }
 
-  const height = normalizeRowHeight(row.attrs.height)
+  const height = normalizeRowHeight(row.attrs.rowHeight)
 
   if (height) {
     return height.rule === 'exact'
