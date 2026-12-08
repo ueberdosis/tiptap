@@ -25,7 +25,9 @@ export interface TableHeaderOptions {
    * Wraps the content of each header, so it is clipped in a row with an exact height,
    * inside the header's top and bottom padding (see `CELL_PADDING_VALUES`). Without this
    * option, an exact row grows with its content like one with a minimum height. The content
-   * sits one element deeper, so a selector such as `th > p` no longer matches it.
+   * sits one element deeper, so a selector such as `th > p` no longer matches it. Set
+   * `--tt-table-cell-border-block` to the part of the top and bottom borders in the row
+   * height, so the borders count too.
    * A cell whose content is cut off gets a `data-tt-clipped` attribute in the editor, so a
    * stylesheet can show that there is more.
    * @default false
