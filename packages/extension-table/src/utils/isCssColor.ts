@@ -42,14 +42,14 @@ const MATH_FUNCTIONS = new Set(
   ).split(' '),
 )
 
-// The words a color function may hold besides numbers and colors: `none`, `from` and the
-// channel names of relative colors, the color spaces and hue methods of `color()` and
-// `color-mix()`, and the constants of `calc()`.
+// The words a function may hold besides numbers and colors: `none`, `from` and the channel
+// names of relative colors, the color spaces and hue methods of `color()` and `color-mix()`,
+// the rounding strategies of `round()`, and the constants of `calc()`.
 const KEYWORDS = new Set(
   (
     'none from in r g b h s l w a c x y z alpha srgb srgb-linear display-p3 a98-rgb ' +
     'prophoto-rgb rec2020 xyz-d50 xyz-d65 xyz lab lch oklab oklch hsl hwb shorter longer ' +
-    'increasing decreasing hue e pi infinity -infinity nan'
+    'increasing decreasing hue up down nearest to-zero e pi infinity -infinity nan'
   ).split(' '),
 )
 
@@ -57,7 +57,14 @@ const KEYWORDS = new Set(
 // one way only, so a long run of digits cannot make the pattern backtrack.
 const NUMBER = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?(?:%|[a-z]+)?$/i
 
-const OPERATORS = new Set(['+', '-', '*'])
+// A custom color profile in `color()`, such as `--swop5c`.
+const DASHED_IDENT = /^--[\w-]+$/
+
+const OPERATORS = new Set(['+', '-'])
+
+// Pasted HTML can nest calls without end. Deeper than this, a value is no color, so a
+// check never runs out of stack.
+const MAX_DEPTH = 32
 
 // A function call as name and arguments, or `null` when the value is none or its parentheses
 // do not match.
@@ -88,8 +95,10 @@ function readFunction(value: string): { name: string; args: string } | null {
     : null
 }
 
-// The arguments of a function, split at spaces, commas and slashes outside nested calls.
-function splitArguments(args: string): string[] {
+// The arguments of a function, split at spaces, commas and slashes outside nested calls. In
+// a math function, also at `*`, which needs no spaces around it.
+function splitArguments(args: string, inMath: boolean): string[] {
+  const separator = inMath ? /[\s,/*]/ : /[\s,/]/
   const parts: string[] = []
   let depth = 0
   let part = ''
@@ -101,7 +110,7 @@ function splitArguments(args: string): string[] {
       depth -= 1
     }
 
-    if (depth === 0 && /[\s,/]/.test(char)) {
+    if (depth === 0 && separator.test(char)) {
       parts.push(part)
       part = ''
     } else {
@@ -114,29 +123,57 @@ function splitArguments(args: string): string[] {
   return parts.filter(Boolean)
 }
 
-function isArgument(part: string, inMath: boolean): boolean {
-  if (NUMBER.test(part) || KEYWORDS.has(part.toLowerCase()) || isCssColor(part)) {
+type Context = { inMath: boolean; inColor: boolean; depth: number }
+
+function isArgument(part: string, context: Context): boolean {
+  if (NUMBER.test(part) || KEYWORDS.has(part.toLowerCase())) {
     return true
   }
 
-  if (inMath && OPERATORS.has(part)) {
+  if ((context.inMath && OPERATORS.has(part)) || (context.inColor && DASHED_IDENT.test(part))) {
     return true
   }
 
-  const call = readFunction(part)
-
-  return !!call && MATH_FUNCTIONS.has(call.name) && areArguments(call.args, true)
+  return isColor(part, context.depth + 1) || isMath(part, context.depth + 1)
 }
 
-function areArguments(args: string, inMath: boolean): boolean {
-  const parts = splitArguments(args)
+function areArguments(args: string, context: Context): boolean {
+  const parts = splitArguments(args, context.inMath)
 
-  return parts.length > 0 && parts.every(part => isArgument(part, inMath))
+  return parts.length > 0 && parts.every(part => isArgument(part, context))
 }
 
 // `var(--name)`, with any fallback, since the fallback is whatever the property takes.
 function isVariable(call: { name: string; args: string }): boolean {
   return call.name === 'var' && /^\s*--[\w-]+\s*(?:,|$)/.test(call.args)
+}
+
+function isMath(value: string, depth: number): boolean {
+  const call = depth <= MAX_DEPTH ? readFunction(value) : null
+
+  return (
+    !!call &&
+    MATH_FUNCTIONS.has(call.name) &&
+    areArguments(call.args, { inMath: true, inColor: false, depth })
+  )
+}
+
+function isColor(value: string, depth: number): boolean {
+  if (NAMED_COLORS.has(value.toLowerCase()) || HEX_COLOR.test(value)) {
+    return true
+  }
+
+  const call = depth <= MAX_DEPTH ? readFunction(value) : null
+
+  if (!call) {
+    return false
+  }
+
+  return (
+    isVariable(call) ||
+    (COLOR_FUNCTIONS.has(call.name) &&
+      areArguments(call.args, { inMath: false, inColor: call.name === 'color', depth }))
+  )
 }
 
 /**
@@ -153,19 +190,18 @@ function isVariable(call: { name: string; args: string }): boolean {
  * @example isCssColor('oklch(70% 0.1 200)') // true
  */
 export function isCssColor(value: string): boolean {
-  if (NAMED_COLORS.has(value.toLowerCase()) || HEX_COLOR.test(value)) {
-    return true
-  }
+  return isColor(value, 0)
+}
 
-  const call = readFunction(value)
-
-  if (!call) {
-    return false
-  }
-
-  if (isVariable(call)) {
-    return true
-  }
-
-  return COLOR_FUNCTIONS.has(call.name) && areArguments(call.args, false)
+/**
+ * Whether a value is a math function such as `calc()`, `min()` or `round()`, with numbers,
+ * keywords, operators and other math functions as its arguments. It lives here because it
+ * checks its arguments the same way as a color function does.
+ *
+ * @param value - A trimmed CSS value.
+ * @returns Whether it is a math function.
+ * @example isCssMathFunction('calc(1px + 2px)') // true
+ */
+export function isCssMathFunction(value: string): boolean {
+  return isMath(value, 0)
 }

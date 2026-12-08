@@ -32,6 +32,11 @@ describe('isCssColor', () => {
     'color(srgb 1 none 0.5 / 0.5)',
     'rgb(calc(255 / 2) 0 0)',
     'RGB(0 0 0)',
+    'rgb(calc(255*0.5) 0 0)',
+    'rgb(calc(255/2) 0 0)',
+    'rgb(round(up, 127.5, 1) 0 0)',
+    'rgb(round(to-zero, 127.5) 0 0)',
+    'color(--swop5c 0 0.5 1 0)',
     'Canvas',
     'AccentColorText',
     'SelectedItem',
@@ -39,6 +44,13 @@ describe('isCssColor', () => {
     'ButtonFace',
   ])('accepts %s', value => {
     expect(isCssColor(value)).toBe(true)
+  })
+
+  it('rejects calls nested too deep, without running out of stack', () => {
+    const deep = `rgb(${'calc('.repeat(5000)}1${')'.repeat(5000)} 0 0)`
+
+    expect(isCssColor(deep)).toBe(false)
+    expect(isCssColor(`rgb(${'calc('.repeat(8)}1${')'.repeat(8)} 0 0)`)).toBe(true)
   })
 
   it.each([
@@ -58,6 +70,8 @@ describe('isCssColor', () => {
     'rgb(calc(banana))',
     'var(accent)',
     'banana(0 0 0)',
+    'rgb(--swop5c 0 0)',
+    'rgb(calc(255*banana) 0 0)',
   ])('rejects %s', value => {
     expect(isCssColor(value)).toBe(false)
   })

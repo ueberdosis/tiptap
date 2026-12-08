@@ -34,7 +34,7 @@ editor.chain().focus().setCellBorders({ bottom: '3px double #111827' }).run()
 
 A shorthand sets that side, `null` removes it so the cell takes the table's border again, and a side you leave out stays as it is. `setCellBorders(null)` removes all of a cell's own borders. The cell stores them in its `borders` attribute.
 
-A border shorthand has a width, a line style and a color, each at most once and in any order, such as `1px solid #d1d5db`. A `var()` can stand for any of them. A value like `banana`, a color function with something other than numbers, colors and keywords in it such as `rgb(banana)`, or a value with `;`, quotes, braces or a parenthesis that is not closed, is not a border shorthand. The editor checks the value as text, so it gives the same answer in the browser and on a server. Both commands ignore it, so it never removes a side, and return `false` when no side is valid.
+A border shorthand has a width, a line style and a color, each at most once and in any order, such as `1px solid #d1d5db`. A `var()` can stand for any of them. A value like `banana`, a color function with something other than numbers, colors and keywords in it such as `rgb(banana)`, a width such as `calc(banana)`, or a value with `;`, quotes, braces or a parenthesis that is not closed, is not a border shorthand. The editor checks the value as text, so it gives the same answer in the browser and on a server. Both commands ignore it, so it never removes a side, and return `false` when no side is valid.
 
 ## Which border a side gets
 
@@ -48,6 +48,8 @@ Each side of a cell takes the first border that is set, in this order:
 Two cells next to each other share the line between them, because the stylesheet sets `border-collapse: collapse`. The browser draws the wider of their two borders there, so a cell's own thinner border or `none` loses to its neighbour's. To change a line between two cells, set that side on both cells, or set `insideH` or `insideV` on the table.
 
 The stylesheet has to read this order, because the extension only stores the values. To tell the edge from the inside, the editor marks each cell on the edge of its table with `data-tt-cell-edge`, such as `top start` for the top-left cell. [Style tables](../guides/style.md#padding-and-borders) has the rules that use it.
+
+With [`clipToRowHeight`](../size/clipped-content.md), cells cut off their content at the row height minus `--tt-table-cell-border-block-width`, which your stylesheet sets. A border set with these commands that is wider or narrower than the stylesheet's moves the cut-off line by the difference, unless you update the property too.
 
 ## Borders in HTML
 
