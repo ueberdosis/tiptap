@@ -293,9 +293,9 @@ function createRebasedTransform(seed: number) {
   })
 
   // Transform's own mapping has no mirrors
-  Object.defineProperty(transform, 'mapping', { value: mapping })
+  const rebased = { steps: transform.steps, mapping } as unknown as Transform
 
-  return { transform, mirrors }
+  return { transform: rebased, mirrors }
 }
 
 /** The algorithm before maps that move no position were skipped. */

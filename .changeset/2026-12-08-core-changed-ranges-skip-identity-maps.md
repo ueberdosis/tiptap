@@ -2,4 +2,4 @@
 '@tiptap/core': patch
 ---
 
-Transactions with many attribute or node markup steps no longer slow down plugins that read the changed ranges.
+Plugins that read the changed ranges are faster on transactions with many attribute or node markup steps.

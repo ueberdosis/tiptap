@@ -39,11 +39,7 @@ function simplifyChangedRanges(changes: ChangedRange[]): ChangedRange[] {
   })
 }
 
-/**
- * Whether a step map can move a position.
- * Ranges that keep their size and span at most one position
- * map every position to itself, like attribute or `setNodeMarkup` steps.
- */
+// Equal-size ranges of at most one token map every position to itself
 function stepMapMovesPositions(stepMap: StepMap): boolean {
   let moves = false
 
