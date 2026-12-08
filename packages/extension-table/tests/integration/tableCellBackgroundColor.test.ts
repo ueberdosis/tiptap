@@ -72,6 +72,37 @@ describe('cell background color', () => {
     expect(colors(editor)).toEqual(['red', 'red'])
   })
 
+  it('takes the color of a later background shorthand and round-trips it', () => {
+    editor = createEditor(
+      '<tr><td style="background-color: red; background: blue"><p>a</p></td>' +
+        '<td style="background-color: red; background: url(a.png) #fde68a no-repeat"><p>b</p></td>' +
+        '<td style="background-color: red; background: url(a.png)"><p>c</p></td>' +
+        '<td style="background: blue; background-color: red"><p>d</p></td>' +
+        '<td style="background-color: red !important; background: blue"><p>e</p></td>' +
+        '<td style="background-color: red; background: rgb(1, 2, 3)"><p>f</p></td></tr>',
+    )
+
+    const expected = ['blue', '#fde68a', null, 'red', 'red', 'rgb(1, 2, 3)']
+
+    expect(colors(editor)).toEqual(expected)
+
+    const html = editor.getHTML()
+
+    expect(html).toContain('<td style="background-color: blue;">')
+
+    editor.commands.setContent(html)
+
+    expect(colors(editor)).toEqual(expected)
+  })
+
+  it('skips a background shorthand the browser rejects', () => {
+    editor = createEditor(
+      '<tr><td style="background-color: red; background: not-a-color"><p>a</p></td></tr>',
+    )
+
+    expect(colors(editor)).toEqual(['red'])
+  })
+
   it('keeps a modern color that the parser of the environment does not know', () => {
     editor = createEditor(
       '<tr><td style="background-color: oklch(70% 0.1 200)"><p>a</p></td>' +
