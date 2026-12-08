@@ -126,8 +126,8 @@ export function draggedRowHeight(
  *
  * While the pointer is near an edge, every cell that ends in that row gets a
  * `div.row-resize-handle` and the editor gets the class `row-resize-cursor`. While dragging,
- * the row shows the new height, and the release writes it to the row's `height` in one
- * transaction. A double click on the edge sets the row's `height` to `null`.
+ * the row shows the new height, and the release writes it to the row's `rowHeight` in one
+ * transaction. A double click on the edge sets the row's `rowHeight` to `null`.
  */
 export function rowResizing({
   handleWidth = 5,
@@ -421,7 +421,7 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
   }
 
   const startY = event.clientY
-  const startHeight = measureRowHeight(rowDOM, startRow.attrs.height)
+  const startHeight = measureRowHeight(rowDOM, startRow.attrs.rowHeight)
   const contentHeight = measureContentHeight(rowDOM)
   const offsetAt = (clientY: number) => Math.max(MIN_ROW_HEIGHT - startHeight, clientY - startY)
   const win = view.dom.ownerDocument.defaultView ?? window
@@ -472,7 +472,7 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
     const rowNode = row > -1 ? view.state.doc.nodeAt(row) : null
     const height = rowNode
       ? draggedRowHeight(
-          rowNode.attrs.height,
+          rowNode.attrs.rowHeight,
           startHeight + offsetAt(clientY),
           contentLimit(view.state.doc, row, contentHeight),
         )
@@ -481,8 +481,8 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
     // A click on the handle is no drag, so an auto row stays auto.
     const moved = Math.abs(clientY - startY) > CLICK_TOLERANCE
 
-    if (rowNode && height && moved && !isSameHeight(rowNode.attrs.height, height)) {
-      view.dispatch(view.state.tr.setNodeAttribute(row, 'height', height))
+    if (rowNode && height && moved && !isSameHeight(rowNode.attrs.rowHeight, height)) {
+      view.dispatch(view.state.tr.setNodeAttribute(row, 'rowHeight', height))
     }
   }
 
@@ -519,8 +519,8 @@ function resetHeight(view: EditorView, event: MouseEvent, handleWidth: number): 
 
   const row = view.state.doc.nodeAt(activeRow)
 
-  if (row && row.attrs.height !== null) {
-    view.dispatch(view.state.tr.setNodeAttribute(activeRow, 'height', null))
+  if (row && row.attrs.rowHeight !== null) {
+    view.dispatch(view.state.tr.setNodeAttribute(activeRow, 'rowHeight', null))
   }
 
   event.preventDefault()
@@ -543,7 +543,7 @@ function editorAttributes(state: EditorState): Record<string, string> {
 
   const { startHeight, contentHeight, offset } = resizeState.dragging
   const limit = contentLimit(state.doc, resizeState.activeRow, contentHeight)
-  const { value } = draggedRowHeight(row.attrs.height, startHeight + offset, limit)
+  const { value } = draggedRowHeight(row.attrs.rowHeight, startHeight + offset, limit)
 
   return { class: 'row-resize-cursor', style: `${PREVIEW_PROPERTY}: ${value}px` }
 }
@@ -594,7 +594,7 @@ function drawHandles(state: EditorState): DecorationSet | null {
     // The rule shows live, so a row dragged below its content is clipped while dragging.
     const { startHeight, contentHeight, offset } = resizeState.dragging
     const limit = contentLimit(state.doc, resizeState.activeRow, contentHeight)
-    const { rule } = draggedRowHeight(row.attrs.height, startHeight + offset, limit)
+    const { rule } = draggedRowHeight(row.attrs.rowHeight, startHeight + offset, limit)
 
     decorations.push(
       Decoration.node(resizeState.activeRow, resizeState.activeRow + row.nodeSize, {
