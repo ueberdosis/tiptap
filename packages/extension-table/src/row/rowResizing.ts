@@ -162,6 +162,10 @@ export function rowResizing({
             dragListeners.get(view)?.remove()
             dragListeners.delete(view)
           }
+
+          if (!view.editable && now && now.activeRow > -1) {
+            setMeta(view, { setActiveRow: -1 })
+          }
         },
         destroy: () => dragListeners.get(editorView)?.remove(),
       }
