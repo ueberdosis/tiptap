@@ -141,6 +141,9 @@ export default {
 
     td,
     th {
+      /* Half of each collapsed 1px border, which the row height includes */
+      --tt-table-cell-border-block: 1px;
+
       border: 1px solid var(--gray-3);
       box-sizing: border-box;
       min-width: 1em;

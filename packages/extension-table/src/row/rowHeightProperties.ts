@@ -22,3 +22,12 @@ export const ROW_STYLE_EXACT_HEIGHT_PROPERTY = '--tt-table-style-row-exact-heigh
  * then a style's. It is invalid when neither is set, so `calc()` with it is too.
  */
 export const ROW_EXACT_HEIGHT_VALUE = `var(${ROW_EXACT_HEIGHT_PROPERTY}, var(${ROW_STYLE_EXACT_HEIGHT_PROPERTY}))`
+
+/**
+ * The CSS custom property for the part of a cell's top and bottom borders that counts towards
+ * the row height.
+ *
+ * With `border-collapse: collapse`, a cell holds half of each border it shares, so `1px` for
+ * 1px borders. With `separate`, it holds both borders whole. Defaults to `0px`.
+ */
+export const CELL_BORDER_BLOCK_PROPERTY = '--tt-table-cell-border-block'

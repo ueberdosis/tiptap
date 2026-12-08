@@ -34,15 +34,12 @@
         >
           Add column after
         </button>
-        <button
-          @click="editor.chain().focus().deleteRow().run()"
-          :disabled="!editor.can().deleteRow()"
-        >
+        <button @click="editor.chain().focus().deleteRow().run()" :disabled="!deletableLines().row">
           Delete row
         </button>
         <button
           @click="editor.chain().focus().deleteColumn().run()"
-          :disabled="!editor.can().deleteColumn()"
+          :disabled="!deletableLines().column"
         >
           Delete column
         </button>
@@ -64,6 +61,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
+import { isInTable, selectedRect } from '@tiptap/pm/tables'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -75,6 +73,23 @@ export default {
     return {
       editor: null,
     }
+  },
+
+  methods: {
+    // can() returns true for deleteRow() and deleteColumn() even when the selection covers
+    // every row or every column, where both commands do nothing. Compare the selection with
+    // the table.
+    deletableLines() {
+      const { state } = this.editor
+
+      if (!isInTable(state)) {
+        return { row: false, column: false }
+      }
+
+      const { top, bottom, left, right, map } = selectedRect(state)
+
+      return { row: bottom - top < map.height, column: right - left < map.width }
+    },
   },
 
   mounted() {
