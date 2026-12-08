@@ -46,7 +46,7 @@ export function setAttributesOnCells(
         return
       }
 
-      attrs[name] = spec?.default ?? null
+      attrs[name] = spec ? spec.default : null
     })
 
     // Compares deeply, so the same `colwidth` array twice changes nothing.
