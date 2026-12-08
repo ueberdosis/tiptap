@@ -243,6 +243,20 @@ export function isCssColor(value: string): boolean {
 }
 
 /**
+ * Whether a value is a `var()` with a custom property name, such as `var(--accent)`, and any
+ * fallback. It lives here because it reads the call the same way as a color function.
+ *
+ * @param value - A trimmed CSS value.
+ * @returns Whether it is a variable.
+ * @example isCssVariable('var(--accent, red)') // true
+ */
+export function isCssVariable(value: string): boolean {
+  const call = readFunction(value)
+
+  return !!call && isVariable(call)
+}
+
+/**
  * Whether a value is a math function such as `calc()`, `min()` or `round()`, with numbers,
  * keywords, operators, parenthesised groups, `var()`, `env()` and other math functions as its
  * arguments. It lives here because it

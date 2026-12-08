@@ -166,6 +166,18 @@ describe('table and cell borders', () => {
     expect(cellBorders(editor)[0]).toEqual({ top: '1px solid red' })
   })
 
+  it('keeps the previous border for a var() without a custom property name', () => {
+    editor = createEditor(table())
+    editor.commands.setTextSelection(IN_TABLE)
+    editor.commands.setCellBorders({ top: '1px solid red' })
+
+    expect(editor.commands.setCellBorders({ top: '1px solid var(accent)' })).toBe(false)
+    expect(cellBorders(editor)[0]).toEqual({ top: '1px solid red' })
+
+    expect(editor.commands.setCellBorders({ top: '1px solid var(--accent)' })).toBe(true)
+    expect(cellBorders(editor)[0]).toEqual({ top: '1px solid var(--accent)' })
+  })
+
   it('drops a value with an unbalanced parenthesis, which would swallow what follows', () => {
     // A browser reads the rest of the style into the value of the top border, as does the
     // editor, so the bottom border is gone too.

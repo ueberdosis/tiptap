@@ -44,6 +44,8 @@ describe('isBorderShorthand', () => {
   it.each([
     'banana',
     '1px solid banana',
+    '1px solid var(accent)',
+    'var()',
     '1px 2px solid',
     'solid dashed',
     'red blue',
