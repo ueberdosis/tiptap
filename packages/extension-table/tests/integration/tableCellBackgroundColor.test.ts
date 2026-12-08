@@ -113,6 +113,15 @@ describe('cell background color', () => {
     expect(colors(editor)).toEqual(['oklch(70% 0.1 200)', 'red'])
   })
 
+  it('keeps a modern color in a background shorthand that the parser does not know', () => {
+    editor = createEditor(
+      '<tr><td style="background: oklch(70% 0.1 200)"><p>a</p></td>' +
+        '<td style="background: url(a.png) oklch(70% 0.1 200) no-repeat"><p>b</p></td></tr>',
+    )
+
+    expect(colors(editor)).toEqual(['oklch(70% 0.1 200)', 'oklch(70% 0.1 200)'])
+  })
+
   it('reads the color next to other declarations, and ignores an empty one', () => {
     editor = createEditor(
       '<tr><td style="text-align: right; background-color: #fde68a"><p>a</p></td>' +
