@@ -474,6 +474,19 @@ describe('setCellPadding', () => {
     expect(paddings(editor)[0]).toEqual({ top: 4, bottom: 6, left: 2 })
   })
 
+  it('ignores a side too large to store and keeps the previous padding', () => {
+    editor = twoCells()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setCellPadding({ top: Number.MAX_VALUE })).toBe(false)
+    expect(paddings(editor)[0]).toEqual({ top: 4, left: 2 })
+
+    editor.commands.setTableCellPadding({ top: 3 })
+
+    expect(editor.commands.setTableCellPadding({ top: Number.MAX_VALUE })).toBe(false)
+    expect(tableNode(editor).attrs.cellPadding).toEqual({ top: 3 })
+  })
+
   it('sets the padding of a header cell too', () => {
     editor = createEditor('<table><tbody><tr><th><p>a</p></th></tr></tbody></table>')
     editor.commands.setTextSelection(4)

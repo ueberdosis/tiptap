@@ -13,9 +13,20 @@ export type CellPadding = { top?: number; right?: number; bottom?: number; left?
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
 
+// A size the HTML can store and read back. A huge one becomes `Infinity` when rounded.
+function toPaddingSize(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return undefined
+  }
+
+  const size = roundPixels(value)
+
+  return Number.isFinite(size) ? size : undefined
+}
+
 /**
  * Normalizes unknown input into a cell padding: the sides with a number of at least 0,
- * rounded to hundredths of a pixel.
+ * rounded to hundredths of a pixel. A side too large to stay finite once rounded is dropped.
  *
  * @param value - A potential cell padding.
  * @returns A `CellPadding` with at least one side, or `null`.
@@ -28,10 +39,10 @@ export function normalizeCellPadding(value: unknown): CellPadding | null {
   const padding: CellPadding = {}
 
   SIDES.forEach(side => {
-    const size = (value as Record<string, unknown>)[side]
+    const size = toPaddingSize((value as Record<string, unknown>)[side])
 
-    if (typeof size === 'number' && Number.isFinite(size) && size >= 0) {
-      padding[side] = roundPixels(size)
+    if (size !== undefined) {
+      padding[side] = size
     }
   })
 
@@ -40,8 +51,8 @@ export function normalizeCellPadding(value: unknown): CellPadding | null {
 
 /**
  * A change to a cell padding, per side: a number of at least 0 sets the side, `null`
- * removes it, and a side left out stays as it is. Any other value is ignored, so invalid
- * input never removes a side.
+ * removes it, and a side left out stays as it is. Any other value, or a number too large to
+ * store, is ignored, so invalid input never removes a side.
  */
 export type CellPaddingChange = {
   top?: number | null
@@ -68,11 +79,15 @@ export function mergeCellPadding(
   const merged: Record<string, number | undefined> = { ...normalizeCellPadding(current) }
 
   SIDES.forEach(side => {
-    const size: unknown = change[side]
-
-    if (size === null) {
+    if (change[side] === null) {
       delete merged[side]
-    } else if (typeof size === 'number' && Number.isFinite(size) && size >= 0) {
+
+      return
+    }
+
+    const size = toPaddingSize(change[side])
+
+    if (size !== undefined) {
       merged[side] = size
     }
   })

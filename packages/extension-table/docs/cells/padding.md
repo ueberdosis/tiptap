@@ -12,7 +12,7 @@ The padding is the space between the border of a cell and its content. A table c
 editor.chain().focus().setTableCellPadding({ top: 4, right: 12, bottom: 4, left: 12 }).run()
 ```
 
-A number sets that side, `null` removes it, and a side you leave out stays as the table has it. A side the table has not set falls back to a styling system's padding, then to the default of your CSS. `setTableCellPadding(null)` removes all of the table's padding. A value below 0 or not a number is ignored, so it never removes a side. Values are rounded to hundredths of a pixel, so `0.001` is stored as `0`. The cells show the padding only with the stylesheet of [Style tables](../guides/style.md#padding), which reads it. The table stores it in its `cellPadding` attribute, and a cell with padding of its own keeps it.
+A number sets that side, `null` removes it, and a side you leave out stays as the table has it. A side the table has not set falls back to a styling system's padding, then to the default of your CSS. `setTableCellPadding(null)` removes all of the table's padding. A value below 0, too large to store or not a number is ignored, so it never removes a side. Values are rounded to hundredths of a pixel, so `0.001` is stored as `0`. The cells show the padding only with the stylesheet of [Style tables](../guides/style.md#padding), which reads it. The table stores it in its `cellPadding` attribute, and a cell with padding of its own keeps it.
 
 ## Set the padding of a cell
 
@@ -22,7 +22,7 @@ A number sets that side, `null` removes it, and a side you leave out stays as th
 editor.chain().focus().setCellPadding({ left: 24 }).run()
 ```
 
-A number sets that side, `null` removes it so the cell takes the table's padding again, and a side you leave out stays as it is. `setCellPadding(null)` removes all of a cell's own padding. A value below 0 or not a number is ignored. The cell stores it in its `padding` attribute.
+A number sets that side, `null` removes it so the cell takes the table's padding again, and a side you leave out stays as it is. `setCellPadding(null)` removes all of a cell's own padding. A value below 0, too large to store or not a number is ignored. The cell stores it in its `padding` attribute.
 
 A row or column you add with `addRowAfter()` or `addColumnAfter()` starts with cells without padding of their own, so they take the table's padding.
 
@@ -65,9 +65,9 @@ An Extension that keeps the whole `style` of a `<table>` in an attribute of its 
 
 Changes the padding of the cells of the selected table, or the table around the selection, side by side.
 
-| Argument  | Type                                       | Description                                                                                                                                                           |
-| --------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `padding` | `{ top?, right?, bottom?, left? } \| null` | A number sets a side, `null` removes it, a side left out stays. A value below 0 or not a number is ignored. `null` for the whole argument removes the table's padding |
+| Argument  | Type                                       | Description                                                                                                                                                                               |
+| --------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `padding` | `{ top?, right?, bottom?, left? } \| null` | A number sets a side, `null` removes it, a side left out stays. A value below 0, too large to store or not a number is ignored. `null` for the whole argument removes the table's padding |
 
 Returns `false` outside a table, and when the padding does not change, such as when every side given is invalid.
 
@@ -75,8 +75,8 @@ Returns `false` outside a table, and when the padding does not change, such as w
 
 Changes the own padding of the selected cells, or of the cell with the cursor, side by side.
 
-| Argument  | Type                                       | Description                                                                                                                                                              |
-| --------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `padding` | `{ top?, right?, bottom?, left? } \| null` | A number sets a side, `null` removes it, a side left out stays. A value below 0 or not a number is ignored. `null` for the whole argument removes the cell's own padding |
+| Argument  | Type                                       | Description                                                                                                                                                                                  |
+| --------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `padding` | `{ top?, right?, bottom?, left? } \| null` | A number sets a side, `null` removes it, a side left out stays. A value below 0, too large to store or not a number is ignored. `null` for the whole argument removes the cell's own padding |
 
 Returns `false` outside a table, and when no cell's padding changes.
