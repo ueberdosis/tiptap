@@ -63,7 +63,7 @@ TableKit.configure({
 editor.chain().focus().clearCells().run()
 ```
 
-Each cleared cell holds one empty paragraph and keeps its attributes, such as alignment, column width and `colspan`. The cursor stays in its cell, and a cell selection stays selected.
+Each cleared cell holds one empty paragraph and keeps its attributes, such as alignment, column width and `colspan`. The cursor stays in its cell, and a cell selection stays selected. When the empty content of a custom cell has no place for a cursor, the cleared cell is selected as a cell selection instead.
 
 With a cell selection, the user does the same from the keyboard with Backspace or Delete. When the selection holds every cell of the table, the two keys delete the table instead. With the cursor or a text selection in a cell, the keys delete text as usual.
 
