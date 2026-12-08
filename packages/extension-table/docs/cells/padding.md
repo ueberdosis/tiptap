@@ -12,7 +12,7 @@ The padding is the space between the border of a cell and its content. A table c
 editor.chain().focus().setTableCellPadding({ top: 4, right: 12, bottom: 4, left: 12 }).run()
 ```
 
-A number sets that side, `null` removes it, and a side you leave out stays as the table has it. A side the table has not set falls back to a styling system's padding, then to the default of your CSS. `setTableCellPadding(null)` removes all of the table's padding. A value below 0 or not a number is ignored, so it never removes a side. The cells show the padding only with the stylesheet of [Style tables](../guides/style.md#padding), which reads it. The table stores it in its `cellPadding` attribute, and a cell with padding of its own keeps it.
+A number sets that side, `null` removes it, and a side you leave out stays as the table has it. A side the table has not set falls back to a styling system's padding, then to the default of your CSS. `setTableCellPadding(null)` removes all of the table's padding. A value below 0 or not a number is ignored, so it never removes a side. Values are rounded to hundredths of a pixel, so `0.001` is stored as `0`. The cells show the padding only with the stylesheet of [Style tables](../guides/style.md#padding), which reads it. The table stores it in its `cellPadding` attribute, and a cell with padding of its own keeps it.
 
 ## Set the padding of a cell
 
