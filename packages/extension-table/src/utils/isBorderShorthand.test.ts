@@ -22,6 +22,10 @@ describe('isBorderShorthand', () => {
     'clamp(1px, 0.2vw, 3px) dashed',
     'calc(2px*0.5) solid',
     'calc(var(--width) * 2) solid',
+    'calc((1px + 2px) * 2) solid',
+    'calc(((1px + 2px) * 2) / 3) solid',
+    'calc(1px + env(safe-area-inset-top)) solid',
+    'max(1px, env(safe-area-inset-top, 2px)) solid',
     'round(up, 1.4px, 1px) solid',
     '1dvh solid',
     '0.1lh solid',
@@ -50,6 +54,11 @@ describe('isBorderShorthand', () => {
     '1xyz solid',
     'calc(banana) solid red',
     'calc(1px + banana) solid',
+    'calc((banana) * 2) solid',
+    'calc(() * 2) solid',
+    'calc((1px + 2px) * 2 solid',
+    'calc(1px + env(1px)) solid',
+    '(1px) solid',
     'url(a.png) solid',
   ])('rejects %s', value => {
     expect(isBorderShorthand(value)).toBe(false)

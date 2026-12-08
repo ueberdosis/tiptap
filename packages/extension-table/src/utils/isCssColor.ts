@@ -67,11 +67,11 @@ const OPERATORS = new Set(['+', '-'])
 const MAX_DEPTH = 32
 
 // A function call as name and arguments, or `null` when the value is none or its parentheses
-// do not match.
+// do not match. A bare group such as `(1px + 2px)` reads as a call with an empty name.
 function readFunction(value: string): { name: string; args: string } | null {
   const open = value.indexOf('(')
 
-  if (open < 1 || !value.endsWith(')')) {
+  if (open < 0 || !value.endsWith(')')) {
     return null
   }
 
@@ -130,11 +130,32 @@ function isArgument(part: string, context: Context): boolean {
     return true
   }
 
-  if ((context.inMath && OPERATORS.has(part)) || (context.inColor && DASHED_IDENT.test(part))) {
+  if (context.inColor && DASHED_IDENT.test(part)) {
+    return true
+  }
+
+  if (context.inMath && isMathTerm(part, context)) {
     return true
   }
 
   return isColor(part, context.depth + 1) || isMath(part, context.depth + 1)
+}
+
+// What a math function takes besides numbers and calls: operators, a parenthesised group
+// such as `(1px + 2px) * 2`, and `env()`.
+function isMathTerm(part: string, context: Context): boolean {
+  if (OPERATORS.has(part)) {
+    return true
+  }
+
+  const depth = context.depth + 1
+  const call = depth <= MAX_DEPTH ? readFunction(part) : null
+
+  if (!call) {
+    return false
+  }
+
+  return call.name === '' ? areArguments(call.args, { ...context, depth }) : isEnvironment(call)
 }
 
 function areArguments(args: string, context: Context): boolean {
@@ -146,6 +167,12 @@ function areArguments(args: string, context: Context): boolean {
 // `var(--name)`, with any fallback, since the fallback is whatever the property takes.
 function isVariable(call: { name: string; args: string }): boolean {
   return call.name === 'var' && /^\s*--[\w-]+\s*(?:,|$)/.test(call.args)
+}
+
+// `env(safe-area-inset-top)`, with any indices and fallback, since the value is a length
+// the browser knows and the fallback is whatever the property takes.
+function isEnvironment(call: { name: string; args: string }): boolean {
+  return call.name === 'env' && /^\s*[a-z][\w-]*(?:\s+\d+)*\s*(?:,|$)/i.test(call.args)
 }
 
 function isMath(value: string, depth: number): boolean {
@@ -195,7 +222,8 @@ export function isCssColor(value: string): boolean {
 
 /**
  * Whether a value is a math function such as `calc()`, `min()` or `round()`, with numbers,
- * keywords, operators and other math functions as its arguments. It lives here because it
+ * keywords, operators, parenthesised groups, `var()`, `env()` and other math functions as its
+ * arguments. It lives here because it
  * checks its arguments the same way as a color function does.
  *
  * @param value - A trimmed CSS value.

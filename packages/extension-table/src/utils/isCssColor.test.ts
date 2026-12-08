@@ -34,6 +34,7 @@ describe('isCssColor', () => {
     'RGB(0 0 0)',
     'rgb(calc(255*0.5) 0 0)',
     'rgb(calc(255/2) 0 0)',
+    'rgb(calc((255 + 0) / 2) 0 0)',
     'rgb(round(up, 127.5, 1) 0 0)',
     'rgb(round(to-zero, 127.5) 0 0)',
     'color(--swop5c 0 0.5 1 0)',
@@ -51,6 +52,13 @@ describe('isCssColor', () => {
 
     expect(isCssColor(deep)).toBe(false)
     expect(isCssColor(`rgb(${'calc('.repeat(8)}1${')'.repeat(8)} 0 0)`)).toBe(true)
+  })
+
+  it('caps the nesting of parenthesised groups in math functions', () => {
+    const deep = `rgb(calc(${'('.repeat(5000)}1${')'.repeat(5000)}) 0 0)`
+
+    expect(isCssColor(deep)).toBe(false)
+    expect(isCssColor(`rgb(calc(${'('.repeat(8)}1${')'.repeat(8)}) 0 0)`)).toBe(true)
   })
 
   it.each([
@@ -72,6 +80,8 @@ describe('isCssColor', () => {
     'banana(0 0 0)',
     'rgb(--swop5c 0 0)',
     'rgb(calc(255*banana) 0 0)',
+    'rgb((255) 0 0)',
+    'rgb(calc((255 + banana) / 2) 0 0)',
   ])('rejects %s', value => {
     expect(isCssColor(value)).toBe(false)
   })
