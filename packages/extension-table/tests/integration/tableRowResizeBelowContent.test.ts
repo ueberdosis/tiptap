@@ -56,9 +56,9 @@ describe('rowResizeBelowContent', () => {
   })
 
   it('turned off, gives the exact rows of that table at least their height, in one step', () => {
-    const row = (height: unknown) => ({
+    const row = (rowHeight: unknown) => ({
       type: 'tableRow',
-      attrs: { height },
+      attrs: { rowHeight },
       content: [{ type: 'tableCell', content: [{ type: 'paragraph' }] }],
     })
     const exact = { rule: 'exact', value: 20 }
@@ -76,7 +76,7 @@ describe('rowResizeBelowContent', () => {
     const heights = (editor: Editor) => {
       const found: unknown[] = []
 
-      editor.state.doc.forEach(table => table.forEach(row => found.push(row.attrs.height)))
+      editor.state.doc.forEach(table => table.forEach(row => found.push(row.attrs.rowHeight)))
 
       return found
     }
