@@ -66,7 +66,7 @@ Moves a row to another index, with its cells, and selects it. See [Move a row or
 | `select` | `boolean` | `true`        | Whether to select the row after the move             |
 | `pos`    | `number`  | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, and for an index the table does not have or that is not an integer. Also returns `false` for a `to` that is `from` or another row of the same merged cell. The same goes for a move that would put content into a cell type that does not allow it, such as a code block into a header cell that your schema limits to paragraphs. Header cells stay in place when a row or column moves, so their content changes. A table that is [broken](../guides/html-and-markdown.md#repair-a-broken-table) until the editor repairs it, or whose rows have no cells, returns `false` as well.
+Returns `false` outside a table, for a `pos` outside the document, and for an index the table does not have or that is not an integer. Also returns `false` for a `to` that is `from` or another row of the same merged cell. The same goes for a move that would put content into a cell type that does not allow it, such as a code block into a header cell that your schema limits to paragraphs. A move also returns `false` when it would leave a row with cells in an order your row schema does not allow, such as a body cell first in a row that has to start with a header cell. Header cells stay in place when a row or column moves, so their content changes. A table that is [broken](../guides/html-and-markdown.md#repair-a-broken-table) until the editor repairs it, or whose rows have no cells, returns `false` as well.
 
 ### moveColumn()
 
