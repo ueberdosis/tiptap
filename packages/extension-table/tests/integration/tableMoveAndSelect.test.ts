@@ -138,6 +138,33 @@ describe('moving and selecting rows and columns', () => {
     expect(editor.commands.selectColumn({ index: 0, pos: TABLE_POS })).toBe(false)
   })
 
+  it('refuses to select in a table with a row of cells and a row without cells', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'before' }] },
+          {
+            type: 'table',
+            content: [
+              {
+                type: 'tableRow',
+                content: [{ type: 'tableCell', content: [{ type: 'paragraph' }] }],
+              },
+              { type: 'tableRow' },
+            ],
+          },
+        ],
+      },
+    })
+
+    expect(editor.can().selectRow({ index: 1, pos: TABLE_POS })).toBe(false)
+    expect(editor.commands.selectRow({ index: 1, pos: TABLE_POS })).toBe(false)
+    expect(editor.can().selectColumn({ index: 0, pos: TABLE_POS })).toBe(false)
+    expect(editor.commands.selectColumn({ index: 0, pos: TABLE_POS })).toBe(false)
+  })
+
   it('refuses a position outside the document', () => {
     editor = createEditor()
     editor.commands.setTextSelection(IN_TABLE)
