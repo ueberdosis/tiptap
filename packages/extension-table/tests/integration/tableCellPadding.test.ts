@@ -377,6 +377,25 @@ describe('setCellPadding', () => {
     expect(editor.can().setCellPadding({ left: 12 })).toBe(false)
   })
 
+  it('writes a tiny padding as HTML that reads back as the same padding', () => {
+    editor = twoCells()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setCellPadding({ top: 0.0000001, left: 3.14159 })).toBe(true)
+    expect(editor.commands.setTableCellPadding({ right: 0.0000001 })).toBe(true)
+
+    const json = editor.getJSON()
+    const html = editor.getHTML()
+
+    expect(html).not.toMatch(/\de-\d/)
+    expect(paddings(editor)[0]).toEqual({ top: 0, left: 3.14 })
+    expect(tableNode(editor).attrs.cellPadding).toEqual({ right: 0 })
+
+    editor.commands.setContent(html)
+
+    expect(editor.getJSON()).toEqual(json)
+  })
+
   it('sets the padding of a cell that a node selection selects, in a chain', () => {
     editor = twoCells()
 

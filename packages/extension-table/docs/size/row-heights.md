@@ -25,7 +25,7 @@ editor
 | `{ rule: 'auto' }`               | Is as tall as its content, even when your stylesheet gives rows a height                                                                          |
 | `null`                           | Stores no height. This is the default                                                                                                             |
 
-The editor does not check the value, so a height such as `{ rule: 'exact' }` without a `value` is stored but has no effect.
+The editor does not check the value, so a height such as `{ rule: 'exact' }` without a `value` is stored but has no effect. Heights render rounded to hundredths of a pixel, as HTML is read, so a height below `0.005` has no effect either.
 
 With cells selected in several rows, the command sets each of those rows. `null` removes the height, and `editor.getAttributes('tableRow').height` reads the height of the row with the cursor. A row you add with `addRowAfter()` or Tab starts without a height.
 

@@ -73,7 +73,7 @@
           </button>
           <button
             @click="editor.chain().focus().deleteRow().run()"
-            :disabled="!editor.can().deleteRow()"
+            :disabled="!deletableLines().row"
           >
             Delete
           </button>
@@ -135,7 +135,7 @@
           </button>
           <button
             @click="editor.chain().focus().deleteColumn().run()"
-            :disabled="!editor.can().deleteColumn()"
+            :disabled="!deletableLines().column"
           >
             Delete
           </button>
@@ -224,6 +224,23 @@ export default {
   computed: {
     cell() {
       return getCursorCell(this.editor.state)
+    },
+  },
+
+  methods: {
+    // can() returns true for deleteRow() and deleteColumn() even when the selection covers
+    // every row or every column, where both commands do nothing. Compare the selection with
+    // the table.
+    deletableLines() {
+      const { state } = this.editor
+
+      if (!isInTable(state)) {
+        return { row: false, column: false }
+      }
+
+      const { top, bottom, left, right, map } = selectedRect(state)
+
+      return { row: bottom - top < map.height, column: right - left < map.width }
     },
   },
 
