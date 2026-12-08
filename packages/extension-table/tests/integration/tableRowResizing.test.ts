@@ -24,6 +24,7 @@ const createEditor = (
   rowResizable: boolean | null = true,
   clipToRowHeight = false,
   rowResizeBelowContent = false,
+  editable = true,
 ) => {
   const element = document.createElement('div')
 
@@ -31,6 +32,7 @@ const createEditor = (
 
   return new Editor({
     element,
+    editable,
     extensions: [
       Document,
       Paragraph,
@@ -203,6 +205,78 @@ describe('row resizing', () => {
     mouse(editor.view.dom.querySelector('td p') as HTMLElement, 'mousemove', ROW_HEIGHT - 2)
 
     expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
+  })
+
+  it('resizes rows of an editor that was read-only when it was created, once it is editable', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, false, false, false)
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+
+    mouse(paragraph, 'mousemove', ROW_HEIGHT - 2)
+
+    expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
+
+    editor.setEditable(true)
+    drag(editor, ROW_HEIGHT + 20)
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 62 })
+  })
+
+  it('takes the handle away when the editor becomes read-only', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+
+    mouse(editor.view.dom.querySelector('td p') as HTMLElement, 'mousemove', ROW_HEIGHT - 2)
+    editor.setEditable(false)
+
+    expect(editor.view.dom.querySelector('.row-resize-handle')).toBeNull()
+    expect(editor.view.dom.classList.contains('row-resize-cursor')).toBe(false)
+  })
+
+  it('cancels the drag when the editor becomes read-only mid-drag', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>')
+    const removeListener = vi.spyOn(window, 'removeEventListener')
+
+    drag(editor, ROW_HEIGHT + 20)
+    editor.setEditable(false)
+
+    expect(rowResizingPluginKey.getState(editor.state)).toEqual({ activeRow: -1, dragging: null })
+    expect(editor.view.dom.querySelector('tr[data-tt-row-resize-preview]')).toBeNull()
+    expect(editor.view.dom.style.getPropertyValue('--tt-table-row-resize-height')).toBe('')
+    expect(removeListener).toHaveBeenCalledWith('mouseup', expect.any(Function))
+    expect(removeListener).toHaveBeenCalledWith('mousemove', expect.any(Function))
+
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toBeNull()
+  })
+
+  it('writes no height when the editor is read-only at the release', () => {
+    let editable = true
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({ rowResizable: true }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: '<table><tbody><tr><td><p>a</p></td></tr></tbody></table>',
+      editorProps: { editable: () => editable },
+    })
+
+    drag(editor, ROW_HEIGHT + 20)
+    // Changes the view's `editable` without an update, so only the release sees it.
+    editable = false
+    mouse(window, 'mouseup', ROW_HEIGHT + 20)
+
+    expect(firstRowHeight(editor)).toBeNull()
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
   })
 
   it('gives the height to the dragged row when a row is inserted above it mid-drag', () => {
@@ -398,6 +472,32 @@ describe('row resizing', () => {
     expect(editor.view.dom.classList.contains('row-resize-cursor')).toBe(false)
 
     // On the paragraph, so it also ends the cell selection the press started.
+    mouse(paragraph, 'mouseup', 20)
+    mouse(paragraph, 'dblclick', 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: 40 })
+  })
+
+  it('does not drag or reset the row of a stale handle when a transaction filter keeps it', () => {
+    editor = createEditor(
+      '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
+    )
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+    let keepHandle = false
+
+    editor.registerPlugin(
+      new Plugin({
+        filterTransaction: tr =>
+          !keepHandle || tr.getMeta(rowResizingPluginKey)?.setActiveRow === undefined,
+      }),
+    )
+
+    mouse(paragraph, 'mousemove', ROW_HEIGHT - 2)
+    keepHandle = true
+    mouse(paragraph, 'mousedown', 20, 1)
+
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+
     mouse(paragraph, 'mouseup', 20)
     mouse(paragraph, 'dblclick', 20)
 
@@ -915,6 +1015,31 @@ describe('row resizing below the content', () => {
 
     expect(row.getAttribute('data-tt-row-resize-preview')).toBe('exact')
 
+    mouse(window, 'mouseup', ROW_HEIGHT - 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: 22 })
+  })
+
+  it('keeps at least when rowResizeBelowContent is turned off mid-drag', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, true, true)
+
+    drag(editor, ROW_HEIGHT - 20)
+    editor.commands.setRowResizeBelowContent(false)
+
+    const row = editor.view.dom.querySelector('tr') as HTMLElement
+
+    expect(row.getAttribute('data-tt-row-resize-preview')).toBe('atLeast')
+
+    mouse(window, 'mouseup', ROW_HEIGHT - 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'atLeast', value: 22 })
+  })
+
+  it('makes a row exact when rowResizeBelowContent is turned on mid-drag', () => {
+    editor = createEditor('<tr><td><p>a</p></td><td><p>b</p></td></tr>', true, true, false)
+
+    drag(editor, ROW_HEIGHT - 20)
+    editor.commands.setRowResizeBelowContent(true)
     mouse(window, 'mouseup', ROW_HEIGHT - 20)
 
     expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: 22 })

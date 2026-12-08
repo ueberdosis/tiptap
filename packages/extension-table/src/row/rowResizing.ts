@@ -11,6 +11,7 @@ import { MISSING_SLOT } from '../table/utilities/missingSlot.js'
 import { findCellContent } from '../utils/cellContent.js'
 import { normalizeRowHeight } from './rowHeight.js'
 import { ROW_EXACT_HEIGHT_PROPERTY } from './rowHeightProperties.js'
+import { ROW_RESIZE_PREVIEW_ATTRIBUTE } from './rowResizePreviewAttribute.js'
 
 // Keeps a row tall enough to grab its handle again.
 const MIN_ROW_HEIGHT = 10
@@ -40,7 +41,6 @@ const dragListeners = new WeakMap<EditorView, WindowListeners>()
  */
 export const ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE = 'data-tt-row-resize-below-content'
 
-const PREVIEW_ATTRIBUTE = 'data-tt-row-resize-preview'
 const PREVIEW_PROPERTY = '--tt-table-row-resize-height'
 
 // The row shows the dragged height through an attribute and a property on the editor, not
@@ -48,15 +48,15 @@ const PREVIEW_PROPERTY = '--tt-table-row-resize-height'
 // properties from the element when the decoration goes, and with them the row's own height.
 // `!important` beats the row's inline height, and for `atLeast` an exact height a stylesheet
 // gives the row, as the saved `atLeast` row does.
-const PREVIEW_STYLE = `.ProseMirror tr[${PREVIEW_ATTRIBUTE}] {
+const PREVIEW_STYLE = `.ProseMirror tr[${ROW_RESIZE_PREVIEW_ATTRIBUTE}] {
   height: var(${PREVIEW_PROPERTY}) !important;
 }
 
-.ProseMirror tr[${PREVIEW_ATTRIBUTE}="exact"] {
+.ProseMirror tr[${ROW_RESIZE_PREVIEW_ATTRIBUTE}="exact"] {
   ${ROW_EXACT_HEIGHT_PROPERTY}: var(${PREVIEW_PROPERTY}) !important;
 }
 
-.ProseMirror tr[${PREVIEW_ATTRIBUTE}="atLeast"] {
+.ProseMirror tr[${ROW_RESIZE_PREVIEW_ATTRIBUTE}="atLeast"] {
   ${ROW_EXACT_HEIGHT_PROPERTY}: none !important;
 }`
 
@@ -83,7 +83,7 @@ export interface RowResizingOptions {
 type Dragging = {
   /** The row's height when the drag started, without its borders. */
   startHeight: number
-  /** The height the row's content needs, or `null` when the drag may not go below it. */
+  /** The height the row's content needs, or `null` when no cell clips. */
   contentHeight: number | null
   /** How far the pointer moved since, in pixels. */
   offset: number
@@ -161,6 +161,10 @@ export function rowResizing({
           if (before?.dragging && now?.activeRow === -1) {
             dragListeners.get(view)?.remove()
             dragListeners.delete(view)
+          }
+
+          if (!view.editable && now && now.activeRow > -1) {
+            setMeta(view, { setActiveRow: -1 })
           }
         },
         destroy: () => dragListeners.get(editorView)?.remove(),
@@ -343,6 +347,12 @@ function measureContentHeight(row: HTMLElement): number | null {
   return tallest
 }
 
+// The content height a drag may go below, read from the table's current
+// `rowResizeBelowContent`, which can change mid-drag.
+function contentLimit(doc: PMNode, rowPos: number, contentHeight: number | null): number | null {
+  return doc.resolve(rowPos).parent.attrs.rowResizeBelowContent === true ? contentHeight : null
+}
+
 function isSameHeight(current: unknown, next: RowHeight): boolean {
   return JSON.stringify(normalizeRowHeight(current)) === JSON.stringify(next)
 }
@@ -362,7 +372,14 @@ function rowAtPress(view: EditorView, event: MouseEvent, handleWidth: number): n
   const activeRow = findRowAtEdge(view, event, handleWidth)
 
   if (activeRow !== resizeState.activeRow) {
+    const before = view.state
+
     setMeta(view, { setActiveRow: activeRow })
+
+    // A transaction filter rejected the move, so the handle is still on the old row.
+    if (view.state === before) {
+      return -1
+    }
   }
 
   // A transaction listener can change the document in reply, and the row with it.
@@ -405,8 +422,7 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
 
   const startY = event.clientY
   const startHeight = measureRowHeight(rowDOM, startRow.attrs.height)
-  const belowContent = view.state.doc.resolve(activeRow).parent.attrs.rowResizeBelowContent
-  const contentHeight = belowContent === true ? measureContentHeight(rowDOM) : null
+  const contentHeight = measureContentHeight(rowDOM)
   const offsetAt = (clientY: number) => Math.max(MIN_ROW_HEIGHT - startHeight, clientY - startY)
   const win = view.dom.ownerDocument.defaultView ?? window
   // Where the pointer last was with the button held. A button released outside the window
@@ -455,7 +471,11 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
     const { activeRow: row } = rowResizingPluginKey.getState(view.state) ?? { activeRow: -1 }
     const rowNode = row > -1 ? view.state.doc.nodeAt(row) : null
     const height = rowNode
-      ? draggedRowHeight(rowNode.attrs.height, startHeight + offsetAt(clientY), contentHeight)
+      ? draggedRowHeight(
+          rowNode.attrs.height,
+          startHeight + offsetAt(clientY),
+          contentLimit(view.state.doc, row, contentHeight),
+        )
       : null
 
     // A click on the handle is no drag, so an auto row stays auto.
@@ -522,7 +542,8 @@ function editorAttributes(state: EditorState): Record<string, string> {
   }
 
   const { startHeight, contentHeight, offset } = resizeState.dragging
-  const { value } = draggedRowHeight(row.attrs.height, startHeight + offset, contentHeight)
+  const limit = contentLimit(state.doc, resizeState.activeRow, contentHeight)
+  const { value } = draggedRowHeight(row.attrs.height, startHeight + offset, limit)
 
   return { class: 'row-resize-cursor', style: `${PREVIEW_PROPERTY}: ${value}px` }
 }
@@ -572,11 +593,12 @@ function drawHandles(state: EditorState): DecorationSet | null {
   if (resizeState.dragging) {
     // The rule shows live, so a row dragged below its content is clipped while dragging.
     const { startHeight, contentHeight, offset } = resizeState.dragging
-    const { rule } = draggedRowHeight(row.attrs.height, startHeight + offset, contentHeight)
+    const limit = contentLimit(state.doc, resizeState.activeRow, contentHeight)
+    const { rule } = draggedRowHeight(row.attrs.height, startHeight + offset, limit)
 
     decorations.push(
       Decoration.node(resizeState.activeRow, resizeState.activeRow + row.nodeSize, {
-        [PREVIEW_ATTRIBUTE]: rule,
+        [ROW_RESIZE_PREVIEW_ATTRIBUTE]: rule,
       }),
     )
   }

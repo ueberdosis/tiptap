@@ -2,6 +2,7 @@ import type { Transaction } from '@tiptap/pm/state'
 import { findTable, TableMap } from '@tiptap/pm/tables'
 
 import { createLineSelection } from './createLineSelection.js'
+import { hasBrokenGrid } from './hasBrokenGrid.js'
 
 /**
  * Inserts a copy of a row or column right after it, with the cells' content and attributes,
@@ -9,7 +10,8 @@ import { createLineSelection } from './createLineSelection.js'
  *
  * A row with a cell that spans rows, or a column with a cell that spans columns, has no
  * single copy that keeps the table's grid, so it is not duplicated. A cell that spans the
- * other way is copied whole: a column's copy spans the same rows.
+ * other way is copied whole: a column's copy spans the same rows. A table with a broken grid
+ * is not duplicated until the editor repairs it.
  *
  * @param tr - The transaction to add the copy to.
  * @param line - The index of the row or the column.
@@ -30,6 +32,10 @@ export function duplicateLine(
   }
 
   const map = TableMap.get(table.node)
+
+  if (hasBrokenGrid(map)) {
+    return false
+  }
 
   // Rows without cells have no columns, so there are no cells to copy.
   if (map.width === 0) {
