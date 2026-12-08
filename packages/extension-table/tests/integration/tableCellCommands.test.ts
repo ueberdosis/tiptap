@@ -291,6 +291,27 @@ describe('cell commands', () => {
       expect(cells(editor).map(cell => cell.align)).toEqual([null, 'center', null, null])
     })
 
+    it('resets to a default of undefined', () => {
+      const CellWithKind = TableCell.extend({
+        addAttributes() {
+          return { ...this.parent?.(), kind: { default: undefined } }
+        },
+      })
+
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Table, TableRow, CellWithKind, TableHeader],
+        content: '<table><tbody><tr><td><p>a</p></td></tr></tbody></table>',
+      })
+      editor.commands.setTextSelection(3)
+      const kind = () => editor!.state.doc.firstChild!.firstChild!.firstChild!.attrs.kind
+
+      expect(editor.can().setCellAttribute('kind', undefined)).toBe(false)
+      expect(editor.commands.setCellAttribute('kind', 'note')).toBe(true)
+      expect(editor.commands.setCellAttributes({ kind: null })).toBe(true)
+      expect(kind()).toBeUndefined()
+      expect(editor.commands.setCellAttribute('kind', undefined)).toBe(false)
+    })
+
     it('runs in a chain after another command', () => {
       editor = createEditor()
       editor.commands.setTextSelection(IN_FIRST_CELL)
