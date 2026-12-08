@@ -11,6 +11,7 @@ import { equalYTypePNode } from './equalYTypePNode.js'
 import { mappedIdentity } from './mappedIdentity.js'
 import { reconcileMappedChildren } from './reconcileMappedChildren.js'
 import { computeChildEqualityFactor } from './computeChildEqualityFactor.js'
+import { updateYElementAttributes } from './updateYElementAttributes.js'
 import { updateYText } from './updateYText.js'
 import { matchNodeName } from './matchNodeName.js'
 import { deleteMapping } from '../binding/deleteMapping.js'
@@ -26,28 +27,11 @@ export const updateYFragment = (
     throw new Error('node name mismatch!')
   }
 
+  const mapped = meta.mapping.get(yDomFragment)
   meta.mapping.set(yDomFragment, pNode)
 
   if (yDomFragment instanceof Y.XmlElement) {
-    const yDomAttrs = yDomFragment.getAttributes()
-    const pAttrs = pNode.attrs
-
-    for (const key in pAttrs) {
-      if (pAttrs[key] === null) {
-        yDomFragment.removeAttribute(key)
-        continue
-      }
-
-      if (yDomAttrs[key] !== pAttrs[key] && key !== 'ychange') {
-        yDomFragment.setAttribute(key, pAttrs[key])
-      }
-    }
-
-    for (const key in yDomAttrs) {
-      if (pAttrs[key] === undefined) {
-        yDomFragment.removeAttribute(key)
-      }
-    }
+    updateYElementAttributes(yDomFragment, pNode, Array.isArray(mapped) ? undefined : mapped)
   }
 
   const pChildren = normalizePNodeContent(pNode)

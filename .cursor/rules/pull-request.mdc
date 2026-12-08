@@ -1,0 +1,6 @@
+---
+alwaysApply: false
+---
+
+Follow `.agents/skills/create-pr/SKILL.md` when preparing, creating, or updating a pull request.
+Follow the [PR title and commit message rules](../../AGENTS.md#pr-titles-and-commit-messages) when writing a PR title or commit subject.

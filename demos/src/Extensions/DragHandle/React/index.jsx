@@ -18,6 +18,7 @@ export default () => {
     extensions: [StarterKit, Image.configure({ inline: false }), TableKit],
     content: `
       <h1>The Complete Guide to Modern Web Development</h1>
+      <hr>
       <p>Web development has evolved significantly over the past decade. What once required multiple tools and complex setups can now be accomplished with modern frameworks and libraries that prioritize developer experience.</p>
 
         <img src="https://unsplash.it/500/500" alt="Random Image" />
