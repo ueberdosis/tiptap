@@ -247,6 +247,17 @@ describe('cell commands', () => {
       expect(editor.commands.setCellAttribute('align', 'right')).toBe(false)
     })
 
+    it('updates a cell selection whose later corner already has the value', () => {
+      editor = createEditor()
+      editor.commands.setTextSelection(LAST_CELL + 2)
+      editor.commands.setCellAttribute('align', 'right')
+      editor.commands.setCellSelection({ anchorCell: FIRST_CELL, headCell: LAST_CELL })
+
+      expect(editor.can().setCellAttribute('align', 'right')).toBe(true)
+      expect(editor.commands.setCellAttribute('align', 'right')).toBe(true)
+      expect(cells(editor).map(cell => cell.align)).toEqual(['right', 'right', 'right', 'right'])
+    })
+
     it('runs in a chain after another command', () => {
       editor = createEditor()
       editor.commands.setTextSelection(IN_FIRST_CELL)
