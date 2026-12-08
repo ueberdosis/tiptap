@@ -1,5 +1,5 @@
 import { type Editor, isAndroid } from '@tiptap/core'
-import type { Fragment, Node as ProseMirrorNode, ResolvedPos } from '@tiptap/pm/model'
+import type { Fragment, Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { TextSelection } from '@tiptap/pm/state'
 import { Mapping } from '@tiptap/pm/transform'
@@ -14,8 +14,8 @@ interface CompositionEnter {
   /** Whether a change other than the keyboard input deleted the saved text after the caret, or edited it after the browser moved it. */
   changedElsewhere: boolean
   contentDOM: HTMLElement
-  /** How far into the paragraph changes other than the keyboard input edited the text before the caret. */
-  headEditEnd: number
+  /** The part of the paragraph before the caret that changes other than the keyboard input edited, as offsets. */
+  headEdit: { from: number; to: number }
   /** The text before the caret, as it was when the keyboard sent Enter. */
   head: Fragment
   /** Every change made to the document since the caret was saved. */
@@ -59,7 +59,7 @@ function captureCompositionEnter(editor: Editor, event: InputEvent): Composition
   return {
     changedElsewhere: false,
     contentDOM,
-    headEditEnd: 0,
+    headEdit: { from: Number.POSITIVE_INFINITY, to: 0 },
     head: $from.parent.content.cut(0, $from.parentOffset),
     mapping: new Mapping(),
     position: $from.pos,
@@ -100,24 +100,25 @@ function isKeyboardChange(transaction: Transaction): boolean {
   return Boolean(transaction.getMeta('composition') ?? appended?.getMeta('composition'))
 }
 
-/** Returns where `transaction` stops changing the text before the caret, as an offset into the paragraph, or 0. */
-function findHeadEditEnd(
+/** Returns the offsets in the paragraph where `transaction` changes the text before the caret, or `null`. */
+function findHeadEdit(
   { mapping, position }: CompositionEnter,
   transaction: Transaction,
-): number {
+): { from: number; to: number } | null {
   const to = mapping.map(position, -1)
   const from = transaction.before.resolve(to).start()
   const newFrom = transaction.mapping.map(from, 1)
   const newTo = transaction.mapping.map(to, -1)
 
   if (newTo < newFrom) {
-    return Number.POSITIVE_INFINITY
+    return { from: 0, to: Number.POSITIVE_INFINITY }
   }
 
   const before = transaction.before.slice(from, to).content
   const after = transaction.doc.slice(newFrom, newTo).content
+  const start = before.findDiffStart(after)
 
-  return before.findDiffEnd(after)?.b ?? 0
+  return start === null ? null : { from: start, to: before.findDiffEnd(after)?.b ?? start }
 }
 
 const textOf = (content: Fragment) =>
@@ -160,6 +161,18 @@ function recaptureTail(saved: CompositionEnter, doc: ProseMirrorNode): void {
   saved.tail = tail
 }
 
+/** Widens the saved edited part of the text before the caret to cover the edit in `transaction`. */
+function recordHeadEdit(saved: CompositionEnter, transaction: Transaction): void {
+  const edit = findHeadEdit(saved, transaction)
+
+  if (edit) {
+    saved.headEdit = {
+      from: Math.min(saved.headEdit.from, edit.from),
+      to: Math.max(saved.headEdit.to, edit.to),
+    }
+  }
+}
+
 function trackTransaction(saved: CompositionEnter, transaction: Transaction): void {
   // Keyboard input may rewrite the text, only other changes make the saved text stale
   const isOtherChange = transaction.docChanged && !transaction.getMeta('composition')
@@ -170,7 +183,7 @@ function trackTransaction(saved: CompositionEnter, transaction: Transaction): vo
   }
 
   if (transaction.docChanged && !isKeyboardChange(transaction)) {
-    saved.headEditEnd = Math.max(saved.headEditEnd, findHeadEditEnd(saved, transaction))
+    recordHeadEdit(saved, transaction)
   }
 
   saved.mapping.appendMapping(transaction.mapping)
@@ -200,19 +213,18 @@ function isRepairNeeded(saved: CompositionEnter, doc: ProseMirrorNode): boolean 
   return !saved.changedElsewhere && !isSplitAtCaret(saved, doc) && !isTailKept(saved, doc)
 }
 
-/** Finds where the text before the caret lost the formatting it had when Enter was sent, after `editEnd` and if the text is unchanged. */
-function findLostFormatting(head: Fragment, $end: ResolvedPos, editEnd: number): number | null {
-  const current = $end.parent.content.cut(0, $end.parentOffset)
+/** Returns the text before the caret with the formatting it had when Enter was sent, keeping other edits, if the text is unchanged. */
+function findRestoredHead(saved: CompositionEnter, current: Fragment): Fragment | null {
+  const { head, headEdit } = saved
 
   if (current.size !== head.size || textOf(current) !== textOf(head)) {
     return null
   }
 
-  // Keep formatting that other changes gave the text before the caret
-  const start = Math.min(editEnd, current.size)
-  const offset = current.cut(start).findDiffStart(head.cut(start))
+  const from = Math.min(headEdit.from, current.size)
+  const to = Math.min(Math.max(headEdit.to, from), current.size)
 
-  return offset === null ? null : $end.start() + start + offset
+  return head.cut(0, from).append(current.cut(from, to)).append(head.cut(to))
 }
 
 /** Puts the saved text back after the composed word, which the keyboard may have corrected. */
@@ -221,11 +233,13 @@ function restoreTail(view: EditorView, saved: CompositionEnter): void {
   const end = mapping.map(position + tail.size, 1)
   const $end = view.state.doc.resolve(end)
   // Reading the native split can move formatting between the composed word and the moved text
-  const lost = findLostFormatting(saved.head, $end, saved.headEditEnd)
-  const head = lost === null ? $end.parent.content : saved.head
+  const current = $end.parent.content.cut(0, $end.parentOffset)
+  const head = findRestoredHead(saved, current) ?? current
+  const lostOffset = current.findDiffStart(head)
+  const lost = lostOffset === null ? null : $end.start() + lostOffset
   // Start at the caret so undo reverts the restore together with the keyboard change
   const from = Math.min(lost ?? end, mapping.map(position, 1))
-  const content = head.cut(from - $end.start(), $end.parentOffset).append(tail)
+  const content = head.cut(from - $end.start()).append(tail)
   const transaction = view.state.tr.replaceWith(from, end, content)
 
   view.dispatch(transaction.setSelection(TextSelection.create(transaction.doc, end)))

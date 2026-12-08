@@ -244,6 +244,36 @@ describe('Android Enter inside a composition', () => {
     )
   })
 
+  it.each([
+    [
+      'adds',
+      '<p><strong>a</strong>b<strong>c</strong> x a<strong>b</strong>c</p>',
+      (editor: Editor) => editor.state.tr.addMark(2, 3, editor.schema.marks.bold.create()),
+      'a<strong>b</strong>c',
+      '<p><strong>abc</strong></p><p> x a<strong>b</strong>c</p>',
+    ],
+    [
+      'removes',
+      '<p><strong>abc</strong> x abc</p>',
+      (editor: Editor) => editor.state.tr.removeMark(2, 3, editor.schema.marks.bold),
+      'abc',
+      '<p><strong>a</strong>b<strong>c</strong></p><p> x abc</p>',
+    ],
+  ])(
+    'keeps formatting that another change %s inside the composed word',
+    async (_label, content, change, headHTML, expected) => {
+      createEditor(content, 4)
+      composeEnter('abc')
+      editor.view.dispatch(change(editor))
+      // The moved text ends like the composed word, so reading the split maps the caret back
+      splitWithHead(headHTML, ' x abc')
+
+      await endComposition('abc\n')
+
+      expect(editor.getHTML()).toBe(expected)
+    },
+  )
+
   it('keeps formatting that another change adds before the caret', async () => {
     createEditor('<p>Hello rest</p>', 6)
     composeEnter('Hello')
