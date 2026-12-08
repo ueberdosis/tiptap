@@ -156,6 +156,16 @@ describe('table and cell borders', () => {
     expect(cellBorders(editor)[0]).toEqual({ top: '2px dashed oklch(70% 0.1 200)' })
   })
 
+  it('keeps the previous border when a color function misses channels', () => {
+    editor = createEditor(table())
+    editor.commands.setTextSelection(IN_TABLE)
+    editor.commands.setCellBorders({ top: '1px solid red' })
+
+    expect(editor.commands.setCellBorders({ top: '1px solid rgb(0 0)' })).toBe(false)
+    expect(editor.commands.setCellBorders({ top: '1px solid rgb(255)' })).toBe(false)
+    expect(cellBorders(editor)[0]).toEqual({ top: '1px solid red' })
+  })
+
   it('drops a value with an unbalanced parenthesis, which would swallow what follows', () => {
     // A browser reads the rest of the style into the value of the top border, as does the
     // editor, so the bottom border is gone too.
