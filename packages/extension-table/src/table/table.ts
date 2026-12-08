@@ -1042,7 +1042,13 @@ export const Table = Node.create<TableOptions>({
     }
 
     return ({ node, view, HTMLAttributes }) => {
-      const mergedAttributes = mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)
+      // The padding is not a rendered attribute, as `renderHTML` adds it to the style itself.
+      const cellPadding = cellPaddingStyle(node.attrs.cellPadding)
+      const mergedAttributes = mergeAttributes(
+        this.options.HTMLAttributes,
+        HTMLAttributes,
+        cellPadding ? { style: cellPadding } : {},
+      )
 
       return new View(node, this.options.cellMinWidth, view, mergedAttributes) as NodeView
     }
