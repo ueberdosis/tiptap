@@ -171,6 +171,7 @@ export function rowResizing({
       decorations: state => drawHandles(state),
       handleDOMEvents: {
         mousemove: (view, event) => {
+          endLostDrag(view)
           updateHandle(view, event, handleWidth)
 
           return false
@@ -350,6 +351,8 @@ function isSameHeight(current: unknown, next: RowHeight): boolean {
 // it afterwards. The handle drawn on hover can be stale, since content that scrolls under a
 // still pointer sends no `mousemove`, so the press moves or removes it.
 function rowAtPress(view: EditorView, event: MouseEvent, handleWidth: number): number {
+  endLostDrag(view)
+
   const resizeState = rowResizingPluginKey.getState(view.state)
 
   if (!view.editable || !resizeState || resizeState.dragging) {
@@ -366,12 +369,24 @@ function rowAtPress(view: EditorView, event: MouseEvent, handleWidth: number): n
   return rowResizingPluginKey.getState(view.state)?.activeRow ?? -1
 }
 
+/**
+ * Ends a drag that lost its window listeners, which happens when a transaction filter
+ * rejected its end. The filter may allow it now, so the next pointer event tries again.
+ */
+function endLostDrag(view: EditorView) {
+  if (rowResizingPluginKey.getState(view.state)?.dragging && !dragListeners.has(view)) {
+    setMeta(view, { setDragging: null })
+  }
+}
+
+// On the corner of a cell, the column's handle wins.
+function isColumnHandleActive(state: EditorState): boolean {
+  return (columnResizingPluginKey.getState(state)?.activeHandle ?? -1) > -1
+}
+
 function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): boolean {
-  // Only the main button drags, and on the corner of a cell the column's handle wins.
-  if (
-    event.button !== PRIMARY_BUTTON ||
-    (columnResizingPluginKey.getState(view.state)?.activeHandle ?? -1) > -1
-  ) {
+  // Only the main button drags.
+  if (event.button !== PRIMARY_BUTTON || isColumnHandleActive(view.state)) {
     return false
   }
 
@@ -432,8 +447,8 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
     dragListeners.delete(view)
 
     // The drag ends in a transaction of its own, so it ends also when a transaction filter
-    // rejects the height. A filter that rejects this end itself is not handled: the drag
-    // then stays set without its listeners.
+    // rejects the height. When a filter rejects this end itself, the drag stays set without
+    // its listeners, and `endLostDrag()` ends it on the next pointer event.
     setMeta(view, { setDragging: null })
 
     // Read after the end, since a transaction listener can change the document in reply.
@@ -472,6 +487,10 @@ function startDrag(view: EditorView, event: MouseEvent, handleWidth: number): bo
 // A double click on the handle gives the row back its height from the content. The two
 // clicks before it are no drag, so they change nothing.
 function resetHeight(view: EditorView, event: MouseEvent, handleWidth: number): boolean {
+  if (isColumnHandleActive(view.state)) {
+    return false
+  }
+
   const activeRow = rowAtPress(view, event, handleWidth)
 
   if (activeRow < 0) {
