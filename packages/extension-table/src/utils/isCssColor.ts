@@ -35,6 +35,9 @@ const COLOR_FUNCTIONS = new Set(
   'rgb rgba hsl hsla hwb lab lch oklab oklch color color-mix light-dark'.split(' '),
 )
 
+// The color functions that take three channels and an optional alpha.
+const CHANNEL_FUNCTIONS = new Set('rgb rgba hsl hsla hwb lab lch oklab oklch'.split(' '))
+
 const MATH_FUNCTIONS = new Set(
   (
     'calc min max clamp abs sign round mod rem sin cos tan asin acos atan atan2 pow sqrt ' +
@@ -175,6 +178,23 @@ function isEnvironment(call: { name: string; args: string }): boolean {
   return call.name === 'env' && /^\s*[a-z][\w-]*(?:\s+\d+)*\s*(?:,|$)/i.test(call.args)
 }
 
+// A relative color such as `rgb(from red r g b)` counts the channels after its origin. A
+// `var()` can stand for several channels, so a call with one is not counted.
+function hasChannels(call: { name: string; args: string }): boolean {
+  if (!CHANNEL_FUNCTIONS.has(call.name)) {
+    return true
+  }
+
+  const parts = splitArguments(call.args, false)
+  const channels = parts[0]?.toLowerCase() === 'from' ? parts.slice(2) : parts
+
+  if (channels.some(part => readFunction(part)?.name === 'var')) {
+    return true
+  }
+
+  return channels.length === 3 || channels.length === 4
+}
+
 function isMath(value: string, depth: number): boolean {
   const call = depth <= MAX_DEPTH ? readFunction(value) : null
 
@@ -199,6 +219,7 @@ function isColor(value: string, depth: number): boolean {
   return (
     isVariable(call) ||
     (COLOR_FUNCTIONS.has(call.name) &&
+      hasChannels(call) &&
       areArguments(call.args, { inMath: false, inColor: call.name === 'color', depth }))
   )
 }
@@ -209,8 +230,9 @@ function isColor(value: string, depth: number): boolean {
  * server, where a DOM library may not know newer colors such as `oklch()`.
  *
  * The arguments of a color function have to be numbers, keywords such as `none` or `from`,
- * colors, or `calc()` and its relatives, so `rgb(banana)` is no color. Their count and order
- * are not checked.
+ * colors, or `calc()` and its relatives, so `rgb(banana)` is no color. Functions such as
+ * `rgb()` and `oklch()` need three channels and an optional alpha, so `rgb(0 0)` is no color.
+ * The order of the arguments is not checked.
  *
  * @param value - A trimmed CSS value.
  * @returns Whether it is a color.
