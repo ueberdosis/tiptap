@@ -97,7 +97,7 @@ Inserts a copy of a row right after it, and selects the copy. See [Duplicate a r
 | `select` | `boolean` | `true`        | Whether to select the copy                           |
 | `pos`    | `number`  | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, for an `index` with no row, and for a row that a merged cell spans together with another row.
+Returns `false` outside a table, for a `pos` outside the document, for an `index` with no row, and for a row that a merged cell spans together with another row. A table that is [broken](../guides/html-and-markdown.md#repair-a-broken-table) until the editor repairs it, or whose rows have no cells, returns `false` as well.
 
 ### duplicateColumn()
 
