@@ -7,6 +7,16 @@ export const buildTask = {
   dependsOn: [{ task: 'build', from: ['dependencies', 'devDependencies', 'peerDependencies'] }],
 } satisfies NonNullable<NonNullable<UserConfig['run']>['tasks']>[string]
 
+export const menuBuildTask = {
+  ...buildTask,
+  // Vite+ leaves optional menu dependencies out of the build order.
+  dependsOn: [
+    ...buildTask.dependsOn,
+    '@tiptap/extension-bubble-menu#build',
+    '@tiptap/extension-floating-menu#build',
+  ],
+}
+
 /**
  * Shared output extension mapping that matches tsup's naming so the
  * published package.json fields (main/module/types/exports) keep working.
