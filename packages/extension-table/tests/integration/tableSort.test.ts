@@ -525,7 +525,7 @@ describe('sortByColumn', () => {
     expect(editor.state.selection.$from.parent.textContent).toBe('1')
   })
 
-  it('keeps a cell selection that already reached into a merged cell before the sort', () => {
+  it('puts a cursor in the anchor cell when a merged cell from the range lands on a corner', () => {
     editor = createEditor(
       table(
         row('b', '1', '2'),
@@ -534,15 +534,40 @@ describe('sortByColumn', () => {
       ),
     )
 
-    // The middle column of every row, so `m` is selected before and after the sort.
+    // The middle column of every row, so `m` is selected before the sort. After it, `m` is
+    // the anchor corner, and a cell selection from there would take in `2` and `4`.
     editor.commands.setCellSelection({
       anchorCell: cellPos(editor, '1'),
       headCell: cellPos(editor, '3'),
     })
-    editor.commands.sortByColumn({ index: 0 })
+    editor.chain().sortByColumn({ index: 0 }).deleteSelection().run()
 
     expect(grid(editor)).toEqual(['a|m', 'b|1|2', 'c|3|4'])
+    expect(editor.state.selection).toBeInstanceOf(TextSelection)
+    expect(editor.state.selection.$from.parent.textContent).toBe('1')
+  })
+
+  it('keeps a cell selection that already reached into a merged cell in the middle row', () => {
+    editor = createEditor(
+      table(
+        row('c', '3', '4'),
+        '<tr><td><p>b</p></td><td colspan="2"><p>m</p></td></tr>',
+        row('a', '1', '2'),
+      ),
+    )
+
+    editor.commands.setCellSelection({
+      anchorCell: cellPos(editor, '3'),
+      headCell: cellPos(editor, '1'),
+    })
+    editor.commands.sortByColumn({ index: 0 })
+
+    const selected: string[] = []
+
+    expect(grid(editor)).toEqual(['a|1|2', 'b|m', 'c|3|4'])
     expect(editor.state.selection).toBeInstanceOf(CellSelection)
+    ;(editor.state.selection as CellSelection).forEachCell(cell => selected.push(cell.textContent))
+    expect(selected).toEqual(['1', 'm', '3'])
   })
 
   it('sorts a row without cells as an empty row', () => {
