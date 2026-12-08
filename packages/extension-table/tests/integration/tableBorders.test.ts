@@ -383,6 +383,7 @@ describe('setCellBorders', () => {
 
     expect(editor.can().setCellBorders({ top: '1px solid rgb(banana)' })).toBe(false)
     expect(editor.commands.setCellBorders({ top: '1px solid rgb(banana)' })).toBe(false)
+    expect(editor.commands.setCellBorders({ top: 'calc(banana) solid red' })).toBe(false)
     expect(cellBorders(editor)[0]).toEqual({ top: '1px solid red', end: 'none' })
   })
 })

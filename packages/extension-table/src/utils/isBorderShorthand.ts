@@ -1,4 +1,4 @@
-import { isCssColor } from './isCssColor.js'
+import { isCssColor, isCssMathFunction } from './isCssColor.js'
 
 const LINE_STYLES = new Set([
   'none',
@@ -77,8 +77,6 @@ const LENGTH = new RegExp(
   'i',
 )
 
-// A width computed by a math function.
-const MATH = /^(?:calc|min|max|clamp)\(.*\)$/i
 const VAR = /^var\(.*\)$/i
 
 // Splits at spaces outside parentheses, so `rgb(0, 0, 0)` stays one part.
@@ -135,7 +133,7 @@ export function isBorderShorthand(value: string): boolean {
 
       if (LINE_STYLES.has(lower)) {
         kind = 'style'
-      } else if (LINE_WIDTHS.has(lower) || LENGTH.test(part) || MATH.test(part)) {
+      } else if (LINE_WIDTHS.has(lower) || LENGTH.test(part) || isCssMathFunction(part)) {
         kind = 'width'
       } else if (isCssColor(part)) {
         kind = 'color'
