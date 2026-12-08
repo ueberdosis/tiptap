@@ -29,7 +29,7 @@ A column gets a stored width when the user drags its border. Until then it has n
 | With a stored width    | That width, but never less than `cellMinWidth`                                                                                       |
 | Without a stored width | At least `cellMinWidth`. The browser decides the rest, so with the starter stylesheet these columns share the space the others leave |
 
-When every column has a stored width, the table is exactly as wide as their sum, even though the starter stylesheet sets `width: 100%` on tables. When the minimums add up to more than the editor, the table overflows.
+When every column has a stored width, the editor sets the table's width to their sum, even though the starter stylesheet sets `width: 100%` on tables. A stored width below `cellMinWidth`, for example from imported HTML, still counts with its stored value in that sum, while its column is drawn at `cellMinWidth`. With stored widths of 10px and 100px and a `cellMinWidth` of 25px, the table's width is 110px, but its columns are 25px and 100px wide. When the minimums add up to more than the editor, the table overflows.
 
 ## Options
 
