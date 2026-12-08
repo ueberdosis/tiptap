@@ -73,7 +73,8 @@ export interface TableMoveOptions {
 
   /**
    * Whether to select the row or column where it lands. With `false`, a cursor stays in its
-   * cell, and a cell selection keeps its first and last cell, wherever they land.
+   * cell, a cell selection keeps its first and last cell, wherever they land, and a node
+   * selection stays on its node.
    * @default true
    */
   select?: boolean
@@ -263,9 +264,8 @@ declare module '@tiptap/core' {
        * required attribute has no default and keeps its value.
        * @param name The attribute name
        * @param value The attribute value
-       * @returns True if a selected cell changed. False if the cell does not define the
-       * attribute, if the cell already has the value, or outside a table. Before this version it
-       * returned true in the first two cases and wrote nothing.
+       * @returns True if a selected cell changed. False outside a table, if no selected cell
+       * defines the attribute, or if every selected cell already has the value.
        * @example editor.commands.setCellAttribute('align', 'right')
        */
       setCellAttribute: (name: string, value: any) => ReturnType
