@@ -464,6 +464,36 @@ describe('sortByColumn', () => {
     expect(editor.state.selection.$from.parent.textContent).toBe('X')
   })
 
+  it('puts a cursor in the anchor cell when a merged cell moves across the selected columns', () => {
+    editor = createEditor(
+      table(
+        row('b', '1', '2'),
+        '<tr><td><p>a</p></td><td colspan="2"><p>m</p></td></tr>',
+        row('c', '3', '4'),
+      ),
+    )
+
+    const cellPos = (text: string) => {
+      let found = -1
+
+      editor!.state.doc.descendants((node, pos) => {
+        if (node.type.name === 'tableCell' && node.textContent === text) {
+          found = pos
+        }
+      })
+
+      return found
+    }
+
+    // The middle column only. After the sort, `m` lands in it and spans the last column too.
+    editor.commands.setCellSelection({ anchorCell: cellPos('1'), headCell: cellPos('3') })
+    editor.chain().sortByColumn({ index: 0 }).deleteSelection().run()
+
+    expect(grid(editor)).toEqual(['a|m', 'b|1|2', 'c|3|4'])
+    expect(editor.state.selection).toBeInstanceOf(TextSelection)
+    expect(editor.state.selection.$from.parent.textContent).toBe('1')
+  })
+
   it('sorts a row without cells as an empty row', () => {
     const cellRow = (text: string) => ({
       type: 'tableRow',
