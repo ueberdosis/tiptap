@@ -5,8 +5,21 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
+import { isInTable, selectedRect } from '@tiptap/pm/tables'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
+
+// can() returns true for deleteRow() and deleteColumn() even when the selection covers every
+// row or every column, where both commands do nothing. Compare the selection with the table.
+const deletableLines = state => {
+  if (!isInTable(state)) {
+    return { row: false, column: false }
+  }
+
+  const { top, bottom, left, right, map } = selectedRect(state)
+
+  return { row: bottom - top < map.height, column: right - left < map.width }
+}
 
 const MenuBar = ({ editor }) => {
   const editorState = useEditorState({
@@ -17,14 +30,16 @@ const MenuBar = ({ editor }) => {
         return {}
       }
 
+      const deletable = deletableLines(ctx.editor.state)
+
       return {
         canInsertTable: ctx.editor.can().insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
         canAddRowBefore: ctx.editor.can().addRowBefore(),
         canAddRowAfter: ctx.editor.can().addRowAfter(),
         canAddColumnBefore: ctx.editor.can().addColumnBefore(),
         canAddColumnAfter: ctx.editor.can().addColumnAfter(),
-        canDeleteRow: ctx.editor.can().deleteRow(),
-        canDeleteColumn: ctx.editor.can().deleteColumn(),
+        canDeleteRow: deletable.row,
+        canDeleteColumn: deletable.column,
         canDeleteTable: ctx.editor.can().deleteTable(),
       }
     },
