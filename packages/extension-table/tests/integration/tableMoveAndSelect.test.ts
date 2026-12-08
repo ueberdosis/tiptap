@@ -138,6 +138,33 @@ describe('moving and selecting rows and columns', () => {
     expect(editor.commands.selectColumn({ index: 0, pos: TABLE_POS })).toBe(false)
   })
 
+  it('refuses to select in a table with a row of cells and a row without cells', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'before' }] },
+          {
+            type: 'table',
+            content: [
+              {
+                type: 'tableRow',
+                content: [{ type: 'tableCell', content: [{ type: 'paragraph' }] }],
+              },
+              { type: 'tableRow' },
+            ],
+          },
+        ],
+      },
+    })
+
+    expect(editor.can().selectRow({ index: 1, pos: TABLE_POS })).toBe(false)
+    expect(editor.commands.selectRow({ index: 1, pos: TABLE_POS })).toBe(false)
+    expect(editor.can().selectColumn({ index: 0, pos: TABLE_POS })).toBe(false)
+    expect(editor.commands.selectColumn({ index: 0, pos: TABLE_POS })).toBe(false)
+  })
+
   it('refuses a position outside the document', () => {
     editor = createEditor()
     editor.commands.setTextSelection(IN_TABLE)
@@ -623,6 +650,29 @@ describe('moving and selecting rows and columns', () => {
     expect(editor.can().moveColumn({ from: 1, to: 0 })).toBe(false)
     expect(editor.commands.moveColumn({ from: 1, to: 0 })).toBe(false)
     expect(grid(editor)).toEqual(['ab', 'cd'])
+  })
+
+  it('refuses a column move that breaks the cell order the row schema requires', () => {
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table,
+        TableRow.extend({ content: 'tableHeader tableCell*' }),
+        TableCell,
+        TableHeader,
+      ],
+      content:
+        '<table><tbody>' +
+        '<tr><th colspan="2"><p>a</p></th><td><p>b</p></td><td><p>c</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.can().moveColumn({ from: 0, to: 3 })).toBe(false)
+    expect(editor.commands.moveColumn({ from: 0, to: 3 })).toBe(false)
+    expect(grid(editor)).toEqual(['abc'])
   })
 
   it('reads pos in the document as it is at that step of a chain', () => {

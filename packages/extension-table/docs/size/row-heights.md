@@ -48,9 +48,9 @@ The handle and the cursor need the CSS of [Style tables](../guides/style.md). Wh
 | Drags a row with an exact height     | The new height, still exact                                                                                                                                                                                                  |
 | Drags any other row                  | `atLeast` the new height, in whole pixels, at least 10                                                                                                                                                                       |
 | Drags a row smaller than its content | `atLeast` the new height, so it stays as tall as its content. An exact row stays exact and is cut off. With [dragging below the content](./clipped-content.md#let-users-drag-a-row-below-its-content), any row becomes exact |
-| Double-clicks the edge               | `null`, so it fits its content again                                                                                                                                                                                         |
+| Double-clicks the edge               | `null`, so the row gets the height of your stylesheet again. A stylesheet that gives rows an exact height can still cut off its content                                                                                      |
 
-Dragging works only while the editor is editable. A click on the edge without a drag changes nothing.
+Dragging works only while the editor is editable. A drag ends without a change when the editor becomes read-only, and works again after `setEditable(true)`. A click on the edge without a drag changes nothing.
 
 ## Options
 

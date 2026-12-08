@@ -1,4 +1,5 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
+import { Fragment } from '@tiptap/pm/model'
 import { TableMap } from '@tiptap/pm/tables'
 
 type Grid = (PMNode | null)[][]
@@ -6,7 +7,7 @@ type Grid = (PMNode | null)[][]
 /**
  * Returns a copy of `table` with the rows or columns `origin` moved so that the first of them
  * lands at index `start`, or `null` when a cell's content is not allowed in the cell type of
- * the slot it lands in. `origin` has to hold every row or column its merged cells span.
+ * the slot it lands in, or when a row's cells do not fit the row schema. `origin` has to hold every row or column its merged cells span.
  *
  * It follows prosemirror-tables' own move: cells take their attributes and content along,
  * while each slot keeps the cell type it had, so header cells stay in place. A moved row keeps
@@ -68,14 +69,21 @@ function fromGrid(table: PMNode, grid: Grid, rows: PMNode[]): PMNode | null {
     return null
   }
 
+  const rowContents = cells.map(rowCells =>
+    Fragment.fromArray(
+      rowCells.map(({ cell, type }) => type.createChecked(cell.attrs, cell.content, cell.marks)),
+    ),
+  )
+
+  // A row schema can also fix the order of cell types, such as a header cell first.
+  if (!rowContents.every((content, row) => rows[row].type.validContent(content))) {
+    return null
+  }
+
   return table.type.createChecked(
     table.attrs,
-    cells.map((rowCells, row) =>
-      rows[row].type.createChecked(
-        rows[row].attrs,
-        rowCells.map(({ cell, type }) => type.createChecked(cell.attrs, cell.content, cell.marks)),
-        rows[row].marks,
-      ),
+    rowContents.map((content, row) =>
+      rows[row].type.createChecked(rows[row].attrs, content, rows[row].marks),
     ),
     table.marks,
   )

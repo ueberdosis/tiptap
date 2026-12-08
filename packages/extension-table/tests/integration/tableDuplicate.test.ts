@@ -237,6 +237,23 @@ describe('duplicating rows and columns', () => {
     expect(editor.state.selection.$head.parentOffset).toBe(1)
   })
 
+  it('grows a selection of whole lines to a copy at the table edge without selecting', () => {
+    editor = createEditor(plain)
+    editor.commands.setTextSelection(IN_TABLE)
+    editor.commands.selectRow({ index: 0 })
+
+    expect(editor.commands.duplicateColumn({ index: 1, select: false })).toBe(true)
+    expect(selectedText(editor)).toBe('abb')
+
+    editor.destroy()
+    editor = createEditor(plain)
+    editor.commands.setTextSelection(IN_TABLE)
+    editor.commands.selectColumn({ index: 0 })
+
+    expect(editor.commands.duplicateRow({ index: 1, select: false })).toBe(true)
+    expect(selectedText(editor)).toBe('acc')
+  })
+
   it('duplicates in the outer table when a selected cell starts with a nested table', () => {
     editor = createEditor(
       '<table><tbody>' +
@@ -257,6 +274,73 @@ describe('duplicating rows and columns', () => {
     expect(editor.commands.duplicateRow({ index: 0, select: false })).toBe(true)
     expect(editor.state.doc.child(0).childCount).toBe(2)
     expect(editor.state.doc.child(0).child(0).child(0).child(0).childCount).toBe(1)
+  })
+
+  it('refuses a table with a missing cell, also when an earlier step of the chain created it', () => {
+    const ragged = {
+      type: 'table',
+      content: [
+        {
+          type: 'tableRow',
+          content: [
+            {
+              type: 'tableCell',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a' }] }],
+            },
+            {
+              type: 'tableCell',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'b' }] }],
+            },
+          ],
+        },
+        {
+          type: 'tableRow',
+          content: [
+            {
+              type: 'tableCell',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'c' }] }],
+            },
+          ],
+        },
+      ],
+    }
+    const tablePos = 3
+
+    editor = createEditor('<p>x</p>')
+    editor.commands.setTextSelection(1)
+
+    expect(
+      editor
+        .can()
+        .chain()
+        .insertContentAt(editor.state.doc.content.size, ragged)
+        .duplicateColumn({ index: 1, select: false, pos: tablePos })
+        .run(),
+    ).toBe(false)
+
+    let duplicated: boolean | undefined
+    let rowsAfter: string[][] = []
+
+    editor
+      .chain()
+      .insertContentAt(editor.state.doc.content.size, ragged)
+      .command(({ tr, commands }) => {
+        duplicated = commands.duplicateColumn({ index: 1, select: false, pos: tablePos })
+        tr.doc.descendants(node => {
+          if (node.type.name === 'tableRow') {
+            const cells: string[] = []
+
+            node.forEach(cell => cells.push(cell.textContent))
+            rowsAfter.push(cells)
+          }
+        })
+
+        return true
+      })
+      .run()
+
+    expect(duplicated).toBe(false)
+    expect(rowsAfter).toEqual([['a', 'b'], ['c']])
   })
 
   it('refuses a table whose rows have no cells', () => {
