@@ -38,6 +38,8 @@ The cell renders the value as an inline `vertical-align` style. When the editor 
 
 The alignment shows only when the row is taller than the content, such as next to a cell with more text or in a row with a height.
 
+A Markdown table has no vertical alignment, so writing one with the Markdown extension drops `verticalAlign`. Only `align` survives a Markdown round trip.
+
 ## Give a cell a background color
 
 `backgroundColor` is a CSS color such as `'#fef3c7'` or `'rgb(254, 243, 199)'`, or `null`, the default, which leaves the color to your CSS. Set it with `setCellAttributes()`, and pass `null` to remove it:
