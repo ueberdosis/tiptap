@@ -404,6 +404,32 @@ describe('row resizing', () => {
     expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: 40 })
   })
 
+  it('does not drag or reset the row of a stale handle when a transaction filter keeps it', () => {
+    editor = createEditor(
+      '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td><td><p>b</p></td></tr>',
+    )
+    const paragraph = editor.view.dom.querySelector('td p') as HTMLElement
+    let keepHandle = false
+
+    editor.registerPlugin(
+      new Plugin({
+        filterTransaction: tr =>
+          !keepHandle || tr.getMeta(rowResizingPluginKey)?.setActiveRow === undefined,
+      }),
+    )
+
+    mouse(paragraph, 'mousemove', ROW_HEIGHT - 2)
+    keepHandle = true
+    mouse(paragraph, 'mousedown', 20, 1)
+
+    expect(rowResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+
+    mouse(paragraph, 'mouseup', 20)
+    mouse(paragraph, 'dblclick', 20)
+
+    expect(firstRowHeight(editor)).toEqual({ rule: 'exact', value: 40 })
+  })
+
   it('takes the nearer edge when the zones of both edges reach the pointer', () => {
     const element = document.createElement('div')
 
