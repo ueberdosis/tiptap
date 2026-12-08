@@ -151,7 +151,7 @@ The editor adds these classes and attributes. They are not in `getHTML()`, excep
 
 | Name                         | On                                   | When                                                                                                  |
 | ---------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `tableWrapper`               | A `<div>` around each `<table>`      | Always in the editor, see [Custom table view](./custom-view.md)                                       |
+| `tableWrapper`               | A `<div>` around each `<table>`      | With the default table view, see [Custom table view](./custom-view.md)                                       |
 | `selectedCell`               | A `<td>` or `<th>`                   | While it is part of a [cell selection](../cells/select.md)                                            |
 | `column-resize-handle`       | A `<div>` in a cell                  | While the pointer is near the cell's right border, with `resizable`                                   |
 | `resize-cursor`              | The editor element                   | While the pointer is near a column border                                                             |

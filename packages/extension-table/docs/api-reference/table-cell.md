@@ -21,7 +21,7 @@ The node is named `tableCell` and renders as `<td>`. Its content is `block+`. Wh
 | `colwidth`        | `number[] \| null`                         | `null`  | `colwidth`, comma separated                                                | The width in pixels of each column the cell spans. See [Widths](../size/widths.md)                                      |
 | `align`           | `'left' \| 'center' \| 'right' \| null`    | `null`  | `text-align` in the `style`                                                | The text alignment. See [Cell attributes](../cells/attributes.md)                                                       |
 | `verticalAlign`   | `'top' \| 'middle' \| 'bottom' \| null`    | `null`  | `vertical-align` in the `style`                                            | Where the content sits in the height of the row. See [Cell attributes](../cells/attributes.md#align-content-vertically) |
-| `backgroundColor` | `string \| null`                           | `null`  | `background-color` in the `style`                                          | A CSS color. See [Give a cell a background color](../cells/attributes.md#give-a-cell-a-background-color)                |
+| `backgroundColor` | `string \| null`                           | `null`  | `background-color` or `background` in the `style`                                          | A CSS color. See [Give a cell a background color](../cells/attributes.md#give-a-cell-a-background-color)                |
 | `padding`         | `{ top?, right?, bottom?, left? } \| null` | `null`  | `--tt-table-cell-padding-top`, `-right`, `-bottom`, `-left` in the `style` | The cell's own padding per side, in pixels. See [Cell padding](../cells/padding.md)                                     |
 
 ## Options
