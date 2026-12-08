@@ -652,6 +652,29 @@ describe('moving and selecting rows and columns', () => {
     expect(grid(editor)).toEqual(['ab', 'cd'])
   })
 
+  it('refuses a column move that breaks the cell order the row schema requires', () => {
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table,
+        TableRow.extend({ content: 'tableHeader tableCell*' }),
+        TableCell,
+        TableHeader,
+      ],
+      content:
+        '<table><tbody>' +
+        '<tr><th colspan="2"><p>a</p></th><td><p>b</p></td><td><p>c</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.can().moveColumn({ from: 0, to: 3 })).toBe(false)
+    expect(editor.commands.moveColumn({ from: 0, to: 3 })).toBe(false)
+    expect(grid(editor)).toEqual(['abc'])
+  })
+
   it('reads pos in the document as it is at that step of a chain', () => {
     editor = createEditor()
     editor.commands.setTextSelection(1)
