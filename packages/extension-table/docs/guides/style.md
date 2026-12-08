@@ -151,7 +151,7 @@ The editor adds these classes and attributes. They are not in `getHTML()`, excep
 
 | Name                         | On                                   | When                                                                                                  |
 | ---------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `tableWrapper`               | A `<div>` around each `<table>`      | With the default table view, see [Custom table view](./custom-view.md)                                       |
+| `tableWrapper`               | A `<div>` around each `<table>`      | With the default table view, see [Custom table view](./custom-view.md)                                |
 | `selectedCell`               | A `<td>` or `<th>`                   | While it is part of a [cell selection](../cells/select.md)                                            |
 | `column-resize-handle`       | A `<div>` in a cell                  | While the pointer is near the cell's right border, with `resizable`                                   |
 | `resize-cursor`              | The editor element                   | While the pointer is near a column border                                                             |
@@ -206,7 +206,7 @@ While the user drags the bottom edge of a row, the extension shows the new heigh
 
 ## Give rows a height in a stylesheet
 
-A row whose `height` is `null` takes its height from your CSS, for example from a table style. For a minimum height, set `height` on `tr`. For an exact height that cuts off content with [`clipToRowHeight`](../size/clipped-content.md), also set `--tt-table-style-row-exact-height`. Select the rows with `> tbody > tr`, so the rows of a table nested in a cell do not match. The [complete stylesheet](#a-complete-stylesheet) resets the property on every table, so the nested table does not inherit it either:
+A row whose `rowHeight` is `null` takes its height from your CSS, for example from a table style. For a minimum height, set `height` on `tr`. For an exact height that cuts off content with [`clipToRowHeight`](../size/clipped-content.md), also set `--tt-table-style-row-exact-height`. Select the rows with `> tbody > tr`, so the rows of a table nested in a cell do not match. The [complete stylesheet](#a-complete-stylesheet) resets the property on every table, so the nested table does not inherit it either:
 
 ```css
 .tiptap table.compact > tbody > tr {

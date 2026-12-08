@@ -19,7 +19,7 @@ const findRowHeight = editor => {
     const node = $from.node(depth)
 
     if (node.type.name === 'tableRow') {
-      return `height: ${JSON.stringify(node.attrs.height)}`
+      return `rowHeight: ${JSON.stringify(node.attrs.rowHeight)}`
     }
   }
 
@@ -36,13 +36,14 @@ const MenuBar = ({ editor }) => {
       }
 
       return {
-        canSetHeight: ctx.editor.can().updateAttributes('tableRow', { height: AUTO }),
+        canSetHeight: ctx.editor.can().updateAttributes('tableRow', { rowHeight: AUTO }),
         rowHeight: findRowHeight(ctx.editor),
       }
     },
   })
 
-  const setHeight = height => editor.chain().focus().updateAttributes('tableRow', { height }).run()
+  const setHeight = rowHeight =>
+    editor.chain().focus().updateAttributes('tableRow', { rowHeight }).run()
 
   return (
     <>
