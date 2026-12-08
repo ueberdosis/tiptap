@@ -21,7 +21,7 @@ editor.chain().focus().selectRow({ index: 0 }).run()
 editor.chain().focus().selectColumn({ index: 1 }).run()
 ```
 
-The result is a cell selection, so commands that act on one act on the whole row or column, such as `deleteRow()` or `setCellAttribute()`. Both commands act on the table the selection is in. To select a row in another table, pass `pos`, the position of that table or any position inside it, such as `selectRow({ index: 0, pos: tablePos })`. As with [moving rows](../rows-and-columns/move-and-duplicate.md#a-table-the-cursor-is-not-in), a position right before a nested table means the nested table, and in a chain `pos` is read in the document as it is at that step.
+The result is a cell selection, so commands that act on one act on the whole row or column, such as `deleteRow()` or `setCellAttribute()`. A merged cell can make the selection larger. When a cell of the row spans rows 0 and 1, `selectRow({ index: 1 })` selects both rows, and `deleteRow()` then deletes both. The same goes for a merged cell in a column. Both commands act on the table the selection is in. To select a row in another table, pass `pos`, the position of that table or any position inside it, such as `selectRow({ index: 0, pos: tablePos })`. As with [moving rows](../rows-and-columns/move-and-duplicate.md#a-table-the-cursor-is-not-in), a position right before a nested table means the nested table, and in a chain `pos` is read in the document as it is at that step.
 
 ## Select all in a table
 
@@ -100,7 +100,7 @@ TableKit.configure({
 editor.chain().focus().clearCells().run()
 ```
 
-Each cleared cell holds one empty paragraph and keeps its attributes, such as alignment, column width and `colspan`. The cursor stays in its cell, and a cell selection stays selected.
+Each cleared cell holds one empty paragraph and keeps its attributes, such as alignment, column width and `colspan`. The cursor stays in its cell, and a cell selection stays selected. When the empty content of a custom cell has no place for a cursor, the cleared cell is selected as a cell selection instead.
 
 With a cell selection, the user does the same from the keyboard with Backspace or Delete. When the selection holds every cell of the table, the two keys delete the table instead. With the cursor or a text selection in a cell, the keys delete text as usual.
 
@@ -117,7 +117,7 @@ Selects every cell of a row. See [Select a row or column](#select-a-row-or-colum
 | `index`  | `number` | Required      | The index of the row, counted from 0                 |
 | `pos`    | `number` | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, when the table has no row at `index`, and when its rows have no cells.
+Returns `false` outside a table, for a `pos` outside the document, when the table has no row at `index`, and when its rows have no cells. A table that is [broken](../guides/html-and-markdown.md#repair-a-broken-table) until the editor repairs it returns `false` as well.
 
 ### selectColumn()
 
@@ -128,7 +128,7 @@ Selects every cell of a column. See [Select a row or column](#select-a-row-or-co
 | `index`  | `number` | Required      | The index of the column, counted from 0              |
 | `pos`    | `number` | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, and when the table has no column at `index`, which includes a table whose rows have no cells.
+Returns `false` outside a table, for a `pos` outside the document, and when the table has no column at `index`, which includes a table whose rows have no cells. A table that is [broken](../guides/html-and-markdown.md#repair-a-broken-table) until the editor repairs it returns `false` as well.
 
 ### setCellSelection()
 

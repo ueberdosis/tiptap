@@ -111,7 +111,7 @@ describe('table commands in a chain', () => {
     separate.commands.fixTables()
 
     expect(chained.getJSON()).toEqual(separate.getJSON())
-    // The command used to drop the repair, so both editors kept the broken row.
+    // The repair used to map its positions through the insertion a second time.
     expect(chained.state.doc.child(1).child(1).childCount).toBe(3)
   })
 })
