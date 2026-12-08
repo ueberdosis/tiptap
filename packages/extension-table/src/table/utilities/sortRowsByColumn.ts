@@ -142,9 +142,15 @@ export function sortRowsByColumn(
 
   if (apply) {
     const selection = tr.selection
+    // Read before the steps, which clear them.
+    const storedMarks = tr.storedMarks
 
     moveRows(tr, table.start, rows, order)
     tr.setSelection(moveSelection(tr.doc, selection, table.start, rows, order))
+
+    if (selection.empty && storedMarks) {
+      tr.setStoredMarks(storedMarks)
+    }
   }
 
   return true
