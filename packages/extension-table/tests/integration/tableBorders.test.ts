@@ -358,6 +358,15 @@ describe('setCellBorders', () => {
     expect(editor.commands.setCellBorders({ top: '1px solid rgb(0' })).toBe(false)
     expect(cellBorders(editor)[0]).toEqual({ top: '1px solid red', end: 'none' })
   })
+
+  it('keeps a side when the color function of its new value is malformed', () => {
+    editor = twoCells()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.can().setCellBorders({ top: '1px solid rgb(banana)' })).toBe(false)
+    expect(editor.commands.setCellBorders({ top: '1px solid rgb(banana)' })).toBe(false)
+    expect(cellBorders(editor)[0]).toEqual({ top: '1px solid red', end: 'none' })
+  })
 })
 
 describe('a value stored in another form', () => {

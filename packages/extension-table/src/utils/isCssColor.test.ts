@@ -24,6 +24,14 @@ describe('isCssColor', () => {
     'color-mix(in srgb, red, blue)',
     'light-dark(red, blue)',
     'var(--accent)',
+    'var(--accent, red)',
+    'rgb(from red r g b / 50%)',
+    'oklch(from var(--accent) calc(l - 0.1) c h)',
+    'hsl(from #fff h s calc(l * 0.5))',
+    'color-mix(in oklch longer hue, red 40%, var(--accent))',
+    'color(srgb 1 none 0.5 / 0.5)',
+    'rgb(calc(255 / 2) 0 0)',
+    'RGB(0 0 0)',
     'Canvas',
     'AccentColorText',
     'SelectedItem',
@@ -33,10 +41,24 @@ describe('isCssColor', () => {
     expect(isCssColor(value)).toBe(true)
   })
 
-  it.each(['banana', '#ff', '#fffff', 'rgb', 'url(a.png)', '1px', 'solid', ''])(
-    'rejects %s',
-    value => {
-      expect(isCssColor(value)).toBe(false)
-    },
-  )
+  it.each([
+    'banana',
+    '#ff',
+    '#fffff',
+    'rgb',
+    'url(a.png)',
+    '1px',
+    'solid',
+    '',
+    'rgb(banana)',
+    'rgb()',
+    'hsl(1 2 banana)',
+    'rgb(0 0 0',
+    'rgb(0) (1)',
+    'rgb(calc(banana))',
+    'var(accent)',
+    'banana(0 0 0)',
+  ])('rejects %s', value => {
+    expect(isCssColor(value)).toBe(false)
+  })
 })
