@@ -32,7 +32,7 @@ TableKit.configure({
 | `node`           | The table node.                                                                                         |
 | `cellMinWidth`   | The `cellMinWidth` option of Table.                                                                     |
 | `view`           | The editor view, which finds positions in the document and dispatches changes.                          |
-| `HTMLAttributes` | The attributes of the `<table>`, from the `HTMLAttributes` option and the attributes of the table node. Its `style` includes the table's cell padding. |
+| `HTMLAttributes` | The attributes of the `<table>`, from the `HTMLAttributes` option and the attributes of the table node. Its `style` includes the table's cell padding and borders. |
 
 ## Add controls next to the table
 
