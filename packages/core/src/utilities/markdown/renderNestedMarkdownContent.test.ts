@@ -94,4 +94,73 @@ describe('renderNestedMarkdownContent', () => {
       '- item\n  > quote\n\n  | a |\n  | --- |\n  | 1 |',
     )
   })
+
+  it('inserts a blank line after nested table children', () => {
+    const tableNode = (header: string, cell: string) => ({
+      type: 'table',
+      content: [{ type: 'text', text: `| ${header} |\n| --- |\n| ${cell} |` }],
+    })
+
+    const listItemWithTableAndOrderedList = {
+      type: 'listItem',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'item' }] },
+        tableNode('a', '1'),
+        {
+          type: 'orderedList',
+          attrs: { start: 2 },
+          content: [{ type: 'text', text: '2. nested' }],
+        },
+      ],
+    }
+
+    expect(renderNestedMarkdownContent(listItemWithTableAndOrderedList, helpers('  '), '- ')).toBe(
+      '- item\n\n  | a |\n  | --- |\n  | 1 |\n\n  2. nested',
+    )
+
+    const listItemStartingWithTable = {
+      type: 'listItem',
+      content: [
+        tableNode('a', '1'),
+        {
+          type: 'orderedList',
+          attrs: { start: 2 },
+          content: [{ type: 'text', text: '2. nested' }],
+        },
+      ],
+    }
+
+    expect(renderNestedMarkdownContent(listItemStartingWithTable, helpers('  '), '- ')).toBe(
+      '- | a |\n| --- |\n| 1 |\n\n  2. nested',
+    )
+
+    const helpersWithSkippedChild = {
+      renderChildren: (nodes: any[]) =>
+        nodes[0]?.type === 'skipped' ? null : (nodes[0]?.content?.[0]?.text ?? ''),
+      renderChild: (child: any) => (child.type === 'skipped' ? null : child?.content?.[0]?.text),
+      indent: (text: string) => `  ${text}`,
+    }
+
+    const listItemWithSkippedChildAfterTable = {
+      type: 'listItem',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'item' }] },
+        tableNode('a', '1'),
+        { type: 'skipped' },
+        {
+          type: 'orderedList',
+          attrs: { start: 2 },
+          content: [{ type: 'text', text: '2. nested' }],
+        },
+      ],
+    }
+
+    expect(
+      renderNestedMarkdownContent(
+        listItemWithSkippedChildAfterTable,
+        helpersWithSkippedChild as any,
+        '- ',
+      ),
+    ).toBe('- item\n\n  | a |\n  | --- |\n  | 1 |\n\n  2. nested')
+  })
 })
