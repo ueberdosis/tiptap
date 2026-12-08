@@ -29,8 +29,7 @@ export function getSelectedCells(selection: Selection): Array<{ node: PMNode; po
 
   const { $head } = selection
   // A gap cursor between the cells of a row acts on the cell next to it.
-  const $cell =
-    cellAround($head) ?? ($head.parent.type.spec.tableRole === 'row' ? cellNear($head) : null)
+  const $cell = $head.parent.type.spec.tableRole === 'row' ? cellNear($head) : cellAround($head)
 
   if ($cell?.nodeAfter) {
     cells.push({ node: $cell.nodeAfter, pos: $cell.pos })
