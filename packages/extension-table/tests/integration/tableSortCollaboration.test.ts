@@ -1,8 +1,9 @@
-import { Editor } from '@tiptap/core'
+import { Editor, Extension } from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
 import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import * as Y from 'yjs'
@@ -86,5 +87,34 @@ describe('sortByColumn with collaboration', () => {
 
     expect(rowsOf(sorter)).toEqual(['d', 'e', 'c!', 'a', 'b'])
     expect(rowsOf(writer)).toEqual(['d', 'e', 'c!', 'a', 'b'])
+  })
+
+  it('is not available when the sync plugin key has a number, such as y-sync$1', () => {
+    // A second package that creates the key gets a numbered one from ProseMirror.
+    const key = new PluginKey('y-sync')
+    const SuffixedSync = Extension.create({
+      name: 'suffixedSync',
+      addProseMirrorPlugins: () => [new Plugin({ key })],
+    })
+    const editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+        SuffixedSync,
+      ],
+      content: '<table><tbody><tr><td><p>b</p></td></tr><tr><td><p>a</p></td></tr></tbody></table>',
+    })
+
+    editors.push(editor)
+
+    expect((key as unknown as { key: string }).key).toMatch(/^y-sync\$\d+$/)
+    expect(editor.can().sortByColumn({ index: 0, pos: TABLE_POS })).toBe(false)
+    expect(editor.commands.sortByColumn({ index: 0, pos: TABLE_POS })).toBe(false)
+    expect(rowsOf(editor)).toEqual(['b', 'a'])
   })
 })
