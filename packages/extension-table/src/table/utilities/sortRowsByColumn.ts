@@ -142,9 +142,15 @@ export function sortRowsByColumn(
 
   if (apply) {
     const selection = tr.selection
+    // Read before the steps, which clear them.
+    const storedMarks = tr.storedMarks
 
     moveRows(tr, table.start, rows, order)
     tr.setSelection(moveSelection(tr.doc, selection, table.start, rows, order))
+
+    if (selection.empty && storedMarks) {
+      tr.setStoredMarks(storedMarks)
+    }
   }
 
   return true
@@ -199,7 +205,8 @@ function moveRows(tr: Transaction, tableStart: number, rows: PMNode[], order: nu
  * Keeps the selection where it belongs after the sort. A moved row is deleted and inserted
  * again, which would otherwise put a selection in it next to where the row was.
  *
- * A cursor or text selection moves with its row, so it stays on its text. A cell selection
+ * A cursor or text selection moves with its row, so it stays on its text. A text selection
+ * that would then hold other text becomes a cursor at its head. A cell selection
  * stays on the same rows and columns, since it marks a range of the table. Moving only its
  * corner cells with their rows would select a different range. When the rows that land in
  * the range cannot fill it exactly, it becomes a cursor in its anchor cell.
@@ -297,7 +304,14 @@ function moveSelection(
   }
 
   if (selection instanceof TextSelection) {
-    return TextSelection.create(doc, move(selection.anchor), move(selection.head))
+    const moved = TextSelection.create(doc, move(selection.anchor), move(selection.head))
+
+    // Rows that land between its ends would join the selection, and typing would replace them.
+    if (!moved.content().eq(selection.content())) {
+      return TextSelection.create(doc, moved.head)
+    }
+
+    return moved
   }
 
   if (selection instanceof NodeSelection) {
