@@ -108,7 +108,7 @@ export interface TableOptions {
   /**
    * Enables the resizing of rows by dragging the bottom edge of their cells. A dragged row
    * gets at least the new height, or exactly it when its height was exact, as in Word.
-   * A double click on the edge removes the height, so the row fits its content again.
+   * A double click on the edge removes the height, so the stylesheet decides it again.
    * Needs the `height` attribute of `TableRow`.
    * @default false
    * @example true
