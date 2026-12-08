@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import {
   findCorrectedWordEnd,
-  findFinishedWordLength,
   findRestoredLength,
   findRewrittenEnd,
   findRewrittenStart,
@@ -44,7 +43,7 @@ describe('findCorrectedWordEnd', () => {
   it.each([
     ['res', 'dress ', 4, 5],
     ['o', 'lo ', 2, 2],
-    ['prose', 'prosex ', 5, 6],
+    ['prose', 'prosex ', 5, 5],
     ['prose', 'prosex', 5, 5],
     ['prose', 'prasemirror', 5, 5],
   ])('moves the end of %s in %s from %i to %i', (oldText, newText, end, wordEnd) => {
@@ -56,19 +55,6 @@ describe('findCorrectedWordEnd', () => {
     ['prose', 'prosex', 5, 5],
   ])('uses a following space to end %s in %s at %i', (oldText, newText, end, wordEnd) => {
     expect(findCorrectedWordEnd(oldText, newText, end, true)).toBe(wordEnd)
-  })
-})
-
-describe('findFinishedWordLength', () => {
-  it.each([
-    ['s ', 1],
-    ['semirror.', 8],
-    [' mirror', 0],
-    ['mirror', 0],
-    ['😀 ', 0],
-    ['café!', 4],
-  ])('finds the finished word in %s', (text, length) => {
-    expect(findFinishedWordLength(text)).toBe(length)
   })
 })
 

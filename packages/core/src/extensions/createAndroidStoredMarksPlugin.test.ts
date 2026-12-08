@@ -278,21 +278,15 @@ describe('Android stored mark boundaries', () => {
   )
 
   it.each([
-    ['acros', 'across'],
-    ['succes', 'success'],
-  ])(
-    'keeps a completed word plain when the keyboard adds letters and a space (%s)',
-    (word, corrected) => {
-      createEditor(`<p>${word}</p>`)
-      editor.commands.toggleBold()
-      const end = word.length + 1
+    ['an insertion', 6, 'mirror '],
+    ['a whole word replace', 1, 'prosemirror '],
+  ])('formats a word and space typed after the toggle in one update (%s)', (_, from, text) => {
+    createEditor()
+    editor.commands.toggleBold()
+    replaceComposition(from, 6, text, 13)
 
-      // Gboard sends the missing letters and the space as one insertion
-      replaceComposition(end, end, `${corrected.slice(word.length)} `, corrected.length + 2)
-
-      expect(editor.getHTML()).toBe(`<p>${corrected}<strong> </strong></p>`)
-    },
-  )
+    expect(editor.getHTML()).toBe('<p>prose<strong>mirror </strong></p>')
+  })
 
   it('formats letters typed one by one after the word', () => {
     createEditor('<p>acros</p>')

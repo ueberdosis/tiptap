@@ -85,33 +85,29 @@ export function findRewrittenStart(oldText: string, newText: string): number | n
   return length === null ? null : newText.length - lengthInUnits(reversedNew.slice(0, length))
 }
 
-/** Moves `end` to the end of a word that a space or punctuation finishes, in the new text or right after it. */
+/** Moves `end` to the end of a corrected word that a space or punctuation finishes, in the new text or right after it. Keeps `end` when the keyboard only added text. */
 export function findCorrectedWordEnd(
   oldText: string,
   newText: string,
   end: number,
   separatorFollows = false,
 ): number {
+  if (newText.startsWith(oldText)) {
+    return end
+  }
+
   const wordRest = newText.slice(end).search(separatorPattern)
 
   if (wordRest > 0) {
     return end + wordRest
   }
 
-  // A rewritten word that stops before an existing space is finished, appended letters are not
-  return wordRest < 0 && separatorFollows && !newText.startsWith(oldText) ? newText.length : end
+  // A corrected word that stops before an existing space is finished
+  return wordRest < 0 && separatorFollows ? newText.length : end
 }
 
 /** Checks whether `character` ends a word. An empty string ends it too. */
 export const endsWord = (character: string) => !character || isSeparator(character)
-
-// Only letters complete a word, an emoji is new text
-const finishedWordPattern = new RegExp(`^[\\p{L}\\p{N}\\p{M}]+(?=${separatorPattern.source})`, 'u')
-
-/** Returns the length of the letters at the start of `text` when a separator finishes them there, otherwise 0. */
-export function findFinishedWordLength(text: string): number {
-  return finishedWordPattern.exec(text)?.[0].length ?? 0
-}
 
 /** Counts the leading characters that `insertedText` shares with `deletedText`. */
 export function findRestoredLength(deletedText: string, insertedText: string): number {

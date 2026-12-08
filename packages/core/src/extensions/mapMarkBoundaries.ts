@@ -4,7 +4,6 @@ import type { Mark, Node as ProseMirrorNode } from '@tiptap/pm/model'
 import {
   endsWord,
   findCorrectedWordEnd,
-  findFinishedWordLength,
   findRestoredLength,
   findRewrittenEnd,
   findRewrittenStart,
@@ -44,9 +43,6 @@ const docAfter = (transaction: Transaction, index: number) =>
 
 const characterAfter = (doc: ProseMirrorNode, position: number) =>
   doc.resolve(position).nodeAfter?.text?.charAt(0) ?? ''
-
-const characterBefore = (doc: ProseMirrorNode, position: number) =>
-  doc.resolve(position).nodeBefore?.text?.slice(-1) ?? ''
 
 function textAfter(transaction: Transaction, index: number, from: number, to: number): string {
   return docAfter(transaction, index).textBetween(from, to)
@@ -152,29 +148,6 @@ function placeBoundary(
   )
 }
 
-/** Keeps letters that the keyboard adds to the word before the boundary, together with a space or punctuation, in that word. */
-function skipFinishedWord(
-  transaction: Transaction,
-  index: number,
-  from: number,
-  range: { newStart: number; newEnd: number },
-): number {
-  const oldDoc = transaction.docs[index]
-
-  if (endsWord(characterBefore(oldDoc, from)) || !endsWord(characterAfter(oldDoc, from))) {
-    return range.newStart
-  }
-
-  const insertedText = textAfter(transaction, index, range.newStart, range.newEnd)
-
-  // Positions only match characters in plain text
-  if (insertedText.length !== range.newEnd - range.newStart) {
-    return range.newStart
-  }
-
-  return range.newStart + findFinishedWordLength(insertedText)
-}
-
 function mapBoundary(pending: MarkBoundary, transaction: Transaction): MarkBoundary {
   let position: BoundaryPosition = pending
 
@@ -192,7 +165,6 @@ function mapBoundary(pending: MarkBoundary, transaction: Transaction): MarkBound
       const compositionEnd = Math.max(oldEnd, map.invert().map(caret))
       const containsBoundary = oldStart < oldEnd && from > oldStart && from <= compositionEnd
       const restoresBoundary = deletedOffset > 0 && from === oldStart
-      const insertsAtBoundary = oldStart === oldEnd && from === oldStart && !deletedOffset
 
       if (containsBoundary || restoresBoundary) {
         const available = Math.max(newEnd, caret) - newStart
@@ -203,8 +175,6 @@ function mapBoundary(pending: MarkBoundary, transaction: Transaction): MarkBound
           newStart,
           available,
         })
-      } else if (insertsAtBoundary) {
-        next = { ...next, from: skipFinishedWord(transaction, index, from, { newStart, newEnd }) }
       }
     })
     position = next
