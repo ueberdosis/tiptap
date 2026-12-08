@@ -1,4 +1,4 @@
-import { Editor, Mark } from '@tiptap/core'
+import { Editor, Mark, Node } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
@@ -345,6 +345,46 @@ describe('cell commands', () => {
       expect(cells(editor)[0].align).toBe('right')
       expect(editor.state.selection.$head.parent.type.name).toBe('paragraph')
       expect(editor.state.selection.from).toBe(IN_FIRST_CELL)
+    })
+
+    it('selects the cleared cell when its empty content has no cursor position', () => {
+      const Divider = Node.create({
+        name: 'divider',
+        group: 'block',
+        atom: true,
+        selectable: false,
+        renderHTML: () => ['hr'],
+      })
+      const CellWithDivider = TableCell.extend({ content: 'divider block*' })
+      const cell = (text: string) => ({
+        type: 'tableCell',
+        content: [{ type: 'divider' }, { type: 'paragraph', content: [{ type: 'text', text }] }],
+      })
+
+      editor = new Editor({
+        extensions: [
+          Document,
+          Paragraph,
+          Text,
+          Divider,
+          Table,
+          TableRow,
+          CellWithDivider,
+          TableHeader,
+        ],
+        content: {
+          type: 'doc',
+          content: [
+            { type: 'table', content: [{ type: 'tableRow', content: [cell('a'), cell('b')] }] },
+          ],
+        },
+      })
+
+      // Inside the paragraph of the first cell, after the divider.
+      editor.commands.setTextSelection(5)
+
+      expect(editor.commands.clearCells()).toBe(true)
+      expect(editor.state.selection.toJSON()).toEqual({ type: 'cell', anchor: 2, head: 2 })
     })
 
     it('empties every cell of a row', () => {

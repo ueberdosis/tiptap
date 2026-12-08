@@ -10,7 +10,7 @@ import {
   Node,
 } from '@tiptap/core'
 import type { DOMOutputSpec, Node as ProseMirrorNode } from '@tiptap/pm/model'
-import { TextSelection } from '@tiptap/pm/state'
+import { Selection, TextSelection } from '@tiptap/pm/state'
 import {
   addColumnAfter,
   addColumnBefore,
@@ -280,7 +280,8 @@ declare module '@tiptap/core' {
 
       /**
        * Empty the selected cells and keep the cells with their attributes. With a cell
-       * selection of a row or column, it clears the whole row or column.
+       * selection of a row or column, it clears the whole row or column. The cursor stays in a
+       * cleared cell, or the cell is selected when its empty content has no place for a cursor.
        * @returns True if a selected cell held more than the empty content a new cell gets,
        * which is an empty paragraph with the default schema, otherwise false
        * @example editor.commands.clearCells()
@@ -671,9 +672,14 @@ export const Table = Node.create<TableOptions>({
 
             // A cursor inside the removed content would move to the next cell.
             if (!isCellSelection(tr.selection) && cells.length === 1) {
-              const cellStart = tr.mapping.slice(mapFrom).map(cells[0].pos + 1, -1)
+              const cellPos = tr.mapping.slice(mapFrom).map(cells[0].pos)
+              const cellEnd = cellPos + tr.doc.nodeAt(cellPos)!.nodeSize
+              const cursor = Selection.findFrom(tr.doc.resolve(cellPos + 1), 1, true)
 
-              tr.setSelection(TextSelection.near(tr.doc.resolve(cellStart)))
+              // Select the whole cell when its empty content has no place for a cursor.
+              tr.setSelection(
+                cursor && cursor.to < cellEnd ? cursor : CellSelection.create(tr.doc, cellPos),
+              )
             }
           }
 
