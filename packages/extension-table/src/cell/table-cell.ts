@@ -26,7 +26,7 @@ export interface TableCellOptions {
    * the cell's top and bottom padding (see `CELL_PADDING_VALUES`). Without this
    * option, an exact row grows with its content like one with a minimum height. The content
    * sits one element deeper, so a selector such as `td > p` no longer matches it. Set
-   * `--tt-table-cell-border-block` to the part of the top and bottom borders in the row
+   * `--tt-table-cell-border-block-width` to the part of the top and bottom borders in the row
    * height, so the borders count too.
    * A cell whose content is cut off gets a `data-tt-clipped` attribute in the editor, so a
    * stylesheet can show that there is more.

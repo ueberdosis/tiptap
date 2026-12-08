@@ -40,20 +40,14 @@ function hasMissingSlot(map: TableMap, rect: Rect): boolean {
   return false
 }
 
-// Whether a cell in the edge columns of `rect` spans columns past it. Call it only on a range
-// without missing slots, since `findCell()` throws on them.
-function hasCellAcrossEdge(map: TableMap, rect: Rect): boolean {
-  for (let row = rect.top; row < rect.bottom; row += 1) {
-    for (const col of [rect.left, rect.right - 1]) {
-      const cell = map.findCell(map.map[row * map.width + col])
+// Whether a cell of `row` in the edge columns of `rect` spans columns past it. Call it only on
+// a range without missing slots, since `findCell()` throws on them.
+function hasCellAcrossEdge(map: TableMap, rect: Rect, row: number): boolean {
+  return [rect.left, rect.right - 1].some(col => {
+    const cell = map.findCell(map.map[row * map.width + col])
 
-      if (cell.left < rect.left || cell.right > rect.right) {
-        return true
-      }
-    }
-  }
-
-  return false
+    return cell.left < rect.left || cell.right > rect.right
+  })
 }
 
 /**
@@ -275,7 +269,16 @@ function moveSelection(
     // A short row moved into the range has no cell in some of its slots, and a row with a
     // merged cell can bring one that reaches past the range. A cell selection over either
     // would reach outside the range, so a cursor in the anchor cell takes its place.
-    if (hasMissingSlot(newMap, rect) || hasCellAcrossEdge(newMap, rect)) {
+    // A row that was in the range before keeps its cells, so a merged cell it brings was
+    // already selected.
+    const bringsCellAcrossEdge = () =>
+      Array.from({ length: rect.bottom - rect.top }, (_, index) => rect.top + index).some(
+        row =>
+          (order[row] < rect.top || order[row] >= rect.bottom) &&
+          hasCellAcrossEdge(newMap, rect, row),
+      )
+
+    if (hasMissingSlot(newMap, rect) || bringsCellAcrossEdge()) {
       return TextSelection.near(doc.resolve(move(selection.$anchorCell.pos) + 1))
     }
 
