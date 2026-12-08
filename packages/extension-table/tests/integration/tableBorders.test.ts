@@ -98,6 +98,24 @@ describe('table and cell borders', () => {
     expect(cellBorders(editor)[0]).toEqual({ start: '3px double red' })
   })
 
+  it('takes an empty declaration that wins as no border, and round-trips it', () => {
+    editor = createEditor(
+      table(
+        '--tt-table-border-top: 1px solid red; --tt-table-border-top: ',
+        '--tt-table-cell-border-start: 1px solid red; --tt-table-cell-border-start:; --tt-table-cell-border-end: 1px solid blue',
+      ),
+    )
+
+    expect(tableNode(editor).attrs.borders).toBeNull()
+    expect(cellBorders(editor)[0]).toEqual({ end: '1px solid blue' })
+
+    const json = editor.getJSON()
+
+    editor.commands.setContent(editor.getHTML())
+
+    expect(editor.getJSON()).toEqual(json)
+  })
+
   it('parses the declaration that wins when a side is set more than once', () => {
     editor = createEditor(
       table(
