@@ -283,8 +283,9 @@ export function markClippedCells(): Plugin<DecorationSet> {
           return false
         })
 
-        // The elements of a table that is gone.
+        // Tables that are gone and their elements.
         observed.forEach(element => !view.dom.contains(element) && unobserve(element))
+        shownWhole.forEach(tableDOM => !view.dom.contains(tableDOM) && shownWhole.delete(tableDOM))
 
         if (clipped.length === before.size && clipped.every(pos => before.has(pos))) {
           return

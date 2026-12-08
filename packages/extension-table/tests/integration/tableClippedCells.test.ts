@@ -275,6 +275,38 @@ describe('clipped cells', () => {
     expect(marked(editor)).toEqual([])
   })
 
+  it('forgets a table shown whole once it is replaced', async () => {
+    editor = createEditor({
+      type: 'doc',
+      content: [paragraph('p'), table(row(exact, cell('abc')))],
+    })
+    await measured()
+
+    const tablePos = editor.state.doc.firstChild!.nodeSize
+
+    expanded = true
+    editor.view.dispatch(editor.state.tr.insertText('x', tablePos + 4))
+    await measured()
+
+    const oldTableDOM = editor.view.nodeDOM(tablePos)
+
+    expanded = false
+    const tableEnd = tablePos + editor.state.doc.child(1).nodeSize
+    const selection = editor.state.selection
+
+    editor.view.dispatch(
+      editor.state.tr.replaceWith(tablePos, tableEnd, editor.schema.nodeFromJSON(paragraph('q'))),
+    )
+    await measured()
+
+    expect(editor.state.selection.eq(selection)).toBe(true)
+    expect(editor.view.dom.contains(oldTableDOM)).toBe(false)
+
+    editor.view.dom.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+
+    expect(frames.size).toBe(0)
+  })
+
   it('skips cells that span rows, rows that are not exact, and editors without clipping', async () => {
     editor = createEditor(doc(row(exact, cell('abc', 2), cell('b')), row(exact, cell('c'))))
     await measured()
