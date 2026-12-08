@@ -10,7 +10,8 @@ const SPANS = ['colspan', 'rowspan']
  * do. A name the cell type does not define is skipped, since the cell would drop it.
  *
  * @param tr - The transaction to change.
- * @param attributes - The values by name. `undefined` resets a value to its default.
+ * @param attributes - The values by name. `undefined` resets a value to its default. A
+ *   required attribute, which has no default, keeps its value.
  * @param options.keepNull - Stores `null` as it is. Otherwise `null` resets to the default
  *   too. `colspan` and `rowspan` always go back to their default.
  * @param apply - Whether to change `tr`, or only check.
@@ -33,7 +34,19 @@ export function setAttributesOnCells(
 
       const resets = value === undefined || (value === null && (!keepNull || SPANS.includes(name)))
 
-      attrs[name] = resets ? (node.type.spec.attrs?.[name]?.default ?? null) : value
+      if (!resets) {
+        attrs[name] = value
+        return
+      }
+
+      const spec = node.type.spec.attrs?.[name]
+
+      // A required attribute has no default to go back to, and its validator may reject `null`.
+      if (spec && !('default' in spec)) {
+        return
+      }
+
+      attrs[name] = spec?.default ?? null
     })
 
     // Compares deeply, so the same `colwidth` array twice changes nothing.
