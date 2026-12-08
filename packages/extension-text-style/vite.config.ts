@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite-plus'
-import { tsupCompatibleExtensions } from '../../pack.config.mjs'
+import { buildTask, tsupCompatibleExtensions } from '../../pack.config.mjs'
 
 const entries = [
   'src/background-color/index.ts',
@@ -13,6 +13,7 @@ const entries = [
 ]
 
 export default defineConfig({
+  run: { tasks: { build: buildTask } },
   pack: entries.map(entry => ({
     entry: [entry],
     tsconfig: './tsconfig.build.json',

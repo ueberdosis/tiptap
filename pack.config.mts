@@ -1,4 +1,11 @@
+import type { UserConfig } from 'vite-plus'
 import type { OutExtensionFactory, PackUserConfig } from 'vite-plus/pack'
+
+export const buildTask = {
+  command: 'vp pack',
+  // Build workspace declarations before resolving dependency types.
+  dependsOn: [{ task: 'build', from: ['dependencies', 'devDependencies', 'peerDependencies'] }],
+} satisfies NonNullable<NonNullable<UserConfig['run']>['tasks']>[string]
 
 /**
  * Shared output extension mapping that matches tsup's naming so the

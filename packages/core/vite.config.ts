@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite-plus'
-import { tsupCompatibleExtensions } from '../../pack.config.mjs'
+import { buildTask, tsupCompatibleExtensions } from '../../pack.config.mjs'
 
 export default defineConfig({
+  run: { tasks: { build: buildTask } },
   pack: [
     {
       entry: ['src/index.ts'],

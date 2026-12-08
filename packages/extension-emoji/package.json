@@ -39,7 +39,6 @@
     }
   },
   "scripts": {
-    "build": "vp pack",
     "generate": "tsx --tsconfig tsconfig.generate.json src/generate.ts"
   },
   "dependencies": {

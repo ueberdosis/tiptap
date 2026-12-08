@@ -94,9 +94,6 @@
       "require": "./dist/text-style-kit/index.cjs"
     }
   },
-  "scripts": {
-    "build": "vp pack"
-  },
   "devDependencies": {
     "@tiptap/core": "workspace:^"
   },

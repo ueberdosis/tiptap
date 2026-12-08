@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite-plus'
-import { tsupCompatibleExtensions } from '../../pack.config.mjs'
+import { buildTask, tsupCompatibleExtensions } from '../../pack.config.mjs'
 
 const entries = ['src/menus/index.ts', 'src/index.ts']
 
@@ -7,9 +7,13 @@ export default defineConfig({
   run: {
     tasks: {
       build: {
-        command: 'vp pack',
+        ...buildTask,
         // The menus are optional dependencies, which Vite+ leaves out of the build order.
-        dependsOn: ['@tiptap/extension-bubble-menu#build', '@tiptap/extension-floating-menu#build'],
+        dependsOn: [
+          ...buildTask.dependsOn,
+          '@tiptap/extension-bubble-menu#build',
+          '@tiptap/extension-floating-menu#build',
+        ],
       },
     },
   },
