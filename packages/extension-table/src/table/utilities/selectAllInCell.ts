@@ -39,10 +39,6 @@ export function selectAllInCell(state: EditorState): Transaction | null {
   const end = $cell.pos + cell.nodeSize - 1
   const content = TextSelection.between(doc.resolve(start), doc.resolve(end))
 
-  if (selection.from === content.from && selection.to === content.to) {
-    return selectTable(state, $cell)
-  }
-
   // A text selection cannot hold a leaf block at an edge of the cell, such as a horizontal
   // rule, and prosemirror-tables shrinks one that ends at the start of another cell. The cell
   // itself is selected then, or select all would stay on the shrunk selection.
@@ -50,8 +46,13 @@ export function selectAllInCell(state: EditorState): Transaction | null {
     content.from === textStart(doc, start) &&
     content.to === textEnd(doc, end) &&
     !endsAtStartOfOtherCell(content)
+  const isAtContent = selection.from === content.from && selection.to === content.to
 
-  return state.tr.setSelection(coversCell ? content : CellSelection.create(doc, $cell.pos))
+  if (coversCell) {
+    return isAtContent ? selectTable(state, $cell) : state.tr.setSelection(content)
+  }
+
+  return state.tr.setSelection(CellSelection.create(doc, $cell.pos))
 }
 
 // Where the text of the first textblock from `pos` on starts, through the nodes that open

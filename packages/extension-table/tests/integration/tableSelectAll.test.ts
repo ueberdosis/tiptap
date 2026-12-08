@@ -295,6 +295,22 @@ describe('select all in a table cell', () => {
       expect(selectedCellCount(editor)).toBe(2)
     })
 
+    it('selects only the cell from an empty paragraph followed by a horizontal rule', () => {
+      editor = createEditorWithRule(
+        '<table><tbody><tr><td><p></p><hr></td><td><p>b</p></td></tr></tbody></table>',
+      )
+      // Inside the empty paragraph of the first cell.
+      editor.commands.setTextSelection(4)
+
+      selectAll(editor)
+
+      expectFirstCellSelected()
+
+      selectAll(editor)
+
+      expect(selectedCellCount(editor)).toBe(2)
+    })
+
     it('selects a cell that holds only a horizontal rule as a cell', () => {
       editor = createEditorWithRule(
         '<table><tbody><tr><td><hr></td><td><p>b</p></td></tr></tbody></table>',
