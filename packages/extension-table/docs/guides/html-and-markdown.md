@@ -79,16 +79,16 @@ editor.commands.fixTables()
 
 With the [Markdown](/editor/markdown) extension, tables are read from and written to GitHub Flavored Markdown tables. A Markdown table has a header row and plain cells, so writing a table changes some content, as this table shows:
 
-| Editor table                                | In Markdown                                                                                                                                        |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Header cells                                | Only a header row is kept. Header cells elsewhere, such as a header column, become ordinary cells. A table without a header row gets an empty one. |
-| Alignment (`align`)                         | Kept, taken from the first cell of the column that has one.                                                                                        |
-| Cell with several paragraphs or line breaks | One line, with `<br>` between the lines. Reading restores the breaks in the browser. On a server without `DOMParser`, `<br>` stays text.           |
-| Merged cell                                 | One ordinary cell, so cells after it move to the left. Rows with fewer cells are padded with empty ones.                                           |
-| Pipe character in a cell                    | Written as `\|`.                                                                                                                                   |
-| Several spaces in a row                     | One space, also inside inline code. Spaces at the start and end of a cell are left out.                                                            |
-| Formatting Markdown has no syntax for       | Left out, such as a text color. The text stays.                                                                                                    |
-| Column widths                               | Left out.                                                                                                                                          |
-| `backgroundColor`, `colspan` and `rowspan`  | Left out.                                                                                                                                          |
+| Editor table                                                | In Markdown                                                                                                                                        |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header cells                                                | Only a header row is kept. Header cells elsewhere, such as a header column, become ordinary cells. A table without a header row gets an empty one. |
+| Alignment (`align`)                                         | Kept, taken from the first cell of the column that has one.                                                                                        |
+| Cell with several paragraphs or line breaks                 | One line, with `<br>` between the lines. Reading restores the breaks in the browser. On a server without `DOMParser`, `<br>` stays text.           |
+| Merged cell                                                 | One ordinary cell, so cells after it move to the left. Rows with fewer cells are padded with empty ones.                                           |
+| Pipe character in a cell                                    | Written as `\|`.                                                                                                                                   |
+| Several spaces in a row                                     | One space, also inside inline code. Spaces at the start and end of a cell are left out.                                                            |
+| Formatting Markdown has no syntax for                       | Left out, such as a text color. The text stays.                                                                                                    |
+| Column widths                                               | Left out.                                                                                                                                          |
+| `verticalAlign`, `backgroundColor`, `colspan` and `rowspan` | Left out.                                                                                                                                          |
 
 A Markdown table becomes a table with a header row of `tableHeader` cells.
