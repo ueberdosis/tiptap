@@ -68,7 +68,7 @@ Selects every cell of a row. See [Select a row or column](#select-a-row-or-colum
 | `index`  | `number` | Required      | The index of the row, counted from 0                 |
 | `pos`    | `number` | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, when the table has no row at `index`, and when its rows have no cells.
+Returns `false` outside a table, for a `pos` outside the document, when the table has no row at `index`, and when its rows have no cells. A table that is [broken](../guides/html-and-markdown.md#repair-a-broken-table) until the editor repairs it returns `false` as well.
 
 ### selectColumn()
 
@@ -79,7 +79,7 @@ Selects every cell of a column. See [Select a row or column](#select-a-row-or-co
 | `index`  | `number` | Required      | The index of the column, counted from 0              |
 | `pos`    | `number` | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, and when the table has no column at `index`, which includes a table whose rows have no cells.
+Returns `false` outside a table, for a `pos` outside the document, and when the table has no column at `index`, which includes a table whose rows have no cells. A table that is [broken](../guides/html-and-markdown.md#repair-a-broken-table) until the editor repairs it returns `false` as well.
 
 ### setCellSelection()
 
