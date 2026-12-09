@@ -420,6 +420,20 @@ describe('cell commands', () => {
       expect(editor.state.doc.firstChild?.textContent).toBe('x')
     })
 
+    it('leaves cells outside the selection alone in a table with a missing cell', () => {
+      editor = createEditor(
+        '<table><tbody>' +
+          '<tr><td><p>a</p></td><td><p>b</p></td><td><p>c</p></td></tr>' +
+          '<tr><td><p>d</p></td><td><p>e</p></td></tr>' +
+          '</tbody></table>',
+      )
+
+      // From `c` to `e`, which covers `b` and the missing cell, before the table is repaired.
+      editor.chain().setCellSelection({ anchorCell: 12, headCell: 24 }).clearCells().run()
+
+      expect(cells(editor).map(cell => cell.text)).toEqual(['a', '', '', 'd', '', ''])
+    })
+
     it('keeps the cell selection', () => {
       editor = createEditor()
       editor.commands.setCellSelection({ anchorCell: FIRST_CELL, headCell: LAST_CELL })
