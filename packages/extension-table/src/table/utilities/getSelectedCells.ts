@@ -17,7 +17,12 @@ export function getSelectedCells(selection: Selection): Array<{ node: PMNode; po
   const cells: Array<{ node: PMNode; pos: number }> = []
 
   if (isCellSelection(selection)) {
-    selection.forEachCell((node, pos) => cells.push({ node, pos }))
+    // A missing cell in a table that is not repaired yet comes back as the first row.
+    selection.forEachCell((node, pos) => {
+      if (isCell(node)) {
+        cells.push({ node, pos })
+      }
+    })
 
     return cells
   }
