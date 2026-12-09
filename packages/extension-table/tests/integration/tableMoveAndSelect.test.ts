@@ -697,6 +697,35 @@ describe('moving and selecting rows and columns', () => {
     expect(grid(editor)).toEqual(['abc'])
   })
 
+  it('moves a column past a header cell that the row schema requires first', () => {
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table,
+        TableRow.extend({ content: 'tableHeader tableCell*' }),
+        TableCell,
+        TableHeader,
+      ],
+      content:
+        '<table><tbody>' +
+        '<tr><th><p>a</p></th><td><p>b</p></td></tr>' +
+        '<tr><th><p>c</p></th><td><p>d</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.can().moveColumn({ from: 1, to: 0 })).toBe(true)
+    expect(editor.commands.moveColumn({ from: 1, to: 0 })).toBe(true)
+    expect(grid(editor)).toEqual(['ba', 'dc'])
+
+    const row = editor.state.doc.firstChild!.firstChild!
+
+    expect([row.child(0).type.name, row.child(1).type.name]).toEqual(['tableHeader', 'tableCell'])
+    expect(selectedText(editor)).toBe('bd')
+  })
+
   it('reads pos in the document as it is at that step of a chain', () => {
     editor = createEditor()
     editor.commands.setTextSelection(1)
