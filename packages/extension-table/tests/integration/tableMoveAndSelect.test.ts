@@ -713,6 +713,36 @@ describe('moving and selecting rows and columns', () => {
     expect(grid(editor)).toEqual(['abc'])
   })
 
+  it('moves a body row into a header row whose schema forbids mixed cell types', () => {
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table,
+        TableRow.extend({ content: '(tableHeader+ | tableCell+)' }),
+        TableCell,
+        TableHeader,
+      ],
+      content:
+        '<table><tbody>' +
+        '<tr><th><p>a</p></th><th><p>b</p></th></tr>' +
+        '<tr><td><p>c</p></td><td><p>d</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.can().moveRow({ from: 1, to: 0 })).toBe(true)
+    expect(editor.commands.moveRow({ from: 1, to: 0 })).toBe(true)
+    expect(grid(editor)).toEqual(['cd', 'ab'])
+
+    const table = editor.state.doc.firstChild!
+
+    expect(table.child(0).child(1).type.name).toBe('tableHeader')
+    expect(table.child(1).child(0).type.name).toBe('tableCell')
+    expect(selectedText(editor)).toBe('cd')
+  })
+
   it('moves a column past a header cell that the row schema requires first', () => {
     editor = new Editor({
       extensions: [
