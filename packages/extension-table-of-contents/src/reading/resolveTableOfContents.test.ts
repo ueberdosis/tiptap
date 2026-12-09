@@ -181,6 +181,21 @@ describe('resolveTableOfContents', () => {
       ])
     })
 
+    it('keeps the order of the ranges with rangeOrder given', () => {
+      const result = resolveTableOfContents(doc, {
+        ranges: [
+          { from: three.pos, to: doc.content.size },
+          { from: one.pos, to: two.pos },
+        ],
+        rangeOrder: 'given',
+      })
+
+      expect(result).toMatchObject([
+        { textContent: 'Three', depth: 1 },
+        { textContent: 'One', depth: 1 },
+      ])
+    })
+
     it('lists a heading once when ranges overlap', () => {
       const result = resolveTableOfContents(doc, {
         ranges: [

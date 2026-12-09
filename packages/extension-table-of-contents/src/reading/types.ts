@@ -44,6 +44,44 @@ export type ResolveTableOfContentsOptions = {
    * ignore: (node, pos) => !canRead({ from: pos, to: pos + node.nodeSize })
    */
   ignore?: TableOfContentsIgnore
+  /**
+   * The order of the headings when there are several ranges. `'document'` sorts them by position.
+   * `'given'` keeps the order of `ranges`, and document order inside each range.
+   * @default 'document'
+   */
+  rangeOrder?: 'document' | 'given'
+}
+
+/**
+ * Which part of the document an outline is about.
+ * - `document`: the whole document.
+ * - `following`: what comes after a position, up to the end of the node that contains it.
+ * - `enclosing`: everything in the node that contains a position.
+ * - `named`: ranges that `rangesOf` returns for a name, for example a field or a bookmark.
+ */
+export type TableOfContentsScope =
+  | { kind: 'document' }
+  | { kind: 'following' }
+  | { kind: 'enclosing' }
+  | { kind: 'named'; name: string }
+
+/**
+ * Returns the ranges of a named part of the document.
+ * @param props The document and the name from the scope.
+ * @returns One range, several ranges, or `undefined` if the name is unknown.
+ */
+export type TableOfContentsRangesOf = (props: {
+  doc: PMNode
+  name: string
+}) => Range | Range[] | undefined
+
+export type GetTableOfContentsRangesOptions = {
+  /** The document the scope is about. */
+  doc: PMNode
+  /** The position the outline stands at. Needed for `following` and `enclosing`. */
+  at?: number
+  /** Answers `named` scopes. */
+  rangesOf?: TableOfContentsRangesOf
 }
 
 /**

@@ -64,7 +64,12 @@ export function resolveTableOfContents(
     })
   })
 
-  const headings = [...headingsByPos.values()].sort((left, right) => left.pos - right.pos)
+  // The map keeps insertion order, which is the order of the ranges.
+  const collectedHeadings = [...headingsByPos.values()]
+  const headings =
+    options.rangeOrder === 'given'
+      ? collectedHeadings
+      : collectedHeadings.sort((left, right) => left.pos - right.pos)
   const depths = getTableOfContentsDepths(headings.map(heading => heading.level))
 
   return headings.map((heading, index) => ({ ...heading, depth: depths[index] }))
