@@ -1,0 +1,38 @@
+# TableCell
+
+TableCell is the node for an ordinary cell of a table. It holds paragraphs and other blocks.
+
+## Import
+
+[TableKit](./table-kit.md) adds TableCell together with the other table nodes, and [Install tables](../install.md) shows how. To register it alone, import it from its own entry point:
+
+```ts
+import { TableCell } from '@tiptap/extension-table/cell'
+```
+
+The node is named `tableCell` and renders as `<td>`. Its content is `block+`. When the editor reads an empty `<td></td>`, it fills the cell with an empty paragraph. Header cells are a node of their own, [TableHeader](./table-header.md), with the same attributes and options.
+
+## Attributes
+
+| Attribute         | Type                                    | Default | HTML                                              | Description                                                                                              |
+| ----------------- | --------------------------------------- | ------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `colspan`         | `number`                                | `1`     | `colspan`, left out when `1`                      | How many columns the cell spans. See [Merge and split](../cells/merge-and-split.md#merge-cells)          |
+| `rowspan`         | `number`                                | `1`     | `rowspan`, left out when `1`                      | How many rows the cell spans                                                                             |
+| `colwidth`        | `number[] \| null`                      | `null`  | `colwidth`, comma separated                       | The width in pixels of each column the cell spans. See [Widths](../size/widths.md)                       |
+| `align`           | `'left' \| 'center' \| 'right' \| null` | `null`  | `text-align` in the `style`                       | The text alignment. See [Cell attributes](../cells/attributes.md)                                        |
+| `backgroundColor` | `string \| null`                        | `null`  | `background-color` or `background` in the `style` | A CSS color. See [Give a cell a background color](../cells/attributes.md#give-a-cell-a-background-color) |
+
+## Options
+
+Pass options under `tableCell` in `TableKit.configure()`, or to `TableCell.configure()`.
+
+| Option           | Type                  | Default | Description                                          |
+| ---------------- | --------------------- | ------- | ---------------------------------------------------- |
+| `HTMLAttributes` | `Record<string, any>` | `{}`    | Attributes for every `<td>` element, such as a class |
+
+## See also
+
+Related pages:
+
+- [Table](./table.md) for the table node and the commands.
+- [Add your own attribute](../cells/attributes.md#add-your-own-attribute) to store more on a cell.
