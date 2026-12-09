@@ -278,6 +278,24 @@ describe('TaskItem', () => {
   })
 
   describe('parseHTML', () => {
+    it('keeps task text in a checkbox label next to a div', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, TaskList, TaskItem],
+        content: `
+          <ul data-type="taskList">
+            <li data-type="taskItem"><label><input type="checkbox">Buy milk</label><div><p>Notes</p></div></li>
+          </ul>
+        `,
+      })
+
+      const item = editor.getJSON().content?.[0]?.content?.[0]
+
+      expect(item?.content?.map(paragraph => paragraph.content?.[0]?.text)).toEqual([
+        'Buy milk',
+        'Notes',
+      ])
+    })
+
     it('keeps content next to a div child', () => {
       editor = new Editor({
         extensions: [Document, Paragraph, Text, TaskList, TaskItem],
