@@ -12,13 +12,20 @@ import { TableRow } from '@tiptap/extension-table/row'
 
 The node is named `tableRow` and renders as `<tr>`. Its content is `(tableCell | tableHeader)*`, so a row holds cells and header cells in any order. To allow only ordinary cells, see [Tables without header cells](../rows-and-columns/header-cells.md#tables-without-header-cells).
 
+## Attributes
+
+| Attribute   | Type                                                                        | Default | HTML                                                                                            | Description                                                                          |
+| ----------- | --------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `rowHeight` | `{ rule: 'auto' } \| { rule: 'atLeast' \| 'exact', value: number } \| null` | `null`  | `data-tt-height-rule` on `<tr>`, plus `height` and `--tt-table-row-exact-height` in its `style` | The row's height in pixels, with its rule. See [Row heights](../size/row-heights.md) |
+
 ## Options
 
 Pass options under `tableRow` in `TableKit.configure()`, or to `TableRow.configure()`.
 
-| Option           | Type                  | Default | Description                                          |
-| ---------------- | --------------------- | ------- | ---------------------------------------------------- |
-| `HTMLAttributes` | `Record<string, any>` | `{}`    | Attributes for every `<tr>` element, such as a class |
+| Option           | Type                  | Default | Description                                                                                                          |
+| ---------------- | --------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| `HTMLAttributes` | `Record<string, any>` | `{}`    | Attributes for every `<tr>` element, such as a class                                                                 |
+| `wordClipboard`  | `boolean`             | `false` | Writes Word's exact row rule into copied HTML. See [Heights in HTML](../guides/html-and-markdown.md#heights-in-html) |
 
 ## See also
 

@@ -1,6 +1,6 @@
 # Cell attributes
 
-Cell attributes store how a cell looks, such as its text alignment or background color, in the document. Cells and header cells come with `align` and `backgroundColor`, and you add your own by extending the cell node.
+Cell attributes store how a cell looks, such as its text alignment or background color, in the document. Cells and header cells come with `align`, `verticalAlign` and `backgroundColor`, and you add your own by extending the cell node.
 
 - Cell attributes: [Demo](https://embed.tiptap.dev/preview/Nodes/TableCellAttributes)
 
@@ -25,6 +25,20 @@ To show which alignment the cell of the cursor has, such as for a pressed button
 ```ts
 editor.isActive('tableCell', { align: 'center' })
 ```
+
+## Align content vertically
+
+`verticalAlign` places the content of a cell at the top, middle or bottom of its row. It is `'top'`, `'middle'`, `'bottom'` or `null`, which is the default and leaves it to your CSS:
+
+```ts
+editor.chain().focus().setCellAttribute('verticalAlign', 'middle').run()
+```
+
+The cell renders the value as an inline `vertical-align` style. When the editor reads HTML, it takes the value from a `vertical-align` style, or from the older `valign` attribute that Word's clipboard uses. Word's `center` counts as `'middle'`. When the style holds another value, such as `baseline`, the editor reads `valign` instead, and with neither it leaves the attribute `null`.
+
+The alignment shows only when the row is taller than the content, such as next to a cell with more text or in a row with a height.
+
+A Markdown table has no vertical alignment, so writing one with the Markdown extension drops `verticalAlign`. Only `align` survives a Markdown round trip.
 
 ## Give a cell a background color
 
@@ -107,18 +121,18 @@ editor.chain().focus().setCellAttribute('align', 'right').run()
 editor.chain().focus().setCellAttributes({ align: 'center', backgroundColor: '#fef3c7' }).run()
 ```
 
-| Attribute                               | Set with                                                  |
-| --------------------------------------- | --------------------------------------------------------- |
-| `align`, `backgroundColor` and your own | These two commands                                        |
-| `colspan`, `rowspan`, `colwidth`        | [Merging](./merge-and-split.md) and resizing, not by hand |
+| Attribute                                                | Set with                                                  |
+| -------------------------------------------------------- | --------------------------------------------------------- |
+| `align`, `verticalAlign`, `backgroundColor` and your own | These two commands                                        |
+| `colspan`, `rowspan`, `colwidth`                         | [Merging](./merge-and-split.md) and resizing, not by hand |
 
 Both commands return `false` outside a table and when nothing would change, so `editor.can()` disables a button whose value the cell already has. Both skip a name the cell does not have, such as a misspelled `backgroundColour`.
 
 ## Add your own attribute
 
-To store something the cell node does not have, such as a vertical alignment, extend `TableCell` with the attribute and use your node in place of the original. `...this.parent?.()` keeps the attributes `TableCell` already has.
+To store something the cell node does not have, such as the status of a task, extend `TableCell` with the attribute and use your node in place of the original. `...this.parent?.()` keeps the attributes `TableCell` already has.
 
-This cell keeps its value in a `data-valign` attribute and shows it with an inline style:
+This cell keeps its value in a `data-status` attribute, which your CSS can select:
 
 ```ts
 import { TableCell, TableKit } from '@tiptap/extension-table'
@@ -127,16 +141,10 @@ const CustomTableCell = TableCell.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
-      verticalAlign: {
+      status: {
         default: null,
-        parseHTML: element => element.getAttribute('data-valign'),
-        renderHTML: attributes =>
-          attributes.verticalAlign
-            ? {
-                'data-valign': attributes.verticalAlign,
-                style: `vertical-align: ${attributes.verticalAlign}`,
-              }
-            : {},
+        parseHTML: element => element.getAttribute('data-status'),
+        renderHTML: attributes => (attributes.status ? { 'data-status': attributes.status } : {}),
       },
     }
   },
@@ -145,12 +153,40 @@ const CustomTableCell = TableCell.extend({
 // In the extensions of the editor:
 // [StarterKit, TableKit.configure({ tableCell: false }), CustomTableCell]
 
-editor.chain().focus().setCellAttribute('verticalAlign', 'middle').run()
+editor.chain().focus().setCellAttribute('status', 'done').run()
+```
+
+```css
+.tiptap td[data-status='done'] {
+  color: #6b7280;
+  text-decoration: line-through;
+}
 ```
 
 `tableCell: false` leaves the original node out of [TableKit](../api-reference/table-kit.md#use-an-extended-node), so the editor has only yours.
 
-Header cells are a node of their own. To align them too, extend `TableHeader` the same way and set `tableHeader: false`. The data attribute is part of your code, not of the table extension. [Extend an existing extension](/editor/extensions/custom-extensions/extend-existing#attributes) explains `addAttributes()`.
+Header cells are a node of their own. To give them the attribute too, extend `TableHeader` the same way and set `tableHeader: false`. The data attribute is part of your code, not of the table extension. [Extend an existing extension](/editor/extensions/custom-extensions/extend-existing#attributes) explains `addAttributes()`.
+
+If your extended cell already defines an attribute named `verticalAlign`, yours replaces the built-in one, because it comes after `...this.parent?.()`. Your `parseHTML` and `renderHTML` then decide how it is read and written. Remove yours to use the built-in one, or keep it if it stores other values.
+
+If your app defines `verticalAlign` with `addGlobalAttributes()`, the default and `parseHTML` of the built-in attribute now take precedence, so cells start with `null`. To keep your definition, remove it from `addGlobalAttributes()` and move it into `addAttributes()` of your extended cell and header node, after `...this.parent?.()`:
+
+```ts
+const CustomTableCell = TableCell.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      verticalAlign: {
+        default: 'top',
+        parseHTML: element => element.style.verticalAlign || 'top',
+        renderHTML: attributes => ({ style: `vertical-align: ${attributes.verticalAlign}` }),
+      },
+    }
+  },
+})
+```
+
+Extend `TableHeader` the same way, and set `tableCell: false` and `tableHeader: false` in TableKit.
 
 ## Attributes on the table
 
