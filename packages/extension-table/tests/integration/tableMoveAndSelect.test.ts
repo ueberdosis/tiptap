@@ -83,6 +83,37 @@ describe('moving and selecting rows and columns', () => {
     expect(editor.state.selection).not.toBeInstanceOf(CellSelection)
   })
 
+  it('collapses a text selection across rows when a moved row lands between its ends', () => {
+    editor = createEditor()
+    // From `a` to after `e`.
+    editor.commands.setTextSelection({ from: IN_TABLE, to: 35 })
+
+    expect(editor.commands.moveRow({ from: 1, to: 2, select: false })).toBe(true)
+    expect(grid(editor)).toEqual(['abc', 'ghi', 'def'])
+    expect(editor.state.selection.empty).toBe(true)
+    expect(editor.state.selection.$head.parent.textContent).toBe('e')
+  })
+
+  it('collapses a text selection across columns when a moved column lands inside it', () => {
+    editor = createEditor()
+    // From `a` to after `c`.
+    editor.commands.setTextSelection({ from: IN_TABLE, to: 23 })
+
+    expect(editor.commands.moveColumn({ from: 1, to: 2, select: false })).toBe(true)
+    expect(grid(editor)).toEqual(['acb', 'dfe', 'gih'])
+    expect(editor.state.selection.empty).toBe(true)
+    expect(editor.state.selection.$head.parent.textContent).toBe('c')
+  })
+
+  it('keeps a text selection across rows when the rows between its ends stay', () => {
+    editor = createEditor()
+    editor.commands.setTextSelection({ from: IN_TABLE, to: 35 })
+
+    expect(editor.commands.moveRow({ from: 2, to: 0, select: false })).toBe(true)
+    expect(editor.state.selection.$anchor.parent.textContent).toBe('a')
+    expect(editor.state.selection.$head.parent.textContent).toBe('e')
+  })
+
   it('moves a row in the table at a given position', () => {
     editor = createEditor()
     editor.commands.setTextSelection(1)
