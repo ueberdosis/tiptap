@@ -67,6 +67,15 @@ describe('table width commands', () => {
 
       expect(widths(editor)).toEqual({ width: 100, columns: [[20], [20]] })
     })
+
+    it('keeps the proportions when the average share is a fraction', () => {
+      editor = createEditor(table(' style="width: 80%"', cell('a', [1]), cell('b'), cell('c', [2])))
+      editor.commands.setTextSelection(IN_TABLE)
+
+      editor.commands.fitTableToContainer()
+
+      expect(widths(editor)).toEqual({ width: 100, columns: [[2], [3], [4]] })
+    })
   })
 
   describe('distributeColumns', () => {
@@ -77,6 +86,18 @@ describe('table width commands', () => {
       expect(editor.commands.distributeColumns()).toBe(true)
       expect(widths(editor)).toEqual({ width: null, columns: [[200], [200]] })
       expect(editor.can().distributeColumns()).toBe(false)
+    })
+
+    it('counts a pixel column without a width at its default minimum, as it renders', () => {
+      editor = createEditor(
+        table('', cell('a', [50]), cell('b')),
+        Table.configure({ defaultCellMinWidth: 120 }),
+      )
+      editor.commands.setTextSelection(IN_TABLE)
+
+      editor.commands.distributeColumns()
+
+      expect(widths(editor)).toEqual({ width: null, columns: [[85], [85]] })
     })
 
     it('gives a relative table equal shares and keeps its width', () => {
