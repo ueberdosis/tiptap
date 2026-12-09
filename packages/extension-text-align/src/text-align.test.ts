@@ -39,6 +39,27 @@ test('toggles off an alignment set earlier in the chain', () => {
   editor.destroy()
 })
 
+test('restores alignment after unsetting it in the same command callback', () => {
+  const editor = new Editor({
+    extensions: [Document, Paragraph, Text, TextAlign.configure({ types: ['paragraph'] })],
+    content: '<p>Example</p>',
+  })
+
+  const result = editor
+    .chain()
+    .setTextAlign('right')
+    .command(({ commands }) => {
+      commands.unsetTextAlign()
+      return commands.toggleTextAlign('right')
+    })
+    .run()
+
+  expect(result).toBe(true)
+  expect(editor.state.doc.firstChild?.attrs.textAlign).toBe('right')
+
+  editor.destroy()
+})
+
 describe('text align rendering', () => {
   test('renders an allowed alignment from JSON', () => {
     expect(renderParagraph('center')).toBe('<p style="text-align: center;">Example</p>')

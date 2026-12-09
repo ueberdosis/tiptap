@@ -121,6 +121,9 @@ export const TextAlign = Extension.create<TextAlignOptions>({
             return false
           }
 
+          // Nested commands share a snapshot that refreshes when state.tr is read.
+          void state.tr
+
           if (isActive(state, null, { textAlign: alignment })) {
             return commands.unsetTextAlign()
           }
