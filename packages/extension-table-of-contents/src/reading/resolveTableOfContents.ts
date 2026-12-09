@@ -1,5 +1,8 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 
+import { ANCHOR_ID_ATTRIBUTE } from '../attributes.js'
+import { getHeadingTableOfContentsName } from '../headings/getHeadingTableOfContentsName.js'
+import { isHeadingListed } from '../headings/isHeadingListed.js'
 import { getTableOfContentsDepths } from './getTableOfContentsDepths.js'
 import type { ResolveTableOfContentsOptions, TableOfContentsHeading } from './types.js'
 
@@ -11,7 +14,7 @@ import type { ResolveTableOfContentsOptions, TableOfContentsHeading } from './ty
  * @returns The headings in document order, without empty headings.
  * @example
  * const headings = resolveTableOfContents(editor.state.doc)
- * // [{ id: '…', level: 2, depth: 1, textContent: 'Introduction', pos: 0 }]
+ * // [{ id: '…', level: 2, depth: 1, textContent: 'Introduction', pos: 0, listed: true }]
  */
 export function resolveTableOfContents(
   doc: PMNode,
@@ -46,14 +49,17 @@ export function resolveTableOfContents(
         return
       }
 
-      const id = node.attrs['data-toc-id']
+      const id = node.attrs[ANCHOR_ID_ATTRIBUTE]
       const level = node.attrs.level
+      const name = getHeadingTableOfContentsName(node)
 
       headingsByPos.set(pos, {
         id: typeof id === 'string' ? id : null,
         level: typeof level === 'number' ? level : 1,
         textContent: node.textContent,
         pos,
+        listed: isHeadingListed(node),
+        ...(name === undefined ? {} : { name }),
       })
     })
   })

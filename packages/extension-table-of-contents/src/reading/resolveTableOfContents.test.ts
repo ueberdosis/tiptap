@@ -8,6 +8,7 @@ import Text from '@tiptap/extension-text'
 import { Node as PMNode } from '@tiptap/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
+import { TableOfContentsHeadings } from '../headings/TableOfContentsHeadings.js'
 import { TableOfContents } from '../tableOfContents.js'
 import { resolveTableOfContents } from './resolveTableOfContents.js'
 import type { TableOfContentsIgnore } from './types.js'
@@ -32,9 +33,36 @@ describe('resolveTableOfContents', () => {
     const doc = createDoc(heading(1, 'One', 'a'), paragraph('Text'), heading(2, 'Two', 'b'))
 
     expect(resolveTableOfContents(doc)).toEqual([
-      { id: 'a', level: 1, depth: 1, textContent: 'One', pos: 0 },
-      { id: 'b', level: 2, depth: 2, textContent: 'Two', pos: 11 },
+      { id: 'a', level: 1, depth: 1, textContent: 'One', pos: 0, listed: true },
+      { id: 'b', level: 2, depth: 2, textContent: 'Two', pos: 11, listed: true },
     ])
+  })
+
+  it('reads whether a heading is listed and its name in the outline', () => {
+    const headingsSchema = getSchema([
+      Document,
+      Paragraph,
+      Text,
+      Heading,
+      TableOfContents,
+      TableOfContentsHeadings,
+    ])
+    const doc = PMNode.fromJSON(headingsSchema, {
+      type: 'doc',
+      content: [
+        {
+          ...heading(1, 'Methods and materials'),
+          attrs: { level: 1, tableOfContentsName: 'Methods' },
+        },
+        { ...heading(2, 'Acknowledgements'), attrs: { level: 2, listed: false } },
+      ],
+    })
+
+    expect(resolveTableOfContents(doc)).toMatchObject([
+      { textContent: 'Methods and materials', name: 'Methods', listed: true },
+      { textContent: 'Acknowledgements', listed: false },
+    ])
+    expect(resolveTableOfContents(doc)[1]).not.toHaveProperty('name')
   })
 
   it('starts the depth at 1 when the document starts at level 2', () => {

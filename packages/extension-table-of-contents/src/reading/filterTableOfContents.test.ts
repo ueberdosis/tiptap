@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vite-plus/test'
 import { filterTableOfContents } from './filterTableOfContents.js'
 import type { TableOfContentsHeading } from './types.js'
 
-const createHeadings = (levels: number[]): TableOfContentsHeading[] =>
+const createHeadings = (levels: number[], unlisted: number[] = []): TableOfContentsHeading[] =>
   levels.map((level, index) => ({
     id: `heading-${index}`,
     level,
     depth: 0,
     textContent: `Heading ${index}`,
     pos: index * 10,
+    listed: !unlisted.includes(index),
   }))
 
 describe('filterTableOfContents', () => {
@@ -45,6 +46,27 @@ describe('filterTableOfContents', () => {
     const result = filterTableOfContents(createHeadings([3, 4, 5]), { maxDepth: 1 })
 
     expect(result.map(heading => heading.level)).toEqual([3])
+  })
+
+  it('drops headings that are not listed', () => {
+    const result = filterTableOfContents(createHeadings([2, 3, 2], [1]))
+
+    expect(result.map(heading => heading.textContent)).toEqual(['Heading 0', 'Heading 2'])
+  })
+
+  it('keeps the depth of headings under one that is not listed', () => {
+    const result = filterTableOfContents(createHeadings([2, 3, 4], [1]))
+
+    expect(result.map(heading => [heading.level, heading.depth])).toEqual([
+      [2, 1],
+      [4, 3],
+    ])
+  })
+
+  it('keeps headings that are not listed with includeUnlisted', () => {
+    const result = filterTableOfContents(createHeadings([2, 3], [1]), { includeUnlisted: true })
+
+    expect(result.map(heading => heading.listed)).toEqual([true, false])
   })
 
   it('does not change the headings it was given', () => {

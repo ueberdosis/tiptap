@@ -15,6 +15,13 @@ export type TableOfContentsHeading = {
   textContent: string
   /** The position of the heading node in the document. */
   pos: number
+  /**
+   * Whether the heading asks to be in the outline. `false` only after `setHeadingListed`.
+   * A heading that is not listed still counts for the depths of the headings after it.
+   */
+  listed: boolean
+  /** The name the outline shows instead of `textContent`, if the heading has one. */
+  name?: string
 }
 
 export type ResolveTableOfContentsOptions = {
@@ -58,4 +65,9 @@ export type FilterTableOfContentsOptions = {
    * @default no limit
    */
   maxDepth?: number
+  /**
+   * Keep headings that are not listed, for example to let an editor put them back.
+   * @default false
+   */
+  includeUnlisted?: boolean
 }
