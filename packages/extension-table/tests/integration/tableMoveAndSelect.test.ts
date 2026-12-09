@@ -132,6 +132,22 @@ describe('moving and selecting rows and columns', () => {
     expect(selectedText(editor)).toBe('gh')
   })
 
+  it('selects a merged cell that crosses a column from the side, with the columns it spans', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr><td><p>a</p></td><td><p>b</p></td><td><p>c</p></td></tr>' +
+        '<tr><td colspan="2"><p>d</p></td><td><p>f</p></td></tr>' +
+        '<tr><td><p>g</p></td><td><p>h</p></td><td><p>i</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.commands.selectColumn({ index: 1 })).toBe(true)
+    expect(selectedText(editor)).toBe('abdgh')
+  })
+
   it('refuses an index outside the table or a position outside a table', () => {
     editor = createEditor()
     editor.commands.setTextSelection(IN_TABLE)
