@@ -36,6 +36,19 @@ export function replaceMovedLines(
     if (plan) {
       moveChildren(tr, steps, table.start, table.node, plan)
     }
+
+    const movedRows = tr.doc.nodeAt(table.pos) as PMNode
+
+    // A row keeps its size when its cells change type, so the offsets stay valid.
+    movedRows.forEach((row, offset, rowIndex) => {
+      const target = moved.child(rowIndex)
+
+      if (!movesStepByStep(row, target, null)) {
+        const contentStart = table.start + offset + 1
+
+        tr.replaceWith(contentStart, contentStart + row.content.size, target.content)
+      }
+    })
   } else {
     const map = TableMap.get(table.node)
 
