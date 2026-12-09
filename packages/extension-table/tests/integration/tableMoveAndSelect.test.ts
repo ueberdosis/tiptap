@@ -110,6 +110,28 @@ describe('moving and selecting rows and columns', () => {
     expect(selectedText(editor)).toBe('adg')
   })
 
+  it('selects merged cells that cross a row or column whole, with the lines they span', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr><td><p>a</p></td><td rowspan="2"><p>b</p></td><td><p>c</p></td></tr>' +
+        '<tr><td><p>d</p></td><td><p>f</p></td></tr>' +
+        '<tr><td><p>g</p></td><td colspan="2"><p>h</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.commands.selectRow({ index: 1 })).toBe(true)
+    expect(selectedText(editor)).toBe('abcdf')
+
+    expect(editor.commands.selectColumn({ index: 2 })).toBe(true)
+    expect(selectedText(editor)).toBe('bcfh')
+
+    expect(editor.commands.selectRow({ index: 2 })).toBe(true)
+    expect(selectedText(editor)).toBe('gh')
+  })
+
   it('refuses an index outside the table or a position outside a table', () => {
     editor = createEditor()
     editor.commands.setTextSelection(IN_TABLE)
@@ -673,6 +695,35 @@ describe('moving and selecting rows and columns', () => {
     expect(editor.can().moveColumn({ from: 0, to: 3 })).toBe(false)
     expect(editor.commands.moveColumn({ from: 0, to: 3 })).toBe(false)
     expect(grid(editor)).toEqual(['abc'])
+  })
+
+  it('moves a column past a header cell that the row schema requires first', () => {
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table,
+        TableRow.extend({ content: 'tableHeader tableCell*' }),
+        TableCell,
+        TableHeader,
+      ],
+      content:
+        '<table><tbody>' +
+        '<tr><th><p>a</p></th><td><p>b</p></td></tr>' +
+        '<tr><th><p>c</p></th><td><p>d</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.can().moveColumn({ from: 1, to: 0 })).toBe(true)
+    expect(editor.commands.moveColumn({ from: 1, to: 0 })).toBe(true)
+    expect(grid(editor)).toEqual(['ba', 'dc'])
+
+    const row = editor.state.doc.firstChild!.firstChild!
+
+    expect([row.child(0).type.name, row.child(1).type.name]).toEqual(['tableHeader', 'tableCell'])
+    expect(selectedText(editor)).toBe('bd')
   })
 
   it('reads pos in the document as it is at that step of a chain', () => {
