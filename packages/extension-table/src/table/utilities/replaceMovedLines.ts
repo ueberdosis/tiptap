@@ -1,4 +1,4 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { ContentMatch, Node as PMNode, NodeType } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { TableMap } from '@tiptap/pm/tables'
 
@@ -12,7 +12,8 @@ import { TableMap } from '@tiptap/pm/tables'
  * an edit in a moved row or column, or in one it passes, can be lost.
  *
  * A cell that lands in a slot of the other cell type, because header cells stay in place, gets
- * the new type with `setNodeMarkup()`.
+ * the new type with `setNodeMarkup()`. A row whose schema rejects a state between these steps,
+ * such as one that needs a header cell first, gets its new cells in one replacement.
  *
  * @param newIndex - The index a row or column has after the move, by its index before.
  */
@@ -30,22 +31,30 @@ export function replaceMovedLines(
 
   if (isRow) {
     const lines = Array.from({ length: table.node.childCount }, (_, row) => row)
+    const plan = planMove(lines, isMoved, start, newIndex)
 
-    moveChildren(tr, steps, table.start, table.node, lines, isMoved, start, newIndex)
+    if (plan) {
+      moveChildren(tr, steps, table.start, table.node, plan)
+    }
   } else {
     const map = TableMap.get(table.node)
 
     table.node.forEach((row, offset, rowIndex) => {
-      moveChildren(
-        tr,
-        steps,
-        table.start + offset + 1,
-        row,
-        columnsOfCells(map, rowIndex),
-        isMoved,
-        start,
-        newIndex,
-      )
+      const contentStart = table.start + offset + 1
+      const plan = planMove(columnsOfCells(map, rowIndex), isMoved, start, newIndex)
+      const target = moved.child(rowIndex)
+
+      if (!movesStepByStep(row, target, plan)) {
+        const mapping = tr.mapping.slice(steps)
+
+        tr.replaceWith(
+          mapping.map(contentStart),
+          mapping.map(contentStart + row.content.size),
+          target.content,
+        )
+      } else if (plan) {
+        moveChildren(tr, steps, contentStart, row, plan)
+      }
     })
   }
 
@@ -86,42 +95,95 @@ function columnsOfCells(map: TableMap, row: number): number[] {
   return columns
 }
 
+// The children that move and the ones that stay, by index. The first `before` staying children
+// end up before the moved ones.
+type MovePlan = { moved: number[]; staying: number[]; before: number }
+
+// How the children of a parent move, or `null` when nothing passes the moved ones.
+function planMove(
+  lines: number[],
+  isMoved: (line: number) => boolean,
+  start: number,
+  newIndex: (index: number) => number,
+): MovePlan | null {
+  const children = lines.map((_line, child) => child)
+  const moved = children.filter(child => isMoved(lines[child]))
+  const staying = children.filter(child => !isMoved(lines[child]))
+  const before = staying.filter(child => newIndex(lines[child]) < start).length
+
+  // Nothing passes in a row whose cells next to the moved columns are covered from above.
+  if (!moved.length || before === staying.filter(child => child < moved[0]).length) {
+    return null
+  }
+
+  return { moved, staying, before }
+}
+
+// Whether the row schema accepts the row after the delete, the insert and each cell type change.
+function movesStepByStep(row: PMNode, target: PMNode, plan: MovePlan | null): boolean {
+  const typeOf = (child: number) => row.child(child).type
+  let children = Array.from({ length: row.childCount }, (_, index) => index)
+
+  if (plan) {
+    const { moved, staying, before } = plan
+
+    if (!fitsRow(row, staying.map(typeOf))) {
+      return false
+    }
+
+    children = [...staying.slice(0, before), ...moved, ...staying.slice(before)]
+  }
+
+  const types = children.map(typeOf)
+
+  if (!fitsRow(row, types)) {
+    return false
+  }
+
+  for (let index = 0; index < types.length; index += 1) {
+    types[index] = target.child(index).type
+
+    if (!fitsRow(row, types)) {
+      return false
+    }
+  }
+
+  return true
+}
+
+function fitsRow(row: PMNode, types: NodeType[]): boolean {
+  let match: ContentMatch | null = row.type.contentMatch
+
+  for (const type of types) {
+    match = match.matchType(type)
+
+    if (!match) {
+      return false
+    }
+  }
+
+  return match.validEnd
+}
+
 /**
- * Moves the children of `parent` whose line is moved, which follow each other, behind the
- * children that end up before them. `contentStart` and the positions it leads to are in the
- * document before the steps from `steps` on, and are mapped through them.
+ * Moves the children in `plan.moved`, which follow each other, behind the first `plan.before`
+ * staying children. `contentStart` and the positions it leads to are in the document before the
+ * steps from `steps` on, and are mapped through them.
  */
 function moveChildren(
   tr: Transaction,
   steps: number,
   contentStart: number,
   parent: PMNode,
-  lines: number[],
-  isMoved: (line: number) => boolean,
-  start: number,
-  newIndex: (index: number) => number,
+  { moved, staying, before }: MovePlan,
 ) {
-  const first = lines.findIndex(isMoved)
-
-  if (first < 0) {
-    return
-  }
-
-  const count = lines.filter(isMoved).length
-  const staying = lines.map((_line, child) => child).filter(child => !isMoved(lines[child]))
-  const before = staying.filter(child => newIndex(lines[child]) < start).length
-
-  // Nothing passes the moved children in this parent, such as a row whose cells next to the
-  // moved columns are all covered by merged cells from above.
-  if (before === staying.filter(child => child < first).length) {
-    return
-  }
-
   const offsets: number[] = []
 
   parent.forEach((_child, offset) => offsets.push(contentStart + offset))
 
-  const children = Array.from({ length: count }, (_, index) => parent.child(first + index))
+  const first = moved[0]
+  const count = moved.length
+  const children = moved.map(child => parent.child(child))
   const from = offsets[first]
   const to = offsets[first + count - 1] + children[count - 1].nodeSize
   const previous = staying[before - 1]
