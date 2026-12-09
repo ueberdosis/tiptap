@@ -21,6 +21,7 @@ import {
   deleteColumn,
   deleteRow,
   deleteTable,
+  findTable,
   fixTables,
   goToNextCell,
   mergeCells,
@@ -33,6 +34,8 @@ import type { EditorView, NodeView } from '@tiptap/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
 import { TableView } from './TableView.js'
+import { normalizeRowHeight } from '../row/rowHeight.js'
+import { ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE, rowResizing } from '../row/rowResizing.js'
 import { createColGroup } from './utilities/createColGroup.js'
 import { createLineSelection } from './utilities/createLineSelection.js'
 import { createTable } from './utilities/createTable.js'
@@ -101,6 +104,16 @@ export interface TableOptions {
    * @example true
    */
   resizable: boolean
+
+  /**
+   * Enables the resizing of rows by dragging the bottom edge of their cells. A dragged row
+   * gets at least the new height, or exactly it when its height was exact, as in Word.
+   * A double click on the edge removes the height, so the stylesheet decides it again.
+   * Needs the `rowHeight` attribute of `TableRow`.
+   * @default false
+   * @example true
+   */
+  rowResizable?: boolean
 
   /**
    * Controls whether the table should be wrapped in a div with class "tableWrapper" when rendered.
@@ -253,6 +266,24 @@ declare module '@tiptap/core' {
        * @example editor.commands.toggleHeaderRow()
        */
       toggleHeaderRow: () => ReturnType
+
+      /**
+       * Let the rows of the selected table, or the table around the selection, be dragged
+       * smaller than their content.
+       * A row dragged below its content then gets an exact height, which clips the content
+       * when the cells have `clipToRowHeight` on. Off, the default, a dragged row gets at
+       * least the dragged height, so it grows to its content, as in Word. A row that is
+       * already exact stays exact when dragged, and can still be dragged below its content.
+       *
+       * Turning it off turns every exact row of the table into an at least row with the same
+       * value, whether it was dragged, loaded or set with a command, so a row that clips grows
+       * back to its content. Stored in the table's `rowResizeBelowContent` attribute. The
+       * command also works without `rowResizable`.
+       * @param enabled Whether rows may be dragged below their content
+       * @returns True if the setting changed, otherwise false
+       * @example editor.commands.setRowResizeBelowContent(true)
+       */
+      setRowResizeBelowContent: (enabled: boolean) => ReturnType
 
       /**
        * Toggle the header cell
@@ -431,6 +462,7 @@ export const Table = Node.create<TableOptions>({
     return {
       HTMLAttributes: {},
       resizable: false,
+      rowResizable: false,
       renderWrapper: false,
       handleWidth: 5,
       cellMinWidth: 25,
@@ -439,6 +471,21 @@ export const Table = Node.create<TableOptions>({
       lastColumnResizable: true,
       allowTableNodeSelection: false,
       markCursorCell: false,
+    }
+  },
+
+  addAttributes() {
+    return {
+      /**
+       * Whether the rows of this table may be dragged smaller than their content. Set it with
+       * `setRowResizeBelowContent`.
+       */
+      rowResizeBelowContent: {
+        default: false,
+        parseHTML: element => element.hasAttribute(ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE),
+        renderHTML: attributes =>
+          attributes.rowResizeBelowContent ? { [ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE]: '' } : {},
+      },
     }
   },
 
@@ -665,6 +712,37 @@ export const Table = Node.create<TableOptions>({
         ({ state, dispatch }) => {
           return toggleHeader('row')(state, dispatch)
         },
+      setRowResizeBelowContent:
+        enabled =>
+        ({ tr, dispatch }) => {
+          const tablePos = positionInTable(tr)
+          const table = tablePos === null ? undefined : findTable(tr.doc.resolve(tablePos))
+
+          if (!table || table.node.attrs.rowResizeBelowContent === enabled) {
+            return false
+          }
+
+          if (dispatch) {
+            tr.setNodeAttribute(table.pos, 'rowResizeBelowContent', enabled)
+
+            // Turned off, the table's rows are no smaller than their content again. With the
+            // same value, a row taller than its content keeps its height.
+            if (!enabled) {
+              table.node.forEach((row, offset) => {
+                const height = normalizeRowHeight(row.attrs.rowHeight)
+
+                if (height?.rule === 'exact') {
+                  tr.setNodeAttribute(table.start + offset, 'rowHeight', {
+                    ...height,
+                    rule: 'atLeast',
+                  })
+                }
+              })
+            }
+          }
+
+          return true
+        },
       toggleHeaderCell:
         () =>
         ({ state, dispatch }) => {
@@ -868,6 +946,16 @@ export const Table = Node.create<TableOptions>({
               // Let Tiptap render the table attributes.
               View: null,
               lastColumnResizable: this.options.lastColumnResizable,
+            }),
+          ]
+        : []),
+      // Registered also while read-only, since `setEditable()` keeps the plugin list.
+      ...(this.options.rowResizable
+        ? [
+            rowResizing({
+              handleWidth: this.options.handleWidth,
+              injectCSS: this.editor.options.injectCSS,
+              injectNonce: this.editor.options.injectNonce,
             }),
           ]
         : []),
