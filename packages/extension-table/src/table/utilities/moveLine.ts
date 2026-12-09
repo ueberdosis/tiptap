@@ -13,7 +13,8 @@ import { replaceMovedLines } from './replaceMovedLines.js'
 /**
  * Moves a row or column together with the ones its merged cells span, then selects them
  * where they landed, or, with `select: false`, keeps a text, node or cell selection on the
- * cells or the row it was in. Other selections are mapped through the steps of the move.
+ * cells or the row it was in. A text selection that would take in other lines collapses to its
+ * head. Other selections are mapped through the steps of the move.
  *
  * Only the moved rows, or the cells of the moved columns, are deleted and inserted again, so
  * without help a cursor in them would end up next to where they were.
@@ -127,7 +128,12 @@ export function moveLine(isRow: boolean, { from, to, select = true, pos }: Table
     } else if (before instanceof NodeSelection) {
       tr.setSelection(NodeSelection.create(tr.doc, follow(before.from)))
     } else if (before instanceof TextSelection) {
-      tr.setSelection(TextSelection.create(tr.doc, follow(before.anchor), follow(before.head)))
+      const moved = TextSelection.create(tr.doc, follow(before.anchor), follow(before.head))
+
+      // Lines that land between its ends would join the selection, and typing would replace them.
+      tr.setSelection(
+        moved.content().eq(before.content()) ? moved : TextSelection.create(tr.doc, moved.head),
+      )
     }
 
     return true
