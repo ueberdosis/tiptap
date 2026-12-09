@@ -125,6 +125,28 @@ describe('YouTube Shorts URL handling', () => {
   })
 })
 
+describe('YouTube short URL handling', () => {
+  it('applies options to a youtu.be URL', () => {
+    const result = getEmbedUrlFromYoutubeUrl({
+      url: 'https://youtu.be/EkRHhOCdZjw',
+      autoplay: true,
+      controls: false,
+      startAt: 30,
+    })
+
+    expect(result).toBe('https://www.youtube.com/embed/EkRHhOCdZjw?autoplay=1&controls=0&start=30')
+  })
+
+  it('drops the share parameter from a youtu.be URL', () => {
+    const result = getEmbedUrlFromYoutubeUrl({
+      url: 'https://youtu.be/EkRHhOCdZjw?si=abc123',
+      controls: true,
+    })
+
+    expect(result).toBe('https://www.youtube.com/embed/EkRHhOCdZjw')
+  })
+})
+
 describe('YouTube Playlist URL handling', () => {
   it('generates correct embed URL for playlist with additional parameters using & separator', () => {
     const result = getEmbedUrlFromYoutubeUrl({
