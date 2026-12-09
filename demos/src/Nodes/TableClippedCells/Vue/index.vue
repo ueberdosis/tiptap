@@ -80,14 +80,24 @@ export default {
 
     td,
     th {
-      /* The top and bottom padding together, so an exact row clips inside the padding */
-      --tt-table-cell-padding-block: 12px;
+      /* The padding the extension subtracts, so an exact row clips inside it */
+      --tt-table-default-cell-padding-top: 6px;
+      --tt-table-default-cell-padding-bottom: 6px;
 
       background-color: var(--white);
       border: 1px solid var(--gray-3);
       box-sizing: border-box;
       min-width: 1em;
       padding: 6px 8px;
+      /* The chain the extension clips with, so padding set with a command shows too */
+      padding-top: var(
+        --tt-table-cell-padding-top,
+        var(--tt-table-style-cell-padding-top, var(--tt-table-default-cell-padding-top, 0px))
+      );
+      padding-bottom: var(
+        --tt-table-cell-padding-bottom,
+        var(--tt-table-style-cell-padding-bottom, var(--tt-table-default-cell-padding-bottom, 0px))
+      );
       position: relative;
       vertical-align: top;
 

@@ -118,6 +118,21 @@ export default {
 
   /* Table-specific styling */
   table {
+    /* The cell padding, per side. A table's or a cell's own padding overrides it,
+       and an exact row clips its content inside the top and bottom padding */
+    --tt-table-cell-padding-top: initial;
+    --tt-table-cell-padding-right: initial;
+    --tt-table-cell-padding-bottom: initial;
+    --tt-table-cell-padding-left: initial;
+    --tt-table-style-cell-padding-top: initial;
+    --tt-table-style-cell-padding-right: initial;
+    --tt-table-style-cell-padding-bottom: initial;
+    --tt-table-style-cell-padding-left: initial;
+    --tt-table-default-cell-padding-top: 6px;
+    --tt-table-default-cell-padding-right: 8px;
+    --tt-table-default-cell-padding-bottom: 6px;
+    --tt-table-default-cell-padding-left: 8px;
+
     border-collapse: collapse;
     margin: 0;
     overflow: hidden;
@@ -126,15 +141,28 @@ export default {
 
     td,
     th {
-      /* The top and bottom padding together, so an exact row clips inside the padding */
-      --tt-table-cell-padding-block: 12px;
       /* Half of each collapsed 1px border, which the row height includes */
       --tt-table-cell-border-block-width: 1px;
 
       border: 1px solid var(--gray-3);
       box-sizing: border-box;
       min-width: 1em;
-      padding: 6px 8px;
+      padding-top: var(
+        --tt-table-cell-padding-top,
+        var(--tt-table-style-cell-padding-top, var(--tt-table-default-cell-padding-top, 0px))
+      );
+      padding-right: var(
+        --tt-table-cell-padding-right,
+        var(--tt-table-style-cell-padding-right, var(--tt-table-default-cell-padding-right, 0px))
+      );
+      padding-bottom: var(
+        --tt-table-cell-padding-bottom,
+        var(--tt-table-style-cell-padding-bottom, var(--tt-table-default-cell-padding-bottom, 0px))
+      );
+      padding-left: var(
+        --tt-table-cell-padding-left,
+        var(--tt-table-style-cell-padding-left, var(--tt-table-default-cell-padding-left, 0px))
+      );
       position: relative;
       vertical-align: top;
 
