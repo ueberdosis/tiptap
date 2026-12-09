@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { getEditor } from '../../../test/helpers.js'
+import { getEditor, setEditorContent } from '../../../test/helpers.js'
 
 const demoName = 'ListKeymap'
 const frameworkPaths = ['React']
@@ -107,15 +107,23 @@ test.describe(`${demoPath}/${demoName}`, () => {
         })
       }
 
-      test('Delete after the last nested item joins the demo lists', async ({ page }) => {
+      test('Delete at the end of the last nested item joins the lists', async ({ page }) => {
         const editor = await getEditor(page)
-        await editor.getByText('A nested item', { exact: true }).click()
-        await editor.press('End')
-        await editor.press('Delete')
+        await setEditorContent(
+          page,
+          '<ul><li><p>A</p></li><li><p>B</p><ul><li><p>Nested item</p></li></ul></li></ul><p></p><ul><li><p>C</p></li></ul>',
+        )
+        await editor.getByText('Nested item', { exact: true }).click()
+        await editor.evaluate((el: any) => {
+          const paragraph = el.querySelector('li li > p')
+          const { commands, view } = el.editor
+          commands.setTextSelection(view.posAtDOM(paragraph, paragraph.childNodes.length))
+        })
+        await page.keyboard.press('Delete')
 
         await expect(editor.locator(':scope > ul')).toHaveCount(1)
         await expect(editor.locator(':scope > ul > li')).toHaveCount(3)
-        await expect(editor.locator('li li > p')).toHaveText('A nested item')
+        await expect(editor.locator('li li > p')).toHaveText('Nested item')
       })
 
       test('tab in a paragraph after a list sinks it into the last item', async ({ page }) => {

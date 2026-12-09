@@ -13,14 +13,7 @@ export default () => {
     content: `
         <ul>
           <li>A list item</li>
-          <li>
-            <p>And another one</p>
-            <ul><li>A nested item</li></ul>
-          </li>
-        </ul>
-        <p></p>
-        <ul>
-          <li>An item in the next list</li>
+          <li>And another one</li>
         </ul>
       `,
   })
@@ -81,7 +74,6 @@ export default () => {
         </div>
       </div>
 
-      <p>Press Backspace or Delete in the empty paragraph to join the two lists.</p>
       <EditorContent editor={editor} />
     </>
   )
