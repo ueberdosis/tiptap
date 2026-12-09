@@ -77,6 +77,7 @@ export const createNodeFromYElement = (
   prevSnapshot?: Y.Snapshot,
   computeYChange?: ComputeYChange,
 ): PModel.Node | null => {
+  const isLive = snapshot === undefined && prevSnapshot === undefined
   const cachedNode = meta.mapping.get(el)
   const cachedSingleNode = Array.isArray(cachedNode) ? undefined : cachedNode
 
@@ -89,6 +90,7 @@ export const createNodeFromYElement = (
   }
 
   const contentSnapshot = getContentSnapshot(el, snapshot, prevSnapshot)
+  const mergeText = meta.deferTextMerge ?? mergeNextYText
 
   const children: PModel.Node[] = []
   let hasSkippedChild = false
@@ -112,8 +114,7 @@ export const createNodeFromYElement = (
 
     if (!(type instanceof Y.XmlText)) return
 
-    if (meta.deferTextMerge) meta.deferTextMerge(type)
-    else mergeNextYText(type)
+    if (isLive) mergeText(type)
     const textNodes = createTextNodesFromYText(
       type,
       schema,
@@ -153,8 +154,7 @@ export const createNodeFromYElement = (
       return null
     }
 
-    // Remove unrenderable shared content so later projections do not repeat the failure.
-    deleteYType(el)
+    if (isLive) deleteYType(el)
     return null
   }
 }
