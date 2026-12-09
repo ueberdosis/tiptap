@@ -130,10 +130,7 @@ export const TaskItem = Node.create<TaskItemOptions>({
         priority: 51,
       },
       {
-        // renderHTML puts a checkbox label next to a direct-child content `div`. In that
-        // structure the label is checkbox chrome and may hold the generated accessibility
-        // text, so skip it. Any other label is parsed as content, because it can be the only
-        // place the task text lives (for example `<label><input type="checkbox">Buy milk</label>`).
+        // Skip checkbox chrome, but preserve imported text written directly in the label.
         tag: `li[data-type="${this.name}"] > label`,
         priority: 52,
         ignore: true,
@@ -143,7 +140,11 @@ export const TaskItem = Node.create<TaskItemOptions>({
             child => child.tagName === 'DIV',
           )
 
-          return hasCheckbox && hasContentDiv ? {} : false
+          const hasDirectText = Array.from(element.childNodes).some(
+            child => child.nodeType === child.TEXT_NODE && child.textContent?.trim(),
+          )
+
+          return hasCheckbox && hasContentDiv && !hasDirectText ? {} : false
         },
       },
     ]
