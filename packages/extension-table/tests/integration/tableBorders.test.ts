@@ -422,6 +422,23 @@ describe('setCellBorders', () => {
     expect(tableNode(editor).firstChild!.child(1).attrs.padding).toEqual({ left: 4 })
   })
 
+  it('takes a width with multiplication in calc()', () => {
+    editor = twoCells()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setCellBorders({ top: 'calc(2px*0.5) solid red' })).toBe(true)
+    expect(cellBorders(editor)[0]).toEqual({ top: 'calc(2px*0.5) solid red', end: 'none' })
+  })
+
+  it('keeps a side when its new value opens a comment', () => {
+    editor = twoCells()
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.setCellBorders({ top: '1px solid red /*' })).toBe(false)
+    expect(editor.commands.setCellBorders({ top: 'calc(2px/*x*/) solid red' })).toBe(false)
+    expect(cellBorders(editor)[0]).toEqual({ top: '1px solid red', end: 'none' })
+  })
+
   it('keeps a side when its new value is invalid', () => {
     editor = twoCells()
     editor.commands.setTextSelection(IN_TABLE)

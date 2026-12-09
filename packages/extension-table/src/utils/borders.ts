@@ -16,8 +16,8 @@ type Borders<P extends Properties> = Partial<Record<keyof P, string>>
 export type BordersChange<B> = { [K in keyof B]?: string | null }
 
 // A border shorthand in an inline style: no `;`, quotes or braces that could end the
-// declaration and start another.
-const BORDER = /^[\w\s#%().,+/-]+$/
+// declaration and start another, and no comment that could swallow what follows.
+const BORDER = /^(?!.*(\/\*|\*\/))[\w\s#%().,+*/-]+$/
 
 // An unclosed `(` makes CSS read on past the `;`, so it swallows the declarations after it.
 function hasBalancedParentheses(value: string): boolean {
