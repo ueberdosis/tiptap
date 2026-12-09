@@ -110,6 +110,28 @@ describe('moving and selecting rows and columns', () => {
     expect(selectedText(editor)).toBe('adg')
   })
 
+  it('selects merged cells that cross a row or column whole, with the lines they span', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      content:
+        '<table><tbody>' +
+        '<tr><td><p>a</p></td><td rowspan="2"><p>b</p></td><td><p>c</p></td></tr>' +
+        '<tr><td><p>d</p></td><td><p>f</p></td></tr>' +
+        '<tr><td><p>g</p></td><td colspan="2"><p>h</p></td></tr>' +
+        '</tbody></table>',
+    })
+    editor.commands.setTextSelection(3)
+
+    expect(editor.commands.selectRow({ index: 1 })).toBe(true)
+    expect(selectedText(editor)).toBe('abcdf')
+
+    expect(editor.commands.selectColumn({ index: 2 })).toBe(true)
+    expect(selectedText(editor)).toBe('bcfh')
+
+    expect(editor.commands.selectRow({ index: 2 })).toBe(true)
+    expect(selectedText(editor)).toBe('gh')
+  })
+
   it('refuses an index outside the table or a position outside a table', () => {
     editor = createEditor()
     editor.commands.setTextSelection(IN_TABLE)
