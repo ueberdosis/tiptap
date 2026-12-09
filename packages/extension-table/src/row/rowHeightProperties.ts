@@ -24,14 +24,6 @@ export const ROW_STYLE_EXACT_HEIGHT_PROPERTY = '--tt-table-style-row-exact-heigh
 export const ROW_EXACT_HEIGHT_VALUE = `var(${ROW_EXACT_HEIGHT_PROPERTY}, var(${ROW_STYLE_EXACT_HEIGHT_PROPERTY}))`
 
 /**
- * The CSS custom property for the top and bottom padding of a cell together.
- *
- * A row's height includes its cells' padding, so a cell clips its content at the row height
- * minus this. Set it where the cell padding is set. Defaults to `0px`.
- */
-export const CELL_PADDING_BLOCK_PROPERTY = '--tt-table-cell-padding-block'
-
-/**
  * The CSS custom property for the part of a cell's top and bottom borders that counts towards
  * the row height.
  *
