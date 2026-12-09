@@ -30,7 +30,20 @@ export function fitTableToContainer(tr: Transaction, apply: boolean): boolean {
   }
 
   if (apply) {
-    writeColumnWidths(tr, table.node, table.pos, getRelativeShares(widths), FULL_WIDTH)
+    const shares = getRelativeShares(widths)
+    // The average share can be a fraction, which storage would round. Times the number of
+    // averaged widths, it is whole.
+    const scale = shares.every(Number.isInteger)
+      ? 1
+      : widths.filter(width => width !== undefined && width > 0).length
+
+    writeColumnWidths(
+      tr,
+      table.node,
+      table.pos,
+      shares.map(share => share * scale),
+      FULL_WIDTH,
+    )
   }
 
   return true
