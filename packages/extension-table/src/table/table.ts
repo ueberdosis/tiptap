@@ -33,9 +33,19 @@ import {
 import type { EditorView, NodeView } from '@tiptap/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
+import type { CellPaddingChange } from '../cell/cellPadding.js'
+import {
+  createCellPaddingAttribute,
+  mergeCellPadding,
+  normalizeCellPadding,
+} from '../cell/cellPadding.js'
+import type { CellBordersChange, TableBordersChange } from '../cell/cellBorderProperties.js'
+import { CELL_BORDER_PROPERTIES, TABLE_BORDER_PROPERTIES } from '../cell/cellBorderProperties.js'
+import { createBordersAttribute, mergeBorders, normalizeBorders } from '../utils/borders.js'
 import { TableView } from './TableView.js'
 import { normalizeRowHeight } from '../row/rowHeight.js'
 import { ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE, rowResizing } from '../row/rowResizing.js'
+import { cellEdges } from './utilities/cellEdges.js'
 import { createColGroup } from './utilities/createColGroup.js'
 import { createLineSelection } from './utilities/createLineSelection.js'
 import { createTable } from './utilities/createTable.js'
@@ -49,6 +59,9 @@ import { markCursorCell } from './utilities/markCursorCell.js'
 import { moveLine } from './utilities/moveLine.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
 import { positionInTable } from './utilities/positionInTable.js'
+import { setTableAttribute } from './utilities/setTableAttribute.js'
+import { tableCustomProperties } from './utilities/tableCustomProperties.js'
+import { updateSelectedCells } from './utilities/updateSelectedCells.js'
 import { preserveCellSelectionOnContextMenu } from './utilities/preserveCellSelectionOnContextMenu.js'
 import { runOnCurrentState } from './utilities/runOnCurrentState.js'
 import { selectAllInCell } from './utilities/selectAllInCell.js'
@@ -334,6 +347,58 @@ declare module '@tiptap/core' {
       clearCells: () => ReturnType
 
       /**
+       * Change the padding of the cells of the selected table, or the table around the
+       * selection, side by side in pixels, as `setCellPadding` does for cells: a number sets that side, `null` removes
+       * it so the cells fall back to the stylesheet, and sides left out stay as they are.
+       * Invalid sides are ignored. `null` instead of an object removes the table's padding.
+       * A cell's own padding stays, as in Word. Give cells their own with `setCellPadding`.
+       * Padding properties in a `style` attribute that another Extension adds to the table
+       * are not removed, and show again once a side is removed here.
+       * @param padding The sides to change, or `null`
+       * @returns True if the padding changed, otherwise false
+       * @example editor.commands.setTableCellPadding({ top: 4, bottom: 4 })
+       */
+      setTableCellPadding: (padding: CellPaddingChange | null) => ReturnType
+
+      /**
+       * Change the own padding of the selected cells, or of the cell with the cursor, side by
+       * side: a number sets that side in each cell, `null` removes it so the cell takes the
+       * table's again, and sides left out stay as each cell has them. Invalid sides are
+       * ignored. `null` instead of an object removes the cells' own padding entirely.
+       * @param padding The sides to change, or `null`
+       * @returns True if a cell's padding changed, otherwise false
+       * @example editor.commands.setCellPadding({ left: 12 })
+       */
+      setCellPadding: (padding: CellPaddingChange | null) => ReturnType
+
+      /**
+       * Set the borders of the selected table, or the table around the selection, as CSS
+       * border shorthands, as
+       * Word's `w:tblBorders`: `top`, `bottom`, `start` and `end` for its outer sides,
+       * `insideH` and `insideV` for the sides between cells. It changes side by side, as
+       * `setCellBorders` does for cells: a shorthand sets that side, `null` removes it so the
+       * cells fall back to the stylesheet, and sides left out stay as they are. Invalid
+       * shorthands are ignored. `null` instead of an object removes the table's borders. A
+       * cell's own borders stay, as in Word. Give cells their own with `setCellBorders`.
+       * @param borders The sides to change, or `null`
+       * @returns True if the borders changed, otherwise false
+       * @example editor.commands.setTableBorders({ top: '2px solid #000', insideH: '1px dotted #999' })
+       */
+      setTableBorders: (borders: TableBordersChange | null) => ReturnType
+
+      /**
+       * Change the own borders of the selected cells, or of the cell with the cursor, side by
+       * side: a border shorthand sets that side in each cell, `null` removes it so the cell
+       * takes the table's again, and sides left out stay as each cell has them. Invalid
+       * shorthands are ignored. `null` instead of an object removes the cells' own borders
+       * entirely.
+       * @param borders The sides to change, or `null`
+       * @returns True if a cell's borders changed, otherwise false
+       * @example editor.commands.setCellBorders({ bottom: '2px solid #000' })
+       */
+      setCellBorders: (borders: CellBordersChange | null) => ReturnType
+
+      /**
        * Moves the selection to the next cell
        * @returns True if the command was successful, otherwise false
        * @example editor.commands.goToNextCell()
@@ -486,6 +551,18 @@ export const Table = Node.create<TableOptions>({
         renderHTML: attributes =>
           attributes.rowResizeBelowContent ? { [ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE]: '' } : {},
       },
+      /**
+       * The padding of the table's cells, per side in pixels, as Word's `w:tblCellMar`. A
+       * cell's own `padding` overrides it. Rendered as custom properties on the `<table>`
+       * (see `CELL_PADDING_PROPERTIES`).
+       */
+      cellPadding: createCellPaddingAttribute(false),
+      /**
+       * The borders of the table, per side as CSS border shorthands, as Word's
+       * `w:tblBorders`. A cell's own `borders` override them. Rendered as custom properties
+       * on the `<table>` (see `TABLE_BORDER_PROPERTIES` and `CELL_BORDER_VALUES`).
+       */
+      borders: createBordersAttribute(TABLE_BORDER_PROPERTIES, false),
     }
   },
 
@@ -514,11 +591,16 @@ export const Table = Node.create<TableOptions>({
       return tableWidth ? `width: ${tableWidth}` : `min-width: ${tableMinWidth}`
     }
 
+    const customProperties = tableCustomProperties(node)
+
     const table: DOMOutputSpec = [
       'table',
-      mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, {
-        style: getTableStyle(),
-      }),
+      mergeAttributes(
+        this.options.HTMLAttributes,
+        HTMLAttributes,
+        { style: getTableStyle() },
+        customProperties ? { style: customProperties } : {},
+      ),
       colgroup,
       ['tbody', 0],
     ]
@@ -801,6 +883,50 @@ export const Table = Node.create<TableOptions>({
 
           return cells.length > 0
         },
+      setTableCellPadding:
+        padding =>
+        ({ tr, dispatch }) =>
+          setTableAttribute(
+            tr,
+            dispatch,
+            'cellPadding',
+            normalizeCellPadding,
+            table => mergeCellPadding(table.attrs.cellPadding, padding),
+            padding === null,
+          ),
+      setCellPadding:
+        padding =>
+        ({ tr, dispatch }) =>
+          updateSelectedCells(
+            tr,
+            dispatch,
+            'padding',
+            normalizeCellPadding,
+            cell => mergeCellPadding(cell.attrs.padding, padding),
+            padding === null,
+          ),
+      setTableBorders:
+        borders =>
+        ({ tr, dispatch }) =>
+          setTableAttribute(
+            tr,
+            dispatch,
+            'borders',
+            value => normalizeBorders(value, TABLE_BORDER_PROPERTIES),
+            table => mergeBorders(table.attrs.borders, borders, TABLE_BORDER_PROPERTIES),
+            borders === null,
+          ),
+      setCellBorders:
+        borders =>
+        ({ tr, dispatch }) =>
+          updateSelectedCells(
+            tr,
+            dispatch,
+            'borders',
+            value => normalizeBorders(value, CELL_BORDER_PROPERTIES),
+            cell => mergeBorders(cell.attrs.borders, borders, CELL_BORDER_PROPERTIES),
+            borders === null,
+          ),
       goToNextCell:
         () =>
         ({ state, dispatch }) => {
@@ -964,6 +1090,7 @@ export const Table = Node.create<TableOptions>({
       }),
       preserveCellSelectionOnContextMenu(),
       ...(this.options.markCursorCell ? [markCursorCell()] : []),
+      cellEdges(),
     ]
   },
 
@@ -975,7 +1102,13 @@ export const Table = Node.create<TableOptions>({
     }
 
     return ({ node, view, HTMLAttributes }) => {
-      const mergedAttributes = mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)
+      // Padding and borders are no rendered attributes, as `renderHTML` adds them to the style.
+      const customProperties = tableCustomProperties(node)
+      const mergedAttributes = mergeAttributes(
+        this.options.HTMLAttributes,
+        HTMLAttributes,
+        customProperties ? { style: customProperties } : {},
+      )
 
       return new View(node, this.options.cellMinWidth, view, mergedAttributes) as NodeView
     }
