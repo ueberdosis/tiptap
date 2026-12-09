@@ -89,18 +89,23 @@ describe('ListKeymap list gaps', () => {
     expect(editor.getHTML()).toBe('<p>prefix</p><ul><li><p>one</p></li><li><p>two</p></li></ul>')
   })
 
-  it('undoes the join separately from the edit that created the gap', () => {
-    const original = '<ul><li><p>one</p></li></ul><p></p><ul><li><p>two</p></li></ul>'
-    createEditor('<p></p>')
-    editor.commands.setContent(original)
-    editor.commands.setTextSelection(editor.state.doc.child(0).nodeSize + 1)
+  it.each(['keypress', 'command'])(
+    'undoes a %s join separately from the edit that created the gap',
+    trigger => {
+      const original = '<ul><li><p>one</p></li></ul><p></p><ul><li><p>two</p></li></ul>'
+      createEditor('<p></p>')
+      editor.commands.setContent(original)
+      editor.commands.setTextSelection(editor.state.doc.child(0).nodeSize + 1)
 
-    expect(pressKey('Delete')).toBe(true)
-    expect(editor.commands.undo()).toBe(true)
-    expect(editor.getHTML()).toBe(original)
-    expect(editor.commands.undo()).toBe(true)
-    expect(editor.getHTML()).toBe('<p></p>')
-  })
+      expect(
+        trigger === 'keypress' ? pressKey('Delete') : editor.commands.keyboardShortcut('Delete'),
+      ).toBe(true)
+      expect(editor.commands.undo()).toBe(true)
+      expect(editor.getHTML()).toBe(original)
+      expect(editor.commands.undo()).toBe(true)
+      expect(editor.getHTML()).toBe('<p></p>')
+    },
+  )
 
   it('joins explicit and implicit numeric ordered lists', () => {
     createEditor('<ol start="4"><li>one</li></ol><p></p><ol type="1"><li>two</li></ol>')

@@ -1,3 +1,4 @@
+import { closeHistory } from '@tiptap/pm/history'
 import { Mapping } from '@tiptap/pm/transform'
 
 import type { RawCommands } from '../types.js'
@@ -95,6 +96,7 @@ export const keyboardShortcut: RawCommands['keyboardShortcut'] =
     }
 
     const { steps } = capturedTransaction
+    const replayStart = tr.steps.length
     const mapping = new Mapping(capturedTransaction.mapping.maps).invert()
     mapping.appendMapping(tr.mapping)
 
@@ -107,6 +109,18 @@ export const keyboardShortcut: RawCommands['keyboardShortcut'] =
         mapping.appendMap(newStep.getMap(), inverseIndex)
       }
     })
+
+    if (tr.steps.length > replayStart && !capturedTransaction.isGeneric) {
+      // Let closeHistory supply its private metadata key.
+      const historyProbe = editor.state.tr
+      historyProbe.setMeta = (key, value) => {
+        if (capturedTransaction.getMeta(key)) {
+          tr.setMeta(key, value)
+        }
+        return historyProbe
+      }
+      closeHistory(historyProbe)
+    }
 
     return true
   }
