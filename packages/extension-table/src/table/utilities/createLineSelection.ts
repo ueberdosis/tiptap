@@ -2,9 +2,11 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
 
 import { hasBrokenGrid } from './hasBrokenGrid.js'
+import { lineRange } from './lineRange.js'
 
 /**
- * Creates a selection of a whole row or column of the table around a position.
+ * Creates a selection of a whole row or column of the table around a position, grown to the
+ * rows or columns its merged cells span.
  *
  * @param doc - The document.
  * @param line - The index of the row or the column.
@@ -41,8 +43,10 @@ export function createLineSelection(
     return null
   }
 
-  const first = isRow ? index * map.width : index
-  const last = isRow ? first + map.width - 1 : (map.height - 1) * map.width + index
+  // A cell selection drops cells that stick out of its rectangle, so it covers their whole span.
+  const [from, to] = lineRange(map, isRow, index)
+  const first = isRow ? from * map.width : from
+  const last = isRow ? (to + 1) * map.width - 1 : (map.height - 1) * map.width + to
   const $first = doc.resolve(table.start + map.map[first])
   const $last = doc.resolve(table.start + map.map[last])
 
