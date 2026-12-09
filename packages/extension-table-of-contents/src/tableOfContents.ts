@@ -327,18 +327,16 @@ export const TableOfContents = Extension.create<TableOfContentsOptions, TableOfC
       this.editor.view.dispatch(tr)
     }
 
-    if (!this.options.updateOnTransaction) {
-      return
+    if (this.options.updateOnTransaction) {
+      setTocData({
+        editor: this.editor,
+        storage: this.storage,
+        onUpdate: this.options.onUpdate?.bind(this),
+        getIndexFn: this.options.getIndex || getLinearIndexes,
+        getLevelFn: this.options.getLevel || getHeadlineLevel,
+        anchorTypes: this.options.anchorTypes,
+      })
     }
-
-    setTocData({
-      editor: this.editor,
-      storage: this.storage,
-      onUpdate: this.options.onUpdate?.bind(this),
-      getIndexFn: this.options.getIndex || getLinearIndexes,
-      getLevelFn: this.options.getLevel || getHeadlineLevel,
-      anchorTypes: this.options.anchorTypes,
-    })
 
     this.storage.scrollHandler = () => {
       if (!this.options.scrollParent) {
@@ -381,7 +379,7 @@ export const TableOfContents = Extension.create<TableOfContentsOptions, TableOfC
   },
 
   onDestroy() {
-    if (!this.options.updateOnTransaction || !this.options.scrollParent) {
+    if (!this.options.scrollParent) {
       return
     }
 

@@ -153,6 +153,21 @@ describe('TableOfContents', () => {
       expect(ids.every(id => typeof id === 'string' && id.length > 0)).toBe(true)
     })
 
+    it('keeps the scroll listener', async () => {
+      const scrollParent = document.createElement('div')
+      const add = vi.spyOn(scrollParent, 'addEventListener')
+      const remove = vi.spyOn(scrollParent, 'removeEventListener')
+      const instance = await createEditor([heading(1, 'One')], undefined, {
+        updateOnTransaction: false,
+        scrollParent: () => scrollParent,
+      })
+
+      expect(add).toHaveBeenCalledWith('scroll', expect.any(Function))
+
+      instance.destroy()
+      expect(remove).toHaveBeenCalledWith('scroll', expect.any(Function))
+    })
+
     it('dispatches nothing on create when every heading has an id', async () => {
       const transactions: Transaction[] = []
 
