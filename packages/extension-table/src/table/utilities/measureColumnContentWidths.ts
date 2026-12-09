@@ -68,8 +68,20 @@ export function measureCellContentWidths(
 
     return clone
   })
+  // Keeps the table's own style, so the cells still get its padding and borders.
   const layOut = (width: string) => {
-    copy.style.cssText = `position: absolute; visibility: hidden; table-layout: auto; width: ${width}; min-width: 0; max-width: none`
+    const layout = {
+      position: 'absolute',
+      visibility: 'hidden',
+      'table-layout': 'auto',
+      width,
+      'min-width': '0',
+      'max-width': 'none',
+    }
+
+    Object.entries(layout).forEach(([name, value]) =>
+      copy.style.setProperty(name, value, 'important'),
+    )
   }
 
   layOut('max-content')

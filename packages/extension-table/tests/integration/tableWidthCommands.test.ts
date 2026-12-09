@@ -216,6 +216,35 @@ describe('table width commands', () => {
       expect(editor.view.dom.querySelectorAll('table')).toHaveLength(1)
     })
 
+    it('measures a copy that keeps the table padding and borders', () => {
+      editor = createEditor(table('', cell('abc'), cell('abcdefg')))
+      editor.commands.setTextSelection(IN_TABLE)
+      editor.commands.setTableCellPadding({ left: 20 })
+      editor.commands.setTableBorders({ top: '3px solid red' })
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(CONTAINER)
+
+      const copyStyles: CSSStyleDeclaration[] = []
+
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+      ) {
+        const copy = this.closest('table')
+
+        if (copy?.style.position === 'absolute') {
+          copyStyles.push(copy.style)
+        }
+
+        return DOMRect.fromRect({ width: (this.textContent?.length ?? 0) * 10, height: 20 })
+      })
+
+      expect(editor.commands.fitTableToContents()).toBe(true)
+      expect(copyStyles.length).toBeGreaterThan(0)
+      copyStyles.forEach(style => {
+        expect(style.getPropertyValue('--tt-table-cell-padding-left')).toBe('20px')
+        expect(style.getPropertyValue('--tt-table-border-top')).toBe('3px solid red')
+      })
+    })
+
     it('removes the copy when measuring fails', () => {
       editor = createEditor(table('', cell('abc'), cell('abcdefg')))
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200)
