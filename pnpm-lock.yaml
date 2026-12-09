@@ -927,9 +927,15 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
+      '@tiptap/extension-collaboration':
+        specifier: workspace:^
+        version: link:../extension-collaboration
       '@tiptap/pm':
         specifier: workspace:^
         version: link:../pm
+      yjs:
+        specifier: ^13.6.23
+        version: 13.6.23
 
   packages/extension-table-of-contents:
     dependencies:

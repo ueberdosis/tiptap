@@ -10,7 +10,7 @@ import {
   Node,
 } from '@tiptap/core'
 import type { DOMOutputSpec, Node as PMNode } from '@tiptap/pm/model'
-import { TextSelection } from '@tiptap/pm/state'
+import { Selection, TextSelection } from '@tiptap/pm/state'
 import {
   addColumnAfter,
   addColumnBefore,
@@ -24,7 +24,6 @@ import {
   fixTables,
   goToNextCell,
   mergeCells,
-  setCellAttr,
   splitCell,
   tableEditing,
   toggleHeader,
@@ -35,17 +34,58 @@ import type { EditorView, NodeView } from '@tiptap/pm/view'
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
 import { TableView } from './TableView.js'
 import { createColGroup } from './utilities/createColGroup.js'
+import { createLineSelection } from './utilities/createLineSelection.js'
 import { createTable } from './utilities/createTable.js'
 import { deleteTableWhenAllCellsSelected } from './utilities/deleteTableWhenAllCellsSelected.js'
+import { duplicateLine } from './utilities/duplicateLine.js'
+import { getSelectedCells } from './utilities/getSelectedCells.js'
+import { isCellSelection } from './utilities/isCellSelection.js'
+import { isCollaborative } from './utilities/isCollaborative.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
+import { markCursorCell } from './utilities/markCursorCell.js'
+import { moveLine } from './utilities/moveLine.js'
 import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdown.js'
+import { positionInTable } from './utilities/positionInTable.js'
 import { preserveCellSelectionOnContextMenu } from './utilities/preserveCellSelectionOnContextMenu.js'
+import { runOnCurrentState } from './utilities/runOnCurrentState.js'
+import { selectAllInCell } from './utilities/selectAllInCell.js'
+import { setAttributesOnCells } from './utilities/setAttributesOnCells.js'
+import { sortRowsByColumn } from './utilities/sortRowsByColumn.js'
 
 type MarkdownTableToken = {
   align?: Array<TableCellAlign | null>
   header?: { tokens: MarkdownToken[]; align?: TableCellAlign | null }[]
   rows?: { tokens: MarkdownToken[]; align?: TableCellAlign | null }[][]
 } & MarkdownToken
+
+/**
+ * The options of `moveRow()` and `moveColumn()`.
+ */
+export interface TableMoveOptions {
+  /** The index of the row or column to move, counted from 0. */
+  from: number
+
+  /**
+   * The index of the row or column to move it to. When that row or column belongs to a merged
+   * cell, the moved ones land before all of that cell's rows or columns when they move up or
+   * left, and after them when they move down or right.
+   */
+  to: number
+
+  /**
+   * Whether to select the row or column where it lands. With `false`, a cursor stays in its
+   * cell, a cell selection keeps its first and last cell, wherever they land, and a node
+   * selection stays on its node.
+   * @default true
+   */
+  select?: boolean
+
+  /**
+   * The position of the table, or any position inside it, in the document as it is at this
+   * step of a chain. Defaults to the selection.
+   */
+  pos?: number
+}
 
 export interface TableOptions {
   /**
@@ -110,6 +150,16 @@ export interface TableOptions {
    * @example true
    */
   allowTableNodeSelection: boolean
+
+  /**
+   * Marks the cell that holds the cursor with a `data-tt-cursor-cell` attribute in the
+   * editor, so CSS can style it. Only the innermost cell is marked, and none during a
+   * cell selection. The attribute is not part of the document or its HTML. It stays while
+   * the editor is not focused, so a toolbar can show the cell it acts on.
+   * @default false
+   * @example true
+   */
+  markCursorCell?: boolean
 }
 
 declare module '@tiptap/core' {
@@ -219,13 +269,38 @@ declare module '@tiptap/core' {
       mergeOrSplit: () => ReturnType
 
       /**
-       * Set a cell attribute
+       * Set a cell attribute on the selected cells. `null` is stored as it is, so an attribute
+       * whose default is not `null` can hold `null`. Only `colspan` and `rowspan` go back to 1
+       * for `null`, since they are counts. `undefined` resets the attribute to its default. A
+       * required attribute has no default, so a reset keeps its value. A new value is still set.
        * @param name The attribute name
        * @param value The attribute value
-       * @returns True if the command was successful, otherwise false
+       * @returns True if a selected cell changed. False outside a table, if no selected cell
+       * defines the attribute, or if every selected cell already has the value.
        * @example editor.commands.setCellAttribute('align', 'right')
        */
       setCellAttribute: (name: string, value: any) => ReturnType
+
+      /**
+       * Set several attributes on the selected cells at once, in one undo step. `null` or
+       * `undefined` resets an attribute to its default, so `colspan` and `rowspan` go back to 1.
+       * A required attribute has no default, so a reset keeps its value. A new value is still set.
+       * Names the cell does not define are skipped.
+       * @param attributes The attributes and their values
+       * @returns True if a selected cell changed, otherwise false
+       * @example editor.commands.setCellAttributes({ align: 'right', colwidth: null })
+       */
+      setCellAttributes: (attributes: Record<string, any>) => ReturnType
+
+      /**
+       * Empty the selected cells and keep the cells with their attributes. With a cell
+       * selection of a row or column, it clears the whole row or column. The cursor stays in a
+       * cleared cell, or the cell is selected when its empty content has no place for a cursor.
+       * @returns True if a selected cell held more than the empty content a new cell gets,
+       * which is an empty paragraph with the default schema, otherwise false
+       * @example editor.commands.clearCells()
+       */
+      clearCells: () => ReturnType
 
       /**
        * Moves the selection to the next cell
@@ -255,6 +330,91 @@ declare module '@tiptap/core' {
        * @example editor.commands.setCellSelection({ anchorCell: 1, headCell: 2 })
        */
       setCellSelection: (position: { anchorCell: number; headCell?: number }) => ReturnType
+
+      /**
+       * Move a row to another index, with its cells, attributes and content
+       * @param options The index of the row, the index to move it to, whether to select it
+       * afterwards (default true), and a position inside the table (default: the selection)
+       * @returns True if the row was moved, otherwise false
+       * @example editor.commands.moveRow({ from: 0, to: 2 })
+       */
+      moveRow: (options: TableMoveOptions) => ReturnType
+
+      /**
+       * Move a column to another index, with its cells, widths and content
+       * @param options The index of the column, the index to move it to, whether to select it
+       * afterwards (default true), and a position inside the table (default: the selection)
+       * @returns True if the column was moved, otherwise false
+       * @example editor.commands.moveColumn({ from: 2, to: 0 })
+       */
+      moveColumn: (options: TableMoveOptions) => ReturnType
+
+      /**
+       * Select every cell of a row
+       * @param options The index of the row and a position inside the table (default: the
+       * selection), in the document as it is at this step of a chain
+       * @returns True if the table has that row, otherwise false
+       * @example editor.commands.selectRow({ index: 0 })
+       */
+      selectRow: (options: { index: number; pos?: number }) => ReturnType
+
+      /**
+       * Select every cell of a column
+       * @param options The index of the column and a position inside the table (default: the
+       * selection), in the document as it is at this step of a chain
+       * @returns True if the table has that column, otherwise false
+       * @example editor.commands.selectColumn({ index: 1 })
+       */
+      selectColumn: (options: { index: number; pos?: number }) => ReturnType
+
+      /**
+       * Insert a copy of a row right after it, with its cells' content and attributes. A row
+       * with a cell that spans rows is not duplicated. With `select: false`, a cell selection
+       * keeps its corner cells, so a copy inserted between them is selected too. A selection of
+       * whole columns also grows to include a copy of the last row.
+       * @param options The index of the row, whether to select the copy (default true), and a
+       * position inside the table (default: the selection), in the document as it is at this
+       * step of a chain
+       * @returns True if the row was duplicated, otherwise false
+       * @example editor.commands.duplicateRow({ index: 0 })
+       */
+      duplicateRow: (options: { index: number; select?: boolean; pos?: number }) => ReturnType
+
+      /**
+       * Insert a copy of a column right after it, with its cells' content, attributes and
+       * widths. A column with a cell that spans columns is not duplicated. With `select: false`,
+       * a cell selection keeps its corner cells, so a copy inserted between them is selected too.
+       * A selection of whole rows also grows to include a copy of the last column.
+       * @param options The index of the column, whether to select the copy (default true), and a
+       * position inside the table (default: the selection), in the document as it is at this
+       * step of a chain
+       * @returns True if the column was duplicated, otherwise false
+       * @example editor.commands.duplicateColumn({ index: 1 })
+       */
+      duplicateColumn: (options: { index: number; select?: boolean; pos?: number }) => ReturnType
+
+      /**
+       * Sort the rows of a table by the text in one column. Whole rows move, header rows
+       * keep their places, and empty cells sort last. Runs of digits compare as whole
+       * numbers, so "Item 2" comes before "Item 10", and case is ignored. A table with a cell
+       * that spans rows is not sorted.
+       *
+       * Not available in a collaborative editor, where the y-sync plugin of the Collaboration
+       * extension is active. The shared document has no way to move a row, so a sort would
+       * delete and insert rows there, and an edit another user makes at the same time could
+       * be lost.
+       * @param options The index of the column, the direction (default 'asc'), and a position
+       * inside the table (default: the selection). In a chain, `pos` is read in the document
+       * as the commands before it left it.
+       * @returns True if the order of the rows changes, otherwise false. Under `can()`,
+       * whether it would change.
+       * @example editor.commands.sortByColumn({ index: 0, direction: 'desc' })
+       */
+      sortByColumn: (options: {
+        index: number
+        direction?: 'asc' | 'desc'
+        pos?: number
+      }) => ReturnType
     }
   }
 }
@@ -278,6 +438,7 @@ export const Table = Node.create<TableOptions>({
       View: TableView,
       lastColumnResizable: true,
       allowTableNodeSelection: false,
+      markCursorCell: false,
     }
   },
 
@@ -435,16 +596,8 @@ export const Table = Node.create<TableOptions>({
 
           return true
         },
-      addColumnBefore:
-        () =>
-        ({ state, dispatch }) => {
-          return addColumnBefore(state, dispatch)
-        },
-      addColumnAfter:
-        () =>
-        ({ state, dispatch }) => {
-          return addColumnAfter(state, dispatch)
-        },
+      addColumnBefore: () => runOnCurrentState(addColumnBefore),
+      addColumnAfter: () => runOnCurrentState(addColumnAfter),
       deleteColumn:
         () =>
         ({ state, dispatch }) => {
@@ -500,16 +653,8 @@ export const Table = Node.create<TableOptions>({
         ({ state, dispatch }) => {
           return deleteTable(state, dispatch)
         },
-      mergeCells:
-        () =>
-        ({ state, dispatch }) => {
-          return mergeCells(state, dispatch)
-        },
-      splitCell:
-        () =>
-        ({ state, dispatch }) => {
-          return splitCell(state, dispatch)
-        },
+      mergeCells: () => runOnCurrentState(mergeCells),
+      splitCell: () => runOnCurrentState(splitCell),
       toggleHeaderColumn:
         () =>
         ({ state, dispatch }) => {
@@ -525,19 +670,58 @@ export const Table = Node.create<TableOptions>({
         ({ state, dispatch }) => {
           return toggleHeaderCell(state, dispatch)
         },
-      mergeOrSplit:
-        () =>
-        ({ state, dispatch }) => {
+      mergeOrSplit: () =>
+        runOnCurrentState((state, dispatch) => {
           if (mergeCells(state, dispatch)) {
             return true
           }
 
           return splitCell(state, dispatch)
-        },
+        }),
       setCellAttribute:
         (name, value) =>
-        ({ state, dispatch }) => {
-          return setCellAttr(name, value)(state, dispatch)
+        ({ tr, dispatch }) => {
+          return setAttributesOnCells(tr, { [name]: value }, { keepNull: true }, !!dispatch)
+        },
+      setCellAttributes:
+        attributes =>
+        ({ tr, dispatch }) => {
+          return setAttributesOnCells(tr, attributes, { keepNull: false }, !!dispatch)
+        },
+      clearCells:
+        () =>
+        ({ tr, dispatch }) => {
+          const cells = getSelectedCells(tr.selection)
+            .map(cell => ({
+              ...cell,
+              empty: cell.node.type.createAndFill(cell.node.attrs)?.content,
+            }))
+            .filter(({ node, empty }) => empty && !node.content.eq(empty))
+
+          if (dispatch) {
+            // Cells before others shrink, so map each position through the earlier replaces.
+            const mapFrom = tr.mapping.maps.length
+
+            cells.forEach(({ node, pos, empty }) => {
+              const mapping = tr.mapping.slice(mapFrom)
+
+              tr.replaceWith(mapping.map(pos + 1), mapping.map(pos + node.nodeSize - 1), empty!)
+            })
+
+            // A cursor inside the removed content would move to the next cell.
+            if (!isCellSelection(tr.selection) && cells.length === 1) {
+              const cellPos = tr.mapping.slice(mapFrom).map(cells[0].pos)
+              const cellEnd = cellPos + tr.doc.nodeAt(cellPos)!.nodeSize
+              const cursor = Selection.findFrom(tr.doc.resolve(cellPos + 1), 1, true)
+
+              // Select the whole cell when its empty content has no place for a cursor.
+              tr.setSelection(
+                cursor && cursor.to < cellEnd ? cursor : CellSelection.create(tr.doc, cellPos),
+              )
+            }
+          }
+
+          return cells.length > 0
         },
       goToNextCell:
         () =>
@@ -549,15 +733,20 @@ export const Table = Node.create<TableOptions>({
         ({ state, dispatch }) => {
           return goToNextCell(-1)(state, dispatch)
         },
-      fixTables:
-        () =>
-        ({ state, dispatch }) => {
-          if (dispatch) {
-            fixTables(state)
+      fixTables: () =>
+        runOnCurrentState((state, dispatch) => {
+          if (!dispatch) {
+            return true
+          }
+
+          const tr = fixTables(state)
+
+          if (tr) {
+            dispatch(tr)
           }
 
           return true
-        },
+        }),
       setCellSelection:
         position =>
         ({ tr, dispatch }) => {
@@ -569,6 +758,66 @@ export const Table = Node.create<TableOptions>({
           }
 
           return true
+        },
+      // prosemirror-tables finds the rows to move through the selection, not through `pos`.
+      moveRow: options => moveLine(true, options),
+      moveColumn: options => moveLine(false, options),
+      selectRow:
+        ({ index, pos }) =>
+        ({ tr, dispatch }) => {
+          const tablePos = positionInTable(tr, pos)
+          const selection =
+            tablePos === null ? null : createLineSelection(tr.doc, { row: index }, tablePos)
+
+          if (selection && dispatch) {
+            tr.setSelection(selection)
+          }
+
+          return !!selection
+        },
+      duplicateRow:
+        ({ index, select = true, pos }) =>
+        ({ tr, dispatch }) => {
+          const tablePos = positionInTable(tr, pos)
+
+          return (
+            tablePos !== null &&
+            duplicateLine(tr, { row: index }, tablePos, { apply: !!dispatch, select })
+          )
+        },
+      duplicateColumn:
+        ({ index, select = true, pos }) =>
+        ({ tr, dispatch }) => {
+          const tablePos = positionInTable(tr, pos)
+
+          return (
+            tablePos !== null &&
+            duplicateLine(tr, { column: index }, tablePos, { apply: !!dispatch, select })
+          )
+        },
+      selectColumn:
+        ({ index, pos }) =>
+        ({ tr, dispatch }) => {
+          const tablePos = positionInTable(tr, pos)
+          const selection =
+            tablePos === null ? null : createLineSelection(tr.doc, { column: index }, tablePos)
+
+          if (selection && dispatch) {
+            tr.setSelection(selection)
+          }
+
+          return !!selection
+        },
+      sortByColumn:
+        ({ index, direction = 'asc', pos }) =>
+        ({ tr, state, dispatch }) => {
+          // The collaboration binding rebuilds the sorted rows in the shared document, also
+          // rows that keep their index, so an edit made at the same time would be lost.
+          if (isCollaborative(state)) {
+            return false
+          }
+
+          return sortRowsByColumn(tr, { index, direction, pos }, !!dispatch)
         },
     }
   },
@@ -587,6 +836,18 @@ export const Table = Node.create<TableOptions>({
         return this.editor.chain().addRowAfter().goToNextCell().run()
       },
       'Shift-Tab': () => this.editor.commands.goToPreviousCell(),
+      // Select all in a cell takes the cell first, then the table, then the document.
+      'Mod-a': () => {
+        const tr = selectAllInCell(this.editor.state)
+
+        if (!tr) {
+          return false
+        }
+
+        this.editor.view.dispatch(tr)
+
+        return true
+      },
       Backspace: deleteTableWhenAllCellsSelected,
       'Mod-Backspace': deleteTableWhenAllCellsSelected,
       Delete: deleteTableWhenAllCellsSelected,
@@ -614,6 +875,7 @@ export const Table = Node.create<TableOptions>({
         allowTableNodeSelection: this.options.allowTableNodeSelection,
       }),
       preserveCellSelectionOnContextMenu(),
+      ...(this.options.markCursorCell ? [markCursorCell()] : []),
     ]
   },
 
