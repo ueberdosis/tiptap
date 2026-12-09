@@ -1,5 +1,4 @@
 import type { Editor } from '@tiptap/core'
-import { extensions } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { ForwardedRef, HTMLProps, LegacyRef, MutableRefObject } from 'react'
 import React, { forwardRef } from 'react'
@@ -174,10 +173,8 @@ export class PureEditorContent extends React.Component<
     editor.isEditorContentInitialized = false
 
     if (!editor.isDestroyed) {
-      extensions.deferFocusEvents(editor, () => {
-        editor.unregisterPlugin(mobileEnterPluginKey)
-        editor.view.setProps({ nodeViews: {} })
-      })
+      editor.unregisterPlugin(mobileEnterPluginKey)
+      editor.clearNodeViews()
     }
 
     editor.contentComponent = null

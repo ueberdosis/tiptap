@@ -2,12 +2,13 @@
 import type { MarkType, Node as ProseMirrorNode, NodeType, Schema } from '@tiptap/pm/model'
 import type { Plugin, PluginKey, Transaction } from '@tiptap/pm/state'
 import { EditorState } from '@tiptap/pm/state'
-import { type DirectEditorProps, EditorView } from '@tiptap/pm/view'
+import type { DirectEditorProps, EditorView } from '@tiptap/pm/view'
 
 import { CommandManager } from './CommandManager.js'
 import { isInDecorationApplyScope } from './decorations/decorationApplyScope.js'
 import { EventEmitter } from './EventEmitter.js'
 import { ExtensionManager } from './ExtensionManager.js'
+import { TiptapEditorView } from './TiptapEditorView.js'
 import {
   ClipboardTextSerializer,
   Commands,
@@ -67,7 +68,7 @@ export class Editor extends EventEmitter<EditorEvents> {
 
   public schema!: Schema
 
-  private editorView: EditorView | null = null
+  private editorView: TiptapEditorView | null = null
 
   public isFocused = false
 
@@ -202,7 +203,7 @@ export class Editor extends EventEmitter<EditorEvents> {
   public unmount() {
     if (this.editorView) {
       // Keep the cached state in sync so plugin state stays available after unmount.
-      this.editorState = this.editorView.state
+      this.editorState = this.editorView.currentState
 
       // Cleanup our reference to prevent circular references which caused memory leaks
       // @ts-ignore
@@ -391,7 +392,7 @@ export class Editor extends EventEmitter<EditorEvents> {
     }
 
     if (this.editorView) {
-      this.editorState = this.view.state
+      this.editorState = this.editorView.currentState
     }
 
     return this.editorState
@@ -617,7 +618,7 @@ export class Editor extends EventEmitter<EditorEvents> {
     const baseTransformPastedHTML = (editorProps as DirectEditorProps).transformPastedHTML
     const transformPastedHTML = this.extensionManager.transformPastedHTML(baseTransformPastedHTML)
 
-    this.editorView = new EditorView(element, {
+    this.editorView = new TiptapEditorView(element, {
       ...editorProps,
       attributes: this.getEditorViewAttributes(),
       dispatchTransaction: dispatch,
@@ -658,6 +659,13 @@ export class Editor extends EventEmitter<EditorEvents> {
       markViews: this.extensionManager.markViews,
       nodeViews: this.extensionManager.nodeViews,
     })
+  }
+
+  /**
+   * Remove custom node views while allowing their destroy hooks to dispatch transactions.
+   */
+  public clearNodeViews(): void {
+    this.editorView?.clearNodeViews()
   }
 
   /**
