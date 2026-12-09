@@ -9,6 +9,7 @@ import { equalYTypePNode } from './equalYTypePNode.js'
 import { mappedIdentity } from './mappedIdentity.js'
 import { reconcileMappedChildren } from './reconcileMappedChildren.js'
 import { reconcileUnanchoredChildren } from './reconcileUnanchoredChildren.js'
+import { updateYElementAttributes } from './updateYElementAttributes.js'
 import { deleteMapping } from '../binding/deleteMapping.js'
 
 /** Updates a Yjs XML fragment to match a ProseMirror node while preserving mapped children. */
@@ -22,28 +23,11 @@ export const updateYFragment = (
     throw new Error('node name mismatch!')
   }
 
+  const mapped = meta.mapping.get(yDomFragment)
   meta.mapping.set(yDomFragment, pNode)
 
   if (yDomFragment instanceof Y.XmlElement) {
-    const yDomAttrs = yDomFragment.getAttributes()
-    const pAttrs = pNode.attrs
-
-    for (const key in pAttrs) {
-      if (pAttrs[key] === null) {
-        yDomFragment.removeAttribute(key)
-        continue
-      }
-
-      if (yDomAttrs[key] !== pAttrs[key] && key !== 'ychange') {
-        yDomFragment.setAttribute(key, pAttrs[key])
-      }
-    }
-
-    for (const key in yDomAttrs) {
-      if (pAttrs[key] === undefined) {
-        yDomFragment.removeAttribute(key)
-      }
-    }
+    updateYElementAttributes(yDomFragment, pNode, Array.isArray(mapped) ? undefined : mapped)
   }
 
   const pChildren = normalizePNodeContent(pNode)

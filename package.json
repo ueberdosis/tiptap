@@ -47,9 +47,6 @@
     "version:markdown": "vp exec changeset version --snapshot markdown"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.6",
-    "@babel/preset-env": "^7.26.0",
-    "@babel/preset-react": "^7.26.3",
     "@changesets/changelog-github": "^1.0.1",
     "@changesets/cli": "^3.0.3",
     "@commitlint/cli": "^19.6.1",
@@ -58,7 +55,6 @@
     "@testing-library/react": "16.2.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "babel-loader": "^9.2.1",
     "cz-conventional-changelog": "^3.3.0",
     "fallow": "^3.34.0",
     "fast-glob": "^3.3.2",
@@ -69,12 +65,10 @@
     "pkg-pr-new": "0.0.91",
     "react": "^19.0.0",
     "tinyglobby": "0.2.10",
-    "ts-loader": "9.3.1",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.7.3",
     "vite": "catalog:",
-    "vite-plus": "catalog:",
-    "webpack": "^5.97.1"
+    "vite-plus": "catalog:"
   },
   "browserslist": [
     "last 3 Chrome major versions",
