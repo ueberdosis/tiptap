@@ -1045,7 +1045,11 @@ export const Table = Node.create<TableOptions>({
       distributeColumns:
         () =>
         ({ tr, dispatch }) =>
-          distributeColumns(tr, !!dispatch),
+          distributeColumns(
+            tr,
+            !!dispatch,
+            this.options.defaultCellMinWidth ?? this.options.cellMinWidth,
+          ),
       fitTableToContents:
         () =>
         ({ tr, view, dispatch }) =>
