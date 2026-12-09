@@ -41,7 +41,7 @@ export function distributeColumns(
 
   const widths =
     getRelativeWidth(table.node) === null
-      ? stored.map(width => width ?? defaultCellMinWidth)
+      ? stored.map(width => (width !== undefined && width > 0 ? width : defaultCellMinWidth))
       : getRelativeShares(stored)
   const equal = Math.round(widths.reduce((total, width) => total + width, 0) / widths.length)
 

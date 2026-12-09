@@ -88,6 +88,18 @@ describe('table width commands', () => {
       expect(editor.can().distributeColumns()).toBe(false)
     })
 
+    it('counts a negative pixel width as no width', () => {
+      editor = createEditor(
+        table('', cell('a', [-100]), cell('b', [50])),
+        Table.configure({ defaultCellMinWidth: 120 }),
+      )
+      editor.commands.setTextSelection(IN_TABLE)
+
+      editor.commands.distributeColumns()
+
+      expect(widths(editor)).toEqual({ width: null, columns: [[85], [85]] })
+    })
+
     it('counts a pixel column without a width at its default minimum, as it renders', () => {
       editor = createEditor(
         table('', cell('a', [50]), cell('b')),
