@@ -446,7 +446,8 @@ declare module '@tiptap/core' {
       moveColumn: (options: TableMoveOptions) => ReturnType
 
       /**
-       * Select every cell of a row
+       * Select every cell of a row. Merged cells in it are selected whole, with the rows they
+       * span.
        * @param options The index of the row and a position inside the table (default: the
        * selection), in the document as it is at this step of a chain
        * @returns True if the table has that row, otherwise false
@@ -455,7 +456,8 @@ declare module '@tiptap/core' {
       selectRow: (options: { index: number; pos?: number }) => ReturnType
 
       /**
-       * Select every cell of a column
+       * Select every cell of a column. Merged cells in it are selected whole, with the columns
+       * they span.
        * @param options The index of the column and a position inside the table (default: the
        * selection), in the document as it is at this step of a chain
        * @returns True if the table has that column, otherwise false
