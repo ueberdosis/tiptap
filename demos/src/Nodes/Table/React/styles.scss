@@ -60,6 +60,16 @@
       top: 0;
       width: 4px;
     }
+
+    .row-resize-handle {
+      background-color: var(--purple);
+      bottom: -2px;
+      height: 4px;
+      left: 0;
+      pointer-events: none;
+      position: absolute;
+      right: 0;
+    }
   }
 
   .tableWrapper {
@@ -67,6 +77,12 @@
     overflow-x: auto;
   }
 
+  &.row-resize-cursor {
+    cursor: ns-resize;
+    cursor: row-resize;
+  }
+
+  /* Last, since at a cell's corner both classes are set and the column's drag wins */
   &.resize-cursor {
     cursor: ew-resize;
     cursor: col-resize;

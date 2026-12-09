@@ -26,6 +26,9 @@ const MenuBar = ({ editor }) => {
         canCenterOnYellow: ctx.editor
           .can()
           .setCellAttributes({ align: 'center', backgroundColor: '#fef3c7' }),
+        canAlignTop: ctx.editor.can().setCellAttribute('verticalAlign', 'top'),
+        canAlignMiddle: ctx.editor.can().setCellAttribute('verticalAlign', 'middle'),
+        canAlignBottom: ctx.editor.can().setCellAttribute('verticalAlign', 'bottom'),
       }
     },
   })
@@ -54,6 +57,26 @@ const MenuBar = ({ editor }) => {
           disabled={!editorState.canAlignRight}
         >
           Align right
+        </button>
+      </div>
+      <div className="button-group">
+        <button
+          onClick={() => editor.chain().focus().setCellAttribute('verticalAlign', 'top').run()}
+          disabled={!editorState.canAlignTop}
+        >
+          Top
+        </button>
+        <button
+          onClick={() => editor.chain().focus().setCellAttribute('verticalAlign', 'middle').run()}
+          disabled={!editorState.canAlignMiddle}
+        >
+          Middle
+        </button>
+        <button
+          onClick={() => editor.chain().focus().setCellAttribute('verticalAlign', 'bottom').run()}
+          disabled={!editorState.canAlignBottom}
+        >
+          Bottom
         </button>
       </div>
       <div className="button-group">
@@ -92,7 +115,7 @@ export default () => {
   const editor = useEditor({
     extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
     content: `
-        <p>Click a cell or drag across several, then align their text or give them a background color.</p>
+        <p>Click a cell or drag across several, then align their text or give them a background color. Top, Middle and Bottom move the text within the height of its row.</p>
         <table>
           <tbody>
             <tr>
@@ -101,7 +124,7 @@ export default () => {
               <th>Price</th>
             </tr>
             <tr>
-              <td>Notebook</td>
+              <td>Notebook, A5, dotted pages, with a hard cover and a ribbon to mark the page</td>
               <td>2</td>
               <td>€4.50</td>
             </tr>

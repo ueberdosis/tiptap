@@ -260,11 +260,11 @@ export default () => {
       Text,
       Gapcursor,
       TableKit.configure({
-        table: { resizable: true, markCursorCell: true },
+        table: { resizable: true, rowResizable: true, markCursorCell: true },
       }),
     ],
     content: `
-        <p>Click a cell and use the buttons on the right. Drag across cells to select them, and drag a column border to resize it.</p>
+        <p>Click a cell and use the buttons on the right. Drag across cells to select them, and drag a column border or the bottom of a row to resize it.</p>
         <table>
           <tbody>
             <tr>
