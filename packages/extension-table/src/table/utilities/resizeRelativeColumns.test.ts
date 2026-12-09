@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vite-plus/test'
+
+import { resizeRelativeColumns } from './resizeRelativeColumns.js'
+
+const base = { widths: [200, 200, 200], minWidth: 25, width: 60, containerWidth: 1000 }
+
+describe('resizeRelativeColumns', () => {
+  it('moves width from the right neighbour when an inner border is dragged', () => {
+    expect(resizeRelativeColumns({ ...base, column: 0, delta: 50 })).toEqual({
+      widths: [250, 150, 200],
+      width: 60,
+    })
+  })
+
+  it('keeps both neighbours at the minimum width', () => {
+    expect(resizeRelativeColumns({ ...base, column: 1, delta: 500 }).widths).toEqual([200, 375, 25])
+    expect(resizeRelativeColumns({ ...base, column: 1, delta: -500 }).widths).toEqual([
+      200, 25, 375,
+    ])
+  })
+
+  it('changes the table width when the last border is dragged', () => {
+    expect(resizeRelativeColumns({ ...base, column: 2, delta: 100 })).toEqual({
+      widths: [200, 200, 300],
+      width: 70,
+    })
+  })
+
+  it('does not shrink the last column below the minimum width', () => {
+    expect(resizeRelativeColumns({ ...base, column: 2, delta: -500 })).toEqual({
+      widths: [200, 200, 25],
+      width: 42.5,
+    })
+  })
+
+  it('does not grow the table past its container', () => {
+    expect(resizeRelativeColumns({ ...base, column: 2, delta: 600 })).toEqual({
+      widths: [200, 200, 600],
+      width: 100,
+    })
+  })
+
+  it('does not grow a last column narrower than the minimum past the container', () => {
+    expect(
+      resizeRelativeColumns({ ...base, widths: [990, 10], width: 100, column: 1, delta: 1 }),
+    ).toEqual({ widths: [990, 10], width: 100 })
+  })
+
+  it('keeps an inner pair narrower than two minimum widths from going negative', () => {
+    expect(
+      resizeRelativeColumns({ ...base, widths: [10, 10, 980], column: 0, delta: 5 }).widths,
+    ).toEqual([10, 10, 980])
+  })
+
+  it('lets an inner column narrower than the minimum grow from where it is', () => {
+    expect(
+      resizeRelativeColumns({ ...base, widths: [10, 500], width: 51, column: 0, delta: 1 }).widths,
+    ).toEqual([11, 499])
+  })
+
+  it('only lets a table wider than its container shrink', () => {
+    expect(resizeRelativeColumns({ ...base, width: 120, column: 2, delta: 100 }).width).toBe(120)
+  })
+})
