@@ -1,7 +1,9 @@
+import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { findTable, TableMap } from '@tiptap/pm/tables'
 
 import { createLineSelection } from './createLineSelection.js'
+import { acceptsChildTypes } from './acceptsChildTypes.js'
 import { hasBrokenGrid } from './hasBrokenGrid.js'
 
 /**
@@ -64,6 +66,10 @@ export function duplicateLine(
     return false
   }
 
+  if (!acceptsCopy(table.node, map, line)) {
+    return false
+  }
+
   if (!apply) {
     return true
   }
@@ -104,4 +110,33 @@ export function duplicateLine(
   }
 
   return true
+}
+
+// Whether the table schema accepts the copied row, or each row schema the copied cell.
+function acceptsCopy(table: PMNode, map: TableMap, line: { row: number } | { column: number }) {
+  const typesWithCopy = (parent: PMNode, index: number) => {
+    const types = Array.from({ length: parent.childCount }, (_, child) => parent.child(child).type)
+
+    types.splice(index + 1, 0, types[index])
+
+    return types
+  }
+
+  if ('row' in line) {
+    return acceptsChildTypes(table, typesWithCopy(table, line.row))
+  }
+
+  return Array.from({ length: map.height }, (_, row) => row).every(row => {
+    const cellPos = map.map[row * map.width + line.column]
+
+    // A cell spanning rows is copied once, into the row it starts in.
+    if (map.findCell(cellPos).top !== row) {
+      return true
+    }
+
+    const rowNode = table.child(row)
+    const $cell = table.resolve(cellPos)
+
+    return acceptsChildTypes(rowNode, typesWithCopy(rowNode, $cell.index()))
+  })
 }

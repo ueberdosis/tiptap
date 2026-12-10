@@ -1,9 +1,8 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { mergeAttributes } from '@tiptap/core'
 import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view'
 
 import { getColStyleDeclaration } from './utilities/colStyle.js'
-import { tableCustomProperties } from './utilities/tableCustomProperties.js'
+import { tableStyleDeclarations } from './utilities/tableStyleDeclarations.js'
 
 export function updateColumns(
   node: PMNode,
@@ -109,18 +108,10 @@ export class TableView implements NodeView {
       }
     }
 
-    // Merged in the order of `renderHTML`, so the editor shows what `getHTML()` writes: the
-    // extension-configured style, then the node's own style, which may come from HTML
-    // parsing (e.g. <table style="...">), then the cell padding and borders. A later
-    // declaration of the same property replaces an earlier one, also one marked `!important`.
-    const { style } = mergeAttributes(
-      { style: HTMLAttributes.style ? String(HTMLAttributes.style) : '' },
-      { style: node.attrs.style ? String(node.attrs.style) : '' },
-      { style: tableCustomProperties(node) },
-    )
+    const { cssText } = tableStyleDeclarations(node, HTMLAttributes.style)
 
-    if (style) {
-      this.table.style.cssText = style
+    if (cssText) {
+      this.table.style.cssText = cssText
     }
 
     this.colgroup = this.table.appendChild(document.createElement('colgroup'))

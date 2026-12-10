@@ -359,3 +359,53 @@ describe('duplicating rows and columns', () => {
     expect(editor.commands.duplicateRow({ index: 0, pos: 2 })).toBe(false)
   })
 })
+
+describe('duplicating rows and columns against the table and row schema', () => {
+  let editor: Editor | undefined
+
+  afterEach(() => {
+    editor?.destroy()
+    editor = undefined
+  })
+
+  it('does not duplicate a row of a table with a fixed row count', () => {
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.extend({ content: 'tableRow tableRow' }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: plain,
+    })
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.can().duplicateRow({ index: 0 })).toBe(false)
+    expect(editor.commands.duplicateRow({ index: 0 })).toBe(false)
+    expect(editor.state.doc.childCount).toBe(1)
+    expect(grid(editor)).toHaveLength(2)
+  })
+
+  it('does not duplicate a column of rows with a single cell', () => {
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table,
+        TableRow.extend({ content: 'tableCell' }),
+        TableCell,
+        TableHeader,
+      ],
+      content: '<table><tbody><tr><td><p>a</p></td></tr><tr><td><p>b</p></td></tr></tbody></table>',
+    })
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.can().duplicateColumn({ index: 0 })).toBe(false)
+    expect(editor.commands.duplicateColumn({ index: 0 })).toBe(false)
+    expect(grid(editor)).toHaveLength(2)
+  })
+})
