@@ -2,7 +2,6 @@ import {
   type Extensions,
   combineTransactionSteps,
   Extension,
-  findChildren,
   findChildrenInRange,
   getChangedRanges,
   splitExtensions,
@@ -14,7 +13,10 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { v4 as uuidv4 } from 'uuid'
 
 import { canSetNodeAttributes } from './helpers/canSetNodeAttributes.js'
+import { findChildrenNeedingId } from './helpers/findChildrenNeedingId.js'
 import { findDuplicates } from './helpers/findDuplicates.js'
+import { findRepairedParents } from './helpers/findRepairedParents.js'
+import { splitByAttributeAccess } from './helpers/splitByAttributeAccess.js'
 
 export type UniqueIDGenerationContext = {
   node: PMNode
@@ -144,9 +146,9 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
       const types = resolveTypes(this.options.types, this.editor.extensionManager.extensions)
       const { attributeName, generateID } = this.options
       // Skip nodes ProseMirror won't let us change, so invalid content can't crash the editor
-      const nodesWithoutId = findChildren(doc, node => {
+      const { writable: nodesWithoutId } = splitByAttributeAccess(doc, node => {
         return types.includes(node.type.name) && node.attrs[attributeName] === null
-      }).filter(({ pos }) => canSetNodeAttributes(doc, pos))
+      })
 
       nodesWithoutId.forEach(({ node, pos }) => {
         tr.setNodeMarkup(pos, undefined, {
@@ -244,20 +246,27 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
               // ID is regenerated, preserving one existing ID per value.
               const { tr } = newState
               const { attributeName, generateID } = this.options
-              const allNodes = findChildren(newState.doc, node => types.includes(node.type.name))
+              const { writable, locked } = splitByAttributeAccess(newState.doc, node =>
+                types.includes(node.type.name),
+              )
               const seen = new Set<string>()
 
-              allNodes.forEach(({ node, pos }) => {
+              // Reserve the IDs that can't change so the writable duplicate gets a new one
+              locked.forEach(({ node }) => {
+                if (node.attrs[attributeName] !== null) {
+                  seen.add(node.attrs[attributeName])
+                }
+              })
+
+              writable.forEach(({ node, pos }) => {
                 const currentId = node.attrs[attributeName]
 
-                const needsId = currentId === null || seen.has(currentId)
-
-                if (needsId && canSetNodeAttributes(newState.doc, pos)) {
+                if (currentId === null || seen.has(currentId)) {
                   tr.setNodeMarkup(pos, undefined, {
                     ...node.attrs,
                     [attributeName]: generateID({ node, pos }),
                   })
-                } else if (!needsId) {
+                } else {
                   seen.add(currentId)
                 }
               })
@@ -291,7 +300,18 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
           // get changed ranges based on the old state
           const changes = getChangedRanges(transform)
 
-          changes.forEach(({ newRange }) => {
+          // Skip nodes ProseMirror won't let us change, so invalid content can't crash the editor
+          const canSet = (pos: number) => canSetNodeAttributes(newState.doc, pos)
+          const assignNewId = (node: PMNode, pos: number) => {
+            if (canSet(pos)) {
+              tr.setNodeMarkup(pos, undefined, {
+                ...node.attrs,
+                [attributeName]: generateID({ node, pos }),
+              })
+            }
+          }
+
+          changes.forEach(({ oldRange, newRange }) => {
             const newNodes = findChildrenInRange(newState.doc, newRange, node => {
               return types.includes(node.type.name)
             })
@@ -308,14 +328,7 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
               const id = tr.doc.nodeAt(pos)?.attrs[attributeName]
 
               if (id === null) {
-                if (!canSetNodeAttributes(newState.doc, pos)) {
-                  return
-                }
-
-                tr.setNodeMarkup(pos, undefined, {
-                  ...node.attrs,
-                  [attributeName]: generateID({ node, pos }),
-                })
+                assignNewId(node, pos)
 
                 return
               }
@@ -331,10 +344,7 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
                   return
                 }
 
-                if (
-                  !canSetNodeAttributes(newState.doc, nextNode.pos) ||
-                  !canSetNodeAttributes(newState.doc, pos)
-                ) {
+                if (![nextNode.pos, pos].every(canSet)) {
                   return
                 }
 
@@ -362,12 +372,17 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
 
               const newNode = deleted && duplicatedNewIds.includes(id)
 
-              if (newNode && canSetNodeAttributes(newState.doc, pos)) {
-                tr.setNodeMarkup(pos, undefined, {
-                  ...node.attrs,
-                  [attributeName]: generateID({ node, pos }),
-                })
+              if (newNode) {
+                assignNewId(node, pos)
               }
+            })
+
+            // Children of a repaired parent can sit outside the changed range
+            findRepairedParents(oldState.doc, newState.doc, mapping, oldRange).forEach(start => {
+              // Read from `tr.doc` to see the IDs already set above
+              findChildrenNeedingId(tr.doc, start, types, attributeName).forEach(({ node, pos }) =>
+                assignNewId(node, pos),
+              )
             })
           })
 

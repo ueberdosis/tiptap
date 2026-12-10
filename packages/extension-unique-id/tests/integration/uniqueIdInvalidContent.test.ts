@@ -267,6 +267,121 @@ describe('UniqueID with content that breaks the schema', () => {
       expect(ids.every(id => typeof id === 'string')).toBe(true)
     })
   })
+
+  describe('when an invalid node is repaired', () => {
+    it('gives an id to the existing child once its parent becomes valid', () => {
+      editor = createEditor([paragraph('Before'), pairWithOneParagraph])
+      vi.runAllTimers()
+
+      const afterLonely = textEnd(editor, 'Lonely') + 1
+      const second = editor.schema.nodes.paragraph.create(null, editor.schema.text('Second'))
+      editor.view.dispatch(editor.state.tr.insert(afterLonely, second))
+
+      const ids = idsByLabel(editor.state.doc)
+      expect(ids.pair).toEqual(expect.any(String))
+      expect(ids.Second).toEqual(expect.any(String))
+      expect(ids.Lonely).toEqual(expect.any(String))
+      expect(new Set(Object.values(ids)).size).toBe(Object.values(ids).length)
+    })
+  })
+
+  describe('when the parent of an invalid node is repaired', () => {
+    it('gives an id to a nested container once its parent becomes valid', () => {
+      editor = createEditor([itemWithoutLeadingParagraph])
+      vi.runAllTimers()
+
+      const head = editor.schema.nodes.paragraph.create(null, editor.schema.text('Head'))
+      editor.view.dispatch(editor.state.tr.insert(1, head))
+
+      const ids = idsByLabel(editor.state.doc)
+      expect(ids.item).toEqual(expect.any(String))
+      expect(ids.Head).toEqual(expect.any(String))
+      expect(ids.pair).toEqual(expect.any(String))
+    })
+
+    it('gives ids to top-level nodes once the document becomes valid', () => {
+      // Text directly in the document, which only takes blocks
+      editor = createEditor([
+        paragraph('First'),
+        { type: 'text', text: 'Stray' },
+        paragraph('Last'),
+      ])
+      vi.runAllTimers()
+      expect(idsByLabel(editor.state.doc).First).toBeNull()
+
+      const strayStart = editor.state.doc.child(0).nodeSize
+      editor.view.dispatch(editor.state.tr.delete(strayStart, strayStart + 'Stray'.length))
+
+      const ids = idsByLabel(editor.state.doc)
+      expect(ids.First).toEqual(expect.any(String))
+      expect(ids.Last).toEqual(expect.any(String))
+    })
+  })
+
+  describe('when a repair touches children outside the changed range', () => {
+    it('gives an id to a child when the repair ends inside a text block', () => {
+      // Three paragraphs: one too many
+      editor = createEditor([
+        { type: 'pair', content: [paragraph('One'), paragraph('Two'), paragraph('Three')] },
+        paragraph('After'),
+      ])
+      vi.runAllTimers()
+
+      // Removes "Three" and joins the rest of "After" into "Two"
+      const from = textEnd(editor, 'Two')
+      const to = textEnd(editor, 'After') - 3
+      editor.view.dispatch(editor.state.tr.delete(from, to))
+
+      const ids = idsByLabel(editor.state.doc)
+      expect(ids.pair).toEqual(expect.any(String))
+      expect(ids.Twoter).toEqual(expect.any(String))
+      expect(ids.One).toEqual(expect.any(String))
+    })
+
+    it('regenerates an id that two children shared while they could not change', () => {
+      editor = createEditor([
+        {
+          type: 'item',
+          content: [
+            { ...validPair, attrs: { [ATTR]: 'shared' } },
+            { ...paragraph('Tail'), attrs: { [ATTR]: 'shared' } },
+          ],
+        },
+      ])
+      vi.runAllTimers()
+
+      const head = editor.schema.nodes.paragraph.create(null, editor.schema.text('Head'))
+      editor.view.dispatch(editor.state.tr.insert(1, head))
+
+      const ids = idsByLabel(editor.state.doc)
+      expect(ids.pair).toBe('shared')
+      expect(ids.Tail).toEqual(expect.any(String))
+      expect(ids.Tail).not.toBe('shared')
+    })
+  })
+
+  describe('on the first collaboration sync with a shared id', () => {
+    it('keeps the id of the node it cannot change and regenerates the other one', () => {
+      editor = createEditor(
+        [
+          { ...paragraph('Before'), attrs: { [ATTR]: 'shared' } },
+          { ...pairWithOneParagraph, attrs: { [ATTR]: 'shared' } },
+        ],
+        { withCollaboration: true },
+      )
+      vi.runAllTimers()
+
+      const { tr } = editor.state
+      tr.setMeta('y-sync$', true)
+      tr.insertText(' ', 1)
+      editor.view.dispatch(tr)
+
+      const ids = idsByLabel(editor.state.doc)
+      expect(ids.pair).toBe('shared')
+      expect(ids[' Before']).toEqual(expect.any(String))
+      expect(ids[' Before']).not.toBe('shared')
+    })
+  })
 })
 
 describe('generateUniqueIds with content that breaks the schema', () => {
