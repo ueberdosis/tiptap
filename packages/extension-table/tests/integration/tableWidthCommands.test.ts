@@ -28,7 +28,7 @@ const widths = (editor: Editor) => {
 
   editor.state.doc.firstChild?.firstChild?.forEach(cell => found.push(cell.attrs.colwidth))
 
-  return { width: editor.state.doc.firstChild?.attrs.width, columns: found }
+  return { width: editor.state.doc.firstChild?.attrs.relativeWidth, columns: found }
 }
 
 const IN_TABLE = 4

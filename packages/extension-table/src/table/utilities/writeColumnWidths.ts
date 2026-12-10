@@ -41,7 +41,7 @@ export function writeColumnWidths(
     tr.setNodeMarkup(tablePos + 1 + cellPos, null, { ...cell.attrs, colwidth })
   })
 
-  if (width !== table.attrs.width) {
-    tr.setNodeAttribute(tablePos, 'width', width)
+  if (width !== table.attrs.relativeWidth) {
+    tr.setNodeAttribute(tablePos, 'relativeWidth', width)
   }
 }

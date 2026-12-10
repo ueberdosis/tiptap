@@ -55,7 +55,7 @@ export function distributeColumns(
       table.node,
       table.pos,
       widths.map(() => equal),
-      table.node.attrs.width,
+      table.node.attrs.relativeWidth,
     )
   }
 

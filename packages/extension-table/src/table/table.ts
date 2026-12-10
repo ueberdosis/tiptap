@@ -657,7 +657,7 @@ export const Table = Node.create<TableOptions>({
        * If another extension adds a `style` attribute that sets a width too, this one wins:
        * the editor and the HTML show the table at this width, and it resizes relatively.
        */
-      width: {
+      relativeWidth: {
         default: null,
         parseHTML: parseTableWidth,
         // Rendered with the table's style in `renderHTML` and `TableView`.
@@ -830,7 +830,9 @@ export const Table = Node.create<TableOptions>({
       insertTable:
         ({ rows = 3, cols = 3, withHeaderRow = true, width } = {}) =>
         ({ tr, dispatch, editor }) => {
-          const node = createTable(editor.schema, rows, cols, withHeaderRow, undefined, { width })
+          const node = createTable(editor.schema, rows, cols, withHeaderRow, undefined, {
+            relativeWidth: width,
+          })
 
           if (dispatch) {
             const offset = tr.selection.from + 1
