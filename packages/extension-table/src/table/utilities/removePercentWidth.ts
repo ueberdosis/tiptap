@@ -1,4 +1,6 @@
-const isPercentWidth = (declaration: string) => /^\s*width\s*:.*%/i.test(declaration)
+// Only a value that `parseTableWidth` reads as relative, not one such as `calc(100% - 2rem)`.
+const isPercentWidth = (declaration: string) =>
+  /^\s*width\s*:\s*[\d.]+%\s*(!important\s*)?$/i.test(declaration)
 
 /**
  * Removes a percentage `width` from an inline style and keeps the other declarations. A table
