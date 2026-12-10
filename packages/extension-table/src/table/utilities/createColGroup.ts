@@ -23,7 +23,10 @@ export type ColGroup =
  * @param overrideValue - (Optional) The width value to use for the overridden column.
  * @returns An object containing the colgroup element, the total width of the table, and the minimum width of the table.
  */
-export function createColGroup(node: ProseMirrorNode, cellMinWidth: number | ColumnMinWidths): ColGroup
+export function createColGroup(
+  node: ProseMirrorNode,
+  cellMinWidth: number | ColumnMinWidths,
+): ColGroup
 export function createColGroup(
   node: ProseMirrorNode,
   cellMinWidth: number | ColumnMinWidths,
