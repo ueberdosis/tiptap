@@ -22,4 +22,14 @@ describe('removePercentWidth', () => {
       'background: url("data:image/png;base64,AA")',
     )
   })
+
+  it('keeps a width that is not a plain percentage', () => {
+    const style = 'width: calc(100% - 20px); color: red'
+
+    expect(removePercentWidth(style)).toBe(style)
+  })
+
+  it('removes an important percentage width', () => {
+    expect(removePercentWidth('width: 80% !important; color: red')).toBe('color: red')
+  })
 })
