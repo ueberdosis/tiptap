@@ -7,22 +7,22 @@
             editor
               .chain()
               .focus()
-              .moveRow({ from: cell.row, to: cell.row - 1, select: false })
+              .moveRow({ from: cell.row, to: moveTargets.up, select: false })
               .run()
           "
-          :disabled="
-            !cell || !editor.can().moveRow({ from: cell.row, to: cell.row - 1, select: false })
-          "
+          :disabled="moveTargets.up === null"
         >
           Move row up
         </button>
         <button
           @click="
-            editor.chain().focus().moveRow({ from: cell.row, to: cell.bottom, select: false }).run()
+            editor
+              .chain()
+              .focus()
+              .moveRow({ from: cell.row, to: moveTargets.down, select: false })
+              .run()
           "
-          :disabled="
-            !cell || !editor.can().moveRow({ from: cell.row, to: cell.bottom, select: false })
-          "
+          :disabled="moveTargets.down === null"
         >
           Move row down
         </button>
@@ -31,13 +31,10 @@
             editor
               .chain()
               .focus()
-              .moveColumn({ from: cell.column, to: cell.column - 1, select: false })
+              .moveColumn({ from: cell.column, to: moveTargets.left, select: false })
               .run()
           "
-          :disabled="
-            !cell ||
-            !editor.can().moveColumn({ from: cell.column, to: cell.column - 1, select: false })
-          "
+          :disabled="moveTargets.left === null"
         >
           Move column left
         </button>
@@ -46,12 +43,10 @@
             editor
               .chain()
               .focus()
-              .moveColumn({ from: cell.column, to: cell.right, select: false })
+              .moveColumn({ from: cell.column, to: moveTargets.right, select: false })
               .run()
           "
-          :disabled="
-            !cell || !editor.can().moveColumn({ from: cell.column, to: cell.right, select: false })
-          "
+          :disabled="moveTargets.right === null"
         >
           Move column right
         </button>
@@ -84,16 +79,43 @@ import { Gapcursor } from '@tiptap/extensions'
 import { isInTable, selectedRect } from '@tiptap/pm/tables'
 import { Editor, EditorContent } from '@tiptap/vue'
 
-// The index of the cursor's row and column, or null outside a table. A merged cell ends
-// before `bottom` and `right`, so they are the row below it and the column right of it.
+// The index of the cursor's row and column, and the table's size, or null outside a table.
 const getCursorCell = state => {
   if (!isInTable(state)) {
     return null
   }
 
-  const { top, left, bottom, right } = selectedRect(state)
+  const { top, left, map } = selectedRect(state)
 
-  return { row: top, column: left, bottom, right }
+  return { row: top, column: left, rows: map.height, columns: map.width }
+}
+
+// A merged cell can tie the cursor's row or column to its neighbors, and a move takes the
+// whole block. The target is the first line outside that block, or null at the table's edge.
+const findMoveTarget = (canMove, from, step, count) => {
+  for (let to = from + step; to >= 0 && to < count; to += step) {
+    if (canMove(to)) {
+      return to
+    }
+  }
+
+  return null
+}
+
+const getMoveTargets = (editor, cell) => {
+  if (!cell) {
+    return { up: null, down: null, left: null, right: null }
+  }
+
+  const canMoveRow = to => editor.can().moveRow({ from: cell.row, to, select: false })
+  const canMoveColumn = to => editor.can().moveColumn({ from: cell.column, to, select: false })
+
+  return {
+    up: findMoveTarget(canMoveRow, cell.row, -1, cell.rows),
+    down: findMoveTarget(canMoveRow, cell.row, 1, cell.rows),
+    left: findMoveTarget(canMoveColumn, cell.column, -1, cell.columns),
+    right: findMoveTarget(canMoveColumn, cell.column, 1, cell.columns),
+  }
 }
 
 export default {
@@ -110,6 +132,9 @@ export default {
   computed: {
     cell() {
       return getCursorCell(this.editor.state)
+    },
+    moveTargets() {
+      return getMoveTargets(this.editor, this.cell)
     },
   },
 
