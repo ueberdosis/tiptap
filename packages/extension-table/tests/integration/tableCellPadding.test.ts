@@ -254,7 +254,10 @@ describe('cell padding', () => {
         Text,
         Table.configure({
           View: CustomTableView as never,
-          HTMLAttributes: { style: 'color: red; --tt-table-cell-padding-top: 8px !important' },
+          HTMLAttributes: {
+            style:
+              '--label: "a;--tt-table-cell-padding-top: 1px"; color: red; --tt-table-cell-padding-top: 8px !important',
+          },
         }),
         TableRow,
         TableCell,
@@ -268,6 +271,7 @@ describe('cell padding', () => {
 
     expect(style.getPropertyValue('--tt-table-cell-padding-top')).toBe('12px')
     expect(style.color).toBe('red')
+    expect(received.at(-1)?.style).toContain('--label: "a;--tt-table-cell-padding-top: 1px"')
     expect(received.at(-1)?.style).not.toContain('8px')
   })
 

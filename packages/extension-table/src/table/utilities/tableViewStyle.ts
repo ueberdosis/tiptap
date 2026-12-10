@@ -1,5 +1,6 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 
+import { splitStyleDeclarations } from '../../utils/splitStyleDeclarations.js'
 import { joinStyles } from './joinStyles.js'
 import { tableCustomProperties } from './tableCustomProperties.js'
 
@@ -20,8 +21,7 @@ export function tableViewStyle(node: PMNode, ...styles: unknown[]): string | und
   const managed = new Set(customProperties.split(';').map(propertyName).filter(Boolean))
   const withoutManaged = (style: unknown) =>
     style
-      ? String(style)
-          .split(';')
+      ? splitStyleDeclarations(String(style))
           .filter(declaration => !managed.has(propertyName(declaration)))
           .join(';')
       : style
