@@ -75,7 +75,19 @@ describe('ListKeymap list gaps', () => {
     expect(editor.getHTML()).toBe(original)
   })
 
-  it('joins lists with the keyboardShortcut command after an earlier chain step', () => {
+  it('keeps the Backspace shortcut caret at the end of the first list item', () => {
+    createEditor('<ul><li><p>one</p></li></ul><p></p><ul><li><p>two</p></li></ul>')
+    editor.commands.setTextSelection(editor.state.doc.child(0).nodeSize + 1)
+
+    expect(editor.commands.keyboardShortcut('Backspace')).toBe(true)
+    expect(editor.state.selection.$from.parent.textContent).toBe('one')
+    expect(editor.state.selection.$from.parentOffset).toBe(3)
+
+    editor.commands.insertContent('!')
+    expect(editor.getHTML()).toBe('<ul><li><p>one!</p></li><li><p>two</p></li></ul>')
+  })
+
+  it('maps the Backspace shortcut caret through an earlier chain step', () => {
     createEditor('<ul><li><p>one</p></li></ul><p></p><ul><li><p>two</p></li></ul>')
     editor.commands.setTextSelection(editor.state.doc.child(0).nodeSize + 1)
 
@@ -83,10 +95,12 @@ describe('ListKeymap list gaps', () => {
       editor
         .chain()
         .insertContentAt(0, '<p>prefix</p>', { updateSelection: false })
-        .keyboardShortcut('Delete')
+        .keyboardShortcut('Backspace')
         .run(),
     ).toBe(true)
     expect(editor.getHTML()).toBe('<p>prefix</p><ul><li><p>one</p></li><li><p>two</p></li></ul>')
+    expect(editor.state.selection.$from.parent.textContent).toBe('one')
+    expect(editor.state.selection.$from.parentOffset).toBe(3)
   })
 
   it.each(['keypress', 'command'])(

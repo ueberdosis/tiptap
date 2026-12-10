@@ -110,6 +110,10 @@ export const keyboardShortcut: RawCommands['keyboardShortcut'] =
       }
     })
 
+    if (capturedTransaction.selectionSet && tr.steps.length - replayStart === steps.length) {
+      tr.setSelection(capturedTransaction.selection.map(tr.doc, mapping))
+    }
+
     if (tr.steps.length > replayStart && !capturedTransaction.isGeneric) {
       // Let closeHistory supply its private metadata key.
       const historyProbe = editor.state.tr
