@@ -1261,11 +1261,14 @@ export const Table = Node.create<TableOptions>({
 
       return new View(node, this.options.cellMinWidth, view, mergedAttributes, {
         defaultCellMinWidth: this.options.defaultCellMinWidth ?? this.options.cellMinWidth,
-        renderHTMLAttributes: next =>
-          mergeAttributes(
-            this.options.HTMLAttributes,
-            getRenderedAttributes(next, this.editor.extensionManager.attributes),
-          ),
+        renderHTMLAttributes: next => {
+          const rendered = getRenderedAttributes(next, this.editor.extensionManager.attributes)
+
+          return {
+            ...mergeAttributes(this.options.HTMLAttributes, rendered),
+            style: joinStyles(this.options.HTMLAttributes.style, rendered.style),
+          }
+        },
       }) as NodeView
     }
   },
