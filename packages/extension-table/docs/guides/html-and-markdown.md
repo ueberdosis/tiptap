@@ -93,7 +93,7 @@ TableKit.configure({
 })
 ```
 
-With it, `getHTML()` returns each table inside `<div class="tableWrapper">`, and the CSS for the wrapper works in the editor and on the page. The rules for the outer borders of a table need other selectors on the page, see [Borders in HTML](../cells/borders.md#borders-in-html). Reading HTML ignores the wrapper. With `View: null`, the editor renders tables with `renderHTML` as well, so there `renderWrapper` also decides whether the editor has the wrapper.
+With it, `getHTML()` returns each table inside `<div class="tableWrapper">`, and the CSS for the wrapper works in the editor and on the page. The rules for the outer borders of a table need other selectors on the page. [Borders in HTML](../cells/borders.md#borders-in-html) has them. Reading HTML ignores the wrapper. With `View: null`, the editor renders tables with `renderHTML` as well, so there `renderWrapper` also decides whether the editor has the wrapper.
 
 ## Repair a broken table
 
