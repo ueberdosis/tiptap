@@ -685,4 +685,44 @@ describe('sortByColumn with a table schema that fixes the rows', () => {
     expect(grid(editor)).toEqual(['a', 'b', 'c'])
     editor.destroy()
   })
+
+  it('does not sort when the new order breaks the order of row types in the table schema', () => {
+    const SummaryRow = TableRow.extend({ name: 'summaryRow' })
+    const editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.extend({ content: 'summaryRow tableRow+' }),
+        TableRow,
+        SummaryRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'table',
+            content: ['z', 'b', 'a'].map((text, index) => ({
+              type: index === 0 ? 'summaryRow' : 'tableRow',
+              content: [
+                {
+                  type: 'tableCell',
+                  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+                },
+              ],
+            })),
+          },
+        ],
+      },
+    })
+
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.can().sortByColumn({ index: 0 })).toBe(false)
+    expect(editor.commands.sortByColumn({ index: 0 })).toBe(false)
+    expect(editor.state.doc.firstChild?.textContent).toBe('zba')
+    editor.destroy()
+  })
 })
