@@ -45,7 +45,7 @@ An edit in a cell that changes between header cell and ordinary cell can be lost
 
 ### A table the cursor is not in
 
-The commands act on the table the selection is in. Pass `pos`, the position of another table or any position inside it, to act on that table. A drag handle needs this, because the user drags it while the cursor is elsewhere. In a [custom table view](../guides/custom-view.md), `getPos()` returns the position of the table. This moves the first row of the table at `tablePos` and leaves the cursor where it was:
+The commands act on the table the selection is in. Pass `pos`, the position of another table or any position inside it, to act on that table. A drag handle needs this, because the user drags it while the cursor is elsewhere. In a [custom table view](../guides/custom-view.md), `view.posAtDOM(this.dom, 0) - 1` returns the position of the table. This moves the first row of the table at `tablePos` and leaves the cursor where it was:
 
 ```ts
 editor.commands.moveRow({ from: 0, to: 2, pos: tablePos, select: false })

@@ -48,7 +48,7 @@ To sort a table that the selection is not in, pass `pos`, the position of the ta
 editor.commands.sortByColumn({ index: 1, pos: tablePos })
 ```
 
-`tablePos` stands for the position of the table, such as the value of `getPos()` in a [custom table view](../guides/custom-view.md).
+`tablePos` stands for the position of the table, such as the value of `view.posAtDOM(this.dom, 0) - 1` in a [custom table view](../guides/custom-view.md).
 
 In a chain, `pos` is read in the document as the commands before `sortByColumn()` left it. A position taken before the chain ran points somewhere else once an earlier command has inserted or deleted content in front of the table.
 

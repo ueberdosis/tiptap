@@ -26,7 +26,7 @@ Pass `rows`, `cols` and `withHeaderRow` for another size, or for a table whose f
 editor.chain().focus().insertTable({ rows: 2, cols: 4, withHeaderRow: false }).run()
 ```
 
-The header row is made of [TableHeader](../api-reference/table-header.md) nodes. TableKit includes them unless you configure it with `tableHeader: false`, and only an editor set up that way must pass `withHeaderRow: false`.
+The header row is made of [TableHeader](../api-reference/table-header.md) nodes. TableKit includes them unless you configure it with `tableHeader: false`, and only an editor set up that way must pass `withHeaderRow: false`. With the default `TableRow`, `tableHeader: false` makes schema creation fail, because the row still references `tableHeader`. [Tables without header cells](../cells/header-cells.md#tables-without-header-cells) shows the full setup.
 
 ## Add rows and columns
 
