@@ -1,6 +1,12 @@
+---
+description: Add tables to your Tiptap editor with the Table extension, and learn what you can do with rows, columns, cells and sizes.
+---
+
 # Tables
 
 Tables let the user of your editor put content in rows and columns, merge cells, mark header cells and resize columns and rows. Everything comes from one package, `@tiptap/extension-table`, and [Install tables](./install.md) adds it with TableKit, the extension that registers every table node at once.
+
+This demo has buttons for inserting a table and for adding, moving, duplicating and deleting rows and columns:
 
 - Tables: [Demo](https://embed.tiptap.dev/preview/Nodes/Table)
 

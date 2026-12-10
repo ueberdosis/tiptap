@@ -1,3 +1,7 @@
+---
+description: TableKit registers the Table, TableRow, TableCell and TableHeader nodes in one extension, and lets you configure or leave out each one.
+---
+
 # TableKit
 
 TableKit registers the four nodes a table is made of in one extension: Table, TableRow, TableCell and TableHeader. [Install tables](../install.md) shows how to add it to an editor.

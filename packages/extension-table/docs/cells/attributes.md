@@ -1,6 +1,12 @@
+---
+description: Store the alignment, background color, padding and borders of a cell in the document, or add your own cell attributes.
+---
+
 # Cell attributes
 
 Cell attributes store how a cell looks, such as its text alignment or background color, in the document. Cells and header cells come with `align`, `verticalAlign`, `backgroundColor`, `padding` and `borders`, and you add your own by extending the cell node.
+
+This demo sets the alignment and background color of cells:
 
 - Cell attributes: [Demo](https://embed.tiptap.dev/preview/Nodes/TableCellAttributes)
 
@@ -64,9 +70,7 @@ const CustomTableCell = TableCell.extend({
         default: null,
         parseHTML: element => element.getAttribute('data-background-color'),
         renderHTML: attributes =>
-          attributes.backgroundColor
-            ? { 'data-background-color': attributes.backgroundColor }
-            : {},
+          attributes.backgroundColor ? { 'data-background-color': attributes.backgroundColor } : {},
       },
     }
   },
@@ -244,8 +248,8 @@ Returns `true` when a selected cell changed. It returns `false` outside a table,
 
 Sets several attributes in one undo step.
 
-| Argument     | Type                  | Description                                                                                                                                                                                    |
-| ------------ | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Argument     | Type                  | Description                                                                                                                                                                                                                               |
+| ------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `attributes` | `Record<string, any>` | Attribute names with their new values. `null` or `undefined` resets a value to its default, such as 1 for `colspan`. Unknown names are skipped. A reset of a required attribute, which has no default, is skipped, but a new value is set |
 
 Returns `false` outside a table, and when every selected cell already has all of these values.

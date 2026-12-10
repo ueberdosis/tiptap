@@ -1,6 +1,12 @@
+---
+description: Merge selected cells into one cell that spans several columns or rows, and split a merged cell back.
+---
+
 # Merge and split cells
 
 A merge turns the selected cells into one cell that spans several columns or rows. A split turns a merged cell back into single cells.
+
+This demo merges and splits cells:
 
 - Merge and split cells: [Demo](https://embed.tiptap.dev/preview/Nodes/TableMergeCells)
 

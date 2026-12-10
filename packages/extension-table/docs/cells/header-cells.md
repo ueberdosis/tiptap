@@ -1,6 +1,12 @@
+---
+description: Turn the first row, the first column or single cells into header cells, or build tables without them.
+---
+
 # Header cells
 
 Header cells label the rows or columns of a table. They are `tableHeader` nodes, rendered as `<th>` instead of `<td>`, and a table can have a header row, a header column, single header cells, or none.
+
+This demo shows header rows, header columns and single header cells:
 
 - Header cells: [Demo](https://embed.tiptap.dev/preview/Nodes/TableHeaderCells)
 

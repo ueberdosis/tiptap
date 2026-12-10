@@ -1,3 +1,7 @@
+---
+description: Install the table package, add TableKit to your editor, and style the table so it shows borders.
+---
+
 # Install tables
 
 Install the table package, add `TableKit` to your editor, and give the table a stylesheet. At the end, a button in your editor inserts a working table.

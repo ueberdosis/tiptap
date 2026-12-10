@@ -1,8 +1,14 @@
+---
+description: Give a row a minimum or an exact height in pixels, and let users drag it with row resizing.
+---
+
 # Heights
 
 A row is as tall as its content until you give it a height. The height is at least a number of pixels or exactly that many, and the user can drag it with row resizing on.
 
-- Row heights: [Demo](https://embed.tiptap.dev/preview/Nodes/TableRowHeights)
+This demo sets the height of rows and lets you drag it:
+
+- Heights: [Demo](https://embed.tiptap.dev/preview/Nodes/TableRowHeights)
 
 ## Set the height of a row
 

@@ -1,3 +1,7 @@
+---
+description: A complete stylesheet for tables, and the classes and attributes the editor adds for your own CSS.
+---
+
 # Style tables
 
 The table extensions ship no CSS, so your stylesheet decides how a table looks. This page has a complete stylesheet that also draws the padding and borders the commands set, and lists the classes and attributes the editor adds.

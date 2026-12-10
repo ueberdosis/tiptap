@@ -1,3 +1,7 @@
+---
+description: The TableRow node, its row height attribute and its options.
+---
+
 # TableRow
 
 TableRow is the node for a row of a table. It holds the cells and header cells of the row.

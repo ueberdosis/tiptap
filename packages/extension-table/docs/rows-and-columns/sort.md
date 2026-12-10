@@ -1,6 +1,12 @@
+---
+description: Sort the rows of a table by the text in one column, as a spreadsheet does.
+---
+
 # Sort rows
 
 `sortByColumn()` sorts the rows of a table by the text in one column, as a spreadsheet does. Header rows stay where they are.
+
+This demo sorts the rows by a column:
 
 - Sort rows: [Demo](https://embed.tiptap.dev/preview/Nodes/TableSortRows)
 

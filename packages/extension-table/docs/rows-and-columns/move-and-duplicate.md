@@ -1,6 +1,12 @@
+---
+description: Move a row or column to another place in the table, or insert a copy of it.
+---
+
 # Move and duplicate rows and columns
 
 Commands move a row or column to another place in the table and insert a copy of a row or column. They suit a toolbar button or a drag handle, a grip the user drags to reorder rows.
+
+This demo moves and duplicates rows and columns:
 
 - Move and duplicate rows and columns: [Demo](https://embed.tiptap.dev/preview/Nodes/TableMoveRows)
 

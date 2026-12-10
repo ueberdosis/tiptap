@@ -1,6 +1,12 @@
+---
+description: Cut off content that does not fit in a row with an exact height, and let users drag a row below its content.
+---
+
 # Content taller than its row
 
 A cell grows with its content, so even a row with an exact height grows when its content needs more space. With `clipToRowHeight`, the cell cuts off what does not fit instead, and marks itself so your CSS can show that there is more.
+
+This demo cuts off content that does not fit in a row:
 
 - Content taller than its row: [Demo](https://embed.tiptap.dev/preview/Nodes/TableClippedCells)
 

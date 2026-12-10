@@ -1,6 +1,12 @@
+---
+description: Set the space between the border of a cell and its content for a whole table or for single cells.
+---
+
 # Cell padding
 
 The padding is the space between the border of a cell and its content. A table can set the padding of all its cells, and a cell can set its own, side by side, as in Word.
+
+This demo sets the padding of a table and of single cells:
 
 - Cell padding: [Demo](https://embed.tiptap.dev/preview/Nodes/TableCellPadding)
 

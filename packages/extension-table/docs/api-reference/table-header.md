@@ -1,3 +1,7 @@
+---
+description: The TableHeader node for header cells, with its attributes and options.
+---
+
 # TableHeader
 
 TableHeader is the node for a header cell, which labels a row or a column of a table. It has the same attributes and options as an ordinary cell.

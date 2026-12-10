@@ -1,6 +1,12 @@
+---
+description: Let users drag column borders to set column widths, and see how the table width follows from them.
+---
+
 # Table and column widths
 
 A table is as wide as its columns. You can let the user drag column borders, and the document stores the width each column gets.
+
+This demo shows columns with stored widths and lets you drag column borders:
 
 - Table and column widths: [Demo](https://embed.tiptap.dev/preview/Nodes/TableColumnWidths)
 

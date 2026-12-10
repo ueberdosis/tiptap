@@ -1,3 +1,7 @@
+---
+description: Build a toolbar of buttons that call table commands and are disabled where a command cannot run.
+---
+
 # Build a table toolbar
 
 A table toolbar is a set of buttons that call table commands and follow the cursor, so a button is disabled where its command cannot run. You build it from `focus()`, `can()` and, for buttons that act on the row or column of the cursor, `selectedRect()`.

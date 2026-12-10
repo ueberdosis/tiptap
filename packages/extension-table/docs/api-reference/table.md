@@ -1,3 +1,7 @@
+---
+description: The Table node with all its options, attributes and commands.
+---
+
 # Table
 
 Table is the node that holds the rows of a table. It brings the table commands and the options for resizing and rendering.

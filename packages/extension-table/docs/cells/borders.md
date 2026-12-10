@@ -1,6 +1,12 @@
+---
+description: Set the outer border and the inner lines of a table, or the borders of a single cell, as CSS border shorthands.
+---
+
 # Borders
 
 A table can set its outer border and the lines between its cells, and a cell can set its own borders, side by side, as in Word. Each border is a CSS border shorthand, such as `1px solid #000`.
+
+This demo sets the borders of a table and of single cells:
 
 - Borders: [Demo](https://embed.tiptap.dev/preview/Nodes/TableBorders)
 

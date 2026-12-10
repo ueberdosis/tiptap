@@ -1,3 +1,7 @@
+---
+description: The keyboard shortcuts of the Table extension for moving between cells, selecting all and deleting a table.
+---
+
 # Keyboard shortcuts
 
 The Table extension adds shortcuts for moving between cells, selecting all and deleting a table. They work while the cursor is in a table.

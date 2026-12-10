@@ -1,6 +1,12 @@
+---
+description: Insert a table, add rows and columns next to the cursor, and delete rows, columns or a whole table.
+---
+
 # Add and delete rows and columns
 
 Commands insert a table, add rows and columns next to the cursor, and delete rows, columns and whole tables. The user moves between cells with Tab, which adds a row at the end of the table.
+
+This demo adds and deletes rows and columns:
 
 - Add and delete rows and columns: [Demo](https://embed.tiptap.dev/preview/Nodes/TableRowsAndColumns)
 

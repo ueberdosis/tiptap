@@ -1,6 +1,12 @@
+---
+description: Select whole cells, rows and columns with commands, and read how a cell selection behaves.
+---
+
 # Select cells
 
 A cell selection holds whole cells that form a rectangle, unlike a text selection, which holds a range of text. Commands such as `mergeCells()` act on it, and your code can make one with `selectRow()`, `selectColumn()` or `setCellSelection()`.
+
+This demo selects cells, rows and columns:
 
 - Select cells: [Demo](https://embed.tiptap.dev/preview/Nodes/TableSelectCells)
 

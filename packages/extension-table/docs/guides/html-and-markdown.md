@@ -1,3 +1,7 @@
+---
+description: See how a table is stored in JSON, HTML and Markdown, and what each format keeps.
+---
+
 # Tables in HTML and Markdown
 
 A table is stored in `getJSON()` and `getHTML()` with its column widths and row heights as attributes, and Markdown keeps the text with the inline formatting Markdown can express, the header row and the alignment.

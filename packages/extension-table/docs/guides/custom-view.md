@@ -1,3 +1,7 @@
+---
+description: Draw a table with your own view class to add elements around it, or render it as plain HTML.
+---
+
 # Custom table view
 
 The `View` option sets the class that draws a table in the editor. Extend `TableView` to add a class, a toolbar or other elements around a table, or set `View: null` to draw the table as plain HTML.
@@ -27,11 +31,11 @@ TableKit.configure({
 
 [Install tables](../install.md#complete-example) has the complete editor around `TableKit.configure()`. The Table extension creates the view once for each table and passes these arguments:
 
-| Argument         | Description                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------- |
-| `node`           | The table node.                                                                                         |
-| `cellMinWidth`   | The `cellMinWidth` option of Table.                                                                     |
-| `view`           | The editor view, which finds positions in the document and dispatches changes.                          |
+| Argument         | Description                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `node`           | The table node.                                                                                                                                                    |
+| `cellMinWidth`   | The `cellMinWidth` option of Table.                                                                                                                                |
+| `view`           | The editor view, which finds positions in the document and dispatches changes.                                                                                     |
 | `HTMLAttributes` | The attributes of the `<table>`, from the `HTMLAttributes` option and the attributes of the table node. Its `style` includes the table's cell padding and borders. |
 
 ## Add controls next to the table
