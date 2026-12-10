@@ -79,7 +79,7 @@ describe('TableView updates', () => {
 
     const table = tableElement(editor)
 
-    setTableAttribute(editor, 'width', 100)
+    setTableAttribute(editor, 'relativeWidth', 100)
 
     expect(tableElement(editor)).toBe(table)
     expect(table.style.width).toBe('100%')

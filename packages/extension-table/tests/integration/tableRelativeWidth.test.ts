@@ -75,7 +75,7 @@ describe('relative table width', () => {
   it('keeps tables without a width as they are', () => {
     editor = createEditor(`<table><tbody>${row}</tbody></table>`)
 
-    expect(editor.state.doc.firstChild?.attrs.width).toBeNull()
+    expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBeNull()
     expect(editor.getHTML()).toContain('<table style="width: 400px;">')
     expect(editor.getHTML()).toContain('<col style="width: 100px;"><col style="width: 300px;">')
   })
@@ -87,7 +87,7 @@ describe('relative table width', () => {
   ])('parses the width from %s', (_, tag, width) => {
     editor = createEditor(`${tag}<tbody>${row}</tbody></table>`)
 
-    expect(editor.state.doc.firstChild?.attrs.width).toBe(width)
+    expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBe(width)
   })
 
   it('renders the stored column widths as proportions', () => {
@@ -106,7 +106,7 @@ describe('relative table width', () => {
 
     editor.commands.setContent(html)
 
-    expect(editor.state.doc.firstChild?.attrs.width).toBe(80)
+    expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBe(80)
     expect(editor.getHTML()).toBe(html)
   })
 
@@ -124,7 +124,7 @@ describe('relative table width', () => {
     editor = createEditor(`<table><tbody>${row}</tbody></table>`, true)
 
     editor.commands.command(({ tr }) => {
-      tr.setNodeAttribute(0, 'width', 100)
+      tr.setNodeAttribute(0, 'relativeWidth', 100)
 
       return true
     })
@@ -155,7 +155,7 @@ describe('relative table width', () => {
     const table = editor.state.doc.firstChild
 
     expect(table?.type.name).toBe('table')
-    expect(table?.attrs.width).toBe(100)
+    expect(table?.attrs.relativeWidth).toBe(100)
     expect(editor.getHTML()).toContain('<col style="width: 25%;">')
   })
 
@@ -164,11 +164,11 @@ describe('relative table width', () => {
 
     editor.commands.insertTable({ rows: 2, cols: 2 })
 
-    expect(editor.state.doc.firstChild?.attrs.width).toBeNull()
+    expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBeNull()
   })
 
   it('keeps the width in the HTML of a table with a style of its own', () => {
-    editor = createStyledEditor({ width: 50, style: 'color: red' })
+    editor = createStyledEditor({ relativeWidth: 50, style: 'color: red' })
 
     const html = editor.getHTML()
 
@@ -176,11 +176,11 @@ describe('relative table width', () => {
 
     editor.commands.setContent(html)
 
-    expect(editor.state.doc.firstChild?.attrs.width).toBe(50)
+    expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBe(50)
   })
 
   it('does not take a min-width in the style for a width', () => {
-    editor = createStyledEditor({ width: 50, style: 'min-width: 100px' }, true)
+    editor = createStyledEditor({ relativeWidth: 50, style: 'min-width: 100px' }, true)
 
     const table = editor.view.dom.querySelector('table') as HTMLTableElement
 
@@ -188,8 +188,40 @@ describe('relative table width', () => {
     expect(editor.getHTML()).toContain('width: 50%')
   })
 
+  it('leaves a pixel width that another extension stores as width alone', () => {
+    const PixelTable = Table.extend({
+      addAttributes() {
+        return { ...this.parent?.(), width: { default: null } }
+      },
+    })
+
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [Document, Paragraph, Text, PixelTable, TableRow, TableCell, TableHeader],
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'table',
+            attrs: { width: 320 },
+            content: [
+              {
+                type: 'tableRow',
+                content: [{ type: 'tableCell', content: [{ type: 'paragraph' }] }],
+              },
+            ],
+          },
+        ],
+      },
+    })
+
+    expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBeNull()
+    expect(editor.view.dom.querySelector('table')!.style.width).not.toBe('320%')
+    expect(editor.getHTML()).not.toContain('320%')
+  })
+
   it.each(['50%', '500px', 0, -10])('ignores the width %s that is not a positive number', width => {
-    editor = createStyledEditor({ width })
+    editor = createStyledEditor({ relativeWidth: width })
 
     const html = editor.getHTML()
 
@@ -211,11 +243,11 @@ describe('relative table width', () => {
     window.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 150 }))
 
     expect(editor.state.doc.firstChild?.firstChild?.firstChild?.attrs.colwidth).toEqual([100])
-    expect(editor.state.doc.firstChild?.attrs.width).toBe(80)
+    expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBe(80)
   })
 
   it('renders a table with a width in its own style at its relative width', () => {
-    editor = createStyledEditor({ width: 50, style: 'width: 300px' }, true)
+    editor = createStyledEditor({ relativeWidth: 50, style: 'width: 300px' }, true)
 
     const table = editor.view.dom.querySelector('table') as HTMLTableElement
 
@@ -225,17 +257,17 @@ describe('relative table width', () => {
   })
 
   it('keeps the relative look of a table with a width in its own style through the HTML', () => {
-    editor = createStyledEditor({ width: 50, style: 'width: 300px' })
+    editor = createStyledEditor({ relativeWidth: 50, style: 'width: 300px' })
     editor.commands.setContent(editor.getHTML())
 
     const table = editor.view.dom.querySelector('table') as HTMLTableElement
 
-    expect(editor.state.doc.firstChild?.attrs.width).toBe(50)
+    expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBe(50)
     expect(table.style.width).toBe('50%')
   })
 
   it('resizes a table with a width in its own style relatively', () => {
-    editor = createStyledEditor({ width: 50, style: 'width: 300px' }, true)
+    editor = createStyledEditor({ relativeWidth: 50, style: 'width: 300px' }, true)
 
     const { view } = editor
     const window = view.dom.ownerDocument.defaultView!
@@ -259,7 +291,7 @@ describe('relative table width', () => {
 
     expect(cells.child(0).attrs.colwidth).toEqual([175])
     expect(cells.child(1).attrs.colwidth).toEqual([325])
-    expect(editor.state.doc.firstChild?.attrs.width).toBe(50)
+    expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBe(50)
   })
 
   // The test DOM has no layout: a 1000 pixel container and a table at half of it.
@@ -285,7 +317,7 @@ describe('relative table width', () => {
   // Ending the drag redraws the resize handle, so the table view applies the node's styles
   // again although the document did not change.
   it('restores the column styles when a drag ends where it started', () => {
-    editor = createStyledEditor({ width: 50 }, true)
+    editor = createStyledEditor({ relativeWidth: 50 }, true)
 
     const { window, table } = startMeasuredDrag(editor.view)
     const before = table.querySelector('colgroup')!.innerHTML
@@ -300,23 +332,23 @@ describe('relative table width', () => {
   })
 
   it('keeps widths that changed during a drag', () => {
-    editor = createStyledEditor({ width: 50 }, true)
+    editor = createStyledEditor({ relativeWidth: 50 }, true)
 
     const { view } = editor
     const { window } = startMeasuredDrag(view)
 
-    view.dispatch(view.state.tr.setNodeAttribute(0, 'width', 80))
+    view.dispatch(view.state.tr.setNodeAttribute(0, 'relativeWidth', 80))
     window.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 150 }))
 
     const cells = editor.state.doc.firstChild!.firstChild!
 
     expect(cells.child(0).attrs.colwidth).toEqual([100])
     expect(cells.child(1).attrs.colwidth).toEqual([300])
-    expect(editor.state.doc.firstChild?.attrs.width).toBe(80)
+    expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBe(80)
   })
 
   it('keeps a column width that changed during a drag', () => {
-    editor = createStyledEditor({ width: 50 }, true)
+    editor = createStyledEditor({ relativeWidth: 50 }, true)
 
     const { view } = editor
     const { window } = startMeasuredDrag(view)
@@ -333,6 +365,6 @@ describe('relative table width', () => {
 
     expect(cells.child(0).attrs.colwidth).toEqual([100])
     expect(cells.child(1).attrs.colwidth).toEqual([400])
-    expect(editor.state.doc.firstChild?.attrs.width).toBe(50)
+    expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBe(50)
   })
 })

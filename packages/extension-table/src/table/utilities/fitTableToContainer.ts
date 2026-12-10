@@ -25,7 +25,7 @@ export function fitTableToContainer(tr: Transaction, apply: boolean): boolean {
 
   const widths = getColumnWidths(table.node)
 
-  if (table.node.attrs.width === FULL_WIDTH && widths.every(width => width !== undefined)) {
+  if (table.node.attrs.relativeWidth === FULL_WIDTH && widths.every(width => width !== undefined)) {
     return false
   }
 
