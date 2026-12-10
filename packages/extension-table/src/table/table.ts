@@ -60,7 +60,6 @@ import { distributeColumns } from './utilities/distributeColumns.js'
 import { fitTableToContainer } from './utilities/fitTableToContainer.js'
 import { fitTableToContents } from './utilities/fitTableToContents.js'
 import { getRelativeWidth } from './utilities/getRelativeWidth.js'
-import { joinStyles } from './utilities/joinStyles.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import { markCursorCell } from './utilities/markCursorCell.js'
 import { moveLine } from './utilities/moveLine.js'
@@ -68,6 +67,7 @@ import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdow
 import { positionInTable } from './utilities/positionInTable.js'
 import { setTableAttribute } from './utilities/setTableAttribute.js'
 import { tableCustomProperties } from './utilities/tableCustomProperties.js'
+import { tableViewStyle } from './utilities/tableViewStyle.js'
 import { updateSelectedCells } from './utilities/updateSelectedCells.js'
 import { preserveCellSelectionOnContextMenu } from './utilities/preserveCellSelectionOnContextMenu.js'
 import { runOnCurrentState } from './utilities/runOnCurrentState.js'
@@ -1250,11 +1250,7 @@ export const Table = Node.create<TableOptions>({
     return ({ node, view, HTMLAttributes }) => {
       // Padding and borders are no rendered attributes, as `renderHTML` adds them to the style.
       // The styles are joined, not merged, so TableView can keep their cascade.
-      const style = joinStyles(
-        this.options.HTMLAttributes.style,
-        HTMLAttributes.style,
-        tableCustomProperties(node),
-      )
+      const style = tableViewStyle(node, this.options.HTMLAttributes.style, HTMLAttributes.style)
       const mergedAttributes = {
         ...mergeAttributes(this.options.HTMLAttributes, HTMLAttributes),
         ...(style ? { style } : {}),
@@ -1265,11 +1261,7 @@ export const Table = Node.create<TableOptions>({
         renderHTMLAttributes: next => {
           const rendered = getRenderedAttributes(next, this.editor.extensionManager.attributes)
 
-          const nextStyle = joinStyles(
-            this.options.HTMLAttributes.style,
-            rendered.style,
-            tableCustomProperties(next),
-          )
+          const nextStyle = tableViewStyle(next, this.options.HTMLAttributes.style, rendered.style)
 
           return {
             ...mergeAttributes(this.options.HTMLAttributes, rendered),
