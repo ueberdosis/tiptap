@@ -170,7 +170,7 @@ export interface TableOptions {
    * @default null
    * @example 120
    */
-  defaultCellMinWidth: number | null
+  defaultCellMinWidth?: number | null
 
   /**
    * The node view to render the table.
