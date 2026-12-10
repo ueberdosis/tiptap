@@ -45,7 +45,7 @@ Each side of a cell takes the first border that is set, in this order:
 3. The border a styling system gives the cell. A styling system is code outside the table extension that gives tables a named look, such as the table styles of a Word document.
 4. The default of your stylesheet.
 
-Two cells next to each other share the line between them, because the stylesheet sets `border-collapse: collapse`. The browser draws the wider of their two borders there, so a cell's own thinner border or `none` loses to its neighbour's. To change a line between two cells, set that side on both cells, or set `insideH` or `insideV` on the table.
+Two cells next to each other share the line between them, because the stylesheet sets `border-collapse: collapse`. The browser draws the wider of their two borders there, so a cell's own thinner border or `none` loses to its neighbour's. To change a line between two cells, set that side on both cells. To use `insideH` or `insideV` on the table instead, first remove the cells' own borders on that side, because a cell's own border comes first.
 
 The stylesheet has to read this order, because the extension only stores the values. To tell the edge from the inside, the editor marks each cell on the edge of its table with `data-tt-cell-edge`, such as `top start` for the top-left cell. [Style tables](../guides/style.md#padding-and-borders) has the rules that use it.
 

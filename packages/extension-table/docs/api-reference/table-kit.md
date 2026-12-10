@@ -37,7 +37,7 @@ const CustomTableCell = TableCell.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
-      verticalAlign: { default: null },
+      status: { default: null },
     }
   },
 })

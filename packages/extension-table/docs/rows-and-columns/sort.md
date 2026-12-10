@@ -50,7 +50,7 @@ The selection stays where it is when it is outside the sorted table, a cell sele
 
 ## Collaboration
 
-`sortByColumn()` is not available while the Collaboration extension is active. It returns `false`, and so does `editor.can().sortByColumn()`, so a sort button shows as disabled.
+`sortByColumn()` is not available while the Collaboration extension is active. It returns `false`, and so does `editor.can().sortByColumn({ index: 0 })`, so a sort button shows as disabled.
 
 The shared document that people edit together cannot move a row. A sort would rebuild the rows there, and an edit that someone else makes in the table at the same moment could be lost, also in a row that keeps its place. The same applies to any other setup of the y-sync plugin of `@tiptap/y-tiptap` or `y-prosemirror`.
 
