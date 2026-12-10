@@ -39,7 +39,7 @@ In a table cell, select all widens the selection one step at a time. Select all 
 
 In a cell with only one empty paragraph, the first Mod-A selects every cell of the table, because there is no content to select. A cell with two or more empty paragraphs has a range to select, so there the first Mod-A selects it as usual. With a cell selection of some cells, Mod-A also selects every cell. With a selection that starts outside the table, it selects the whole document.
 
-Some content cannot be selected as text, such as a horizontal rule at the start or end of the cell, or a nested table at the end of the cell whose last cell is empty. Then the first Mod-A selects the cell itself, as a cell selection. In a table with only one cell, that cell selection is the whole table, and Delete would remove it. So there the first Mod-A selects the text it can, and the second selects the cell.
+Some content cannot be selected as text, such as a horizontal rule at the start or end of the cell, or a nested table at the end of the cell whose last cell is empty. Then the first Mod-A selects the cell itself, as a cell selection. In a table with only one cell, that cell selection is the whole table, and Delete would remove it. So there the first Mod-A selects the text it can, and the second selects the cell. When that only cell has no text at all, such as a cell with just a horizontal rule, the first Mod-A selects the cell.
 
 In a table inside a cell of another table, the step after the inner table selects every cell of the outer table. Each further Mod-A goes out one table, and the one after the outermost table selects the whole document.
 

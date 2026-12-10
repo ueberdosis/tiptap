@@ -37,11 +37,9 @@ To move the row or column of the cursor, take its index from the selection. [Bui
 
 ### Collaboration
 
-`moveRow()` deletes the moved rows and inserts them again at their new place, and leaves the other rows untouched. `moveColumn()` does the same with the cells of the moved columns, in each row.
+`moveRow()` and `moveColumn()` are not available while the Collaboration extension is active. They return `false`, and so do `editor.can().moveRow()` and `editor.can().moveColumn()`, so move buttons show as disabled.
 
-When two people edit the same document, an edit that someone else makes at the same moment in a row or column outside the range between the old and the new index is kept. In that range, an edit in a moved row or column, or in a row or column it passes, can be lost. For example, after `moveRow({ from: 0, to: 3 })`, an edit in rows 0 to 3 can be lost, and an edit in row 4 is kept. Merged cells widen that range, because the rows or columns they span move together. If a cell spans rows 3 and 4, `moveRow({ from: 3, to: 0 })` moves both rows, and an edit in rows 0 to 4 can be lost.
-
-An edit in a cell that changes between header cell and ordinary cell can be lost too, because header cells stay in place.
+The shared document that people edit together cannot move a row or a cell. A move would delete the moved rows or cells there and insert them again, and an edit that someone else makes in them at the same moment would be lost. The same applies to any other setup of the y-sync plugin of `@tiptap/y-tiptap` or `y-prosemirror`. [Sort rows](./sort.md#collaboration) has the same limit.
 
 ### A table the cursor is not in
 
@@ -87,7 +85,7 @@ Moves a row to another index, with its cells, and selects it. See [Move a row or
 | `select` | `boolean` | `true`        | Whether to select the row after the move             |
 | `pos`    | `number`  | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, and for an index the table does not have or that is not an integer. Also returns `false` for a `to` that is `from` or another row of the same merged cell. The same goes for a move that would put content into a cell type that does not allow it, such as a code block into a header cell that your schema limits to paragraphs. A move also returns `false` when it would leave a row with cells in an order your row schema does not allow, such as a body cell first in a row that has to start with a header cell. Header cells stay in place when a row or column moves, so their content changes. A table that is [broken](../guides/html-and-markdown.md#repair-a-broken-table) until the editor repairs it, or whose rows have no cells, returns `false` as well.
+Returns `false` outside a table, for a `pos` outside the document, and for an index the table does not have or that is not an integer. Also returns `false` for a `to` that is `from` or another row of the same merged cell. The same goes for a move that would put content into a cell type that does not allow it, such as a code block into a header cell that your schema limits to paragraphs. A move also returns `false` when it would leave a row with cells in an order your row schema does not allow, such as a body cell first in a row that has to start with a header cell. Header cells stay in place when a row or column moves, so their content changes. A table that is [broken](../guides/html-and-markdown.md#repair-a-broken-table) until the editor repairs it, or whose rows have no cells, returns `false` as well, and so does any move in a [collaborative editor](#collaboration).
 
 ### moveColumn()
 
@@ -103,7 +101,7 @@ Inserts a copy of a row right after it, and selects the copy. See [Duplicate a r
 | `select` | `boolean` | `true`        | Whether to select the copy                           |
 | `pos`    | `number`  | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, for an `index` with no row, and for a row that a merged cell spans together with another row. A table that is [broken](../guides/html-and-markdown.md#repair-a-broken-table) until the editor repairs it, or whose rows have no cells, returns `false` as well.
+Returns `false` outside a table, for a `pos` outside the document, for an `index` with no row, and for a row that a merged cell spans together with another row. A copy that your schema does not allow returns `false` too, such as a third row in a table that your table schema limits to two rows, or a second cell in a row that your row schema limits to one. A table that is [broken](../guides/html-and-markdown.md#repair-a-broken-table) until the editor repairs it, or whose rows have no cells, returns `false` as well.
 
 ### duplicateColumn()
 

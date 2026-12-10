@@ -72,4 +72,4 @@ Sorts the rows of a table by the text in one column. See [Sort rows by a column]
 | `direction` | `'asc'` or `'desc'` | `'asc'`       | `'asc'` sorts A to Z, `'desc'` sorts Z to A          |
 | `pos`       | `number`            | The selection | The position of the table, or any position inside it |
 
-Returns `false` outside a table, for a `pos` outside the document, and when `index` is not a column of the table. Also returns `false` when the table has a cell that spans several rows, when the rows are already in that order, and in a [collaborative editor](#collaboration).
+Returns `false` outside a table, for a `pos` outside the document, and when `index` is not a column of the table. Also returns `false` when the table has a cell that spans several rows, when the rows are already in that order, when your table schema does not allow the new order of rows, and in a [collaborative editor](#collaboration).
