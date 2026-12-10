@@ -344,6 +344,32 @@ describe('clipped cells', () => {
     expect(marked(editor)).toEqual([])
   })
 
+  it('measures the dragged row again when setEditable(false) cancels the drag', async () => {
+    vi.stubGlobal('ResizeObserver', undefined)
+
+    const belowContentTable = {
+      ...table(row(null, cell('abc'))),
+      attrs: { rowResizeBelowContent: true },
+    }
+
+    editor = createEditor({ type: 'doc', content: [belowContentTable] })
+    await measured()
+
+    const resize = (meta: object) =>
+      editor!.view.dispatch(editor!.state.tr.setMeta(rowResizingPluginKey, meta))
+
+    resize({ setActiveRow: 1 })
+    resize({ setDragging: { startHeight: 60, contentHeight: 60, offset: -20 } })
+    await measured()
+
+    expect(marked(editor)).toEqual(['abc'])
+
+    editor.setEditable(false)
+    await measured()
+
+    expect(marked(editor)).toEqual([])
+  })
+
   it('skips cells that span rows, rows that are not exact, and editors without clipping', async () => {
     editor = createEditor(doc(row(exact, cell('abc', 2), cell('b')), row(exact, cell('c'))))
     await measured()

@@ -358,6 +358,20 @@ describe('select all in a table cell', () => {
       expectFirstCellSelected()
     })
 
+    it('selects the only cell when it holds just a horizontal rule', () => {
+      editor = createEditorWithRule(
+        '<p>before</p><table><tbody><tr><td><hr></td></tr></tbody></table>',
+      )
+      // The rule, inside the paragraph, row and cell that come before it.
+      editor.commands.setNodeSelection(11)
+
+      expect(editor.state.doc.nodeAt(editor.state.selection.from)?.type.name).toBe('horizontalRule')
+
+      selectAll(editor)
+
+      expect(selectedCellCount(editor)).toBe(1)
+    })
+
     it('does not get stuck on a nested table whose last cell is empty', () => {
       editor = createEditorWithRule(
         '<table><tbody><tr>' +

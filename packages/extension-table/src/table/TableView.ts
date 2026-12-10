@@ -1,5 +1,4 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { mergeAttributes } from '@tiptap/core'
 import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view'
 
 import { applyColumnStyles } from './utilities/applyColumnStyles.js'
@@ -9,7 +8,7 @@ import { getColumnStyles } from './utilities/getColumnStyles.js'
 import { getColumnWidths } from './utilities/getColumnWidths.js'
 import { getRelativeWidth } from './utilities/getRelativeWidth.js'
 import { hasUserWidth } from './utilities/hasUserWidth.js'
-import { tableCustomProperties } from './utilities/tableCustomProperties.js'
+import { tableStyleDeclarations } from './utilities/tableStyleDeclarations.js'
 
 /**
  * Brings the `<colgroup>` and the width of a table's DOM in line with the table node.
@@ -145,19 +144,8 @@ export class TableView implements NodeView {
     )
     this.table.classList.add(...classes)
 
-    // Merged in the order of `renderHTML`, so the editor shows what `getHTML()` writes: the
-    // configured style, the node's own style, then the cell padding and borders. A later
-    // declaration replaces an earlier one, also one marked `!important`. updateColumns adds
-    // the widths.
-    const { style } = mergeAttributes(
-      { style: HTMLAttributes.style ? String(HTMLAttributes.style) : '' },
-      { style: node.attrs.style ? String(node.attrs.style) : '' },
-      { style: tableCustomProperties(node) },
-    )
-    const declarations = document.createElement('div').style
-
-    declarations.cssText = style ? String(style) : ''
-
+    // updateColumns adds the widths.
+    const declarations = tableStyleDeclarations(node, HTMLAttributes.style)
     const styles = Array.from(declarations)
 
     this.appliedToTable.styles

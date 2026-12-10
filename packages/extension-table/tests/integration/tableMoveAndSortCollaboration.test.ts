@@ -118,3 +118,43 @@ describe('sortByColumn with collaboration', () => {
     expect(rowsOf(editor)).toEqual(['b', 'a'])
   })
 })
+
+describe('moveRow and moveColumn with collaboration', () => {
+  const editors: Editor[] = []
+
+  afterEach(() => {
+    editors.splice(0).forEach(editor => editor.destroy())
+  })
+
+  it.each([
+    ['moveRow', (editor: Editor) => editor.commands.moveRow({ from: 0, to: 1, pos: TABLE_POS })],
+    [
+      'moveColumn',
+      (editor: Editor) => editor.commands.moveColumn({ from: 0, to: 1, pos: TABLE_POS }),
+    ],
+  ])('%s is not available, so an edit another peer makes at the same time is kept', (_, move) => {
+    const first = new Y.Doc()
+    const second = new Y.Doc()
+    const mover = createPeer(first)
+
+    editors.push(mover)
+    mover.commands.setContent(
+      '<table><tbody>' +
+        '<tr><td><p>a</p></td><td><p>b</p></td></tr>' +
+        '<tr><td><p>c</p></td><td><p>d</p></td></tr>' +
+        '</tbody></table>',
+    )
+    sync(first, second)
+
+    const writer = createPeer(second)
+
+    editors.push(writer)
+
+    expect(move(mover)).toBe(false)
+    writer.commands.insertContentAt(textEnd(writer, 'a'), '!')
+    sync(first, second)
+
+    expect(rowsOf(mover)).toEqual(['a!b', 'cd'])
+    expect(rowsOf(writer)).toEqual(['a!b', 'cd'])
+  })
+})

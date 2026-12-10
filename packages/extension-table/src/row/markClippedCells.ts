@@ -353,12 +353,15 @@ export function markClippedCells(): Plugin<DecorationSet> {
 
           // The row resize preview changes the row's height without a change of the document.
           const resizing = rowResizingPluginKey.getState(view.state)
+          const previous = rowResizingPluginKey.getState(previousState)
 
-          if (
-            resizing &&
-            resizing.dragging !== rowResizingPluginKey.getState(previousState)?.dragging
-          ) {
+          if (resizing && resizing.dragging !== previous?.dragging) {
             measureRowTable(resizing.activeRow)
+
+            // A cancelled drag, such as by `setEditable(false)`, clears the active row first.
+            if (previous && previous.activeRow !== resizing.activeRow) {
+              measureRowTable(previous.activeRow)
+            }
           }
         },
         destroy() {

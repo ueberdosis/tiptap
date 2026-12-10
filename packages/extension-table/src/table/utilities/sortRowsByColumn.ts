@@ -5,6 +5,7 @@ import type { Rect } from '@tiptap/pm/tables'
 import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
 import { StepMap } from '@tiptap/pm/transform'
 
+import { acceptsChildTypes } from './acceptsChildTypes.js'
 import { isCellSelection } from './isCellSelection.js'
 import { longestIncreasingSubsequence } from './longestIncreasingSubsequence.js'
 import { MISSING_SLOT } from './missingSlot.js'
@@ -140,12 +141,22 @@ export function sortRowsByColumn(
     return false
   }
 
+  // A table schema can fix the order of row types.
+  if (
+    !acceptsChildTypes(
+      table.node,
+      order.map(row => rows[row].type),
+    )
+  ) {
+    return false
+  }
+
   if (apply) {
     const selection = tr.selection
     // Read before the steps, which clear them.
     const storedMarks = tr.storedMarks
 
-    moveRows(tr, table.start, rows, order)
+    moveRows(tr, table.node, table.start, order)
     tr.setSelection(moveSelection(tr.doc, selection, table.start, rows, order))
 
     if (selection.empty && storedMarks) {
@@ -159,9 +170,12 @@ export function sortRowsByColumn(
 /**
  * Puts the rows in `order` with as few moves as possible. Rows that keep their index stay,
  * header rows among them, and so do the rows of a longest run that is already in order
- * between them. Every other row is deleted and inserted at its new place.
+ * between them. Every other row is deleted and inserted at its new place. A table whose
+ * schema rejects it without those rows, such as one with a fixed row count, gets all its rows
+ * in one replacement.
  */
-function moveRows(tr: Transaction, tableStart: number, rows: PMNode[], order: number[]) {
+function moveRows(tr: Transaction, table: PMNode, tableStart: number, order: number[]) {
+  const rows = Array.from({ length: table.childCount }, (_, row) => table.child(row))
   const fixed = rows.map((_, row) => order[row] === row)
   // How many rows that keep their index come before each index, counted once for all rows.
   const fixedBefore: number[] = []
@@ -180,7 +194,23 @@ function moveRows(tr: Transaction, tableStart: number, rows: PMNode[], order: nu
     ...rows.map((_, row) => row).filter(row => fixed[row]),
     ...longestIncreasingSubsequence(candidates),
   ])
-  let pos = tableStart + rows.reduce((size, row) => size + row.nodeSize, 0)
+
+  if (
+    !acceptsChildTypes(
+      table,
+      rows.filter((_, row) => staying.has(row)).map(row => row.type),
+    )
+  ) {
+    tr.replaceWith(
+      tableStart,
+      tableStart + table.content.size,
+      order.map(row => rows[row]),
+    )
+
+    return
+  }
+
+  let pos = tableStart + table.content.size
 
   // From the end, so the positions of the rows before stay valid.
   for (let row = rows.length - 1; row >= 0; row -= 1) {
