@@ -36,7 +36,7 @@ The sort key is the whole text of the cell in that column, all paragraphs joined
 
 ## When sorting does nothing
 
-`sortByColumn()` returns `false` and changes nothing when the table has a cell that spans several rows, because the rows of that cell cannot move apart. It also returns `false` when the rows are already in that order, or when `index` is not a column of the table. In a collaborative editor it always returns `false`, see [Collaboration](#collaboration).
+`sortByColumn()` returns `false` and changes nothing when the table has a cell that spans several rows, because the rows of that cell cannot move apart. It also returns `false` when the rows are already in that order, when your table schema does not allow the new order of rows, or when `index` is not a column of the table. In a collaborative editor it always returns `false`, see [Collaboration](#collaboration).
 
 So a Sort A to Z button that asks `editor.can().sortByColumn({ index: 0 })` is disabled while the table is sorted A to Z.
 
