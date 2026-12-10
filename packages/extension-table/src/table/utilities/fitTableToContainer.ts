@@ -33,9 +33,8 @@ export function fitTableToContainer(tr: Transaction, apply: boolean): boolean {
     const shares = getRelativeShares(widths)
     // Scale by the count of stored widths so the average share is whole and survives rounding.
     // Without any stored width, every share is 1 already.
-    const scale = widths.some(width => width === undefined)
-      ? Math.max(1, widths.filter(width => width !== undefined && width > 0).length)
-      : 1
+    const storedCount = widths.filter(width => width !== undefined && width > 0).length
+    const scale = storedCount < widths.length ? Math.max(1, storedCount) : 1
 
     writeColumnWidths(
       tr,
