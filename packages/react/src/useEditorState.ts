@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
 import { circularDeepEqual } from 'fast-equals'
-import { useDebugValue, useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useDebugValue, useEffect, useLayoutEffect, useState } from 'react'
 import { useSyncExternalStoreWithSelector } from 'use-sync-external-store/shim/with-selector.js'
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
@@ -9,6 +9,8 @@ export type EditorStateSnapshot<TEditor extends Editor | null = Editor | null> =
   editor: TEditor
   transactionNumber: number
 }
+
+const serverSnapshot: EditorStateSnapshot<null> = { editor: null, transactionNumber: 0 }
 
 export type UseEditorStateOptions<
   TSelectorResult,
@@ -70,7 +72,7 @@ class EditorStateManager<TEditor extends Editor | null = Editor | null> {
    * Always disable the editor on the server-side.
    */
   getServerSnapshot(): EditorStateSnapshot<null> {
-    return { editor: null, transactionNumber: 0 }
+    return serverSnapshot
   }
 
   /**
@@ -167,19 +169,35 @@ export function useEditorState<TSelectorResult>(
     | UseEditorStateOptions<TSelectorResult, Editor | null>,
 ): TSelectorResult | null {
   const [editorStateManager] = useState(() => new EditorStateManager(options.editor))
+  const { editor } = options
+  const selector = options.selector as UseEditorStateOptions<
+    TSelectorResult,
+    Editor | null
+  >['selector']
+
+  // The stored snapshot keeps the old editor until the new one sends a transaction
+  const selectWithCurrentEditor = useCallback(
+    (snapshot: EditorStateSnapshot<Editor | null>) =>
+      selector(
+        snapshot.editor === editor || snapshot === serverSnapshot
+          ? snapshot
+          : { ...snapshot, editor },
+      ),
+    [selector, editor],
+  )
 
   // Using the `useSyncExternalStore` hook to sync the editor instance with the component state
   const selectedState = useSyncExternalStoreWithSelector(
     editorStateManager.subscribe,
     editorStateManager.getSnapshot,
     editorStateManager.getServerSnapshot,
-    options.selector as UseEditorStateOptions<TSelectorResult, Editor | null>['selector'],
+    selectWithCurrentEditor,
     options.equalityFn ?? circularDeepEqual,
   )
 
   useIsomorphicLayoutEffect(() => {
-    return editorStateManager.watch(options.editor)
-  }, [options.editor, editorStateManager])
+    return editorStateManager.watch(editor)
+  }, [editor, editorStateManager])
 
   useDebugValue(selectedState)
 
