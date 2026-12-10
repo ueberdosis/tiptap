@@ -10,13 +10,13 @@ TableRow is the node for a row of a table. It holds the cells and header cells o
 import { TableRow } from '@tiptap/extension-table/row'
 ```
 
-The node is named `tableRow` and renders as `<tr>`. Its content is `(tableCell | tableHeader)*`, so a row holds cells and header cells in any order. To allow only ordinary cells, see [Tables without header cells](../rows-and-columns/header-cells.md#tables-without-header-cells).
+The node is named `tableRow` and renders as `<tr>`. Its content is `(tableCell | tableHeader)*`, so a row holds cells and header cells in any order. To allow only ordinary cells, see [Tables without header cells](../cells/header-cells.md#tables-without-header-cells).
 
 ## Attributes
 
-| Attribute   | Type                                                                        | Default | HTML                                                                                            | Description                                                                          |
-| ----------- | --------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `rowHeight` | `{ rule: 'auto' } \| { rule: 'atLeast' \| 'exact', value: number } \| null` | `null`  | `data-tt-height-rule` on `<tr>`, plus `height` and `--tt-table-row-exact-height` in its `style` | The row's height in pixels, with its rule. See [Row heights](../size/row-heights.md) |
+| Attribute   | Type                                                                        | Default | HTML                                                                                            | Description                                                                  |
+| ----------- | --------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `rowHeight` | `{ rule: 'auto' } \| { rule: 'atLeast' \| 'exact', value: number } \| null` | `null`  | `data-tt-height-rule` on `<tr>`, plus `height` and `--tt-table-row-exact-height` in its `style` | The row's height in pixels, with its rule. See [Heights](../size/heights.md) |
 
 ## Options
 

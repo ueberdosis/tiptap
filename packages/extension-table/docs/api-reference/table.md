@@ -21,18 +21,18 @@ The node is named `table` and renders as `<table>`. It holds one or more rows.
 
 Pass options under `table` in `TableKit.configure()`, such as `TableKit.configure({ table: { resizable: true } })`, or to `Table.configure()`.
 
-| Option                    | Type                         | Default     | Description                                                                                                                                                      |
-| ------------------------- | ---------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HTMLAttributes`          | `Record<string, any>`        | `{}`        | Attributes for the `<table>` element, in the editor and in `getHTML()`. See [Style tables](../guides/style.md)                                                   |
-| `resizable`               | `boolean`                    | `false`     | Lets the user drag column borders. See [Let users resize columns](../size/widths.md#let-users-resize-columns)                                                    |
-| `rowResizable`            | `boolean`                    | `false`     | Lets the user drag the bottom edge of a row, and double-click it to remove the height. See [Let users resize rows](../size/row-heights.md#let-users-resize-rows) |
-| `cellMinWidth`            | `number`                     | `25`        | The smallest width in pixels the user can drag a column to. See [Table and column widths](../size/widths.md)                                                     |
-| `handleWidth`             | `number`                     | `5`         | How close to a border, in pixels, the pointer has to be to start a resize                                                                                        |
-| `lastColumnResizable`     | `boolean`                    | `true`      | Whether the right border of the last column can be dragged. See [Table and column widths](../size/widths.md)                                                     |
-| `allowTableNodeSelection` | `boolean`                    | `false`     | Keeps a node selection of the whole table as one node, instead of turning it into a selection of all its cells. See [Select cells](../cells/select.md)           |
-| `markCursorCell`          | `boolean`                    | `false`     | Marks the cell with the cursor with `data-tt-cursor-cell`, so your CSS can highlight it. See [Style tables](../guides/style.md)                                  |
-| `renderWrapper`           | `boolean`                    | `false`     | Wraps each table in `<div class="tableWrapper">` in `getHTML()`. See [HTML and Markdown](../guides/html-and-markdown.md)                                         |
-| `View`                    | A node view class, or `null` | `TableView` | The class that renders the table in the editor. See [Custom table view](../guides/custom-view.md)                                                                |
+| Option                    | Type                         | Default     | Description                                                                                                                                                  |
+| ------------------------- | ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `HTMLAttributes`          | `Record<string, any>`        | `{}`        | Attributes for the `<table>` element, in the editor and in `getHTML()`. See [Style tables](../guides/style.md)                                               |
+| `resizable`               | `boolean`                    | `false`     | Lets the user drag column borders. See [Let users resize columns](../size/widths.md#let-users-resize-columns)                                                |
+| `rowResizable`            | `boolean`                    | `false`     | Lets the user drag the bottom edge of a row, and double-click it to remove the height. See [Let users resize rows](../size/heights.md#let-users-resize-rows) |
+| `cellMinWidth`            | `number`                     | `25`        | The smallest width in pixels the user can drag a column to. See [Table and column widths](../size/widths.md)                                                 |
+| `handleWidth`             | `number`                     | `5`         | How close to a border, in pixels, the pointer has to be to start a resize                                                                                    |
+| `lastColumnResizable`     | `boolean`                    | `true`      | Whether the right border of the last column can be dragged. See [Table and column widths](../size/widths.md)                                                 |
+| `allowTableNodeSelection` | `boolean`                    | `false`     | Keeps a node selection of the whole table as one node, instead of turning it into a selection of all its cells. See [Select cells](../cells/select.md)       |
+| `markCursorCell`          | `boolean`                    | `false`     | Marks the cell with the cursor with `data-tt-cursor-cell`, so your CSS can highlight it. See [Style tables](../guides/style.md)                              |
+| `renderWrapper`           | `boolean`                    | `false`     | Wraps each table in `<div class="tableWrapper">` in `getHTML()`. See [HTML and Markdown](../guides/html-and-markdown.md)                                     |
+| `View`                    | A node view class, or `null` | `TableView` | The class that renders the table in the editor. See [Custom table view](../guides/custom-view.md)                                                            |
 
 ## Attributes
 
@@ -65,9 +65,9 @@ Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or
 | `moveColumn()`               | Moves a column to another index                                    | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#movecolumn)      |
 | `duplicateRow()`             | Inserts a copy of a row after it                                   | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicaterow)    |
 | `duplicateColumn()`          | Inserts a copy of a column after it                                | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicatecolumn) |
-| `toggleHeaderRow()`          | Turns the first row into header cells, or back                     | [Header cells](../rows-and-columns/header-cells.md#toggleheaderrow)             |
-| `toggleHeaderColumn()`       | Turns the first column into header cells, or back                  | [Header cells](../rows-and-columns/header-cells.md#toggleheadercolumn)          |
-| `toggleHeaderCell()`         | Turns the selected cells into header cells, or back                | [Header cells](../rows-and-columns/header-cells.md#toggleheadercell)            |
+| `toggleHeaderRow()`          | Turns the first row into header cells, or back                     | [Header cells](../cells/header-cells.md#toggleheaderrow)                        |
+| `toggleHeaderColumn()`       | Turns the first column into header cells, or back                  | [Header cells](../cells/header-cells.md#toggleheadercolumn)                     |
+| `toggleHeaderCell()`         | Turns the selected cells into header cells, or back                | [Header cells](../cells/header-cells.md#toggleheadercell)                       |
 | `setRowResizeBelowContent()` | Lets rows of the table get smaller than their content, or stops it | [Clipped content](../size/clipped-content.md#setrowresizebelowcontent)          |
 | `selectRow()`                | Selects every cell of a row                                        | [Select](../cells/select.md#selectrow)                                          |
 | `selectColumn()`             | Selects every cell of a column                                     | [Select](../cells/select.md#selectcolumn)                                       |

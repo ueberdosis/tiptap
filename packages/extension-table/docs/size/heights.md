@@ -1,4 +1,4 @@
-# Row heights
+# Heights
 
 A row is as tall as its content until you give it a height. The height is at least a number of pixels or exactly that many, and the user can drag it with row resizing on.
 

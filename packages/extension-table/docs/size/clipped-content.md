@@ -15,7 +15,7 @@ TableKit.configure({
 })
 ```
 
-Each cell then puts its content into a `<div data-tt-cell-content>`, which cuts off what does not fit in a row with an [exact height](./row-heights.md#set-the-height-of-a-row). Rows with another rule are not affected. The cut-off text stays in the document and in `getHTML()`, and the user can still move the cursor into it.
+Each cell then puts its content into a `<div data-tt-cell-content>`, which cuts off what does not fit in a row with an [exact height](./heights.md#set-the-height-of-a-row). Rows with another rule are not affected. The cut-off text stays in the document and in `getHTML()`, and the user can still move the cursor into it.
 
 Some content is never cut off:
 
@@ -28,7 +28,7 @@ Because the wrapper puts the content one level deeper, select paragraphs as `td 
 
 ## Let users drag a row below its content
 
-A row dragged with [row resizing](./row-heights.md#let-users-resize-rows) gets an `atLeast` height, so it stays as tall as its content. Only a row that is already exact stays exact and can be dragged smaller. To let the user drag any row smaller, turn on `rowResizeBelowContent` for the selected table, or the table around the selection:
+A row dragged with [row resizing](./heights.md#let-users-resize-rows) gets an `atLeast` height, so it stays as tall as its content. Only a row that is already exact stays exact and can be dragged smaller. To let the user drag any row smaller, turn on `rowResizeBelowContent` for the selected table, or the table around the selection:
 
 ```ts
 editor.commands.setRowResizeBelowContent(true)

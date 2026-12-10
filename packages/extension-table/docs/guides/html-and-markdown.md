@@ -30,7 +30,7 @@ The height of a row is stored on the row:
 | `colwidth`  | cell | `[180]`, `[180, 120]` for a cell across two columns, or `null` |
 | `rowHeight` | row  | `{ rule: 'exact', value: 40 }` or `null`                       |
 
-[Table and column widths](../size/widths.md) and [Row heights](../size/row-heights.md) explain how each value changes the table.
+[Table and column widths](../size/widths.md) and [Heights](../size/heights.md) explain how each value changes the table.
 
 ## Widths in HTML
 
@@ -116,16 +116,16 @@ editor.commands.fixTables()
 
 With the [Markdown](/editor/markdown) extension, tables are read from and written to GitHub Flavored Markdown tables. A Markdown table has a header row and plain cells, so writing a table changes some content, as this table shows:
 
-| Editor table                                                     | In Markdown                                                                                                                                        |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Header cells                                                     | Only a header row is kept. Header cells elsewhere, such as a header column, become ordinary cells. A table without a header row gets an empty one. |
-| Alignment (`align`)                                              | Kept, taken from the first cell of the column that has one.                                                                                        |
-| Cell with several paragraphs or line breaks                      | One line, with `<br>` between the lines. Reading restores the breaks in the browser. On a server without `DOMParser`, `<br>` stays text.           |
-| Merged cell                                                      | One ordinary cell, so cells after it move to the left. Rows with fewer cells are padded with empty ones.                                           |
-| Pipe character in a cell                                         | Written as `\|`.                                                                                                                                   |
-| Several spaces in a row                                          | One space, also inside inline code. Spaces at the start and end of a cell are left out.                                                            |
-| Formatting Markdown has no syntax for                            | Left out, such as a text color. The text stays.                                                                                                    |
-| Row heights and column widths                                    | Left out.                                                                                                                                          |
+| Editor table                                                                      | In Markdown                                                                                                                                        |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header cells                                                                      | Only a header row is kept. Header cells elsewhere, such as a header column, become ordinary cells. A table without a header row gets an empty one. |
+| Alignment (`align`)                                                               | Kept, taken from the first cell of the column that has one.                                                                                        |
+| Cell with several paragraphs or line breaks                                       | One line, with `<br>` between the lines. Reading restores the breaks in the browser. On a server without `DOMParser`, `<br>` stays text.           |
+| Merged cell                                                                       | One ordinary cell, so cells after it move to the left. Rows with fewer cells are padded with empty ones.                                           |
+| Pipe character in a cell                                                          | Written as `\|`.                                                                                                                                   |
+| Several spaces in a row                                                           | One space, also inside inline code. Spaces at the start and end of a cell are left out.                                                            |
+| Formatting Markdown has no syntax for                                             | Left out, such as a text color. The text stays.                                                                                                    |
+| Row heights and column widths                                                     | Left out.                                                                                                                                          |
 | `verticalAlign`, `backgroundColor`, `padding`, `borders`, `colspan` and `rowspan` | Left out.                                                                                                                                          |
 
 A Markdown table becomes a table with a header row of `tableHeader` cells.

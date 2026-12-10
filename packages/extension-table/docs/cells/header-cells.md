@@ -14,7 +14,7 @@ A header cell has the same attributes as an ordinary cell, so a cell keeps its c
 editor.chain().focus().toggleHeaderRow().run()
 ```
 
-The command acts on the first row of the table the cursor is in, not on the row of the cursor. A table from `insertTable()` starts with a header row unless you pass `withHeaderRow: false`, as [Insert a table](./add-and-delete.md#insert-a-table) shows.
+The command acts on the first row of the table the cursor is in, not on the row of the cursor. A table from `insertTable()` starts with a header row unless you pass `withHeaderRow: false`, as [Insert a table](../rows-and-columns/add-and-delete.md#insert-a-table) shows.
 
 ## Header column
 
@@ -28,7 +28,7 @@ When a table has both a header row and a header column, the top-left cell belong
 
 ## Single header cells
 
-`toggleHeaderCell()` turns the selected cells into header cells, anywhere in the table. When some of them are header cells already, it turns only those back into ordinary cells and leaves the others as they are. Without a [cell selection](../cells/select.md), it acts on the cell of the cursor.
+`toggleHeaderCell()` turns the selected cells into header cells, anywhere in the table. When some of them are header cells already, it turns only those back into ordinary cells and leaves the others as they are. Without a [cell selection](./select.md), it acts on the cell of the cursor.
 
 ```ts
 editor.chain().focus().toggleHeaderCell().run()

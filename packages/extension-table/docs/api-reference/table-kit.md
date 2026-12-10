@@ -26,7 +26,7 @@ Each key takes the options of its node:
 
 Set a key to `false` to leave that node out. A table holds rows and a row holds cells, so without `table`, `tableRow` or `tableCell` and without a replacement, the editor has no valid table.
 
-Two things depend on TableHeader. The content of TableRow names `tableHeader`, and `insertTable()` with `withHeaderRow: true`, the default, makes header cells. To build tables without header cells, leave out `tableHeader` and replace `tableRow` with a row of only ordinary cells, as [Tables without header cells](../rows-and-columns/header-cells.md#tables-without-header-cells) shows.
+Two things depend on TableHeader. The content of TableRow names `tableHeader`, and `insertTable()` with `withHeaderRow: true`, the default, makes header cells. To build tables without header cells, leave out `tableHeader` and replace `tableRow` with a row of only ordinary cells, as [Tables without header cells](../cells/header-cells.md#tables-without-header-cells) shows.
 
 ## Use an extended node
 
