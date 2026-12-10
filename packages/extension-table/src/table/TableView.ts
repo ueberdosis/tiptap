@@ -51,6 +51,15 @@ export interface TableViewOptions {
    * Renders the HTML attributes of the table element for a node. With it, a change of the
    * table's attributes updates the view in place. Without it, the view is created again,
    * and whatever a subclass added to it is lost.
+   *
+   * The Table extension passes one to its `View` that renders what `getHTML()` would.
+   *
+   * @param node - The table node after the change.
+   * @returns The attributes for the `<table>` element, with its `style` as one string.
+   * @example
+   * new TableView(node, 25, view, {}, {
+   *   renderHTMLAttributes: next => ({ class: 'my-table', 'data-rows': next.childCount }),
+   * })
    */
   renderHTMLAttributes?: (node: PMNode) => Record<string, any>
 }
