@@ -1,7 +1,9 @@
 import {
   type Extensions,
+  type NodeWithPos,
   combineTransactionSteps,
   Extension,
+  findChildren,
   findChildrenInRange,
   getChangedRanges,
   splitExtensions,
@@ -10,14 +12,13 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import { Fragment, Slice } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { AttrStep } from '@tiptap/pm/transform'
 import { v4 as uuidv4 } from 'uuid'
 
-import { canSetNodeAttributes } from './helpers/canSetNodeAttributes.js'
-import { createContentValidator } from './helpers/createContentValidator.js'
-import { findChildrenNeedingId } from './helpers/findChildrenNeedingId.js'
 import { findDuplicates } from './helpers/findDuplicates.js'
 import { findRepairedParents } from './helpers/findRepairedParents.js'
-import { splitByAttributeAccess } from './helpers/splitByAttributeAccess.js'
+import { giveUniqueIds } from './helpers/giveUniqueIds.js'
+import { setNodeId } from './helpers/setNodeId.js'
 import { updatePrependedTextblockIds } from './helpers/updatePrependedTextblockIds.js'
 
 export type UniqueIDGenerationContext = {
@@ -147,16 +148,12 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
       const { tr, doc } = state
       const types = resolveTypes(this.options.types, this.editor.extensionManager.extensions)
       const { attributeName, generateID } = this.options
-      // Skip nodes ProseMirror won't let us change, so invalid content can't crash the editor
-      const { writable: nodesWithoutId } = splitByAttributeAccess(doc, node => {
+      const nodesWithoutId = findChildren(doc, node => {
         return types.includes(node.type.name) && node.attrs[attributeName] === null
       })
 
       nodesWithoutId.forEach(({ node, pos }) => {
-        tr.setNodeMarkup(pos, undefined, {
-          ...node.attrs,
-          [attributeName]: generateID({ node, pos }),
-        })
+        setNodeId(tr, pos, attributeName, generateID({ node, pos }))
       })
 
       tr.setMeta('addToHistory', false)
@@ -243,41 +240,17 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
             if (extensionStorage.needsInitialIdGeneration) {
               extensionStorage.needsInitialIdGeneration = false
 
-              // Run full-document ID creation after the first Yjs sync.
-              // Use a seen-set so only the second+ occurrence of a duplicated
-              // ID is regenerated, preserving one existing ID per value.
+              // Run full-document ID creation after the first Yjs sync
               const { tr } = newState
-              const { attributeName, generateID } = this.options
-              const { writable, locked } = splitByAttributeAccess(newState.doc, node =>
-                types.includes(node.type.name),
-              )
-              const seen = new Set<string>()
+              const allNodes = findChildren(newState.doc, node => types.includes(node.type.name))
 
-              // Reserve the IDs that can't change so the writable duplicate gets a new one
-              locked.forEach(({ node }) => {
-                if (node.attrs[attributeName] !== null) {
-                  seen.add(node.attrs[attributeName])
-                }
-              })
-
-              writable.forEach(({ node, pos }) => {
-                const currentId = node.attrs[attributeName]
-
-                if (currentId === null || seen.has(currentId)) {
-                  tr.setNodeMarkup(pos, undefined, {
-                    ...node.attrs,
-                    [attributeName]: generateID({ node, pos }),
-                  })
-                } else {
-                  seen.add(currentId)
-                }
-              })
+              giveUniqueIds(tr, allNodes, this.options)
 
               if (!tr.steps.length) {
                 return
               }
 
-              // Restore stored marks since setNodeMarkup resets them
+              // Adding steps resets the stored marks
               tr.setStoredMarks(newState.tr.storedMarks)
               // Mark this transaction as coming from UniqueID to prevent
               // infinite loops with other extensions (e.g., TrailingNode)
@@ -304,23 +277,7 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
           // get changed ranges based on the old state
           const changes = getChangedRanges(transform)
 
-          // Skip nodes ProseMirror won't let us change, so invalid content can't crash the editor
-          const hasValidContent = createContentValidator()
-          const canSet = (pos: number) =>
-            canSetNodeAttributes(docAfterPrepend, pos, hasValidContent)
-          const setNewId = (node: PMNode, pos: number) => {
-            tr.setNodeMarkup(pos, undefined, {
-              ...node.attrs,
-              [attributeName]: generateID({ node, pos }),
-            })
-          }
-          const assignNewId = (node: PMNode, pos: number) => {
-            if (canSet(pos)) {
-              setNewId(node, pos)
-            }
-          }
-
-          changes.forEach(({ oldRange, newRange }) => {
+          changes.forEach(({ newRange }) => {
             const newNodes = findChildrenInRange(docAfterPrepend, newRange, node => {
               return types.includes(node.type.name)
             })
@@ -337,7 +294,7 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
               const id = tr.doc.nodeAt(pos)?.attrs[attributeName]
 
               if (id === null) {
-                assignNewId(node, pos)
+                setNodeId(tr, pos, attributeName, generateID({ node, pos }))
 
                 return
               }
@@ -353,22 +310,19 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
                   return
                 }
 
-                if (![nextNode.pos, pos].every(canSet)) {
+                const generatedId = generateID({ node, pos })
+                const steps = [
+                  new AttrStep(nextNode.pos, attributeName, id),
+                  new AttrStep(pos, attributeName, generatedId),
+                ]
+
+                // Move the ID only if both nodes can change
+                if (steps.some(step => step.apply(tr.doc).failed)) {
                   return
                 }
 
-                tr.setNodeMarkup(nextNode.pos, undefined, {
-                  ...nextNode.node.attrs,
-                  [attributeName]: id,
-                })
+                steps.forEach(step => tr.step(step))
                 newIds[i + 1] = id
-
-                const generatedId = generateID({ node, pos })
-
-                tr.setNodeMarkup(pos, undefined, {
-                  ...node.attrs,
-                  [attributeName]: generatedId,
-                })
                 newIds[i] = generatedId
 
                 return tr
@@ -382,31 +336,32 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
               const newNode = deleted && duplicatedNewIds.includes(id)
 
               if (newNode) {
-                assignNewId(node, pos)
+                setNodeId(tr, pos, attributeName, generateID({ node, pos }))
+              }
+            })
+          })
+
+          // Children of a repaired parent can sit outside the changed ranges
+          const oldRanges = changes.map(({ oldRange }) => oldRange)
+
+          findRepairedParents(oldState.doc, docAfterPrepend, mapping, oldRanges).forEach(start => {
+            const { parent } = tr.doc.resolve(start)
+            const children: NodeWithPos[] = []
+
+            parent.forEach((node, offset) => {
+              if (types.includes(node.type.name)) {
+                children.push({ node, pos: start + offset })
               }
             })
 
-            // Children of a repaired parent can sit outside the changed range
-            findRepairedParents(
-              oldState.doc,
-              docAfterPrepend,
-              mapping,
-              oldRange,
-              hasValidContent,
-            ).forEach(start => {
-              // Read from `tr.doc` to see the IDs already set above
-              findChildrenNeedingId(tr.doc, start, types, attributeName, canSet).forEach(
-                ({ node, pos }) => setNewId(node, pos),
-              )
-            })
+            giveUniqueIds(tr, children, this.options)
           })
 
           if (!tr.steps.length) {
             return
           }
 
-          // `tr.setNodeMarkup` resets the stored marks
-          // so we'll restore them if they exist
+          // Adding steps resets the stored marks
           tr.setStoredMarks(newState.tr.storedMarks)
 
           // Mark this transaction as coming from UniqueID
