@@ -60,6 +60,7 @@ import { distributeColumns } from './utilities/distributeColumns.js'
 import { fitTableToContainer } from './utilities/fitTableToContainer.js'
 import { fitTableToContents } from './utilities/fitTableToContents.js'
 import { getRelativeWidth } from './utilities/getRelativeWidth.js'
+import { joinStyles } from './utilities/joinStyles.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import { markCursorCell } from './utilities/markCursorCell.js'
 import { moveLine } from './utilities/moveLine.js'
@@ -1248,20 +1249,26 @@ export const Table = Node.create<TableOptions>({
 
     return ({ node, view, HTMLAttributes }) => {
       // Padding and borders are no rendered attributes, as `renderHTML` adds them to the style.
-      const customProperties = tableCustomProperties(node)
-      const mergedAttributes = mergeAttributes(
-        this.options.HTMLAttributes,
-        HTMLAttributes,
-        customProperties ? { style: customProperties } : {},
-      )
+      // The styles are joined, not merged, so TableView can keep their cascade.
+      const mergedAttributes = {
+        ...mergeAttributes(this.options.HTMLAttributes, HTMLAttributes),
+        style: joinStyles(
+          this.options.HTMLAttributes.style,
+          HTMLAttributes.style,
+          tableCustomProperties(node),
+        ),
+      }
 
       return new View(node, this.options.cellMinWidth, view, mergedAttributes, {
         defaultCellMinWidth: this.options.defaultCellMinWidth ?? this.options.cellMinWidth,
-        renderHTMLAttributes: next =>
-          mergeAttributes(
-            this.options.HTMLAttributes,
-            getRenderedAttributes(next, this.editor.extensionManager.attributes),
-          ),
+        renderHTMLAttributes: next => {
+          const rendered = getRenderedAttributes(next, this.editor.extensionManager.attributes)
+
+          return {
+            ...mergeAttributes(this.options.HTMLAttributes, rendered),
+            style: joinStyles(this.options.HTMLAttributes.style, rendered.style),
+          }
+        },
       }) as NodeView
     }
   },
