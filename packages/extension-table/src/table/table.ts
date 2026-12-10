@@ -54,7 +54,6 @@ import { duplicateLine } from './utilities/duplicateLine.js'
 import { getSelectedCells } from './utilities/getSelectedCells.js'
 import { isCellSelection } from './utilities/isCellSelection.js'
 import { isCollaborative } from './utilities/isCollaborative.js'
-import { joinStyles } from './utilities/joinStyles.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import { markCursorCell } from './utilities/markCursorCell.js'
 import { moveLine } from './utilities/moveLine.js'
@@ -62,6 +61,7 @@ import renderTableToMarkdown, { preprocessTablePipes } from './utilities/markdow
 import { positionInTable } from './utilities/positionInTable.js'
 import { setTableAttribute } from './utilities/setTableAttribute.js'
 import { tableCustomProperties } from './utilities/tableCustomProperties.js'
+import { tableViewStyle } from './utilities/tableViewStyle.js'
 import { updateSelectedCells } from './utilities/updateSelectedCells.js'
 import { preserveCellSelectionOnContextMenu } from './utilities/preserveCellSelectionOnContextMenu.js'
 import { runOnCurrentState } from './utilities/runOnCurrentState.js'
@@ -1113,11 +1113,7 @@ export const Table = Node.create<TableOptions>({
     return ({ node, view, HTMLAttributes }) => {
       // Padding and borders are no rendered attributes, as `renderHTML` adds them to the style.
       // The styles are joined, not merged, so TableView can keep their cascade.
-      const style = joinStyles(
-        this.options.HTMLAttributes.style,
-        HTMLAttributes.style,
-        tableCustomProperties(node),
-      )
+      const style = tableViewStyle(node, this.options.HTMLAttributes.style, HTMLAttributes.style)
       const mergedAttributes = {
         ...mergeAttributes(this.options.HTMLAttributes, HTMLAttributes),
         ...(style ? { style } : {}),
