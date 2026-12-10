@@ -662,3 +662,27 @@ describe('sortByColumn', () => {
     expect(sort!.mapping.mapResult(inHeader).deleted).toBe(false)
   })
 })
+
+describe('sortByColumn with a table schema that fixes the rows', () => {
+  it('sorts a table with a fixed row count in one replacement', () => {
+    const editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.extend({ content: 'tableRow tableRow tableRow' }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: table(row('c'), row('b'), row('a')),
+    })
+
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.sortByColumn({ index: 0 })).toBe(true)
+    expect(editor.state.doc.childCount).toBe(1)
+    expect(grid(editor)).toEqual(['a', 'b', 'c'])
+    editor.destroy()
+  })
+})
