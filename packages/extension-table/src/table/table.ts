@@ -1250,13 +1250,14 @@ export const Table = Node.create<TableOptions>({
     return ({ node, view, HTMLAttributes }) => {
       // Padding and borders are no rendered attributes, as `renderHTML` adds them to the style.
       // The styles are joined, not merged, so TableView can keep their cascade.
+      const style = joinStyles(
+        this.options.HTMLAttributes.style,
+        HTMLAttributes.style,
+        tableCustomProperties(node),
+      )
       const mergedAttributes = {
         ...mergeAttributes(this.options.HTMLAttributes, HTMLAttributes),
-        style: joinStyles(
-          this.options.HTMLAttributes.style,
-          HTMLAttributes.style,
-          tableCustomProperties(node),
-        ),
+        ...(style ? { style } : {}),
       }
 
       return new View(node, this.options.cellMinWidth, view, mergedAttributes, {
@@ -1264,9 +1265,15 @@ export const Table = Node.create<TableOptions>({
         renderHTMLAttributes: next => {
           const rendered = getRenderedAttributes(next, this.editor.extensionManager.attributes)
 
+          const nextStyle = joinStyles(
+            this.options.HTMLAttributes.style,
+            rendered.style,
+            tableCustomProperties(next),
+          )
+
           return {
             ...mergeAttributes(this.options.HTMLAttributes, rendered),
-            style: joinStyles(this.options.HTMLAttributes.style, rendered.style),
+            ...(nextStyle ? { style: nextStyle } : {}),
           }
         },
       }) as NodeView

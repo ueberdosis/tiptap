@@ -1,6 +1,10 @@
-// Only a value that `parseTableWidth` reads as relative, not one such as `calc(100% - 2rem)`.
-const isPercentWidth = (declaration: string) =>
-  /^\s*width\s*:\s*[\d.]+%\s*(!important\s*)?$/i.test(declaration)
+// The values `parseTableWidth` reads as relative, not one such as `calc(100% - 2rem)`.
+const isPercentWidth = (declaration: string) => {
+  const match = /^\s*width\s*:(.*)$/i.exec(declaration)
+  const value = match?.[1].replace(/!\s*important\s*$/i, '').trim() ?? ''
+
+  return value.endsWith('%') && Number.isFinite(Number.parseFloat(value))
+}
 
 /**
  * Removes a percentage `width` from an inline style and keeps the other declarations. A table

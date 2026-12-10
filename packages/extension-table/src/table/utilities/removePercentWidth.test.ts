@@ -31,5 +31,7 @@ describe('removePercentWidth', () => {
 
   it('removes an important percentage width', () => {
     expect(removePercentWidth('width: 80% !important; color: red')).toBe('color: red')
+    expect(removePercentWidth('width: 80% ! important; color: red')).toBe('color: red')
+    expect(removePercentWidth('width: 5e1%; color: red')).toBe('color: red')
   })
 })
