@@ -274,6 +274,47 @@ describe('cell padding', () => {
     expect(element.querySelector('table')!.style.color).toBe('red')
   })
 
+  it('keeps the CSS cascade of HTMLAttributes.style next to padding and a node style', () => {
+    const element = document.createElement('div')
+    const StyledTable = Table.extend({
+      addAttributes() {
+        return { ...this.parent?.(), style: { default: null } }
+      },
+    })
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        StyledTable.configure({
+          resizable: true,
+          HTMLAttributes: { style: 'color: red !important; color: blue' },
+        }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: table('--tt-table-cell-padding-top: 4px'),
+    })
+    editor.commands.setTextSelection(IN_TABLE)
+
+    const shown = () => element.querySelector('table')!.style
+
+    expect(shown().color).toBe('red')
+
+    editor.commands.updateAttributes('table', { style: 'color: green' })
+
+    expect(shown().color).toBe('red')
+
+    editor.commands.setTableCellPadding({ top: 8 })
+
+    expect(shown().color).toBe('red')
+    expect(shown().getPropertyValue('--tt-table-cell-padding-top')).toBe('8px')
+  })
+
   it('shows the padding over an important one in HTMLAttributes.style, as getHTML() writes it', () => {
     const element = document.createElement('div')
     const override = '--tt-table-cell-padding-top: 8px !important'
