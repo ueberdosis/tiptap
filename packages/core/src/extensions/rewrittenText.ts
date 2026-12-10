@@ -5,6 +5,9 @@ const isHighSurrogate = (code: number) => code >= 0xd800 && code <= 0xdbff
 // Emoji count as part of a word, other symbols end it like punctuation
 const separatorPattern = /[\s\p{P}\p{Sm}\p{Sc}\p{Sk}]/u
 
+// An apostrophe before a letter belongs to the word
+const wordEndPattern = new RegExp(`(?!['’]\\p{L})${separatorPattern.source}`, 'u')
+
 export const isSeparator = (character: string) => separatorPattern.test(character)
 
 const lengthInUnits = (characters: readonly string[]) => characters.join('').length
@@ -85,18 +88,13 @@ export function findRewrittenStart(oldText: string, newText: string): number | n
   return length === null ? null : newText.length - lengthInUnits(reversedNew.slice(0, length))
 }
 
-/** Moves `end` to the end of a corrected word that a space or punctuation finishes, in the new text or right after it. Keeps `end` when the keyboard only added text. */
+/** Moves `end` to the end of a corrected word that a space or punctuation finishes, in the new text or right after it. */
 export function findCorrectedWordEnd(
-  oldText: string,
   newText: string,
   end: number,
   separatorFollows = false,
 ): number {
-  if (newText.startsWith(oldText)) {
-    return end
-  }
-
-  const wordRest = newText.slice(end).search(separatorPattern)
+  const wordRest = newText.slice(end).search(wordEndPattern)
 
   if (wordRest > 0) {
     return end + wordRest
@@ -109,6 +107,22 @@ export function findCorrectedWordEnd(
 /** Checks whether `character` ends a word. An empty string ends it too. */
 export const endsWord = (character: string) => !character || isSeparator(character)
 
+// An emoji is not part of a word that the keyboard completes
+const letterPattern = /[\p{L}\p{N}\p{M}]/u
+const lastLetterPattern = new RegExp(`${letterPattern.source}$`, 'u')
+
+export const endsWithLetter = (text: string) => lastLetterPattern.test(text)
+
+const finishedWordPattern = new RegExp(
+  `^(?:${letterPattern.source}|['’](?=\\p{L}))+(?=${wordEndPattern.source})`,
+  'u',
+)
+
+/** Returns the length of the letters at the start of `text` when a separator finishes them there, otherwise 0. */
+export function findFinishedWordLength(text: string): number {
+  return finishedWordPattern.exec(text)?.[0].length ?? 0
+}
+
 /** Counts the leading characters that `insertedText` shares with `deletedText`. */
 export function findRestoredLength(deletedText: string, insertedText: string): number {
   let length = 0
@@ -118,4 +132,13 @@ export function findRestoredLength(deletedText: string, insertedText: string): n
   }
 
   return isHighSurrogate(insertedText.charCodeAt(length - 1)) ? length - 1 : length
+}
+
+/** Checks whether `newText` brings deleted text back. `oldText` is the text with the deleted part. */
+export function isRestoredText(oldText: string, newText: string, isInsertion: boolean): boolean {
+  if (newText.startsWith(oldText) || oldText.startsWith(newText)) {
+    return true
+  }
+
+  return isInsertion && findRestoredLength(oldText, newText) > 0
 }

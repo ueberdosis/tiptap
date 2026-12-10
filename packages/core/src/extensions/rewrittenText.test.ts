@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import {
   findCorrectedWordEnd,
+  findFinishedWordLength,
   findRestoredLength,
   findRewrittenEnd,
   findRewrittenStart,
@@ -41,20 +42,36 @@ describe('findRewrittenStart', () => {
 
 describe('findCorrectedWordEnd', () => {
   it.each([
-    ['res', 'dress ', 4, 5],
-    ['o', 'lo ', 2, 2],
-    ['prose', 'prosex ', 5, 5],
-    ['prose', 'prosex', 5, 5],
-    ['prose', 'prasemirror', 5, 5],
-  ])('moves the end of %s in %s from %i to %i', (oldText, newText, end, wordEnd) => {
-    expect(findCorrectedWordEnd(oldText, newText, end)).toBe(wordEnd)
+    ['dress ', 4, 5],
+    ['lo ', 2, 2],
+    ['prasemirror', 5, 5],
+    ["shouldn't ", 7, 9],
+    ['hello. ', 4, 5],
+  ])('moves the end of the word in %s from %i to %i', (newText, end, wordEnd) => {
+    expect(findCorrectedWordEnd(newText, end)).toBe(wordEnd)
   })
 
+  it('uses a following space to end the word', () => {
+    expect(findCorrectedWordEnd('dress', 4, true)).toBe(5)
+  })
+})
+
+describe('findFinishedWordLength', () => {
   it.each([
-    ['res', 'dress', 4, 5],
-    ['prose', 'prosex', 5, 5],
-  ])('uses a following space to end %s in %s at %i', (oldText, newText, end, wordEnd) => {
-    expect(findCorrectedWordEnd(oldText, newText, end, true)).toBe(wordEnd)
+    ['s ', 1],
+    ['semirror.', 8],
+    [' mirror', 0],
+    ['mirror', 0],
+    ['😀 ', 0],
+    ['café!', 4],
+    ["'t ", 2],
+    ['’t ', 2],
+    ["s'x ", 3],
+    ["s' ", 1],
+    ["' ", 0],
+    ["s't", 0],
+  ])('finds the finished word in %s', (text, length) => {
+    expect(findFinishedWordLength(text)).toBe(length)
   })
 })
 

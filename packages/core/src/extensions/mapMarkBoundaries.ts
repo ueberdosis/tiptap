@@ -1,12 +1,16 @@
 import type { Transaction } from '@tiptap/pm/state'
-import type { Mark, Node as ProseMirrorNode } from '@tiptap/pm/model'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import { Mark } from '@tiptap/pm/model'
 
 import {
+  endsWithLetter,
   endsWord,
   findCorrectedWordEnd,
+  findFinishedWordLength,
   findRestoredLength,
   findRewrittenEnd,
   findRewrittenStart,
+  isRestoredText,
   isSeparator,
 } from './rewrittenText.js'
 
@@ -31,9 +35,21 @@ type CaretSuffixPosition = Pick<MarkBoundary, 'from' | 'deletedText' | 'deletedC
 
 export type PendingMarks = readonly MarkBoundary[]
 
+interface ChangedRange {
+  oldStart: number
+  oldEnd: number
+  newStart: number
+  /** Length of the new text that can hold the boundary. */
+  available: number
+  /** Whether added letters can complete the word before the boundary. */
+  canComplete: boolean
+}
+
 interface WordEnds {
   /** Whether the old word ends at the boundary. */
   endsOldText: boolean
+  /** Whether added letters can belong to the old word. */
+  completesWord: boolean
   /** Whether a space or punctuation follows the rewritten text. */
   separatorFollows: boolean
 }
@@ -44,6 +60,15 @@ const docAfter = (transaction: Transaction, index: number) =>
 const characterAfter = (doc: ProseMirrorNode, position: number) =>
   doc.resolve(position).nodeAfter?.text?.charAt(0) ?? ''
 
+const textBefore = (doc: ProseMirrorNode, position: number) =>
+  doc.resolve(position).nodeBefore?.text ?? ''
+
+function hasRequestedMarks(doc: ProseMirrorNode, position: number, marks: readonly Mark[]) {
+  const { nodeAfter, parent } = doc.resolve(position)
+
+  return Mark.sameSet(nodeAfter?.marks ?? [], parent.type.allowedMarks(marks))
+}
+
 function textAfter(transaction: Transaction, index: number, from: number, to: number): string {
   return docAfter(transaction, index).textBetween(from, to)
 }
@@ -51,15 +76,21 @@ function textAfter(transaction: Transaction, index: number, from: number, to: nu
 function findWordEnds(
   transaction: Transaction,
   index: number,
-  boundary: BoundaryPosition,
-  range: { oldEnd: number; newStart: number; available: number },
+  boundary: MarkBoundary,
+  range: ChangedRange,
 ): WordEnds {
-  const oldNext = characterAfter(transaction.docs[index], boundary.from)
-  const newNext = characterAfter(docAfter(transaction, index), range.newStart + range.available)
+  const oldDoc = transaction.docs[index]
+  const newDoc = docAfter(transaction, index)
+  const addedFrom = range.newStart + Math.min(boundary.from - range.oldStart, range.available)
 
   return {
-    endsOldText: boundary.from >= range.oldEnd && endsWord(oldNext),
-    separatorFollows: isSeparator(newNext),
+    endsOldText: boundary.from >= range.oldEnd && endsWord(characterAfter(oldDoc, boundary.from)),
+    // Text that already has the requested marks was typed after the toggle
+    completesWord:
+      range.canComplete &&
+      endsWithLetter(textBefore(oldDoc, boundary.from)) &&
+      !hasRequestedMarks(newDoc, addedFrom, boundary.marks),
+    separatorFollows: isSeparator(characterAfter(newDoc, range.newStart + range.available)),
   }
 }
 
@@ -68,18 +99,22 @@ function findRewrittenOffset(
   oldText: string,
   newText: string,
   restoring: boolean,
-  { endsOldText, separatorFollows }: WordEnds,
+  { endsOldText, completesWord, separatorFollows }: WordEnds,
 ): number | null {
   if (restoring) {
     return findRestoredLength(oldText, newText)
   }
 
+  if (endsOldText && newText.startsWith(oldText)) {
+    const addedText = newText.slice(oldText.length)
+
+    return oldText.length + (completesWord ? findFinishedWordLength(addedText) : 0)
+  }
+
   const end = findRewrittenEnd(oldText, newText)
 
   // A boundary inside the old word keeps its place, only the word end follows the correction
-  return end !== null && endsOldText
-    ? findCorrectedWordEnd(oldText, newText, end, separatorFollows)
-    : end
+  return end !== null && endsOldText ? findCorrectedWordEnd(newText, end, separatorFollows) : end
 }
 
 /** Keeps the rest of a deleted word while the keyboard inserts only its beginning again. */
@@ -106,8 +141,8 @@ function keepRestoring(
 function placeBoundary(
   transaction: Transaction,
   index: number,
-  boundary: BoundaryPosition,
-  range: { oldStart: number; oldEnd: number; newStart: number; available: number },
+  boundary: MarkBoundary,
+  range: ChangedRange,
 ): BoundaryPosition {
   const oldText =
     transaction.docs[index].textBetween(range.oldStart, boundary.from) + boundary.deletedText
@@ -125,6 +160,13 @@ function placeBoundary(
 
   const newText = textAfter(transaction, index, range.newStart, range.newStart + range.available)
   const restoring = boundary.deletedOffset > 0
+
+  if (restoring && !isRestoredText(oldText, newText, range.oldStart === range.oldEnd)) {
+    const withoutDeletedText = { ...boundary, deletedOffset: 0, deletedText: '' }
+
+    return placeBoundary(transaction, index, withoutDeletedText, range)
+  }
+
   // Positions only match characters in plain text
   const isPlainText = oldText.length === offset && newText.length === range.available
   const rewritten = isPlainText
@@ -148,12 +190,30 @@ function placeBoundary(
   )
 }
 
-function mapBoundary(pending: MarkBoundary, transaction: Transaction): MarkBoundary {
-  let position: BoundaryPosition = pending
+/** Checks whether a change rewrites the text before a boundary, inserts it again or adds text right at the boundary. */
+function changesTextAtBoundary(
+  { from, deletedOffset }: BoundaryPosition,
+  range: { oldStart: number; oldEnd: number; compositionEnd: number },
+): boolean {
+  const isInsertion = range.oldStart === range.oldEnd
+
+  if (from === range.oldStart) {
+    return isInsertion || deletedOffset > 0
+  }
+
+  return !isInsertion && from > range.oldStart && from <= range.compositionEnd
+}
+
+function mapBoundary(
+  pending: MarkBoundary,
+  transaction: Transaction,
+  canComplete: boolean,
+): MarkBoundary {
+  let position = pending
 
   for (const [index, map] of transaction.mapping.maps.entries()) {
-    const { from, deletedOffset } = position
-    let next: BoundaryPosition = { ...position, from: map.map(from, -1) }
+    const { from } = position
+    let next: MarkBoundary = { ...position, from: map.map(from, -1) }
     const caret = transaction.mapping.maps
       .slice(index + 1)
       .reduceRight(
@@ -163,24 +223,21 @@ function mapBoundary(pending: MarkBoundary, transaction: Transaction): MarkBound
 
     map.forEach((oldStart, oldEnd, newStart, newEnd) => {
       const compositionEnd = Math.max(oldEnd, map.invert().map(caret))
-      const containsBoundary = oldStart < oldEnd && from > oldStart && from <= compositionEnd
-      const restoresBoundary = deletedOffset > 0 && from === oldStart
 
-      if (containsBoundary || restoresBoundary) {
-        const available = Math.max(newEnd, caret) - newStart
-
-        next = placeBoundary(transaction, index, position, {
-          oldStart,
-          oldEnd,
-          newStart,
-          available,
-        })
+      if (!changesTextAtBoundary(position, { oldStart, oldEnd, compositionEnd })) {
+        return
       }
+
+      // The caret can sit after existing text that an insertion did not add
+      const end = oldStart === oldEnd ? newEnd : Math.max(newEnd, caret)
+      const range = { oldStart, oldEnd, newStart, available: end - newStart, canComplete }
+
+      next = { ...position, ...placeBoundary(transaction, index, position, range) }
     })
     position = next
   }
 
-  return { ...pending, ...position }
+  return position
 }
 
 /** Moves formatting after the caret through text that a composition replaced, deleted or inserted again. */
@@ -311,7 +368,6 @@ function forgetDeletedText(boundary: MarkBoundary, transaction: Transaction): Ma
 /** Keeps every boundary at or after the previous one, so each range of marks stays valid. */
 function keepBoundaryOrder(boundaries: PendingMarks): PendingMarks {
   let previous = 0
-  let previousInDocument = 0
 
   return boundaries.map(boundary => {
     // Deleted text after the caret has no place until the keyboard inserts it again
@@ -319,21 +375,20 @@ function keepBoundaryOrder(boundaries: PendingMarks): PendingMarks {
       return boundary
     }
 
-    // Text after the caret is still in the document, so deleted text before it does not count
-    const floor = boundary.afterCaret ? previousInDocument : previous - boundary.deletedOffset
-    const from = Math.max(boundary.from, floor)
-
-    previous = from + boundary.deletedOffset
-    previousInDocument = from
-    return { ...boundary, from }
+    previous = Math.max(boundary.from, previous)
+    return { ...boundary, from: previous }
   })
 }
 
 /** Maps requested formatting boundaries through a transaction that a composition dispatched. */
 export function mapMarkBoundaries(pending: PendingMarks, transaction: Transaction): PendingMarks {
+  const boundaries = pending.map(boundary => forgetDeletedText(boundary, transaction))
+  const newestToggle = boundaries.filter(boundary => !boundary.afterCaret).at(-1)
+  // Text that waits after the caret is the rest of the word, so added letters do not complete it
+  const isWordCut = boundaries.some(boundary => boundary.afterCaret && boundary.deletedText)
+
   return keepBoundaryOrder(
-    pending
-      .map(boundary => forgetDeletedText(boundary, transaction))
+    boundaries
       .map(boundary =>
         boundary.afterCaret
           ? keepAfterCompositionCaret(
@@ -341,7 +396,7 @@ export function mapMarkBoundaries(pending: PendingMarks, transaction: Transactio
               mapBoundaryAfterCaret(boundary, transaction),
               transaction,
             )
-          : mapBoundary(boundary, transaction),
+          : mapBoundary(boundary, transaction, boundary === newestToggle && !isWordCut),
       )
       .map(boundary => keepOutsideSurrogatePair(boundary, transaction.doc)),
   )

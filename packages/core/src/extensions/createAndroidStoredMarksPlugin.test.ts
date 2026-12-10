@@ -288,6 +288,92 @@ describe('Android stored mark boundaries', () => {
     expect(editor.getHTML()).toBe('<p>prose<strong>mirror </strong></p>')
   })
 
+  it.each([
+    ['acros', 6, 's ', '<p>across<strong> </strong></p>'],
+    ['acros', 1, 'across ', '<p>across<strong> </strong></p>'],
+    ['acros', 6, 's.', '<p>across<strong>.</strong></p>'],
+    ['acro', 5, 'ss ', '<p>across<strong> </strong></p>'],
+    ['succes', 7, 's ', '<p>success<strong> </strong></p>'],
+    ['don', 4, "'t ", "<p>don't<strong> </strong></p>"],
+    ['a𐐨', 4, 's ', '<p>a𐐨s<strong> </strong></p>'],
+  ])(
+    'keeps %s plain when the keyboard completes it (from %i with "%s")',
+    (word, from, text, html) => {
+      createEditor(`<p>${word}</p>`)
+      editor.commands.toggleBold()
+      // Gboard inserts the missing letters without the requested marks
+      reconcile(text, from, word.length + 1)
+
+      expect(editor.getHTML()).toBe(html)
+    },
+  )
+
+  it.each([
+    ['acrosz', 6, 6, 's ', '<p>across<strong> </strong></p>'],
+    ['adresz', 3, 6, 'dress ', '<p>address<strong> </strong></p>'],
+    ['adresz', 1, 6, 'address ', '<p>address<strong> </strong></p>'],
+  ])(
+    'keeps %s plain when the keyboard deletes text before it completes the word',
+    (word, from, to, text, html) => {
+      createEditor(`<p>${word}</p>`)
+      editor.commands.toggleBold()
+      replaceComposition(to, word.length + 1, '', to)
+      reconcile(text, from, to)
+
+      expect(editor.getHTML()).toBe(html)
+    },
+  )
+
+  it('keeps a completed bold word bold when the toggle turns bold off', () => {
+    createEditor('<p><strong>acros</strong></p>')
+    editor.commands.toggleBold()
+    reconcile('s ', 6, 6)
+
+    expect(editor.getHTML()).toBe('<p><strong>across</strong> </p>')
+  })
+
+  it.each([
+    ['an insertion', 7, 'mirror '],
+    ['a whole text replace', 1, 'prose mirror '],
+  ])('formats a word that the keyboard adds after a space (%s)', (_label, from, text) => {
+    createEditor('<p>prose x</p>')
+    editor.commands.setTextSelection(7)
+    editor.commands.toggleBold()
+    reconcile(text, from, 7)
+
+    expect(editor.getHTML()).toBe('<p>prose <strong>mirror </strong>x</p>')
+  })
+
+  it('formats a word that the keyboard adds after an emoji', () => {
+    createEditor('<p>prose 😀</p>')
+    editor.commands.toggleBold()
+    reconcile('mirror ', 9, 9)
+
+    expect(editor.getHTML()).toBe('<p>prose 😀<strong>mirror </strong></p>')
+  })
+
+  it('formats a new word when only its first part has the requested marks', () => {
+    createEditor()
+    editor.commands.toggleBold()
+    editor.view.dom.dispatchEvent(new CompositionEvent('compositionupdate'))
+    const word = editor.schema.text('mirror', [editor.schema.marks.bold.create()])
+    const transaction = editor.state.tr.replaceWith(6, 6, [word, editor.schema.text(' ')])
+
+    editor.view.dispatch(
+      transaction.setSelection(TextSelection.create(transaction.doc, 13)).setMeta('composition', 1),
+    )
+
+    expect(editor.getHTML()).toBe('<p>prose<strong>mirror </strong></p>')
+  })
+
+  it('formats an emoji and a space that the keyboard adds after the word', () => {
+    createEditor()
+    editor.commands.toggleBold()
+    reconcile('😀 ', 6, 6)
+
+    expect(editor.getHTML()).toBe('<p>prose<strong>😀 </strong></p>')
+  })
+
   it('formats letters typed one by one after the word', () => {
     createEditor('<p>acros</p>')
     editor.commands.toggleBold()
@@ -481,6 +567,90 @@ describe('Android stored mark boundaries', () => {
     replaceComposition(1, 1, 'abXcd', 4)
 
     expect(editor.getHTML()).toBe('<p>ab<strong>X</strong><em>cd</em></p>')
+  })
+
+  it('keeps the formatting of text between a deleted word and the toggle', () => {
+    createEditor('<p><strong>ab</strong>cd<em>ef</em></p>')
+    editor.commands.toggleBold()
+    replaceComposition(1, 5, '', 1)
+    reconcile('abcd', 1, 1)
+
+    expect(editor.getHTML()).toBe('<p><strong>ab</strong>cd<em>ef</em></p>')
+  })
+
+  it.each([
+    [
+      'a correction in a word with bold text',
+      '<p><strong>pro</strong>se</p>',
+      4,
+      'sex',
+      '<p><strong>pro</strong>se<em>x</em></p>',
+    ],
+    ['a word without spaces', '<p>你好世界</p>', 3, '世界x', '<p>你好世界<em>x</em></p>'],
+    [
+      'a bold word end and a space',
+      '<p>pro<strong>se</strong></p>',
+      4,
+      'se ',
+      '<p>pro<strong>se<em> </em></strong></p>',
+    ],
+  ])(
+    'keeps existing formatting when only a part of the word is deleted and restored (%s)',
+    (_label, content, from, text, html) => {
+      createEditor(content)
+      editor.commands.toggleItalic()
+      replaceComposition(from, editor.state.selection.from, '', from)
+      reconcile(text, from, from)
+
+      expect(editor.getHTML()).toBe(html)
+    },
+  )
+
+  it.each([
+    ['another letter', 'toggleBold', 'mirs', '<p>prose<strong>mir</strong>s</p>'],
+    ['a space', 'toggleItalic', 'mir ', '<p>prose<strong>mir<em> </em></strong></p>'],
+  ] as const)(
+    'keeps an earlier toggle when its text is deleted and restored with %s',
+    (_label, secondToggle, text, html) => {
+      createEditor()
+      editor.commands.toggleBold()
+      replaceComposition(6, 6, 'mir', 9)
+      editor.commands[secondToggle]()
+      replaceComposition(6, 9, '', 6)
+      reconcile(text, 6, 6)
+
+      expect(editor.getHTML()).toBe(html)
+    },
+  )
+
+  it('keeps the formatting of text after the caret when a part of the word is deleted and restored', () => {
+    createEditor('<p>ab<em>cd</em></p>')
+    editor.commands.setTextSelection(3)
+    editor.commands.toggleBold()
+    replaceComposition(2, 5, '', 2)
+    replaceComposition(2, 2, 'bXcd', 4)
+
+    expect(editor.getHTML()).toBe('<p>ab<strong>X</strong><em>cd</em></p>')
+  })
+
+  it('formats a letter inside a word when the rest of the word comes back with a space', () => {
+    createEditor('<p>pro<em>se</em></p>')
+    editor.commands.setTextSelection(4)
+    editor.commands.toggleBold()
+    replaceComposition(4, 6, '', 4)
+    replaceComposition(4, 4, 'Xse ', 5)
+
+    expect(editor.getHTML()).toContain('<p>pro<strong>X</strong><em>se')
+  })
+
+  it('survives a second deletion before the keyboard restores the first one', () => {
+    createEditor('<p>ab<em>cd</em> x</p>')
+    editor.commands.toggleItalic()
+    replaceComposition(6, 7, '', 6)
+    replaceComposition(1, 5, '', 1)
+    reconcile('m', 1, 1)
+
+    expect(editor.state.doc.textContent).toBe('m ')
   })
 
   it('keeps formatting after the caret in place while the text before it is deleted', () => {
