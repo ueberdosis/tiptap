@@ -31,14 +31,21 @@ export function writeColumnWidths(
     return
   }
 
-  new Set(map.map).forEach(cellPos => {
-    const cell = table.nodeAt(cellPos)
+  const seen = new Set<number>()
+
+  // One pass over the map, since `findCell()` would scan it again for every cell. A cell's
+  // first slot in the map is its top left one.
+  map.map.forEach((cellPos, index) => {
+    const cell = seen.has(cellPos) ? null : table.nodeAt(cellPos)
+
+    seen.add(cellPos)
 
     if (!cell) {
       return
     }
 
-    const { left, right } = map.findCell(cellPos)
+    const left = index % map.width
+    const right = Math.min(left + (cell.attrs.colspan ?? 1), map.width)
     const colwidth = widths.slice(left, right).map(Math.round)
 
     tr.setNodeMarkup(tablePos + 1 + cellPos, null, { ...cell.attrs, colwidth })

@@ -34,4 +34,14 @@ describe('removePercentWidth', () => {
     expect(removePercentWidth('width: 80% ! important; color: red')).toBe('color: red')
     expect(removePercentWidth('width: 5e1%; color: red')).toBe('color: red')
   })
+
+  it('removes a percentage width whose value starts on the next line', () => {
+    expect(removePercentWidth('width:\n80%; color: red')).toBe('color: red')
+  })
+
+  it('keeps a width inside a quoted value', () => {
+    const style = '--label: "a;width:50%;b"; color: red'
+
+    expect(removePercentWidth(style)).toBe(style)
+  })
 })
