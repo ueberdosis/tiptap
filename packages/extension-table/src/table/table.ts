@@ -1265,9 +1265,15 @@ export const Table = Node.create<TableOptions>({
         renderHTMLAttributes: next => {
           const rendered = getRenderedAttributes(next, this.editor.extensionManager.attributes)
 
+          const nextStyle = joinStyles(
+            this.options.HTMLAttributes.style,
+            rendered.style,
+            tableCustomProperties(next),
+          )
+
           return {
             ...mergeAttributes(this.options.HTMLAttributes, rendered),
-            style: joinStyles(this.options.HTMLAttributes.style, rendered.style),
+            ...(nextStyle ? { style: nextStyle } : {}),
           }
         },
       }) as NodeView
