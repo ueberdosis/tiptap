@@ -52,8 +52,11 @@ export function selectAllInCell(state: EditorState): Transaction | null {
     return isAtContent ? selectTable(state, $cell) : state.tr.setSelection(content)
   }
 
+  // A cell without text has none, and `TextSelection.between()` finds text outside it.
+  const isInCell = content.from >= start && content.to <= end
+
   // The only cell's selection is the whole table, which Delete removes, so its text comes first.
-  if (!isAtContent && isOnlyCell($cell)) {
+  if (!isAtContent && isInCell && isOnlyCell($cell)) {
     return state.tr.setSelection(content)
   }
 
