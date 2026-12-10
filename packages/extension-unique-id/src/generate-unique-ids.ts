@@ -3,6 +3,7 @@ import { findChildren, getSchema } from '@tiptap/core'
 import { Node as PMNode } from '@tiptap/pm/model'
 import { EditorState } from '@tiptap/pm/state'
 
+import { setNodeId } from './helpers/setNodeId.js'
 import type { UniqueID } from './unique-id.js'
 
 /**
@@ -66,12 +67,12 @@ export function generateUniqueIds(doc: JSONContent, extensions: Extensions): JSO
   })
 
   // Edit the document to add unique IDs to the nodes that don't have a unique ID
-  let tr = EditorState.create({
+  const tr = EditorState.create({
     doc: contentNode,
   }).tr
   // oxlint-disable-next-line no-restricted-syntax
   for (const { node, pos } of nodesWithoutId) {
-    tr = tr.setNodeAttribute(pos, attributeName, generateID({ node, pos }))
+    setNodeId(tr, pos, attributeName, generateID({ node, pos }))
   }
 
   // Return the updated document
