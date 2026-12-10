@@ -77,6 +77,17 @@ describe('table width commands', () => {
       expect(editor.can().fitTableToContainer()).toBe(false)
     })
 
+    it('keeps the proportions when a negative width gets a fractional average share', () => {
+      editor = createEditor(
+        table(' style="width: 80%"', cell('a', [-5]), cell('b', [1]), cell('c', [2])),
+      )
+      editor.commands.setTextSelection(IN_TABLE)
+
+      editor.commands.fitTableToContainer()
+
+      expect(widths(editor)).toEqual({ width: 100, columns: [[3], [2], [4]] })
+    })
+
     it('keeps the proportions when the average share is a fraction', () => {
       editor = createEditor(table(' style="width: 80%"', cell('a', [1]), cell('b'), cell('c', [2])))
       editor.commands.setTextSelection(IN_TABLE)
