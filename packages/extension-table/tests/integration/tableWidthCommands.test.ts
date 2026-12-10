@@ -187,6 +187,32 @@ describe('table width commands', () => {
       expect(widths(editor)).toEqual({ width: null, columns: [[31], [71]] })
     })
 
+    it('keeps the fitted width through getHTML() when an extension keeps the table style', () => {
+      const StyledTable = Table.extend({
+        addAttributes() {
+          return {
+            ...this.parent?.(),
+            style: { default: null, parseHTML: element => element.getAttribute('style') },
+          }
+        },
+      })
+
+      editor = createEditor(
+        table(' style="width: 80%; color: red"', cell('abc', [1]), cell('abcdefg', [1])),
+        StyledTable,
+      )
+      layOut()
+      editor.commands.setTextSelection(IN_TABLE)
+
+      expect(editor.commands.fitTableToContents()).toBe(true)
+      expect(editor.state.doc.firstChild?.attrs.style).toBe('color: red')
+
+      editor.commands.setContent(editor.getHTML())
+
+      expect(widths(editor)).toEqual({ width: null, columns: [[31], [71]] })
+      expect(editor.state.doc.firstChild?.attrs.style).toMatch(/^color: red;?$/)
+    })
+
     it('stores a header word wider than measured, so it does not wrap', () => {
       editor = createEditor(
         '<table><tbody><tr><th><p>Quarter</p></th><th><p>Sales</p></th></tr></tbody></table>',
