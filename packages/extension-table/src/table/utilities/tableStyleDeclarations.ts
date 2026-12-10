@@ -7,7 +7,8 @@ import { tableCustomProperties } from './tableCustomProperties.js'
  * node's own style, which may come from HTML parsing, then the cell padding and borders.
  *
  * The first two keep the CSS cascade, so an `!important` declaration wins over a later one.
- * The padding and borders replace any declaration of the same property, as in `getHTML()`.
+ * `getHTML()` merges them by property instead, where the later one wins. The padding and
+ * borders replace any declaration of the same property, as in `getHTML()`.
  *
  * @param node - The table node.
  * @param configuredStyle - The style from the extension's `HTMLAttributes`.
