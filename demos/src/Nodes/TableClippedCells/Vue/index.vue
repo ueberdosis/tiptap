@@ -80,6 +80,8 @@ export default {
 
     td,
     th {
+      /* Half of each collapsed 1px border, which the row height includes */
+      --tt-table-cell-border-block-width: 1px;
       /* The padding the extension subtracts, so an exact row clips inside it */
       --tt-table-default-cell-padding-top: 6px;
       --tt-table-default-cell-padding-bottom: 6px;
