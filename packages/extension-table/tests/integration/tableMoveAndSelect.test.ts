@@ -1167,3 +1167,27 @@ describe('moving rows and columns of a broken table', () => {
     editor.destroy()
   })
 })
+
+describe('moving rows of a table with a fixed row count', () => {
+  it('moves the rows in one replacement and keeps one table', () => {
+    const editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.extend({ content: 'tableRow tableRow' }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: '<table><tbody><tr><td><p>a</p></td></tr><tr><td><p>b</p></td></tr></tbody></table>',
+    })
+
+    editor.commands.setTextSelection(3)
+
+    expect(editor.commands.moveRow({ from: 0, to: 1 })).toBe(true)
+    expect(editor.state.doc.childCount).toBe(1)
+    expect(grid(editor)).toEqual(['b', 'a'])
+    editor.destroy()
+  })
+})
