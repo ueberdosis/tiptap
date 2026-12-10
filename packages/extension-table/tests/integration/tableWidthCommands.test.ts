@@ -68,6 +68,15 @@ describe('table width commands', () => {
       expect(widths(editor)).toEqual({ width: 100, columns: [[20], [20]] })
     })
 
+    it('gives a table without stored widths equal shares', () => {
+      editor = createEditor(table('', cell('a'), cell('b')))
+      editor.commands.setTextSelection(IN_TABLE)
+
+      expect(editor.commands.fitTableToContainer()).toBe(true)
+      expect(widths(editor)).toEqual({ width: 100, columns: [[1], [1]] })
+      expect(editor.can().fitTableToContainer()).toBe(false)
+    })
+
     it('keeps the proportions when the average share is a fraction', () => {
       editor = createEditor(table(' style="width: 80%"', cell('a', [1]), cell('b'), cell('c', [2])))
       editor.commands.setTextSelection(IN_TABLE)
