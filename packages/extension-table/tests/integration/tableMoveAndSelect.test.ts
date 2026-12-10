@@ -1190,4 +1190,32 @@ describe('moving rows of a table with a fixed row count', () => {
     expect(grid(editor)).toEqual(['b', 'a'])
     editor.destroy()
   })
+
+  it('keeps the cursor on its text when the rows move in one replacement', () => {
+    const editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.extend({ content: 'tableRow tableRow' }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content:
+        '<table><tbody><tr><td><p>ab</p></td></tr><tr><td><p>cd</p></td></tr></tbody></table>',
+    })
+
+    // Between "a" and "b".
+    editor.commands.setTextSelection(5)
+
+    expect(editor.commands.moveRow({ from: 0, to: 1, select: false })).toBe(true)
+    expect(grid(editor)).toEqual(['cd', 'ab'])
+
+    const { $from } = editor.state.selection
+
+    expect($from.parent.textContent).toBe('ab')
+    expect($from.parentOffset).toBe(1)
+    editor.destroy()
+  })
 })
