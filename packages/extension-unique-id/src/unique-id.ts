@@ -13,6 +13,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { v4 as uuidv4 } from 'uuid'
 
 import { canSetNodeAttributes } from './helpers/canSetNodeAttributes.js'
+import { createContentValidator } from './helpers/createContentValidator.js'
 import { findChildrenNeedingId } from './helpers/findChildrenNeedingId.js'
 import { findDuplicates } from './helpers/findDuplicates.js'
 import { findRepairedParents } from './helpers/findRepairedParents.js'
@@ -304,13 +305,18 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
           const changes = getChangedRanges(transform)
 
           // Skip nodes ProseMirror won't let us change, so invalid content can't crash the editor
-          const canSet = (pos: number) => canSetNodeAttributes(docAfterPrepend, pos)
+          const hasValidContent = createContentValidator()
+          const canSet = (pos: number) =>
+            canSetNodeAttributes(docAfterPrepend, pos, hasValidContent)
+          const setNewId = (node: PMNode, pos: number) => {
+            tr.setNodeMarkup(pos, undefined, {
+              ...node.attrs,
+              [attributeName]: generateID({ node, pos }),
+            })
+          }
           const assignNewId = (node: PMNode, pos: number) => {
             if (canSet(pos)) {
-              tr.setNodeMarkup(pos, undefined, {
-                ...node.attrs,
-                [attributeName]: generateID({ node, pos }),
-              })
+              setNewId(node, pos)
             }
           }
 
@@ -381,10 +387,16 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
             })
 
             // Children of a repaired parent can sit outside the changed range
-            findRepairedParents(oldState.doc, docAfterPrepend, mapping, oldRange).forEach(start => {
+            findRepairedParents(
+              oldState.doc,
+              docAfterPrepend,
+              mapping,
+              oldRange,
+              hasValidContent,
+            ).forEach(start => {
               // Read from `tr.doc` to see the IDs already set above
-              findChildrenNeedingId(tr.doc, start, types, attributeName).forEach(({ node, pos }) =>
-                assignNewId(node, pos),
+              findChildrenNeedingId(tr.doc, start, types, attributeName, canSet).forEach(
+                ({ node, pos }) => setNewId(node, pos),
               )
             })
           })

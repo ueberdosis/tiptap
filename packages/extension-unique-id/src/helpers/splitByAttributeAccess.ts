@@ -1,30 +1,16 @@
 import type { NodeWithPos, Predicate } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 
-/**
- * Finds the nodes matching `predicate` and splits them by whether their
- * attributes can be changed, like `canSetNodeAttributes`, in one pass.
- */
+import { createContentValidator } from './createContentValidator.js'
+
+// Same rule as `canSetNodeAttributes`, but checks each parent once
 export function splitByAttributeAccess(
   doc: PMNode,
   predicate: Predicate,
 ): { writable: NodeWithPos[]; locked: NodeWithPos[] } {
   const writable: NodeWithPos[] = []
   const locked: NodeWithPos[] = []
-  // Cache per parent so siblings don't re-check the same content
-  const validity = new Map<PMNode, boolean>()
-
-  const hasValidContent = (node: PMNode): boolean => {
-    const cached = validity.get(node)
-
-    if (cached !== undefined) {
-      return cached
-    }
-
-    const valid = node.type.validContent(node.content)
-    validity.set(node, valid)
-    return valid
-  }
+  const hasValidContent = createContentValidator()
 
   doc.descendants((node, pos, parent) => {
     if (!predicate(node)) {

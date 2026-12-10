@@ -2,17 +2,15 @@ import type { Range } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Mapping } from '@tiptap/pm/transform'
 
-/**
- * Finds the ancestors of `oldRange` whose content broke the schema before a
- * change and matches it after, so their children can be updated again.
- *
- * @returns The position of each repaired parent's first child in `newDoc`.
- */
+import { type ContentValidator, createContentValidator } from './createContentValidator.js'
+
+// Returns where the children start of each ancestor the change made valid
 export function findRepairedParents(
   oldDoc: PMNode,
   newDoc: PMNode,
   mapping: Mapping,
   oldRange: Range,
+  hasValidContent: ContentValidator = createContentValidator(),
 ): number[] {
   const repaired = new Set<number>()
 
@@ -22,7 +20,7 @@ export function findRepairedParents(
     for (let depth = 0; depth <= $old.depth; depth += 1) {
       const oldNode = $old.node(depth)
 
-      if (oldNode.type.validContent(oldNode.content)) {
+      if (hasValidContent(oldNode)) {
         continue
       }
 
@@ -35,7 +33,7 @@ export function findRepairedParents(
         continue
       }
 
-      if (newNode.type.validContent(newNode.content)) {
+      if (hasValidContent(newNode)) {
         repaired.add(mapped.pos)
       }
     }

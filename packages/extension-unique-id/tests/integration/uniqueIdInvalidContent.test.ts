@@ -216,6 +216,27 @@ describe('UniqueID with content that breaks the schema', () => {
       expect(ids.pair).toBeNull()
     })
 
+    it('does not move an id onto a node that cannot change', () => {
+      editor = createEditor([paragraph('Before')])
+      vi.runAllTimers()
+
+      // An empty paragraph with an id, then a pair with one paragraph
+      const { nodes } = editor.schema
+      const emptyWithId = nodes.paragraph.create({ [ATTR]: 'kept' })
+      const lockedPair = nodes.pair.create(
+        null,
+        nodes.paragraph.create(null, editor.schema.text('Lonely')),
+      )
+      const end = editor.state.doc.content.size
+
+      expect(() =>
+        editor!.view.dispatch(editor!.state.tr.insert(end, [emptyWithId, lockedPair])),
+      ).not.toThrow()
+
+      expect(editor.state.doc.child(1).attrs[ATTR]).toBe('kept')
+      expect(idsByLabel(editor.state.doc).pair).toBeNull()
+    })
+
     it('still gives ids to a valid node inserted while editing', () => {
       editor = createEditor([paragraph('Before')])
       vi.runAllTimers()
@@ -357,6 +378,31 @@ describe('UniqueID with content that breaks the schema', () => {
       expect(ids.pair).toBe('shared')
       expect(ids.Tail).toEqual(expect.any(String))
       expect(ids.Tail).not.toBe('shared')
+    })
+  })
+
+  describe('when a repaired parent has a child that still cannot change', () => {
+    it('keeps the id of that child and regenerates the writable sibling that shares it', () => {
+      editor = createEditor([
+        {
+          type: 'item',
+          content: [
+            validPair,
+            { ...paragraph('Shared'), attrs: { [ATTR]: 'shared' } },
+            { ...pairWithOneParagraph, attrs: { [ATTR]: 'shared' } },
+          ],
+        },
+      ])
+      vi.runAllTimers()
+
+      const head = editor.schema.nodes.paragraph.create(null, editor.schema.text('Head'))
+      editor.view.dispatch(editor.state.tr.insert(1, head))
+
+      const item = editor.state.doc.child(0)
+      const lockedPair = item.child(3)
+      expect(lockedPair.attrs[ATTR]).toBe('shared')
+      expect(idsByLabel(editor.state.doc).Shared).toEqual(expect.any(String))
+      expect(idsByLabel(editor.state.doc).Shared).not.toBe('shared')
     })
   })
 

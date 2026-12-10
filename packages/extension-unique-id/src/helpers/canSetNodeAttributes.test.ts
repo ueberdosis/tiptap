@@ -1,9 +1,10 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { Schema } from '@tiptap/pm/model'
 import { EditorState } from '@tiptap/pm/state'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { canSetNodeAttributes } from './canSetNodeAttributes.js'
+import { createContentValidator } from './createContentValidator.js'
 
 const schema = new Schema({
   nodes: {
@@ -77,6 +78,17 @@ function expectCanSet(root: PMNode, pos: number, expected: boolean) {
 }
 
 describe('canSetNodeAttributes', () => {
+  it('checks the content of a shared parent once with a shared validator', () => {
+    const root = doc(paragraph('A'), paragraph('B'), paragraph('C'))
+    const hasValidContent = createContentValidator()
+    const validContent = vi.spyOn(nodes.doc, 'validContent')
+
+    root.forEach((_child, offset) => canSetNodeAttributes(root, offset, hasValidContent))
+
+    expect(validContent).toHaveBeenCalledTimes(1)
+    validContent.mockRestore()
+  })
+
   describe('valid content', () => {
     it('accepts a block at the top level', () => {
       const root = doc(paragraph(), paragraph())

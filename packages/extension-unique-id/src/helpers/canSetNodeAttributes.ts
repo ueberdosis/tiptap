@@ -1,12 +1,13 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 
-/**
- * Checks if the attributes of the node at `pos` can be changed.
- *
- * Changing attributes rebuilds the node, so ProseMirror checks the content of
- * the node and of its parent, and throws if it breaks the schema.
- */
-export function canSetNodeAttributes(doc: PMNode, pos: number): boolean {
+import { type ContentValidator, createContentValidator } from './createContentValidator.js'
+
+// ProseMirror rebuilds the node to change attributes, so its content and its parent's must match the schema
+export function canSetNodeAttributes(
+  doc: PMNode,
+  pos: number,
+  hasValidContent: ContentValidator = createContentValidator(),
+): boolean {
   const node = doc.nodeAt(pos)
 
   if (!node) {
@@ -15,5 +16,5 @@ export function canSetNodeAttributes(doc: PMNode, pos: number): boolean {
 
   const { parent } = doc.resolve(pos)
 
-  return parent.type.validContent(parent.content) && node.type.validContent(node.content)
+  return hasValidContent(parent) && hasValidContent(node)
 }

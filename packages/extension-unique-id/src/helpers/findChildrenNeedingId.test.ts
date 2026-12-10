@@ -20,10 +20,12 @@ const paragraph = (text: string, id: string | null = null) =>
 const doc = (...children: PMNode[]) => nodes.doc.create(null, children)
 
 const texts = (root: PMNode, start: number) =>
-  findChildrenNeedingId(root, start, ['paragraph', 'pair'], 'id').map(({ node, pos }) => {
-    expect(root.nodeAt(pos)).toBe(node)
-    return node.textContent
-  })
+  findChildrenNeedingId(root, start, ['paragraph', 'pair'], 'id', () => true).map(
+    ({ node, pos }) => {
+      expect(root.nodeAt(pos)).toBe(node)
+      return node.textContent
+    },
+  )
 
 describe('findChildrenNeedingId', () => {
   it('finds children without an id', () => {
@@ -35,6 +37,15 @@ describe('findChildrenNeedingId', () => {
       'B',
       'C',
     ])
+  })
+
+  it('reserves the id of a child that cannot change', () => {
+    // A (writable) and B (cannot change) share an id: A must give it up
+    const root = doc(paragraph('A', 'x'), paragraph('B', 'x'))
+    const lockedPos = root.child(0).nodeSize
+    const children = findChildrenNeedingId(root, 0, ['paragraph'], 'id', pos => pos !== lockedPos)
+
+    expect(children.map(({ node }) => node.textContent)).toEqual(['A'])
   })
 
   it('ignores children of other types', () => {

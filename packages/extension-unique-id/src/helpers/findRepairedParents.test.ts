@@ -1,8 +1,9 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { Schema } from '@tiptap/pm/model'
 import { EditorState, type Transaction } from '@tiptap/pm/state'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 
+import { createContentValidator } from './createContentValidator.js'
 import { findRepairedParents } from './findRepairedParents.js'
 
 const schema = new Schema({
@@ -79,6 +80,20 @@ describe('findRepairedParents', () => {
     const repaired = repairedBy(root, { from: 2, to: 2 }, tr => tr.delete(2, root.content.size - 1))
 
     expect(repaired).toEqual([['paragraph', 'A']])
+  })
+
+  it('checks the old document once across ranges with a shared validator', () => {
+    const root = doc(paragraph('A'), paragraph('B'), paragraph('C'))
+    const { tr } = EditorState.create({ doc: root })
+    tr.insertText('x', 2).insertText('y', 6)
+    const hasValidContent = createContentValidator()
+    const validContent = vi.spyOn(nodes.doc, 'validContent')
+
+    findRepairedParents(root, tr.doc, tr.mapping, { from: 2, to: 2 }, hasValidContent)
+    findRepairedParents(root, tr.doc, tr.mapping, { from: 5, to: 5 }, hasValidContent)
+
+    expect(validContent.mock.contexts.filter(context => context === nodes.doc)).toHaveLength(1)
+    validContent.mockRestore()
   })
 
   it('ignores containers that were already valid', () => {
