@@ -5,6 +5,7 @@ import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
 
 import type { TableMoveOptions } from '../table.js'
 import { hasBrokenGrid } from './hasBrokenGrid.js'
+import { isCollaborative } from './isCollaborative.js'
 import { lineRange } from './lineRange.js'
 import { moveTableLines } from './moveTableLines.js'
 import { positionInTable } from './positionInTable.js'
@@ -21,7 +22,14 @@ import { replaceMovedLines } from './replaceMovedLines.js'
  */
 export function moveLine(isRow: boolean, { from, to, select = true, pos }: TableMoveOptions) {
   return (props: CommandProps): boolean => {
-    const { tr, dispatch } = props
+    const { tr, state, dispatch } = props
+
+    // The collaboration binding deletes and inserts the moved cells in the shared document,
+    // so an edit made in them at the same time would be lost.
+    if (isCollaborative(state)) {
+      return false
+    }
+
     const tablePos = positionInTable(tr, pos)
     const table = tablePos === null ? undefined : findTable(tr.doc.resolve(tablePos))
 

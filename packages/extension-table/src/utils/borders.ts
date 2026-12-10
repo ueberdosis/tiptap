@@ -94,7 +94,7 @@ export function mergeBorders<P extends Properties>(
     return null
   }
 
-  const merged: Record<keyof P, unknown> = { ...normalizeBorders(current, properties) }
+  const merged: Borders<P> = normalizeBorders(current, properties) ?? {}
 
   ;(Object.keys(properties) as Array<keyof P>).forEach(side => {
     const border = change[side] === null ? null : normalizeBorder(change[side])

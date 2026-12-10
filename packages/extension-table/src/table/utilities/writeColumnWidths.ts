@@ -2,6 +2,8 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { TableMap } from '@tiptap/pm/tables'
 
+import { removePercentWidth } from './removePercentWidth.js'
+
 /**
  * Stores a width for every column of a table, and the table's own width.
  *
@@ -14,6 +16,7 @@ import { TableMap } from '@tiptap/pm/tables'
  * @param tablePos - The position of the table in `tr.doc`.
  * @param widths - One width per column.
  * @param width - The table's width in percent, or `null` for a table as wide as its columns.
+ *   A fixed table also loses a percentage `width` in its `style` attribute.
  */
 export function writeColumnWidths(
   tr: Transaction,
@@ -41,7 +44,18 @@ export function writeColumnWidths(
     tr.setNodeMarkup(tablePos + 1 + cellPos, null, { ...cell.attrs, colwidth })
   })
 
-  if (width !== table.attrs.width) {
-    tr.setNodeAttribute(tablePos, 'width', width)
+  if (width !== table.attrs.relativeWidth) {
+    tr.setNodeAttribute(tablePos, 'relativeWidth', width)
+  }
+
+  // An extension that keeps the table's `style` may hold the percentage it was parsed from.
+  const { style } = table.attrs
+
+  if (width === null && typeof style === 'string') {
+    const fixedStyle = removePercentWidth(style)
+
+    if (fixedStyle !== style) {
+      tr.setNodeAttribute(tablePos, 'style', fixedStyle)
+    }
   }
 }

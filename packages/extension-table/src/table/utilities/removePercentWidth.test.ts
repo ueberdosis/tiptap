@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vite-plus/test'
+
+import { removePercentWidth } from './removePercentWidth.js'
+
+describe('removePercentWidth', () => {
+  it('removes a percentage width and keeps the other declarations', () => {
+    expect(removePercentWidth('color: red; width: 80%; margin: 0')).toBe('color: red; margin: 0')
+  })
+
+  it('returns the same string when there is no percentage width', () => {
+    const style = 'width: 300px;color:red;'
+
+    expect(removePercentWidth(style)).toBe(style)
+  })
+
+  it('returns null when nothing is left', () => {
+    expect(removePercentWidth('width: 80%;')).toBeNull()
+  })
+
+  it('keeps a semicolon inside another value', () => {
+    expect(removePercentWidth('width: 50%; background: url("data:image/png;base64,AA")')).toBe(
+      'background: url("data:image/png;base64,AA")',
+    )
+  })
+})

@@ -165,12 +165,12 @@ export interface TableOptions {
   /**
    * The minimum width of a column without a stored width, in pixels, such as each column
    * of a new table. Set it wider than `cellMinWidth` to give new tables room while still
-   * letting columns be resized narrower. `null` uses `cellMinWidth`. A table with a relative
-   * `width` ignores it: there a column without a width gets the average of the others.
+   * letting columns be resized narrower. `null` uses `cellMinWidth`. A table with a
+   * `relativeWidth` ignores it: there a column without a width gets the average of the others.
    * @default null
    * @example 120
    */
-  defaultCellMinWidth: number | null
+  defaultCellMinWidth?: number | null
 
   /**
    * The node view to render the table.
@@ -487,6 +487,9 @@ declare module '@tiptap/core' {
 
       /**
        * Move a row to another index, with its cells, attributes and content
+       *
+       * Not available in a collaborative editor, where the y-sync plugin is active. An edit
+       * another user makes in the moved cells at the same time would be lost.
        * @param options The index of the row, the index to move it to, whether to select it
        * afterwards (default true), and a position inside the table (default: the selection)
        * @returns True if the row was moved, otherwise false
@@ -496,6 +499,9 @@ declare module '@tiptap/core' {
 
       /**
        * Move a column to another index, with its cells, widths and content
+       *
+       * Not available in a collaborative editor, where the y-sync plugin is active. An edit
+       * another user makes in the moved cells at the same time would be lost.
        * @param options The index of the column, the index to move it to, whether to select it
        * afterwards (default true), and a position inside the table (default: the selection)
        * @returns True if the column was moved, otherwise false
@@ -651,7 +657,7 @@ export const Table = Node.create<TableOptions>({
        * If another extension adds a `style` attribute that sets a width too, this one wins:
        * the editor and the HTML show the table at this width, and it resizes relatively.
        */
-      width: {
+      relativeWidth: {
         default: null,
         parseHTML: parseTableWidth,
         // Rendered with the table's style in `renderHTML` and `TableView`.
@@ -824,7 +830,9 @@ export const Table = Node.create<TableOptions>({
       insertTable:
         ({ rows = 3, cols = 3, withHeaderRow = true, width } = {}) =>
         ({ tr, dispatch, editor }) => {
-          const node = createTable(editor.schema, rows, cols, withHeaderRow, undefined, { width })
+          const node = createTable(editor.schema, rows, cols, withHeaderRow, undefined, {
+            relativeWidth: width,
+          })
 
           if (dispatch) {
             const offset = tr.selection.from + 1
