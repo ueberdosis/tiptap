@@ -226,6 +226,51 @@ describe('cell padding', () => {
     expect(received.at(-1)?.style).toContain('--tt-table-cell-padding-top: 6px')
   })
 
+  it('gives a custom table view the padding over an important one in HTMLAttributes.style', () => {
+    const received: Record<string, any>[] = []
+
+    class CustomTableView {
+      dom: HTMLTableElement
+
+      contentDOM: HTMLTableSectionElement
+
+      constructor(
+        _node: unknown,
+        _cellMinWidth: number,
+        _view: unknown,
+        HTMLAttributes: Record<string, any>,
+      ) {
+        received.push(HTMLAttributes)
+        this.dom = document.createElement('table')
+        this.dom.style.cssText = HTMLAttributes.style ?? ''
+        this.contentDOM = this.dom.appendChild(document.createElement('tbody'))
+      }
+    }
+
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({
+          View: CustomTableView as never,
+          HTMLAttributes: { style: 'color: red; --tt-table-cell-padding-top: 8px !important' },
+        }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: table(),
+    })
+    editor.chain().setTextSelection(IN_TABLE).setTableCellPadding({ top: 12 }).run()
+
+    const { style } = editor.view.dom.querySelector('table')!
+
+    expect(style.getPropertyValue('--tt-table-cell-padding-top')).toBe('12px')
+    expect(style.color).toBe('red')
+    expect(received.at(-1)?.style).not.toContain('8px')
+  })
+
   it('keeps HTMLAttributes.style next to the padding in TableView', () => {
     const element = document.createElement('div')
 
