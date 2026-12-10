@@ -17,6 +17,7 @@ import { findChildrenNeedingId } from './helpers/findChildrenNeedingId.js'
 import { findDuplicates } from './helpers/findDuplicates.js'
 import { findRepairedParents } from './helpers/findRepairedParents.js'
 import { splitByAttributeAccess } from './helpers/splitByAttributeAccess.js'
+import { updatePrependedTextblockIds } from './helpers/updatePrependedTextblockIds.js'
 
 export type UniqueIDGenerationContext = {
   node: PMNode
@@ -296,12 +297,14 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
           const { attributeName, generateID } = this.options
           const transform = combineTransactionSteps(oldState.doc, transactions as Transaction[])
           const { mapping } = transform
+          updatePrependedTextblockIds(tr, transactions[0], transform, types, this.options)
+          const docAfterPrepend = tr.doc
 
           // get changed ranges based on the old state
           const changes = getChangedRanges(transform)
 
           // Skip nodes ProseMirror won't let us change, so invalid content can't crash the editor
-          const canSet = (pos: number) => canSetNodeAttributes(newState.doc, pos)
+          const canSet = (pos: number) => canSetNodeAttributes(docAfterPrepend, pos)
           const assignNewId = (node: PMNode, pos: number) => {
             if (canSet(pos)) {
               tr.setNodeMarkup(pos, undefined, {
@@ -312,7 +315,7 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
           }
 
           changes.forEach(({ oldRange, newRange }) => {
-            const newNodes = findChildrenInRange(newState.doc, newRange, node => {
+            const newNodes = findChildrenInRange(docAfterPrepend, newRange, node => {
               return types.includes(node.type.name)
             })
 
@@ -378,7 +381,7 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
             })
 
             // Children of a repaired parent can sit outside the changed range
-            findRepairedParents(oldState.doc, newState.doc, mapping, oldRange).forEach(start => {
+            findRepairedParents(oldState.doc, docAfterPrepend, mapping, oldRange).forEach(start => {
               // Read from `tr.doc` to see the IDs already set above
               findChildrenNeedingId(tr.doc, start, types, attributeName).forEach(({ node, pos }) =>
                 assignNewId(node, pos),
