@@ -250,6 +250,30 @@ describe('cell padding', () => {
     expect(style.getPropertyValue('--tt-table-cell-padding-top')).toBe('4px')
   })
 
+  it('keeps the CSS cascade of HTMLAttributes.style in TableView', () => {
+    const element = document.createElement('div')
+
+    document.body.appendChild(element)
+    editor = new Editor({
+      element,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.configure({
+          resizable: true,
+          HTMLAttributes: { style: 'color: red !important; color: blue' },
+        }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: table(),
+    })
+
+    expect(element.querySelector('table')!.style.color).toBe('red')
+  })
+
   it('shows the padding over an important one in HTMLAttributes.style, as getHTML() writes it', () => {
     const element = document.createElement('div')
     const override = '--tt-table-cell-padding-top: 8px !important'
