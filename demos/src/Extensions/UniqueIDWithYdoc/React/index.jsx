@@ -8,7 +8,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import UniqueID from '@tiptap/extension-unique-id'
 import { EditorContent, useEditor } from '@tiptap/react'
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 
 const doc = TiptapTransformer.toYdoc({
   type: 'doc',
@@ -30,6 +30,7 @@ const doc = TiptapTransformer.toYdoc({
 })
 
 export default () => {
+  const [sharedIds, setSharedIds] = useState([])
   const editor = useEditor({
     extensions: [
       Document,
@@ -46,5 +47,29 @@ export default () => {
     ],
   })
 
-  return <EditorContent editor={editor} />
+  useEffect(() => {
+    const updateSharedIds = () => {
+      setSharedIds(
+        doc
+          .getXmlFragment('default')
+          .toArray()
+          .map(node => node.getAttribute('id')),
+      )
+    }
+
+    doc.on('update', updateSharedIds)
+    updateSharedIds()
+
+    return () => doc.off('update', updateSharedIds)
+  }, [])
+
+  return (
+    <>
+      <EditorContent editor={editor} />
+      <div className="output-group">
+        <strong>IDs in the shared Y.Doc</strong>
+        <pre>{JSON.stringify(sharedIds, null, 2)}</pre>
+      </div>
+    </>
+  )
 }
