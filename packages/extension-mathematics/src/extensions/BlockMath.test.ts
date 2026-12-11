@@ -120,6 +120,20 @@ describe('BlockMath', () => {
       expect(editor.state.doc.firstChild?.attrs.latex).toBe('')
     })
 
+    it('updates a block inserted and selected earlier in the chain', () => {
+      editor = new Editor({ extensions: [Document, Paragraph, Text, BlockMath] })
+
+      const updated = editor
+        .chain()
+        .insertBlockMath({ latex: 'x', pos: 0 })
+        .setNodeSelection(0)
+        .updateBlockMath({ latex: 'y' })
+        .run()
+
+      expect(updated).toBe(true)
+      expect(editor.state.doc.firstChild?.attrs.latex).toBe('y')
+    })
+
     it('matches updateInlineMath behavior when clearing latex with an empty string', () => {
       const blockEditor = createEditor('x^2')
       blockEditor.commands.updateBlockMath({ latex: '', pos: 0 })
