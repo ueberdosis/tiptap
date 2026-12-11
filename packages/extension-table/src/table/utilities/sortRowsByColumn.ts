@@ -171,8 +171,8 @@ export function sortRowsByColumn(
  * Puts the rows in `order` with as few moves as possible. Rows that keep their index stay,
  * header rows among them, and so do the rows of a longest run that is already in order
  * between them. Every other row is deleted and inserted at its new place. A table whose
- * schema rejects it without those rows, such as one with a fixed row count, gets all its rows
- * in one replacement.
+ * schema rejects a state between these steps, such as one with a fixed row count, gets all its
+ * rows in one replacement.
  */
 function moveRows(tr: Transaction, table: PMNode, tableStart: number, order: number[]) {
   const rows = Array.from({ length: table.childCount }, (_, row) => table.child(row))
@@ -195,12 +195,7 @@ function moveRows(tr: Transaction, table: PMNode, tableStart: number, order: num
     ...longestIncreasingSubsequence(candidates),
   ])
 
-  if (
-    !acceptsChildTypes(
-      table,
-      rows.filter((_, row) => staying.has(row)).map(row => row.type),
-    )
-  ) {
+  if (!keepsSchemaStepByStep(table, rows, order, staying)) {
     tr.replaceWith(
       tableStart,
       tableStart + table.content.size,
@@ -229,6 +224,44 @@ function moveRows(tr: Transaction, table: PMNode, tableStart: number, order: num
 
     pos += rows[row].nodeSize
   })
+}
+
+// Whether the table schema accepts the rows after each delete and each insert of `moveRows`.
+// ProseMirror would repair a state it rejects, such as with a filler row, and move the rows after.
+function keepsSchemaStepByStep(
+  table: PMNode,
+  rows: PMNode[],
+  order: number[],
+  staying: Set<number>,
+): boolean {
+  const current = rows.map((_, row) => row)
+  const fits = () =>
+    acceptsChildTypes(
+      table,
+      current.map(row => rows[row].type),
+    )
+
+  for (let row = rows.length - 1; row >= 0; row -= 1) {
+    if (!staying.has(row)) {
+      current.splice(row, 1)
+
+      if (!fits()) {
+        return false
+      }
+    }
+  }
+
+  for (let slot = 0; slot < order.length; slot += 1) {
+    if (!staying.has(order[slot])) {
+      current.splice(slot, 0, order[slot])
+
+      if (!fits()) {
+        return false
+      }
+    }
+  }
+
+  return true
 }
 
 /**
