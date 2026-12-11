@@ -24,9 +24,16 @@ import { inputRulesPlugin } from './InputRule.js'
 import { Mark, type MarkConfig } from './Mark.js'
 import { pasteRulesPlugin } from './PasteRule.js'
 import { getSchemaAttributes } from './schema/getSchemaAttributes.js'
-import type { AnyConfig, Extensions, RawCommands, Storage } from './types.js'
+import type { AnyConfig, ExtensionAttribute, Extensions, RawCommands, Storage } from './types.js'
 import { callOrReturn } from './utilities/callOrReturn.js'
 import { type NodeConfig } from './Node.js'
+
+function hasSameExtensions(previous: Extensions, current: Extensions): boolean {
+  return (
+    previous.length === current.length &&
+    previous.every((extension, index) => extension === current[index])
+  )
+}
 
 export class ExtensionManager {
   editor: Editor
@@ -50,6 +57,12 @@ export class ExtensionManager {
   nonClearableMarks: string[] = []
 
   decorationManager: DecorationManager | null = null
+
+  private cachedAttributes: {
+    extensions: Extensions
+    schema: Schema
+    attributes: ExtensionAttribute[]
+  } | null = null
 
   constructor(extensions: Extensions, editor: Editor) {
     this.editor = editor
@@ -258,10 +271,36 @@ export class ExtensionManager {
    * Get all attributes from the extensions.
    * @returns An array of attributes
    */
-  get attributes() {
+  get attributes(): ExtensionAttribute[] {
+    // Copy entries so callers can't change the cached ones
+    return this.getCachedAttributes().map(entry => ({
+      ...entry,
+      attribute: { ...entry.attribute },
+    }))
+  }
+
+  private getCachedAttributes(): ExtensionAttribute[] {
+    const cached = this.cachedAttributes
+
+    // Building them re-runs every extension's options and storage
+    if (
+      cached &&
+      cached.schema === this.schema &&
+      hasSameExtensions(cached.extensions, this.extensions)
+    ) {
+      return cached.attributes
+    }
+
     const attributes = getAttributesFromExtensions(this.extensions)
 
-    return this.hasSchemaSpec ? getSchemaAttributes(attributes, this.schema) : attributes
+    this.cachedAttributes = {
+      // Copy so in-place changes to `extensions` are detected
+      extensions: [...this.extensions],
+      schema: this.schema,
+      attributes: this.hasSchemaSpec ? getSchemaAttributes(attributes, this.schema) : attributes,
+    }
+
+    return this.cachedAttributes.attributes
   }
 
   /**
@@ -489,6 +528,7 @@ export class ExtensionManager {
 
     this.extensions = []
     this.baseExtensions = []
+    this.cachedAttributes = null
     this.decorationManager = null
     this.schema = null as any
     this.editor = null as any
