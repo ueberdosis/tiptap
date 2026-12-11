@@ -1,5 +1,11 @@
 # @tiptap/extension-details
 
+## 3.35.3
+
+### Patch Changes
+
+- 01789f7: Preserve custom attributes when toggling a Details node with `persist: true`.
+
 ## 3.35.2
 
 No changes in this release.

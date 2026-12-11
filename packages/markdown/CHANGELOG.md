@@ -1,5 +1,11 @@
 # @tiptap/markdown
 
+## 3.35.3
+
+### Patch Changes
+
+- 960e922: Preserve HTML comment-only tokens as literal text in Markdown, including comments inside headings.
+
 ## 3.35.2
 
 No changes in this release.

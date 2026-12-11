@@ -1,5 +1,13 @@
 # Change Log
 
+## 3.35.3
+
+### Patch Changes
+
+- 9468280: Pressing Enter with text selected inside a code block or heading in a list item no longer throws `TransformError: Inconsistent open depths` or leaves the selection deleted without splitting.
+- 8edc4d2: `errorOnInvalidContent` now also rejects invalid nesting when the JSON content is an array of nodes.
+- d9eb3e3: Make cut, focus, math, list, and text alignment commands respect earlier changes in the same command chain.
+
 ## 3.35.2
 
 No changes in this release.

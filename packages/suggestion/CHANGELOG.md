@@ -1,5 +1,11 @@
 # Change Log
 
+## 3.35.3
+
+### Patch Changes
+
+- bfa5786: Pressing Escape during IME composition no longer dismisses the active suggestion.
+
 ## 3.35.2
 
 No changes in this release.
