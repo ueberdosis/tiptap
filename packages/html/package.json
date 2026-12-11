@@ -1,6 +1,6 @@
 {
   "name": "@tiptap/html",
-  "version": "3.35.2",
+  "version": "3.35.3",
   "description": "utility package to render tiptap JSON as HTML",
   "keywords": [
     "tiptap",

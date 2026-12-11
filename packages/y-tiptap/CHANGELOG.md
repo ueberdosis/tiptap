@@ -1,5 +1,11 @@
 # @tiptap/y-tiptap
 
+## 3.3.3
+
+### Patch Changes
+
+- 32e22c1: Prevent viewing historical snapshots from changing or deleting live shared content.
+
 ## 3.3.2
 
 ### Patch Changes
