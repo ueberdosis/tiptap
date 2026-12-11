@@ -37,6 +37,11 @@ import { collectMarkSpanTexts } from './utils/collectMarkSpanTexts.js'
 import { expelMarkWhitespace } from './utils/expelMarkWhitespace.js'
 import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
 
+// Written as an alternation instead of `[\p{L}\p{N}]`: V8 does not match a non-BMP
+// code point when property escapes share a character class that is `$`-anchored.
+const INTRAWORD_CHARACTER_BEFORE = /(?:\p{L}|\p{N})$/u
+const INTRAWORD_CHARACTER_AFTER = /^(?:\p{L}|\p{N})/u
+
 export class MarkdownManager {
   private markedInstance: typeof marked
   private activeParseLexer: Lexer | null = null
@@ -1202,7 +1207,11 @@ export class MarkdownManager {
       return text
     }
 
-    return this.escapeMarkdownSyntax(encodeHtmlEntities(text))
+    // Text inside a mark sits next to that mark's delimiters, where an
+    // unescaped intraword underscore run can fuse with them: italic `a__b`
+    // followed by plain `a__b` serialized as `*a__b*a__b`, which reads back as
+    // literal asterisks. Keep the escaping there and relax it only for plain text.
+    return this.escapeMarkdownSyntax(encodeHtmlEntities(text), (node.marks ?? []).length === 0)
   }
 
   /**
@@ -1214,8 +1223,22 @@ export class MarkdownManager {
    * Characters inside code blocks/code marks are skipped by the caller
    * (`encodeTextForMarkdown`) via the existing `isInsideCode` guard.
    */
-  private escapeMarkdownSyntax(text: string): string {
-    return text.replace(/([\\`*_[\]~])/g, '\\$1')
+  private escapeMarkdownSyntax(text: string, allowIntrawordUnderscores = true): string {
+    return text.replace(/[\\`*[\]~]|_+/g, (characters, offset: number) => {
+      const end = offset + characters.length
+
+      // Include both code units of non-BMP letters and digits.
+      if (
+        allowIntrawordUnderscores &&
+        characters[0] === '_' &&
+        INTRAWORD_CHARACTER_BEFORE.test(text.slice(Math.max(0, offset - 2), offset)) &&
+        INTRAWORD_CHARACTER_AFTER.test(text.slice(end, end + 2))
+      ) {
+        return characters
+      }
+
+      return characters.replace(/./g, char => `\\${char}`)
+    })
   }
 
   renderNodeToMarkdown(
