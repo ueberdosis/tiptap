@@ -38,12 +38,13 @@ export function resizeRelativeColumns({
 
   if (column === widths.length - 1) {
     const total = sum(widths)
+    const heldAtMinimum = isHeldAtMinimum(widths.length, minWidth, width, containerWidth)
 
     // The last border stops at the container's edge. A table already wider only shrinks.
-    // A table held at its minimum renders wider than its percentage, so both widths count.
+    // A table held at its minimum renders wider than its percentage, so it counts as rendered.
     const room = Math.max(
       0,
-      Math.min(((FULL_WIDTH - width) / 100) * containerWidth, containerWidth - total),
+      heldAtMinimum ? containerWidth - total : ((FULL_WIDTH - width) / 100) * containerWidth,
     )
 
     // A column already narrower than the minimum may stay so, but never grows past the room.
@@ -51,7 +52,7 @@ export function resizeRelativeColumns({
 
     next[column] = Math.max(lowest, widths[column] + Math.min(delta, room))
 
-    const percent = isHeldAtMinimum(widths.length, minWidth, width, containerWidth)
+    const percent = heldAtMinimum
       ? percentFromMinimum(width, total, sum(next), containerWidth)
       : width + ((sum(next) - total) / containerWidth) * 100
 
