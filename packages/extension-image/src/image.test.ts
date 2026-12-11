@@ -554,6 +554,122 @@ describe('extension-image', () => {
     })
   })
 
+  describe('alt text', () => {
+    it('replaces line breaks with a space in the alt attribute when rendering HTML', () => {
+      editor = new Editor({
+        element: createEditorEl(),
+        extensions: [Document, Paragraph, Text, Image],
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'image',
+              attrs: { src: imgSrc, alt: 'line one\r\nline two' },
+            },
+          ],
+        },
+      })
+
+      expect(editor.getHTML()).toContain('alt="line one line two"')
+    })
+
+    it('replaces line breaks with a space in the alt attribute when parsing HTML', () => {
+      editor = new Editor({
+        element: createEditorEl(),
+        extensions: [Document, Paragraph, Text, Image],
+        content: `<img src="${imgSrc}" alt="line one\nline two">`,
+      })
+
+      expect(editor.getJSON().content?.[0]?.attrs?.alt).toBe('line one line two')
+    })
+
+    it('replaces line breaks with a space in the alt attribute set with setImage', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Image],
+        content: '',
+      })
+
+      editor.commands.setImage({ src: imgSrc, alt: 'line one\nline two' })
+
+      expect(editor.getJSON().content?.[0]?.attrs?.alt).toBe('line one line two')
+      expect(editor.getHTML()).toContain('alt="line one line two"')
+    })
+
+    it('replaces line breaks with a space in the alt text when parsing Markdown', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Image, Markdown],
+        content: '![line one\nline two](https://example.com/image.jpg)',
+        contentType: 'markdown',
+      })
+
+      expect(editor.getJSON().content?.[0]?.attrs?.alt).toBe('line one line two')
+    })
+
+    it('replaces line breaks with a space in the alt text when rendering Markdown', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Image, Markdown],
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'image',
+              attrs: { src: imgSrc, alt: 'line one\nline two' },
+            },
+          ],
+        },
+      })
+
+      expect(editor.getMarkdown()).toContain('![line one line two]')
+    })
+    it('keeps a schema default alt when setImage omits alt', () => {
+      const ImageWithDefaultAlt = Image.extend({
+        addAttributes() {
+          return {
+            ...this.parent?.(),
+            alt: { default: 'fallback' },
+          }
+        },
+      })
+
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, ImageWithDefaultAlt],
+        content: '',
+      })
+
+      editor.commands.setImage({ src: imgSrc })
+
+      expect(editor.getJSON().content?.[0]?.attrs?.alt).toBe('fallback')
+    })
+
+    it('does not let configured alt text bypass normalization when the node has no alt', () => {
+      editor = new Editor({
+        element: createEditorEl(),
+        extensions: [
+          Document,
+          Paragraph,
+          Text,
+          Image.configure({
+            HTMLAttributes: {
+              alt: 'configured\nvalue',
+            },
+          }),
+        ],
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'image',
+              attrs: { src: imgSrc },
+            },
+          ],
+        },
+      })
+
+      expect(editor.getHTML()).not.toContain('configured')
+      expect(editor.getHTML()).not.toContain('alt=')
+    })
+  })
+
   describe('markdown', () => {
     it('keeps an image whose title contains quotes and a backslash after a round trip', () => {
       editor = new Editor({
