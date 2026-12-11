@@ -158,6 +158,11 @@ class VueNodeView extends NodeView<Component, Editor, VueNodeViewRendererOptions
       extends: { ...this.component },
       props: Object.keys(props),
       template: (this.component as any).template,
+      // Builds with the Options API disabled ignore `extends`
+      render: (this.component as any).render,
+      components: (this.component as any).components,
+      directives: (this.component as any).directives,
+      emits: (this.component as any).emits,
       setup: reactiveProps => {
         provide('onDragStart', onDragStart)
         provide('decorationClasses', this.decorationClasses)

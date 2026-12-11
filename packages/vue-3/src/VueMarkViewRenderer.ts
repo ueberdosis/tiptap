@@ -84,6 +84,11 @@ export class VueMarkView extends MarkView<Component, VueMarkViewRendererOptions>
       extends: { ...component },
       props: Object.keys(componentProps),
       template: (this.component as any).template,
+      // Builds with the Options API disabled ignore `extends`
+      render: (this.component as any).render,
+      components: (this.component as any).components,
+      directives: (this.component as any).directives,
+      emits: (this.component as any).emits,
       setup: reactiveProps => {
         return (component as any).setup?.(reactiveProps, {
           expose: () => undefined,
