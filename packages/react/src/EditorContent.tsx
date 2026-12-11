@@ -174,9 +174,7 @@ export class PureEditorContent extends React.Component<
 
     if (!editor.isDestroyed) {
       editor.unregisterPlugin(mobileEnterPluginKey)
-      editor.view.setProps({
-        nodeViews: {},
-      })
+      editor.clearNodeViews()
     }
 
     editor.contentComponent = null
