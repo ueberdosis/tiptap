@@ -1,4 +1,5 @@
 const FULL_WIDTH = 100
+const SMALLEST_PERCENT = 0.1
 
 export type RelativeResize = {
   /** The rendered width of each column, in pixels, when the drag started. */
@@ -50,8 +51,14 @@ export function resizeRelativeColumns({
 
     next[column] = Math.max(lowest, widths[column] + Math.min(delta, room))
 
-    // Scale the percentage with the rendered width, so it stays positive.
-    return { widths: next, width: roundPercent((width * sum(next)) / total) }
+    // Scale the percentage with the rendered width. A growing table follows the pointer,
+    // also from its minimum.
+    const scaled = (width * sum(next)) / total
+    const rendered = (sum(next) / containerWidth) * 100
+    const percent = delta > 0 ? Math.max(scaled, rendered) : scaled
+
+    // Zero or less would turn the table back to fixed widths.
+    return { widths: next, width: Math.max(roundPercent(percent), SMALLEST_PERCENT) }
   }
 
   const pair = widths[column] + widths[column + 1]
