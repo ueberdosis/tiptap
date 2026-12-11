@@ -164,7 +164,7 @@ To make it easier to add new demos to the demos app we provide a small helper sc
 When adding a new package to the repository that does not yet exist on NPM, additional setup is required before the automated publish CI can release it:
 
 1. **Manual initial publish** - The package must be published manually to NPM for the first time using normal user authentication. This is required because trusted publishing can only be configured for packages that already exist on the registry.
-   - For a single package, run `pnpm run build && pnpm publish` from the package directory (e.g., `packages/extension-audio/`).
+   - For a single package, run `vp run -F '@tiptap/extension-audio...' build` from the repository root to build the package and its workspace dependencies. Then run `pnpm publish` from the package directory (e.g., `packages/extension-audio/`).
    - Alternatively, run `pnpm run publish` from the root directory to publish all packages.
 2. **Configure trusted publishing** - After the initial publish, set up [NPM trusted publishing](https://docs.npmjs.com/trusted-publishers) (also known as provenance) for the package on NPM. This allows the GitHub Actions workflow to publish subsequent versions automatically.
 

@@ -60,9 +60,6 @@
       "require": "./jsx-dev-runtime/index.cjs"
     }
   },
-  "scripts": {
-    "build": "vp pack"
-  },
   "devDependencies": {
     "@tiptap/pm": "workspace:^",
     "prosemirror-model": "^1.25.12",

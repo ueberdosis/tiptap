@@ -38,9 +38,6 @@
       "require": "./dist/index.cjs"
     }
   },
-  "scripts": {
-    "build": "vp pack"
-  },
   "dependencies": {
     "linkifyjs": "^4.3.3"
   },
