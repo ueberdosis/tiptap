@@ -99,6 +99,19 @@ describe('resizeRelativeColumns', () => {
     ).toEqual({ widths: [251, 351], width: 60 })
   })
 
+  it('grows a table with borders to its full container', () => {
+    expect(
+      resizeRelativeColumns({
+        ...base,
+        widths: [248.5, 248.5],
+        width: 99,
+        containerWidth: 500,
+        column: 1,
+        delta: 50,
+      }).width,
+    ).toBe(100)
+  })
+
   it('keeps the width positive when the last column shrinks to nothing', () => {
     expect(
       resizeRelativeColumns({
