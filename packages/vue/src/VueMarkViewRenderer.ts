@@ -5,6 +5,7 @@ import type { Component, PropType } from 'vue'
 import { defineComponent, h, toRaw } from 'vue'
 
 import type { Editor } from './Editor.js'
+import { ownPropDeclarations } from './utils/ownPropDeclarations.js'
 import { VueRenderer } from './VueRenderer.js'
 
 export interface VueMarkViewRendererOptions extends MarkViewRendererOptions {
@@ -82,8 +83,16 @@ export class VueMarkView extends MarkView<Component, VueMarkViewRendererOptions>
     // Create extended component with provide
     const extendedComponent = defineComponent({
       extends: { ...component },
-      props: Object.keys(componentProps),
+      props: {
+        ...ownPropDeclarations(component),
+        ...Object.fromEntries(Object.keys(componentProps).map(name => [name, null])),
+      },
       template: (this.component as any).template,
+      // Builds with the Options API disabled ignore `extends`
+      render: (this.component as any).render,
+      components: (this.component as any).components,
+      directives: (this.component as any).directives,
+      emits: (this.component as any).emits,
       setup: reactiveProps => {
         return (component as any).setup?.(reactiveProps, {
           expose: () => undefined,
