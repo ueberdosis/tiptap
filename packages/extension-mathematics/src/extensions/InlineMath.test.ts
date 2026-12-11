@@ -13,6 +13,30 @@ describe('InlineMath', () => {
     editor?.destroy()
   })
 
+  it('inserts math at the selection set earlier in the chain', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, InlineMath],
+      content: '<p>abc</p>',
+    })
+
+    editor.chain().setTextSelection(3).insertInlineMath({ latex: 'x' }).run()
+
+    expect(editor.state.doc.nodeAt(3)?.attrs.latex).toBe('x')
+  })
+
+  it('deletes math at an explicit position after it is inserted in the chain', () => {
+    editor = new Editor({ extensions: [Document, Paragraph, Text, InlineMath] })
+
+    const deleted = editor
+      .chain()
+      .insertInlineMath({ latex: 'x', pos: 1 })
+      .deleteInlineMath({ pos: 1 })
+      .run()
+
+    expect(deleted).toBe(true)
+    expect(editor.state.doc.firstChild?.childCount).toBe(0)
+  })
+
   it('preserves previous character to input rule match', () => {
     editor = new Editor({
       extensions: [Document, Paragraph, Text, InlineMath],
