@@ -1,6 +1,7 @@
 export function getColStyleDeclaration(
   minWidth: number,
   width: number | undefined,
+  defaultMinWidth = minWidth,
 ): [string, string] {
   if (width) {
     // apply the stored width unless it is below the configured minimum cell width
@@ -8,5 +9,5 @@ export function getColStyleDeclaration(
   }
 
   // set the minimum with on the column if it has no stored width
-  return ['min-width', `${minWidth}px`]
+  return ['min-width', `${defaultMinWidth}px`]
 }
