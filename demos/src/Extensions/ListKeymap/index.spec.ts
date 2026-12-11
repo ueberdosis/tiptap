@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { getEditor } from '../../../test/helpers.js'
+import { getEditor, setEditorContent } from '../../../test/helpers.js'
 
 const demoName = 'ListKeymap'
 const frameworkPaths = ['React']
@@ -90,6 +90,40 @@ test.describe(`${demoPath}/${demoName}`, () => {
         await editor.press('Backspace')
         const html = await editor.evaluate((el: any) => el.editor.getHTML())
         expect(html).toBe('<ul><li><p>AB</p></li></ul>')
+      })
+
+      for (const key of ['Backspace', 'Delete']) {
+        test(`${key} in an empty paragraph joins the lists around it`, async ({ page }) => {
+          const editor = await getEditor(page)
+          await placeCaretInEmptyParagraph(
+            editor,
+            '<ul><li><p>A</p></li></ul><p></p><ul><li><p>B</p></li></ul>',
+          )
+          await editor.press(key)
+
+          expect(await editor.evaluate((el: any) => el.editor.getHTML())).toBe(
+            '<ul><li><p>A</p></li><li><p>B</p></li></ul>',
+          )
+        })
+      }
+
+      test('Delete at the end of the last nested item joins the lists', async ({ page }) => {
+        const editor = await getEditor(page)
+        await setEditorContent(
+          page,
+          '<ul><li><p>A</p></li><li><p>B</p><ul><li><p>Nested item</p></li></ul></li></ul><p></p><ul><li><p>C</p></li></ul>',
+        )
+        await editor.getByText('Nested item', { exact: true }).click()
+        await editor.evaluate((el: any) => {
+          const paragraph = el.querySelector('li li > p')
+          const { commands, view } = el.editor
+          commands.setTextSelection(view.posAtDOM(paragraph, paragraph.childNodes.length))
+        })
+        await page.keyboard.press('Delete')
+
+        await expect(editor.locator(':scope > ul')).toHaveCount(1)
+        await expect(editor.locator(':scope > ul > li')).toHaveCount(3)
+        await expect(editor.locator('li li > p')).toHaveText('Nested item')
       })
 
       test('tab in a paragraph after a list sinks it into the last item', async ({ page }) => {

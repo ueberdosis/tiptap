@@ -1,3 +1,6 @@
+import { closeHistory } from '@tiptap/pm/history'
+import { Mapping } from '@tiptap/pm/transform'
+
 import type { RawCommands } from '../types.js'
 import { isiOS } from '../utilities/isiOS.js'
 import { isMacOS } from '../utilities/isMacOS.js'
@@ -88,13 +91,40 @@ export const keyboardShortcut: RawCommands['keyboardShortcut'] =
       view.someProp('handleKeyDown', f => f(view, event))
     })
 
-    capturedTransaction?.steps.forEach(step => {
-      const newStep = step.map(tr.mapping)
+    if (!dispatch || !capturedTransaction?.steps.length) {
+      return true
+    }
 
-      if (newStep && dispatch) {
-        tr.maybeStep(newStep)
+    const { steps } = capturedTransaction
+    const replayStart = tr.steps.length
+    const mapping = new Mapping(capturedTransaction.mapping.maps).invert()
+    mapping.appendMapping(tr.mapping)
+
+    steps.forEach((step, index) => {
+      // Each step starts in the document after the previous captured steps.
+      const inverseIndex = steps.length - index - 1
+      const newStep = step.map(mapping.slice(inverseIndex + 1))
+
+      if (newStep && !tr.maybeStep(newStep).failed) {
+        mapping.appendMap(newStep.getMap(), inverseIndex)
       }
     })
+
+    if (capturedTransaction.selectionSet && tr.steps.length - replayStart === steps.length) {
+      tr.setSelection(capturedTransaction.selection.map(tr.doc, mapping))
+    }
+
+    if (tr.steps.length > replayStart && !capturedTransaction.isGeneric) {
+      // Let closeHistory supply its private metadata key.
+      const historyProbe = editor.state.tr
+      historyProbe.setMeta = (key, value) => {
+        if (capturedTransaction.getMeta(key)) {
+          tr.setMeta(key, value)
+        }
+        return historyProbe
+      }
+      closeHistory(historyProbe)
+    }
 
     return true
   }
