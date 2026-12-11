@@ -172,6 +172,37 @@ describe('with the Vue Options API disabled', () => {
     expect(element.querySelector('.mark-view')?.textContent).toBe('Hello')
   })
 
+  it('keeps the props that only the node view and mark view components declare', async () => {
+    const label = { type: String, default: 'Label' }
+    const CustomMark = Mark.create({
+      name: 'customMark',
+      parseHTML: () => [{ tag: 'mark' }],
+      renderHTML: ({ HTMLAttributes }) => ['mark', mergeAttributes(HTMLAttributes), 0],
+      addMarkView: () =>
+        VueMarkViewRenderer(
+          defineComponent({
+            props: { ...markViewProps, label },
+            setup: props => () =>
+              h('mark', { class: 'mark-view', 'data-label': props.label }, h(MarkViewContent)),
+          }),
+        ),
+    })
+    const BlockWithLabel = defineComponent({
+      props: { ...nodeViewProps, label },
+      setup: props => () =>
+        h(NodeViewWrapper, { class: 'wrapper', 'data-label': props.label }, () =>
+          h(NodeViewContent),
+        ),
+    })
+    const { element } = await mountEditor(
+      [customBlock(BlockWithLabel), CustomMark],
+      '<custom-block>Hello</custom-block><p><mark>Hi</mark></p>',
+    )
+
+    expect(element.querySelector('.wrapper')?.getAttribute('data-label')).toBe('Label')
+    expect(element.querySelector('.mark-view')?.getAttribute('data-label')).toBe('Label')
+  })
+
   it('passes the declared props to a widget', async () => {
     const Widget = defineComponent({
       props: { label: { type: String, required: true } },
