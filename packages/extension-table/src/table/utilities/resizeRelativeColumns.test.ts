@@ -58,6 +58,24 @@ describe('resizeRelativeColumns', () => {
     ).toEqual([11, 499])
   })
 
+  it('keeps the width positive for a table held at its minimum', () => {
+    const atMinimum = { widths: [5, 45], minWidth: 25, width: 10, containerWidth: 100, column: 1 }
+
+    expect(resizeRelativeColumns({ ...atMinimum, delta: -20 })).toEqual({
+      widths: [5, 25],
+      width: 6,
+    })
+  })
+
+  it('does not grow a table held at its minimum past its container', () => {
+    const atMinimum = { widths: [5, 45], minWidth: 25, width: 10, containerWidth: 100, column: 1 }
+
+    expect(resizeRelativeColumns({ ...atMinimum, delta: 80 })).toEqual({
+      widths: [5, 95],
+      width: 20,
+    })
+  })
+
   it('only lets a table wider than its container shrink', () => {
     expect(resizeRelativeColumns({ ...base, width: 120, column: 2, delta: 100 }).width).toBe(120)
   })

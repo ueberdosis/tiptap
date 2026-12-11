@@ -44,4 +44,8 @@ describe('removePercentWidth', () => {
 
     expect(removePercentWidth(style)).toBe(style)
   })
+
+  it('removes a width after a quoted value with an escaped quote', () => {
+    expect(removePercentWidth('--label: "a\\";b"; width: 80%')).toBe('--label: "a\\";b"')
+  })
 })
