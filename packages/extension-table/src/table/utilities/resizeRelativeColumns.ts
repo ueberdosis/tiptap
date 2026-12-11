@@ -51,11 +51,9 @@ export function resizeRelativeColumns({
 
     next[column] = Math.max(lowest, widths[column] + Math.min(delta, room))
 
-    // Scale the percentage with the rendered width. A growing table follows the pointer,
-    // also from its minimum.
-    const scaled = (width * sum(next)) / total
-    const rendered = (sum(next) / containerWidth) * 100
-    const percent = delta > 0 ? Math.max(scaled, rendered) : scaled
+    const percent = isHeldAtMinimum(widths.length, minWidth, width, containerWidth)
+      ? percentFromMinimum(width, total, sum(next), containerWidth)
+      : width + ((sum(next) - total) / containerWidth) * 100
 
     // Zero or less would turn the table back to fixed widths.
     return { widths: next, width: Math.max(roundPercent(percent), SMALLEST_PERCENT) }
@@ -72,6 +70,31 @@ export function resizeRelativeColumns({
   next[column + 1] = pair - next[column]
 
   return { widths: next, width }
+}
+
+// The table's `min-width` is its column count times the column minimum.
+function isHeldAtMinimum(
+  columns: number,
+  minWidth: number,
+  width: number,
+  containerWidth: number,
+): boolean {
+  return (width / 100) * containerWidth < columns * minWidth
+}
+
+// The table renders wider than its percentage. It follows the pointer when it grows,
+// and its percentage shrinks in proportion, so it stays positive.
+function percentFromMinimum(
+  width: number,
+  total: number,
+  nextTotal: number,
+  containerWidth: number,
+): number {
+  if (nextTotal > total) {
+    return Math.max(width, Math.min((nextTotal / containerWidth) * 100, FULL_WIDTH))
+  }
+
+  return (width * nextTotal) / total
 }
 
 function sum(values: number[]): number {
