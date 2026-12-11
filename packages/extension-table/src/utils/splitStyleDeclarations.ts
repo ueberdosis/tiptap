@@ -1,7 +1,7 @@
 /**
  * Splits an inline style at the semicolons that are not inside quotes or parentheses, such as
- * in `url("a;b")`, and not escaped with a backslash, such as in `"a\";b"`. Each declaration keeps its text as it was, so joining them with `;` gives
- * the style back.
+ * in `url("a;b")`, and not escaped with a backslash, such as in `"a\";b"`. Each declaration
+ * keeps its text as it was, so joining them with `;` gives the style back.
  *
  * @param style - The value of a `style` attribute.
  * @returns The declarations, empty ones included.
