@@ -3,6 +3,7 @@ import type { Editor, WidgetDecoration, WidgetDecorationOptions } from '@tiptap/
 import type { Component, FunctionalComponent, SetupContext } from 'vue'
 import { defineComponent, markRaw } from 'vue'
 
+import { ownPropDeclarations } from './utils/ownPropDeclarations.js'
 import { undeclaredWidgetProps } from './utils/undeclaredWidgetProps.js'
 import { wrapFunctionalWidget } from './utils/wrapFunctionalWidget.js'
 import { VueRenderer } from './VueRenderer.js'
@@ -94,16 +95,6 @@ export function VueWidgetRenderer<P extends Record<string, any> = object>(
 
 function isFunctionalComponent(component: Component): component is FunctionalComponent {
   return typeof component === 'function'
-}
-
-function ownPropDeclarations(component: Component): Record<string, unknown> {
-  const { props } = component as { props?: string[] | Record<string, unknown> }
-
-  if (Array.isArray(props)) {
-    return Object.fromEntries(props.map(name => [name, null]))
-  }
-
-  return props ?? {}
 }
 
 /**
