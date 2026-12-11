@@ -80,6 +80,25 @@ describe('resizeRelativeColumns', () => {
     })
   })
 
+  it('keeps the width of a table whose minimum is wider than its container', () => {
+    expect(
+      resizeRelativeColumns({
+        widths: [75, 75],
+        minWidth: 75,
+        width: 10,
+        containerWidth: 100,
+        column: 1,
+        delta: 10,
+      }),
+    ).toEqual({ widths: [75, 75], width: 10 })
+  })
+
+  it('ignores the borders in the rendered width of a table above its minimum', () => {
+    expect(
+      resizeRelativeColumns({ ...base, widths: [251, 251], width: 50, column: 1, delta: 100 }),
+    ).toEqual({ widths: [251, 351], width: 60 })
+  })
+
   it('keeps the width positive when the last column shrinks to nothing', () => {
     expect(
       resizeRelativeColumns({
