@@ -1219,3 +1219,46 @@ describe('moving rows of a table with a fixed row count', () => {
     editor.destroy()
   })
 })
+
+describe('moving rows of a table whose schema fixes the order of row types', () => {
+  it('refuses a move that breaks the order instead of throwing', () => {
+    const SummaryRow = TableRow.extend({ name: 'summaryRow' })
+    const editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.extend({ content: 'summaryRow tableRow+' }),
+        TableRow,
+        SummaryRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'table',
+            content: ['s', 'a', 'b'].map((text, index) => ({
+              type: index === 0 ? 'summaryRow' : 'tableRow',
+              content: [
+                {
+                  type: 'tableCell',
+                  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+                },
+              ],
+            })),
+          },
+        ],
+      },
+    })
+
+    editor.commands.setTextSelection(3)
+
+    expect(editor.can().moveRow({ from: 0, to: 1 })).toBe(false)
+    expect(editor.commands.moveRow({ from: 0, to: 1 })).toBe(false)
+    expect(editor.can().moveRow({ from: 1, to: 2 })).toBe(true)
+    expect(editor.state.doc.firstChild?.textContent).toBe('sab')
+    editor.destroy()
+  })
+})
