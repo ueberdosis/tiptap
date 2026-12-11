@@ -36,17 +36,22 @@ export function resizeRelativeColumns({
   const next = widths.slice()
 
   if (column === widths.length - 1) {
+    const total = sum(widths)
+
     // The last border stops at the container's edge. A table already wider only shrinks.
-    const room = Math.max(0, ((FULL_WIDTH - width) / 100) * containerWidth)
+    // A table held at its minimum renders wider than its percentage, so both widths count.
+    const room = Math.max(
+      0,
+      Math.min(((FULL_WIDTH - width) / 100) * containerWidth, containerWidth - total),
+    )
 
     // A column already narrower than the minimum may stay so, but never grows past the room.
     const lowest = Math.min(minWidth, widths[column])
 
     next[column] = Math.max(lowest, widths[column] + Math.min(delta, room))
 
-    const grown = ((next[column] - widths[column]) / containerWidth) * 100
-
-    return { widths: next, width: roundPercent(width + grown) }
+    // Scale the percentage with the rendered width, so it stays positive.
+    return { widths: next, width: roundPercent((width * sum(next)) / total) }
   }
 
   const pair = widths[column] + widths[column + 1]
@@ -60,6 +65,10 @@ export function resizeRelativeColumns({
   next[column + 1] = pair - next[column]
 
   return { widths: next, width }
+}
+
+function sum(values: number[]): number {
+  return values.reduce((total, value) => total + value, 0)
 }
 
 // A tenth of a percent is finer than a pixel in any container narrower than 1000px.
