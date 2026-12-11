@@ -2,11 +2,11 @@ import { expect, it } from 'vite-plus/test'
 import * as Y from 'yjs'
 import { Schema } from 'prosemirror-model'
 import type { Node } from 'prosemirror-model'
-import type { EditorView } from 'prosemirror-view'
-import { TextSelection } from 'prosemirror-state'
+import { EditorView } from 'prosemirror-view'
+import { EditorState, Plugin, TextSelection } from 'prosemirror-state'
 import { liftEmptyBlock } from 'prosemirror-commands'
 import { addListNodes, liftListItem } from 'prosemirror-schema-list'
-import { undo, redo, yUndoPluginKey } from '@tiptap/y-tiptap'
+import { undo, redo, ySyncPlugin, yUndoPlugin, yUndoPluginKey } from '@tiptap/y-tiptap'
 import { createTestView } from '../utils/createTestView.js'
 import { schema } from '../utils/testSchema.js'
 
@@ -91,4 +91,47 @@ it('restores a backward selection deleted through the document end', () => {
   checkUndoRedoSelection(doc, doc.content.size - 1, 3, view => {
     view.dispatch(view.state.tr.deleteSelection())
   })
+})
+
+it('restores the new cursor when moving it triggers an appended edit', () => {
+  const document = new Y.Doc()
+  const appendEdit = new Plugin({
+    appendTransaction(transactions, _, state) {
+      if (transactions.some(transaction => transaction.getMeta(appendEdit))) {
+        return state.tr.insertText('!', state.doc.content.size - 1)
+      }
+
+      return null
+    },
+  })
+  const view = new EditorView(null, {
+    state: EditorState.create({
+      schema,
+      plugins: [ySyncPlugin(document.getXmlFragment('prosemirror')), yUndoPlugin(), appendEdit],
+    }),
+  })
+
+  try {
+    view.dispatch(view.state.tr.insertText('Hello'))
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1)))
+    yUndoPluginKey.getState(view.state)!.undoManager.clear()
+
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(view.state.doc, 4)).setMeta(appendEdit, true),
+    )
+    expect(view.state.doc.textContent).toBe('Hello!')
+
+    for (let cycle = 0; cycle < 2; cycle++) {
+      undo(view.state)
+      expect(view.state.doc.textContent).toBe('Hello')
+      expect(view.state.selection.from).toBe(4)
+
+      redo(view.state)
+      expect(view.state.doc.textContent).toBe('Hello!')
+      expect(view.state.selection.from).toBe(4)
+    }
+  } finally {
+    view.destroy()
+    document.destroy()
+  }
 })
