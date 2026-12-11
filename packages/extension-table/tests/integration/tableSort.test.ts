@@ -725,4 +725,25 @@ describe('sortByColumn with a table schema that fixes the rows', () => {
     expect(editor.state.doc.firstChild?.textContent).toBe('zba')
     editor.destroy()
   })
+
+  it('sorts in one replacement when a step between would break pairs of rows', () => {
+    const editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Table.extend({ content: '(tableRow tableRow)+' }),
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
+      content: table(row('c'), row('b'), row('a'), row('d')),
+    })
+
+    editor.commands.setTextSelection(IN_TABLE)
+
+    expect(editor.commands.sortByColumn({ index: 0 })).toBe(true)
+    expect(grid(editor)).toEqual(['a', 'b', 'c', 'd'])
+    editor.destroy()
+  })
 })
