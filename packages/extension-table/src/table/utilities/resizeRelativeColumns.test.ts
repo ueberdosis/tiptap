@@ -67,13 +67,30 @@ describe('resizeRelativeColumns', () => {
     })
   })
 
-  it('does not grow a table held at its minimum past its container', () => {
+  it('grows a table held at its minimum with the pointer, up to its container', () => {
     const atMinimum = { widths: [5, 45], minWidth: 25, width: 10, containerWidth: 100, column: 1 }
 
+    expect(resizeRelativeColumns({ ...atMinimum, delta: 30 })).toEqual({
+      widths: [5, 75],
+      width: 80,
+    })
     expect(resizeRelativeColumns({ ...atMinimum, delta: 80 })).toEqual({
       widths: [5, 95],
-      width: 20,
+      width: 100,
     })
+  })
+
+  it('keeps the width positive when the last column shrinks to nothing', () => {
+    expect(
+      resizeRelativeColumns({
+        ...base,
+        widths: [500],
+        minWidth: 0,
+        width: 50,
+        column: 0,
+        delta: -600,
+      }),
+    ).toEqual({ widths: [0], width: 0.1 })
   })
 
   it('only lets a table wider than its container shrink', () => {
