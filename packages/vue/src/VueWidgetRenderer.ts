@@ -96,18 +96,32 @@ function isFunctionalComponent(component: Component): component is FunctionalCom
   return typeof component === 'function'
 }
 
+function ownPropDeclarations(component: Component): Record<string, unknown> {
+  const { props } = component as { props?: string[] | Record<string, unknown> }
+
+  if (Array.isArray(props)) {
+    return Object.fromEntries(props.map(name => [name, null]))
+  }
+
+  return props ?? {}
+}
+
 /**
  * Wraps an object component so the widget props are declared on it. Everything
  * Vue reads off the original options has to be carried over by hand, because
- * `extends` alone does not apply to `template`, `setup` or the compiler keys.
+ * `extends` alone does not apply to `template`, `setup` or the compiler keys,
+ * and builds with the Options API disabled ignore `extends` completely.
  */
 function buildOptionsWidget(component: Component, props: Record<string, any>) {
   return defineComponent({
     extends: { ...(component as any) },
-    // Only declare what the component does not declare itself. Redeclaring a
-    // prop here would replace its type, default and validator with an empty one.
-    props: undeclaredWidgetProps(component, props),
+    // Keep the component's own declarations, so their type, default and validator survive
+    props: { ...ownPropDeclarations(component), ...undeclaredWidgetProps(component, props) },
     template: (component as any).template,
+    render: (component as any).render,
+    components: (component as any).components,
+    directives: (component as any).directives,
+    emits: (component as any).emits,
     // Vue only calls the outermost `setup`, so run the component's own setup and
     // forward the full context, otherwise `emit`, `slots` and `attrs` are missing.
     setup: (reactiveProps: any, context: SetupContext) =>
