@@ -17,6 +17,9 @@ import { relativePositionToAbsolutePosition } from '../utils/positions/relativeP
 import { setMeta } from './setMeta.js'
 import { yCursorPluginKey, ySyncPluginKey } from './keys.js'
 import * as math from 'lib0/math'
+
+type AwarenessChange = { added: number[]; updated: number[]; removed: number[] }
+
 export const defaultAwarenessStateFilter = (
   currentClientId: number,
   userClientId: number,
@@ -224,10 +227,24 @@ export const yCursorPlugin = (
       let publishedCursor: CursorAwarenessSelection | null = null
       let publishedEntry: CursorAwarenessLastSelection | null = null
 
-      const awarenessListener = () => {
-        if (!view.isDestroyed) {
-          setMeta(view, yCursorPluginKey, { awarenessUpdated: true })
+      const awarenessListener = ({ added, updated, removed }: AwarenessChange) => {
+        if (view.isDestroyed) {
+          return
         }
+
+        const onlyLocalChanged = [...added, ...updated, ...removed].every(
+          id => id === awareness.clientID,
+        )
+        // The default filter always hides our own cursor; a custom one may depend on our state
+        const localCursorAlwaysHidden =
+          awarenessStateFilter === defaultAwarenessStateFilter &&
+          ySyncPluginKey.getState(view.state)?.doc.clientID === awareness.clientID
+
+        if (onlyLocalChanged && localCursorAlwaysHidden) {
+          return
+        }
+
+        setMeta(view, yCursorPluginKey, { awarenessUpdated: true })
       }
       // Write the cursor and its field entry in one update to avoid extra messages.
       const publish = (
@@ -302,6 +319,28 @@ export const yCursorPlugin = (
         publishedCursor = { anchor, head }
         publish(current, publishedCursor, true, publishedCursor)
       }
+      const redrawClearedCursors = (editorView: EditorView, prevState: EditorState) => {
+        const cleared =
+          yCursorPluginKey.getState(prevState) !== DecorationSet.empty &&
+          yCursorPluginKey.getState(editorView.state) === DecorationSet.empty
+
+        // Structural edits clear the cursors until the Yjs mapping is updated
+        if (cleared && editorView.state.doc !== prevState.doc) {
+          setMeta(editorView, yCursorPluginKey, { awarenessUpdated: true })
+        }
+      }
+      const hasMappedContent = (editorView: EditorView) =>
+        (getMappableSyncState(editorView.state)?.binding.mapping.size ?? 0) > 0
+      let mappedContent = hasMappedContent(view)
+      const redrawWhenContentMapped = (editorView: EditorView) => {
+        const wasEmpty = !mappedContent
+        mappedContent = hasMappedContent(editorView)
+
+        // Cursors cannot be placed in an empty document
+        if (wasEmpty && mappedContent) {
+          setMeta(editorView, yCursorPluginKey, { awarenessUpdated: true })
+        }
+      }
       const onFocusChange = () => updateCursorInfo(view)
 
       awareness.on('change', awarenessListener)
@@ -309,7 +348,11 @@ export const yCursorPlugin = (
       view.dom.addEventListener('focusout', onFocusChange)
 
       return {
-        update: updateCursorInfo,
+        update: (editorView, prevState) => {
+          redrawClearedCursors(editorView, prevState)
+          redrawWhenContentMapped(editorView)
+          updateCursorInfo(editorView)
+        },
         destroy: () => {
           view.dom.removeEventListener('focusin', onFocusChange)
           view.dom.removeEventListener('focusout', onFocusChange)
