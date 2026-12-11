@@ -1,6 +1,6 @@
 /**
  * Splits an inline style at the semicolons that are not inside quotes or parentheses, such as
- * in `url("a;b")`. Each declaration keeps its text as it was, so joining them with `;` gives
+ * in `url("a;b")`, and not escaped with a backslash, such as in `"a\";b"`. Each declaration keeps its text as it was, so joining them with `;` gives
  * the style back.
  *
  * @param style - The value of a `style` attribute.
@@ -11,9 +11,14 @@ export function splitStyleDeclarations(style: string): string[] {
   let current = ''
   let depth = 0
   let quote: string | null = null
+  let escaped = false
 
   for (const char of style) {
-    if (quote) {
+    if (escaped) {
+      escaped = false
+    } else if (char === '\\') {
+      escaped = true
+    } else if (quote) {
       quote = char === quote ? null : quote
     } else if (char === '"' || char === "'") {
       quote = char
