@@ -160,8 +160,7 @@ const setTocData = (options: {
 
   options.storage.anchors = anchorEls
   options.storage.content = anchors
-  editor.state.tr.setMeta('toc', anchors)
-  editor.view.dispatch(editor.state.tr)
+  editor.view.dispatch(editor.state.tr.setMeta('toc', anchors))
 }
 
 export const TableOfContents = Extension.create<TableOfContentsOptions, TableOfContentsStorage>({
@@ -220,6 +219,8 @@ export const TableOfContents = Extension.create<TableOfContentsOptions, TableOfC
       scrollParent: defaultScrollParent,
 
       anchorTypes: ['heading'],
+
+      updateOnTransaction: true,
     }
   },
 
@@ -246,6 +247,10 @@ export const TableOfContents = Extension.create<TableOfContentsOptions, TableOfC
 
   onBeforeCreate() {
     this.editor.on('mount', () => {
+      if (!this.options.updateOnTransaction) {
+        return
+      }
+
       setTocData({
         editor: this.editor,
         storage: this.storage,
@@ -258,6 +263,10 @@ export const TableOfContents = Extension.create<TableOfContentsOptions, TableOfC
   },
 
   onTransaction({ transaction }) {
+    if (!this.options.updateOnTransaction) {
+      return
+    }
+
     if (transaction.docChanged && !transaction.getMeta('toc')) {
       setTocData({
         editor: this.editor,
@@ -278,6 +287,7 @@ export const TableOfContents = Extension.create<TableOfContentsOptions, TableOfC
 
     const { tr } = this.editor.state
     const existingIds: string[] = []
+    let hasNewIds = false
 
     if (this.options.scrollParent && typeof this.options.scrollParent !== 'function') {
       console.warn(
@@ -307,21 +317,26 @@ export const TableOfContents = Extension.create<TableOfContentsOptions, TableOfC
           'data-toc-id': id,
           id,
         })
+        hasNewIds = true
       }
 
       existingIds.push(nodeId)
     })
 
-    this.editor.view.dispatch(tr)
+    if (hasNewIds) {
+      this.editor.view.dispatch(tr)
+    }
 
-    setTocData({
-      editor: this.editor,
-      storage: this.storage,
-      onUpdate: this.options.onUpdate?.bind(this),
-      getIndexFn: this.options.getIndex || getLinearIndexes,
-      getLevelFn: this.options.getLevel || getHeadlineLevel,
-      anchorTypes: this.options.anchorTypes,
-    })
+    if (this.options.updateOnTransaction) {
+      setTocData({
+        editor: this.editor,
+        storage: this.storage,
+        onUpdate: this.options.onUpdate?.bind(this),
+        getIndexFn: this.options.getIndex || getLinearIndexes,
+        getLevelFn: this.options.getLevel || getHeadlineLevel,
+        anchorTypes: this.options.anchorTypes,
+      })
+    }
 
     this.storage.scrollHandler = () => {
       if (!this.options.scrollParent) {
