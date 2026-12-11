@@ -7,7 +7,7 @@ type Grid = (PMNode | null)[][]
 /**
  * Returns a copy of `table` with the rows or columns `origin` moved so that the first of them
  * lands at index `start`, or `null` when a cell's content is not allowed in the cell type of
- * the slot it lands in, or when a row's cells do not fit the row schema. `origin` has to hold every row or column its merged cells span.
+ * the slot it lands in, or when a row's cells or the rows do not fit their schema. `origin` has to hold every row or column its merged cells span.
  *
  * It follows prosemirror-tables' own move: cells take their attributes and content along,
  * while each slot keeps the cell type it had, so header cells stay in place. A moved row keeps
@@ -80,13 +80,16 @@ function fromGrid(table: PMNode, grid: Grid, rows: PMNode[]): PMNode | null {
     return null
   }
 
-  return table.type.createChecked(
-    table.attrs,
-    rowContents.map((content, row) =>
-      rows[row].type.createChecked(rows[row].attrs, content, rows[row].marks),
-    ),
-    table.marks,
+  const newRows = rowContents.map((content, row) =>
+    rows[row].type.createChecked(rows[row].attrs, content, rows[row].marks),
   )
+
+  // A table schema can also fix the order of row types, such as a summary row first.
+  if (!table.type.validContent(Fragment.fromArray(newRows))) {
+    return null
+  }
+
+  return table.type.create(table.attrs, newRows, table.marks)
 }
 
 function transpose(grid: Grid): Grid {
