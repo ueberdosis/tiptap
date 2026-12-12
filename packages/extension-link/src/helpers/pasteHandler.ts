@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core'
-import type { MarkType } from '@tiptap/pm/model'
+import type { Mark, MarkType, Slice } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { find } from 'linkifyjs'
 
@@ -10,6 +10,47 @@ type PasteHandlerOptions = {
   defaultProtocol: string
   type: MarkType
   shouldAutoLink?: LinkOptions['shouldAutoLink']
+}
+
+type HasParsedLinkOptions = {
+  slice: Slice
+  type: MarkType
+  plainText: string
+  textContent: string
+  inheritedMarks: readonly Mark[]
+  link: { href: string; value: string }
+}
+
+// Links from a text parser win over relinking the selection
+function hasParsedLink(options: HasParsedLinkOptions): boolean {
+  const { slice, type, plainText, textContent, inheritedMarks, link } = options
+  const isTextRewritten = plainText.replace(/\r\n?|\n/g, '') !== textContent
+  const markup = plainText.replace(textContent, '')
+
+  // A link whose address is written in the pasted text came from a text parser
+  const isWrittenInText = (mark: Mark) =>
+    isTextRewritten && !!mark.attrs.href && markup.includes(mark.attrs.href)
+
+  // Only links added by a text parser conflict, not ones inherited from the cursor
+  const isConflicting = (mark: Mark) =>
+    !mark.isInSet(inheritedMarks) &&
+    !!mark.attrs.href &&
+    mark.attrs.href !== link.href &&
+    mark.attrs.href !== link.value
+
+  let found = false
+
+  slice.content.descendants(node => {
+    if (
+      node.marks.some(mark => mark.type === type && (isWrittenInText(mark) || isConflicting(mark)))
+    ) {
+      found = true
+    }
+
+    return !found
+  })
+
+  return found
 }
 
 export function pasteHandler(options: PasteHandlerOptions): Plugin {
@@ -44,28 +85,19 @@ export function pasteHandler(options: PasteHandlerOptions): Plugin {
           return false
         }
 
-        const hasHtml = !!(event as ClipboardEvent).clipboardData?.getData('text/html')
-        let hasConflictingLink = false
+        const { clipboardData } = event as ClipboardEvent
 
-        if (!hasHtml) {
-          const inheritedMarks = selection.$from.marks()
-
-          // Only links added by a text parser conflict, not ones inherited from the cursor
-          slice.content.descendants(node => {
-            const mark = node.marks.find(
-              item => item.type === options.type && !item.isInSet(inheritedMarks),
-            )
-            const href = mark?.attrs.href
-
-            if (href && href !== link.href && href !== link.value) {
-              hasConflictingLink = true
-            }
-
-            return !hasConflictingLink
+        if (
+          !clipboardData?.getData('text/html') &&
+          hasParsedLink({
+            slice,
+            type: options.type,
+            plainText: clipboardData?.getData('text/plain') ?? '',
+            textContent,
+            inheritedMarks: selection.$from.marks(),
+            link,
           })
-        }
-
-        if (hasConflictingLink) {
+        ) {
           return false
         }
 

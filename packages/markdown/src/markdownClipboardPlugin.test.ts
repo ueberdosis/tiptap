@@ -1311,5 +1311,31 @@ describe('markdown paste event', () => {
         'https://new.example',
       )
     })
+
+    it.each([
+      ['a URL label', '[https://y.example](https://x.example)', 'whttps://y.exampled'],
+      ['the target as label', '[https://x.example](https://x.example)', 'whttps://x.exampled'],
+      ['a bold URL label', '**[https://y.example](https://x.example)**', 'whttps://y.exampled'],
+    ])(
+      'inserts a pasted markdown link with %s over part of a link to the same target',
+      (_name, markdown, expectedText) => {
+        editor = createEditor({ transformPastedText: true, withLink: true })
+        editor.commands.setContent('<p><a href="https://x.example">word</a></p>')
+        editor.commands.setTextSelection({ from: 2, to: 4 })
+
+        pasteText(editor, markdown)
+
+        const nodes = editor.getJSON().content?.[0].content
+
+        expect(editor.getText()).toBe(expectedText)
+        expect(
+          nodes?.every(node =>
+            node.marks?.some(
+              mark => mark.type === 'link' && mark.attrs?.href === 'https://x.example',
+            ),
+          ),
+        ).toBe(true)
+      },
+    )
   })
 })

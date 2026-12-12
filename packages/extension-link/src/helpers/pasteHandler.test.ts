@@ -1,3 +1,4 @@
+import type { EditorOptions } from '@tiptap/core'
 import { Editor, Extension } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Link from '@tiptap/extension-link'
@@ -33,10 +34,47 @@ const LinkedTextParser = Extension.create({
   },
 })
 
-const createLinkedEditor = (selection: { from: number; to: number }) => {
+// Mirrors a markdown parser: the href is written in the pasted text and equals the inherited link
+const LinkWritingParser = Extension.create({
+  name: 'linkWritingParser',
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          clipboardTextParser: (text, _context, _plain, view) => {
+            if (text !== '[https://label.example](https://old.example)') {
+              return null
+            }
+
+            const { schema } = view.state
+            const label = schema.text('https://label.example', [
+              schema.marks.link.create({ href: 'https://old.example' }),
+            ])
+
+            return new Slice(Fragment.from(schema.nodes.paragraph.create(null, label)), 0, 0)
+          },
+        },
+      }),
+    ]
+  },
+})
+
+const createLinkedEditor = (
+  selection: { from: number; to: number },
+  options: {
+    extensions?: Extension[]
+    enablePasteRules?: boolean
+    editorProps?: EditorOptions['editorProps']
+  } = {},
+) => {
   const editor = new Editor({
     element: document.createElement('div'),
-    extensions: [Document, Text, Paragraph, Link],
+    extensions: [Document, Text, Paragraph, Link, ...(options.extensions ?? [])],
+    ...(options.enablePasteRules === undefined
+      ? {}
+      : { enablePasteRules: options.enablePasteRules }),
+    ...(options.editorProps === undefined ? {} : { editorProps: options.editorProps }),
     content: '<p><a href="https://old.example">old link text</a></p>',
   })
 
@@ -166,6 +204,43 @@ describe('pasteHandler', () => {
       })
 
       expect(getLinkedText(editor)).toEqual(partiallyRelinked('https://label.example'))
+    })
+
+    it('keeps the pasted text when a text parser wrote the link from it', () => {
+      editor = createLinkedEditor(
+        { from: 5, to: 9 },
+        { extensions: [LinkWritingParser], enablePasteRules: false },
+      )
+
+      paste(editor, { text: '[https://label.example](https://old.example)' })
+
+      expect(getLinkedText(editor)).toEqual([
+        { text: 'old https://label.example text', href: 'https://old.example' },
+      ])
+    })
+
+    it.each([
+      ['  https://new.example  ', partiallyRelinked('https://new.example')],
+      ['  https://old.example/new  ', partiallyRelinked('https://old.example/new')],
+      // Relinking to the same address merges back into one linked run
+      ['  https://old.example  ', [{ text: 'old link text', href: 'https://old.example' }]],
+    ])('relinks the selected part when the app trims the pasted URL %j', (text, expected) => {
+      editor = createLinkedEditor(
+        { from: 5, to: 9 },
+        { editorProps: { transformPastedText: value => value.trim() } },
+      )
+
+      paste(editor, { text })
+
+      expect(getLinkedText(editor)).toEqual(expected)
+    })
+
+    it('relinks the selected part on a programmatic plain-text paste', () => {
+      editor = createLinkedEditor({ from: 5, to: 9 })
+
+      editor.view.pasteText('https://new.example')
+
+      expect(getLinkedText(editor)).toEqual(partiallyRelinked('https://new.example'))
     })
   })
 })
