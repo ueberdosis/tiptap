@@ -120,4 +120,63 @@ describe('renderTableToMarkdown', () => {
 
     expect(markdown).toContain('one<br><br>two')
   })
+
+  it('does not add leading or trailing newlines around a serialized table', () => {
+    const markdown = renderTableToMarkdown(
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [{ type: 'tableHeader', content: [paragraph('a')] }],
+          },
+          {
+            type: 'tableRow',
+            content: [{ type: 'tableCell', content: [paragraph('b')] }],
+          },
+        ],
+      },
+      markdownHelpers,
+    )
+
+    expect(markdown).toBe('| a   |\n| --- |\n| b   |')
+  })
+
+  it('serializes a header-only table without leading or trailing newlines', () => {
+    const markdown = renderTableToMarkdown(
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [{ type: 'tableHeader', content: [paragraph('a')] }],
+          },
+        ],
+      },
+      markdownHelpers,
+    )
+
+    expect(markdown).toBe('| a   |\n| --- |')
+  })
+
+  it('serializes a header-less table without leading or trailing newlines', () => {
+    const markdown = renderTableToMarkdown(
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [{ type: 'tableCell', content: [paragraph('a')] }],
+          },
+        ],
+      },
+      markdownHelpers,
+    )
+
+    expect(markdown).toBe('|     |\n| --- |\n| a   |')
+  })
+
+  it('returns an empty string for a table with no rows', () => {
+    expect(renderTableToMarkdown({ type: 'table', content: [] }, markdownHelpers)).toBe('')
+  })
 })

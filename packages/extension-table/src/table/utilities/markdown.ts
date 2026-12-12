@@ -185,7 +185,7 @@ export function renderTableToMarkdown(
     }
   })
 
-  let out = '\n'
+  const lines: string[] = []
 
   // Render header: if the document has a header row (tableHeader cells) use it,
   // otherwise emit an empty header row so most Markdown parsers will recognize
@@ -194,40 +194,44 @@ export function renderTableToMarkdown(
     hasHeader ? (headerRow[i] && headerRow[i].text) || '' : '',
   )
 
-  out += `| ${headerTexts.map((t, i) => pad(t, colWidths[i])).join(' | ')} |\n`
+  lines.push(`| ${headerTexts.map((t, i) => pad(t, colWidths[i])).join(' | ')} |`)
 
   // Separator (use at least 3 dashes per column and include alignment markers)
-  out += `| ${colWidths
-    .map((w, index) => {
-      const dashCount = Math.max(3, w)
-      const alignment = colAlignments[index]
+  lines.push(
+    `| ${colWidths
+      .map((w, index) => {
+        const dashCount = Math.max(3, w)
+        const alignment = colAlignments[index]
 
-      if (alignment === TableCellAlign.Left) {
-        return `:${'-'.repeat(dashCount)}`
-      }
+        if (alignment === TableCellAlign.Left) {
+          return `:${'-'.repeat(dashCount)}`
+        }
 
-      if (alignment === TableCellAlign.Right) {
-        return `${'-'.repeat(dashCount)}:`
-      }
+        if (alignment === TableCellAlign.Right) {
+          return `${'-'.repeat(dashCount)}:`
+        }
 
-      if (alignment === TableCellAlign.Center) {
-        return `:${'-'.repeat(dashCount)}:`
-      }
+        if (alignment === TableCellAlign.Center) {
+          return `:${'-'.repeat(dashCount)}:`
+        }
 
-      return '-'.repeat(dashCount)
-    })
-    .join(' | ')} |\n`
+        return '-'.repeat(dashCount)
+      })
+      .join(' | ')} |`,
+  )
 
   // Body rows: if we had a header, skip the first row; otherwise render all rows
   const body = hasHeader ? rows.slice(1) : rows
   body.forEach(r => {
-    out += `| ${Array.from<number>({ length: columnCount })
-      .fill(0)
-      .map((_, i) => pad((r[i] && r[i].text) || '', colWidths[i]))
-      .join(' | ')} |\n`
+    lines.push(
+      `| ${Array.from<number>({ length: columnCount })
+        .fill(0)
+        .map((_, i) => pad((r[i] && r[i].text) || '', colWidths[i]))
+        .join(' | ')} |`,
+    )
   })
 
-  return out
+  return lines.join('\n')
 }
 
 export default renderTableToMarkdown
