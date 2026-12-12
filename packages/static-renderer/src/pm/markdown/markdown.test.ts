@@ -1,3 +1,4 @@
+import { Node } from '@tiptap/core'
 import { TableKit } from '@tiptap/extension-table'
 import StarterKit from '@tiptap/starter-kit'
 import { renderToMarkdown } from './markdown.js'
@@ -14,6 +15,37 @@ describe('static render json to string (no prosemirror)', () => {
       extensions: [StarterKit, TableKit],
     })
     expect(md).toBe('')
+  })
+
+  it('normalizes line breaks in image alt text', () => {
+    const Image = Node.create({
+      name: 'image',
+      group: 'block',
+      atom: true,
+      addAttributes() {
+        return {
+          src: { default: null },
+          alt: { default: null },
+        }
+      },
+    })
+
+    for (const alt of ['line one\nline two', 'line one\r\nline two']) {
+      const md = renderToMarkdown({
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'image',
+              attrs: { src: 'https://example.com/image.jpg', alt },
+            },
+          ],
+        },
+        extensions: [StarterKit, Image],
+      })
+
+      expect(md).toContain('![line one line two](https://example.com/image.jpg)')
+    }
   })
 
   it('should render empty paragraph', () => {

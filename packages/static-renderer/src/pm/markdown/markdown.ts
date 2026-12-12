@@ -6,6 +6,9 @@ import type { TiptapStaticRendererOptions } from '../../json/renderer.js'
 import type { StaticEditorOptions } from '../extensionRenderer.js'
 import { renderToHTMLString, serializeChildrenToHTMLString } from '../html-string/html-string.js'
 
+const normalizeAlt = (alt: unknown): string =>
+  alt == null ? '' : String(alt).replace(/[\r\n]+/g, ' ')
+
 /**
  * This code is just to show the flexibility of this renderer. We can potentially render content to any format we want.
  * This is a simple example of how we can render content to markdown. This is not a full implementation of a markdown renderer.
@@ -76,7 +79,7 @@ export function renderToMarkdown({
             .join('\n')}\n`
         },
         image({ node }) {
-          return `![${node.attrs.alt}](${node.attrs.src})`
+          return `![${normalizeAlt(node.attrs.alt)}](${node.attrs.src})`
         },
         hardBreak() {
           return '\n'
