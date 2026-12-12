@@ -1,5 +1,5 @@
 import { defaultBlockAt, type Editor, isAndroid, selectionToInsertionEnd } from '@tiptap/core'
-import { Fragment, type ResolvedPos, Slice } from '@tiptap/pm/model'
+import { Fragment, type Node as ProseMirrorNode, type ResolvedPos, Slice } from '@tiptap/pm/model'
 import { Plugin, PluginKey, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { handlePaste as handleTablePaste } from '@tiptap/pm/tables'
 import type { EditorView } from '@tiptap/pm/view'
@@ -117,6 +117,18 @@ function closeSlice(slice: Slice): Slice {
   return new Slice(slice.content, 0, 0)
 }
 
+function hasLeafNode(node: ProseMirrorNode): boolean {
+  let found = false
+
+  node.descendants(child => {
+    found ||= child.isLeaf && !child.isText
+
+    return !found
+  })
+
+  return found
+}
+
 function parseMarkdownSlice(
   editor: Editor,
   text: string,
@@ -138,7 +150,16 @@ function parseMarkdownSlice(
     return null
   }
 
-  return createSlice(editor.schema.nodeFromJSON(json).content, $context, text)
+  const doc = editor.schema.nodeFromJSON(json)
+
+  // Content the schema rejects, or with nothing to insert, pastes as plain text
+  doc.check()
+
+  if (!doc.textContent && !hasLeafNode(doc)) {
+    return null
+  }
+
+  return createSlice(doc.content, $context, text)
 }
 
 /**

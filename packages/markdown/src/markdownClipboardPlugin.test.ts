@@ -924,6 +924,28 @@ describe('markdown paste event', () => {
     })
   })
 
+  describe('content that cannot be converted', () => {
+    it('pastes a task item as plain text when the schema has no task list', () => {
+      editor = createEditor({ transformPastedText: true, withBlocks: true })
+
+      expect(() => pasteText(editor, '- [ ] task')).not.toThrow()
+
+      expect(editor.getJSON().content).toEqual([
+        { type: 'paragraph', content: [{ type: 'text', text: '- [ ] task' }] },
+      ])
+    })
+
+    it('pastes a link without a label as plain text', () => {
+      editor = createEditor({ transformPastedText: true })
+
+      pasteText(editor, '[](https://x.example)')
+
+      expect(editor.getJSON().content).toEqual([
+        { type: 'paragraph', content: [{ type: 'text', text: '[](https://x.example)' }] },
+      ])
+    })
+  })
+
   describe('paragraphs only', () => {
     const pasteInto = (transformPastedText: boolean, html: string, caret: number, text: string) => {
       const target = createEditor({ transformPastedText })
