@@ -1553,4 +1553,61 @@ describe('suggestion outside click', () => {
 
     editor.destroy()
   })
+
+  it('preserves a replacement mount started synchronously inside onExit', async () => {
+    const mountedElements: HTMLElement[] = []
+    let reopened = false
+
+    const MentionExtension = Extension.create({
+      name: 'mention-reentrant-exit',
+      addProseMirrorPlugins() {
+        return [
+          Suggestion({
+            editor: this.editor,
+            char: '/',
+            dismissOnOutsideClick: true,
+            render: () => ({
+              onStart: props => {
+                const el = document.createElement('div')
+                mountedElements.push(el)
+                props.mount(el)
+              },
+              onExit: props => {
+                if (!reopened) {
+                  reopened = true
+                  props.editor.commands.insertContent(' /')
+                }
+              },
+            }),
+          }),
+        ]
+      },
+    })
+
+    const editor = new Editor({
+      extensions: [StarterKit, MentionExtension],
+      content: '<p></p>',
+    })
+
+    const isActive = () => SuggestionPluginKey.getState(editor.state)?.active === true
+
+    editor.chain().insertContent('/').run()
+    await Promise.resolve()
+    expect(mountedElements).toHaveLength(1)
+    expect(mountedElements[0].isConnected).toBe(true)
+
+    exitSuggestion(editor.view)
+    await Promise.resolve()
+
+    expect(isActive()).toBe(true)
+    expect(mountedElements).toHaveLength(2)
+    expect(mountedElements[0].isConnected).toBe(false)
+    expect(mountedElements[1].isConnected).toBe(true)
+
+    mountedElements[1].dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(isActive()).toBe(true)
+
+    editor.destroy()
+    expect(mountedElements[1].isConnected).toBe(false)
+  })
 })

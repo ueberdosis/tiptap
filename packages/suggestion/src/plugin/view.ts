@@ -233,11 +233,15 @@ export function createSuggestionView({
       if (currentState === 'stopped') {
         // stop running updates immediately and call onExit to allow the renderer to clean up
         asyncRequest.abort()
+        const exitingProps = props
+        const exitingUnmount = activeUnmount
         try {
-          dispatchStateUpdate(currentState, props)
+          dispatchStateUpdate(currentState, exitingProps)
         } finally {
-          activeUnmount?.()
-          props = undefined
+          exitingUnmount?.()
+          if (props === exitingProps) {
+            props = undefined
+          }
         }
         return
       }
@@ -249,14 +253,18 @@ export function createSuggestionView({
 
     destroy: () => {
       asyncRequest.abort()
+      const exitingProps = props
+      const exitingUnmount = activeUnmount
 
       try {
-        if (props) {
-          renderer?.onExit?.(props)
+        if (exitingProps) {
+          renderer?.onExit?.(exitingProps)
         }
       } finally {
-        activeUnmount?.()
-        props = undefined
+        exitingUnmount?.()
+        if (props === exitingProps) {
+          props = undefined
+        }
       }
     },
   }
