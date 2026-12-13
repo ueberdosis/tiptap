@@ -1383,10 +1383,12 @@ export class MarkdownManager {
             })
         }
 
-        // An overlap can reopen a continuing mark at the start of a whitespace piece.
-        const leadingWhitespace =
-          marksToOpen.length > 0 ? (textContent.match(/^\s+/)?.[0] ?? '') : ''
-        textContent = textContent.slice(leadingWhitespace.length)
+        // Keep separating spaces outside reopened marks and drop HTML fallback
+        if (this.shouldDeferMarkOpening(marksToOpen, marksToClose, textContent)) {
+          reopenWithHtmlOnNextOpen.clear()
+          result.set(index, (result.get(index) ?? '') + textContent)
+          return
+        }
 
         marksToOpen.forEach(({ type, mark }) => {
           const openingMode = reopenWithHtmlOnNextOpen.has(type) ? 'html' : 'markdown'
@@ -1462,7 +1464,7 @@ export class MarkdownManager {
           markOpeningModes.delete(markType)
         })
 
-        result.set(index, (result.get(index) ?? '') + leadingWhitespace + textContent)
+        result.set(index, (result.get(index) ?? '') + textContent)
       } else {
         // For non-text nodes, close all active marks before rendering, then reopen after
         // Only reopen marks that the node itself carries — marks don't skip over inline atoms.
@@ -1642,6 +1644,14 @@ export class MarkdownManager {
     } catch (err) {
       throw new Error(`Failed to get mark closing for ${markType}: ${err}`)
     }
+  }
+
+  private shouldDeferMarkOpening(
+    marksToOpen: Array<{ type: string; mark: any }>,
+    marksToClose: string[],
+    textContent: string,
+  ): boolean {
+    return marksToOpen.length > 0 && marksToClose.length === 0 && /^\s+$/.test(textContent)
   }
 
   /**
