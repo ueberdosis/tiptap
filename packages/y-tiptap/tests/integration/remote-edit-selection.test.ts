@@ -231,3 +231,26 @@ it('a collapsed caret in an edited block is checked once, not once per endpoint'
     assert.strictEqual(walks, 4)
   })
 })
+
+it('a caret at the start of its block stays there when another block in a repeated group changes', () => {
+  withTwoWriters((a, b, sync) => {
+    const quote = (...ps: Node[]) => idSchema.node('blockquote', null, ps)
+    a.dispatch(
+      a.state.tr.replaceWith(0, a.state.doc.content.size, [
+        quote(paragraph('p1', 'abc'), paragraph('p2', 'def')),
+        quote(paragraph('p3', 'abc'), paragraph('p4', 'def')),
+      ]),
+    )
+    sync()
+    // caret at the start of p1
+    a.dispatch(a.state.tr.setSelection(TextSelection.create(a.state.doc, 2)))
+    // remote: X at the end of p2
+    b.dispatch(b.state.tr.insertText('X', 11))
+    const walks = countDocWalks(sync)
+    assert.strictEqual(a.state.doc.textContent, 'abcdefXabcdef')
+    assert.strictEqual(a.state.selection.head, 2, 'caret stays at the start of p1')
+    assert.strictEqual(a.state.selection.$head.parent.attrs.id, 'p1')
+    // at offset 0 the unique-block check runs: four walks, once for the collapsed caret
+    assert.strictEqual(walks, 4)
+  })
+})
