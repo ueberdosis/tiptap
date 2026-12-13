@@ -1610,4 +1610,43 @@ describe('suggestion outside click', () => {
     editor.destroy()
     expect(mountedElements[1].isConnected).toBe(false)
   })
+
+  it('cleans up a replacement mount created inside onExit during editor.destroy()', async () => {
+    const initialElement = document.createElement('div')
+    const replacementElement = document.createElement('div')
+
+    const MentionExtension = Extension.create({
+      name: 'mention-destroy-remount',
+      addProseMirrorPlugins() {
+        return [
+          Suggestion({
+            editor: this.editor,
+            char: '/',
+            dismissOnOutsideClick: true,
+            render: () => ({
+              onStart: props => {
+                props.mount(initialElement)
+              },
+              onExit: props => {
+                props.mount(replacementElement)
+              },
+            }),
+          }),
+        ]
+      },
+    })
+
+    const editor = new Editor({
+      extensions: [StarterKit, MentionExtension],
+      content: '<p></p>',
+    })
+
+    editor.chain().insertContent('/').run()
+    await Promise.resolve()
+    expect(initialElement.isConnected).toBe(true)
+
+    editor.destroy()
+    expect(initialElement.isConnected).toBe(false)
+    expect(replacementElement.isConnected).toBe(false)
+  })
 })

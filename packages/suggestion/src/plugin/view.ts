@@ -253,18 +253,14 @@ export function createSuggestionView({
 
     destroy: () => {
       asyncRequest.abort()
-      const exitingProps = props
-      const exitingUnmount = activeUnmount
 
       try {
-        if (exitingProps) {
-          renderer?.onExit?.(exitingProps)
+        if (props) {
+          renderer?.onExit?.(props)
         }
       } finally {
-        exitingUnmount?.()
-        if (props === exitingProps) {
-          props = undefined
-        }
+        activeUnmount?.()
+        props = undefined
       }
     },
   }
