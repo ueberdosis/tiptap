@@ -5,6 +5,7 @@ import type { EditorView } from '@tiptap/pm/view'
 import type {
   PluginState,
   SuggestionFloatingUiOptions,
+  SuggestionMount,
   SuggestionOptions,
   SuggestionPlacement,
   SuggestionProps,
@@ -62,6 +63,7 @@ export function createSuggestionView({
   dispatchExit,
 }: CreateSuggestionViewOptions) {
   let props: SuggestionProps | undefined
+  let activeUnmount: (() => void) | undefined
   const asyncRequest = createSuggestionAsyncRequestManager({
     editor,
     items,
@@ -72,6 +74,31 @@ export function createSuggestionView({
     flip,
     floatingUi,
   })
+
+  function createTrackedMount(view: EditorView, clientRect: () => DOMRect | null): SuggestionMount {
+    const baseMount = createMount({
+      getReferenceRect: clientRect,
+      contextElement: view.dom,
+      config: floatingUiConfig,
+      container,
+      dismissOnOutsideClick,
+      dismiss: () => dispatchExit(editor.view),
+    })
+
+    // Track the active mount so outside-click and autoUpdate listeners never leak past exit or remount
+    return (element, options) => {
+      activeUnmount?.()
+      const rawUnmount = baseMount(element, options)
+      const unmount = () => {
+        if (activeUnmount === unmount) {
+          activeUnmount = undefined
+        }
+        rawUnmount()
+      }
+      activeUnmount = unmount
+      return unmount
+    }
+  }
 
   function dispatchStateUpdate(
     state: 'started' | 'updated' | 'stopped',
@@ -147,14 +174,7 @@ export function createSuggestionView({
         container,
         flip,
         floatingUi: floatingUiConfig,
-        mount: createMount({
-          getReferenceRect: clientRect,
-          contextElement: view.dom,
-          config: floatingUiConfig,
-          container,
-          dismissOnOutsideClick,
-          dismiss: () => dispatchExit(editor.view),
-        }),
+        mount: createTrackedMount(view, clientRect),
       }
 
       if (currentState === 'started') {
@@ -213,8 +233,12 @@ export function createSuggestionView({
       if (currentState === 'stopped') {
         // stop running updates immediately and call onExit to allow the renderer to clean up
         asyncRequest.abort()
-        dispatchStateUpdate(currentState, props)
-        props = undefined
+        try {
+          dispatchStateUpdate(currentState, props)
+        } finally {
+          activeUnmount?.()
+          props = undefined
+        }
         return
       }
 
@@ -226,11 +250,14 @@ export function createSuggestionView({
     destroy: () => {
       asyncRequest.abort()
 
-      if (!props) {
-        return
+      try {
+        if (props) {
+          renderer?.onExit?.(props)
+        }
+      } finally {
+        activeUnmount?.()
+        props = undefined
       }
-
-      renderer?.onExit?.(props)
     },
   }
 }
