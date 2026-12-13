@@ -1,6 +1,6 @@
 import { assert, it } from 'vite-plus/test'
 import * as Y from 'yjs'
-import { Schema } from 'prosemirror-model'
+import { Node, Schema } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { createTestView } from '../utils/createTestView.js'
@@ -166,3 +166,68 @@ for (const [name, text, edit] of [
     })
   })
 }
+
+/** Counts full-document walks (`descendants` on a doc node) while `run` runs. */
+const countDocWalks = (run: () => void) => {
+  const original = Node.prototype.descendants
+  let walks = 0
+  Node.prototype.descendants = function (this: Node, ...args: Parameters<Node['descendants']>) {
+    if (this.type.name === 'doc') {
+      walks += 1
+    }
+    return original.apply(this, args)
+  }
+  try {
+    run()
+  } finally {
+    Node.prototype.descendants = original
+  }
+  return walks
+}
+
+it('a remote edit in another paragraph does not walk the document to restore the cursor', () => {
+  withTwoWriters((a, b, sync) => {
+    a.dispatch(
+      a.state.tr.replaceWith(0, a.state.doc.content.size, [
+        paragraph('p1', 'first'),
+        paragraph('p2', 'second'),
+        paragraph('p3', 'third'),
+      ]),
+    )
+    sync()
+    // a collapsed caret inside "second", and a range over "third"
+    a.dispatch(a.state.tr.setSelection(TextSelection.create(a.state.doc, 11)))
+    b.dispatch(b.state.tr.insertText('X', 2))
+    const walks = countDocWalks(sync)
+    assert.strictEqual(a.state.doc.textContent, 'fXirstsecondthird')
+    assert.strictEqual(a.state.selection.head, 12, 'caret stays after "sec"')
+    assert.strictEqual(walks, 0, 'no full-document scan for an unchanged block')
+
+    a.dispatch(a.state.tr.setSelection(TextSelection.create(a.state.doc, 18, 22)))
+    b.dispatch(b.state.tr.insertText('Y', 2))
+    const rangeWalks = countDocWalks(sync)
+    assert.strictEqual(a.state.selection.from, 19)
+    assert.strictEqual(a.state.selection.to, 23)
+    assert.strictEqual(rangeWalks, 0, 'no full-document scan for either endpoint')
+  })
+})
+
+it('a collapsed caret in an edited block is checked once, not once per endpoint', () => {
+  withTwoWriters((a, b, sync) => {
+    a.dispatch(
+      a.state.tr.replaceWith(0, a.state.doc.content.size, [
+        paragraph('p1', 'first'),
+        paragraph('p2', 'second'),
+      ]),
+    )
+    sync()
+    a.dispatch(a.state.tr.setSelection(TextSelection.create(a.state.doc, 11)))
+    // remote text before the caret in its own block: the scans run
+    b.dispatch(b.state.tr.insertText('Z', 8))
+    const walks = countDocWalks(sync)
+    assert.strictEqual(a.state.doc.textContent, 'firstZsecond')
+    assert.strictEqual(a.state.selection.head, 12, 'caret stays after "sec"')
+    // isUniqueBlock on both docs and the text count on both docs: four walks, once
+    assert.strictEqual(walks, 4)
+  })
+})
