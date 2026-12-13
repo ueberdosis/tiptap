@@ -35,8 +35,10 @@ export const isMisresolvedAfterStructuralChange = (
     return true
   }
   // The endpoint's block and offset did not change (a remote edit elsewhere): skip the scans below
-  // and keep the checks this function always made.
+  // and keep the checks this function always made. Not at offset 0: there those checks search the
+  // document for the block's text, and an identical block elsewhere would take the cursor.
   const unchanged =
+    $old.parentOffset !== 0 &&
     $old.parent.type === $new.parent.type &&
     $old.parentOffset === $new.parentOffset &&
     $old.parent.textContent === $new.parent.textContent &&
