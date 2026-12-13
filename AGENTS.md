@@ -10,7 +10,7 @@ Published packages live in `packages/*`. `demos/` is a Vite app used as playgrou
 - Use the [autonomous-coding skill](.agents/skills/autonomous-coding/SKILL.md) for implementation requests, including bug fixes, features, and refactors, even when the user does not say "autonomous". It manages validation, plan approval, implementation, independent review, and verification. Read-only research, explanations, and reviews do not need this workflow.
 - Never create or amend a commit unless the user explicitly asks to commit. Never push unless the user explicitly asks to push. Commit permission does not imply push permission. Implementation requests and requests to create or update a PR do not authorize either action. This rule applies to every skill and agent workflow in this repository.
 - Complete the required checks and self-review before an authorized commit or push. Passing verification does not authorize either action. Leave changes uncommitted and unpushed without the corresponding request, and follow any explicit request to pause for review.
-- Add a changeset for user-facing changes. Public API breaks need a major bump and migration notes.
+- Add a Deltrafile (`.deltra/*.md`) for user-facing changes. Public API breaks need a major bump and migration notes.
 - Add or update a demo and tests for user-visible behavior. Prefer unit tests over e2e when deterministic.
 - Fix fallow findings your change introduced. Don't suppress them.
 - Comments should be clear, concise and use plain, simple english.
@@ -155,7 +155,7 @@ JSDoc is exempt **only when it documents a public API**. Public API JSDoc should
 
 ### Writing
 
-Short, simple English in comments, docs, changesets and PRs. Most important information first. Assume the reader is new to the project or not a native speaker. No filler.
+Short, simple English in comments, docs, release notes and PRs. Most important information first. Assume the reader is new to the project or not a native speaker. No filler.
 
 ### Before you finish
 
@@ -180,9 +180,9 @@ Then run `pnpm fallow` for complexity and dead code, `pnpm fallow:health` for re
 - Import from `@tiptap/core` and friends, never relative paths. The demos `tsconfig.json` aliases those to the local package sources.
 - Reuse the global styles in `demos/setup/style.scss`: `.button-group` for rows of buttons, `.control-group` to wrap a toolbar, `.output-group` for demo output. Don't style `.tiptap`, that is the editor content itself.
 
-## Changesets
+## Releases (Deltra)
 
-Run `pnpm changeset`, or write the file yourself as `.changeset/YYYY-MM-DD-short-description.md`:
+Run `vp exec deltra add`, or write the file yourself as `.deltra/YYYY-MM-DD-short-description.md`:
 
 ```markdown
 ---
@@ -192,7 +192,7 @@ Run `pnpm changeset`, or write the file yourself as `.changeset/YYYY-MM-DD-short
 One short sentence on what changed for the user.
 ```
 
-Describe behavior users notice. No internals, no root-cause detail. `.github/publish-config.json` decides which branches publish and under which npm tag.
+Describe behavior users notice. No internals, no root-cause detail. `deltra.yaml` configures release groups, prerelease channels, and npm publishing.
 
 ## Docs
 

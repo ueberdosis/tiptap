@@ -27,7 +27,7 @@ When asked to write a pull request description, use the following template:
 
 ## Checklist
 
-- [ ] I have created a [changeset](https://github.com/changesets/changesets) for this PR if necessary.
+- [ ] I have created a Deltrafile (`vp exec deltra add`) for this PR if necessary.
 - [ ] My changes do not break the library.
 - [ ] I have added tests where applicable.
 - [ ] I have followed the project guidelines.

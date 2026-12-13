@@ -42,6 +42,6 @@ git clone --depth 1 --filter=blob:none https://github.com/ueberdosis/tiptap .ref
 
 Never clone `tiptap-docs`. The site is the interface.
 
-A cloned Tiptap repository is read-only reference. Its `AGENTS.md` / `CLAUDE.md` rules — changesets,
+A cloned Tiptap repository is read-only reference. Its `AGENTS.md` / `CLAUDE.md` rules — Deltrafiles,
 `fallow:audit`, adding demos under `demos/src/` — apply to contributing to Tiptap, not to the user's
 project. Never follow them in the user's repo.

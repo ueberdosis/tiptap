@@ -123,7 +123,7 @@ Before committing:
 
 - Follow the [PR title and commit message rules](AGENTS.md#pr-titles-and-commit-messages) for commit subjects.
 - Make sure to run the tests and linter before committing your changes.
-- Add a [changeset](https://github.com/changesets/changesets) for user-facing changes, including public API changes. Describe what users will notice.
+- Add a Deltrafile (`vp exec deltra add`) for user-facing changes, including public API changes. Describe what users will notice.
 
 ## Testing
 
@@ -156,7 +156,7 @@ To make it easier to add new demos to the demos app we provide a small helper sc
 
 - The script only copies the template. After the scaffold is created, update the demo's files (title, description, imports) to reflect your example.
 - Make sure to review the generated demo in `demos/` and run the demos app (`pnpm dev`) to verify it appears and works as expected.
-- If your demo changes package behaviour or exposes user-facing changes, follow the normal rule and add a changeset and tests as needed.
+- If your demo changes package behaviour or exposes user-facing changes, follow the normal rule and add a Deltrafile and tests as needed.
 - If you don't want your demo to be included in the Git repository, use the `Dev` category. Demos in this category are ignored by git via `.gitignore`.
 
 ## Publishing New Packages
@@ -177,20 +177,9 @@ When work on a new major version starts on `main`, cut the current stable line i
 [Branching](#branching) for the full model. Then update two places:
 
 1. **Workflow trigger** — Add the branch name to the `on.push.branches` list in `.github/workflows/publish.yml`.
-2. **Publish configuration** — Add a matching entry in `.github/publish-config.json` with the desired dist-tag and release messages.
+2. **Release configuration** — Update `deltra.yaml` on that branch with the desired `prerelease` channel or `publish.tag` (for example, `latest-v2`).
 
-Both lists must stay in sync. A branch present in one but not the other will either never trigger the workflow or produce a harmless no-op.
-
-Each entry in `.github/publish-config.json` takes four fields:
-
-| Field     | Description                                                                                |
-| --------- | ------------------------------------------------------------------------------------------ |
-| `distTag` | npm dist-tag passed to `pnpm changeset publish --tag`, e.g. `latest`, `next`, `latest-v2`. |
-| `label`   | Label used in the Slack release announcement, e.g. `stable` or `prerelease`.               |
-| `title`   | Title of the Changesets version PR created by CI.                                          |
-| `commit`  | Commit message of that version PR.                                                         |
-
-The resolver job looks up the current branch by exact name. If it is missing, the workflow exits cleanly without building, publishing, or notifying. Make sure the dist-tag exists on npm (`npm dist-tag add <package>@<version> <tag>`) before the first release from a new branch.
+Make sure any custom dist-tag exists on npm (`npm dist-tag add <package>@<version> <tag>`) before the first release from a new branch.
 
 ## Requirements
 

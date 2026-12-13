@@ -58,5 +58,5 @@ demos/src/Dev/**
 # instructions
 .github/instructions/*
 !.github/instructions/tiptap.instructions.md
-!.github/instructions/changeset.instructions.md
+!.github/instructions/deltra.instructions.md
 !.github/instructions/PR.instructions.md

@@ -24,7 +24,7 @@ Present a short plan in the conversation. No spec file is needed unless requeste
 - The original problem, evidence, and intended result.
 - The implementation approach, affected areas, and explicit non-goals.
 - Observable acceptance criteria and the checks that will establish them.
-- Relevant compatibility, documentation, changeset, and release requirements.
+- Relevant compatibility, documentation, Deltrafile, and release requirements.
 
 Wait for explicit user approval before implementing. An already approved plan for the same scope satisfies this step. Ask only about missing decisions that materially affect the result.
 

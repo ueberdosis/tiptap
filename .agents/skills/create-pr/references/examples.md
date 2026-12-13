@@ -44,6 +44,6 @@ This PR was created by an AI Agent. AI drafted the description.
 
 - The original author reported smaller output and shared the [measurement setup and results](https://gist.github.com/nperez0111/fce48bf791fee4c9bc8494425208b762).
 - The measurements cover bundle size. Test a consumer build separately if older-runtime compatibility affects the decision.
-- The changeset records the new target.
+- The Deltrafile records the new target.
 
 This PR was created by an AI Agent. AI drafted the description.

@@ -34,7 +34,8 @@ Key points for AI assistants:
 │  │  ├─ react/              # React demos
 │  │  └─ vue/                # Vue demos
 │  └─ test/                  # Playwright helpers (getEditor, setEditorContent, ...)
-├─ .changeset/               # Changesets for versioning and changelogs
+├─ .deltra/                  # Deltrafiles for versioning and changelogs
+├─ deltra.yaml               # Deltra release configuration
 └─ .github/                  # Workflows and docs like this file
 ```
 
@@ -67,7 +68,7 @@ Scripts defined at the repo root. Run them with `vp run <script>` (or `pnpm run 
 - `vp run test:unit` - run Vitest unit tests
 - `vp run test` - build then run all tests
 - `vp run serve` - build and serve the demos on port 3000
-- `vp run publish` - build and publish with Changesets
+- `vp run publish` - build and publish with Deltra
 - `vp run reset` - remove caches, build artifacts, and reinstall deps
 
 Scripts are cached by Vite Task (`run.cache.scripts` is enabled in `vite.config.mts`). Re-running an unchanged script replays its output instead of executing. Persistent scripts like `dev` never exit, so they are never cached. Clear the cache with `vp cache clean`.
@@ -175,11 +176,11 @@ export function toggleBold(editor: Editor): boolean {
 
 ---
 
-## Versioning and releases with Changesets
+## Versioning and releases with Deltra
 
-- Run `pnpm changeset` to create a new changeset (choose packages + bump type).
-- Run `vp run version` to update versions and changelogs.
-- Publishing happens automatically via the Publish CI workflow on configured branches. See `agents/VERSIONING.md` for details.
+- Run `vp exec deltra add` to create a new Deltrafile (choose packages + bump type).
+- Run `vp run version` to update versions and changelogs (scope with `-- --group editor` or `-- --package <name>` when groups use different prerelease channels).
+- Publishing happens automatically via the Publish CI workflow on configured branches. See `deltra.yaml` for groups and release settings.
 
 Changelogs must describe **user-facing changes**. Avoid internal noise.
 
@@ -239,7 +240,7 @@ If a single package is failing types, run a targeted build for that package (e.g
 ### PR checklist
 
 - All checks pass (lint/build/tests).
-- Changeset added for user-facing changes (`pnpm changeset`).
+- Deltrafile added for user-facing changes (`vp exec deltra add`).
 - Demo added/updated for UI-visible changes.
 - Short, clear PR description and changelog entry that explains why the change is needed.
 
@@ -249,7 +250,7 @@ If a single package is failing types, run a targeted build for that package (e.g
 - Make single-purpose, small diffs. Avoid sweeping changes in one PR.
 - Always run the validation checklist above after edits.
 - Add or update a demo and tests for user-visible behavior. For deterministic behaviour, favour unit tests over fragile e2e tests where possible.
-- Add a Changeset for any user-facing change. Do not change public APIs without a major bump; document migration steps in the PR description.
+- Add a Deltrafile for any user-facing change. Do not change public APIs without a major bump; document migration steps in the PR description.
 
 ### Troubleshooting notes
 

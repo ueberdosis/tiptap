@@ -41,7 +41,7 @@ Put the highest-impact item first. Aim for one to three starting points and keep
 
 In Verification, say what you checked and what you saw. Link the smallest useful demo, repro, or measurement. Report gaps that could affect the merge decision. Attribute results from other people or CI. Never invent a result, link, or line range. Refresh line links and affected verification when the diff changes.
 
-Name the docs you updated or explain why none are needed. Include a changeset for user-facing changes. A public API break needs migration notes and a major changeset.
+Name the docs you updated or explain why none are needed. Include a Deltrafile for user-facing changes. A public API break needs migration notes and a major bump.
 
 The human author checks the evidence, resolves findings, and owns the merge decision. Get explicit sign-off when the author or repository requires it. Do not claim approval the author has not given.
 

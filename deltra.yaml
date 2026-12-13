@@ -1,0 +1,28 @@
+ignore:
+  - tiptap-demos
+  - '@tiptap/codemod-v3-to-v4'
+
+publish:
+  tool: npm
+  provenance: true
+
+releasePr:
+  mode: per-target
+
+releases:
+  strategy: group
+  tag: '{name}@{version}'
+  groupTag: '{group}@{version}'
+  makeLatest: false
+
+groups:
+  editor:
+    packages:
+      - '@tiptap/*'
+      - '!@tiptap/ai-toolkit'
+      - '!@tiptap/y-tiptap'
+    versioning: fixed
+    prerelease: next
+    releases:
+      tag: 'v{version}'
+      makeLatest: true
