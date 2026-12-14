@@ -3,6 +3,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { columnResizingPluginKey } from '@tiptap/pm/tables'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -366,6 +367,18 @@ describe('relative table width', () => {
     expect(cells.child(0).attrs.colwidth).toEqual([100])
     expect(cells.child(1).attrs.colwidth).toEqual([400])
     expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBe(50)
+  })
+
+  it('ends a drag at the release after a plugin was registered mid-drag', () => {
+    editor = createStyledEditor({ relativeWidth: 50 }, true)
+
+    const { window } = startMeasuredDrag(editor.view)
+
+    editor.registerPlugin(new Plugin({ key: new PluginKey('midDrag') }))
+    window.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 150 }))
+
+    expect(columnResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+    expect(editor.state.doc.firstChild!.firstChild!.child(0).attrs.colwidth).toEqual([175])
   })
 
   it('cancels the drag when the editor becomes read-only mid-drag', () => {

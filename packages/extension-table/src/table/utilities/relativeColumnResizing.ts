@@ -19,8 +19,8 @@ const relativeColumnResizingPluginKey = new PluginKey('relativeColumnResizing')
 type ActiveDrag = {
   /** Ends the drag without writing widths. */
   cancel: () => void
-  /** Removes the window listeners only. */
-  stop: () => void
+  addListeners: () => void
+  removeListeners: () => void
 }
 
 const activeDrags = new WeakMap<EditorView, ActiveDrag>()
@@ -44,15 +44,22 @@ export interface RelativeColumnResizingOptions {
 export function relativeColumnResizing({ cellMinWidth }: RelativeColumnResizingOptions): Plugin {
   return new Plugin({
     key: relativeColumnResizingPluginKey,
-    // A read-only editor keeps its widths, as with row resizing.
-    view: editorView => ({
-      update: view => {
-        if (!view.editable) {
-          activeDrags.get(view)?.cancel()
-        }
-      },
-      destroy: () => activeDrags.get(editorView)?.stop(),
-    }),
+    view: editorView => {
+      // A reconfigured state recreates this view mid-drag. The drag goes on.
+      if (columnResizingPluginKey.getState(editorView.state)?.dragging) {
+        activeDrags.get(editorView)?.addListeners()
+      }
+
+      return {
+        // A read-only editor keeps its widths, as with row resizing.
+        update: view => {
+          if (!view.editable) {
+            activeDrags.get(view)?.cancel()
+          }
+        },
+        destroy: () => activeDrags.get(editorView)?.removeListeners(),
+      }
+    },
     props: {
       handleDOMEvents: {
         mousedown: (view, event) => startDrag(view, event, cellMinWidth),
@@ -154,9 +161,18 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     )
   }
 
-  const stop = () => {
+  const addListeners = () => {
+    win.addEventListener('mouseup', finish)
+    win.addEventListener('mousemove', move)
+  }
+
+  const removeListeners = () => {
     win.removeEventListener('mouseup', finish)
     win.removeEventListener('mousemove', move)
+  }
+
+  const stop = () => {
+    removeListeners()
     activeDrags.delete(view)
   }
 
@@ -199,9 +215,8 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     }),
   )
 
-  activeDrags.set(view, { cancel, stop })
-  win.addEventListener('mouseup', finish)
-  win.addEventListener('mousemove', move)
+  activeDrags.set(view, { cancel, addListeners, removeListeners })
+  addListeners()
   event.preventDefault()
 
   return true
