@@ -22,6 +22,7 @@ import {
   TextDirection,
 } from './extensions/index.js'
 import { createDocument } from './helpers/createDocument.js'
+import { appendCapturedTransaction } from './helpers/appendCapturedTransaction.js'
 import { getAttributes } from './helpers/getAttributes.js'
 import { getHTMLFromFragment } from './helpers/getHTMLFromFragment.js'
 import { getText } from './helpers/getText.js'
@@ -31,7 +32,9 @@ import { isNodeEmpty } from './helpers/isNodeEmpty.js'
 import { createMappablePosition, getUpdatedPosition } from './helpers/MappablePosition.js'
 import { rebaseTransactionSteps } from './helpers/rebaseTransactionSteps.js'
 import { resolveFocusPosition } from './helpers/resolveFocusPosition.js'
+import { applyShortcutHistory } from './helpers/shortcutHistory.js'
 import { updateCapturedHistory } from './helpers/updateCapturedHistory.js'
+import { updateCapturedInputRules } from './helpers/updateCapturedInputRules.js'
 import { warnOnDuplicatedProseMirrorModel } from './helpers/warnOnDuplicatedProseMirrorModel.js'
 import type { Storage } from './index.js'
 import { NodePos } from './NodePos.js'
@@ -320,8 +323,23 @@ export class Editor extends EventEmitter<EditorEvents> {
       }
     }
 
-    this.options = { ...this.options, ...runtimeOptions }
+    if (
+      runtimeOptions.editorProps &&
+      !Object.hasOwn(runtimeOptions.editorProps, 'dispatchTransaction')
+    ) {
+      const { dispatchTransaction } = (this.options.editorProps ?? {}) as DirectEditorProps
+      const editorProps: Partial<DirectEditorProps> = {
+        ...runtimeOptions.editorProps,
+        dispatchTransaction,
+      }
+      runtimeOptions.editorProps = editorProps
+    }
 
+    this.options = { ...this.options, ...runtimeOptions }
+    this.updateViewOptions()
+  }
+
+  private updateViewOptions(): void {
     const view = this.editorView
 
     if (!view || !this.state || this.isDestroyed) {
@@ -639,6 +657,7 @@ export class Editor extends EventEmitter<EditorEvents> {
   private createView(element: NonNullable<EditorOptions['element']>): void {
     const { editorProps, enableExtensionDispatchTransaction } = this.options
     const baseDispatch = (transaction: Transaction) => {
+      applyShortcutHistory(transaction)
       const customDispatch = (this.options.editorProps as DirectEditorProps)?.dispatchTransaction
 
       if (customDispatch && !this.isCapturingTransaction) {
@@ -720,9 +739,14 @@ export class Editor extends EventEmitter<EditorEvents> {
   } | null = null
 
   /**
-   * Capture dispatches while a callback runs.
+   * Capture dispatches without committing them.
    * @param fn The callback that dispatches transactions.
    * @returns The captured transaction, or null if nothing was dispatched.
+   * @example
+   * const transaction = editor.captureTransaction(() => {
+   *   editor.view.dispatch(editor.state.tr.insertText('Hello'))
+   * })
+   * if (transaction) editor.view.dispatch(transaction)
    */
   public captureTransaction(fn: () => void): Transaction | null {
     const state = this.state
@@ -775,8 +799,10 @@ export class Editor extends EventEmitter<EditorEvents> {
 
     if (source instanceof EditorState) {
       updateCapturedHistory(source, copy)
+      updateCapturedInputRules(source, copy)
     } else {
       updateCapturedHistory(state, copy, source)
+      updateCapturedInputRules(state, copy, source)
     }
 
     return copy
@@ -836,15 +862,7 @@ export class Editor extends EventEmitter<EditorEvents> {
     }
 
     const rebased = state.tr
-    const mapping = rebaseTransactionSteps(transaction, rebased, priorMapping)
-
-    if (transaction.selectionSet) {
-      rebased.setSelection(transaction.selection.map(rebased.doc, mapping))
-    }
-
-    if (transaction.storedMarksSet) {
-      rebased.setStoredMarks(transaction.storedMarks)
-    }
+    rebaseTransactionSteps(transaction, rebased, priorMapping)
 
     if (transaction.getMeta('addToHistory') === false) {
       rebased.setMeta('addToHistory', false)
@@ -858,9 +876,9 @@ export class Editor extends EventEmitter<EditorEvents> {
     const refreshTransactions = this.captureView?.refreshTransactions
     const captured = this.capturedTransaction
 
-    const expectedDoc = refreshTransactions ? state.doc : (captured?.doc ?? state.doc)
-    if (!transaction.before.eq(expectedDoc)) {
-      throw new RangeError('Applying a mismatched transaction')
+    if (!transaction.before.eq(state.doc)) {
+      this.rebaseCaptureStartTransaction(transaction)
+      return
     }
 
     if (refreshTransactions) {
@@ -869,12 +887,23 @@ export class Editor extends EventEmitter<EditorEvents> {
     }
 
     if (captured) {
-      transaction.steps.forEach(step => captured.step(step))
+      appendCapturedTransaction(captured, transaction)
     } else {
       this.capturedTransaction = transaction
     }
 
     this.setCaptureState(this.copyCaptureState(state, transaction))
+  }
+
+  private rebaseCaptureStartTransaction(transaction: Transaction): void {
+    if (
+      this.captureView?.refreshTransactions ||
+      !this.capturedTransaction?.before.eq(transaction.before)
+    ) {
+      throw new RangeError('Applying a mismatched transaction')
+    }
+
+    this.captureRefreshDispatch(transaction, new Mapping())
   }
 
   /**

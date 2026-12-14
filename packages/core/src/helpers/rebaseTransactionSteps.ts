@@ -5,7 +5,7 @@ export function rebaseTransactionSteps(
   source: Transaction,
   target: Transaction,
   priorMapping: Mapping = target.mapping,
-): Mapping {
+): void {
   const { steps } = source
   const mapping = source.mapping.invert()
   mapping.appendMapping(priorMapping)
@@ -20,5 +20,11 @@ export function rebaseTransactionSteps(
     }
   })
 
-  return mapping
+  if (source.selectionSet) {
+    target.setSelection(source.selection.map(target.doc, mapping))
+  }
+
+  if (source.storedMarksSet) {
+    target.setStoredMarks(source.storedMarks)
+  }
 }

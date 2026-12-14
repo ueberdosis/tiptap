@@ -1,7 +1,7 @@
 import { history } from '@tiptap/pm/history'
 import type { EditorState, PluginKey, Transaction } from '@tiptap/pm/state'
 
-const historyKey = history().spec.key as PluginKey<unknown> & { key: string }
+export const historyKey = history().spec.key as PluginKey<unknown> & { key: string }
 
 export function updateCapturedHistory(
   source: EditorState,

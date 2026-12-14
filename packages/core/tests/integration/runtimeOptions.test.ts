@@ -1,5 +1,6 @@
 import { Editor } from '@tiptap/core'
 import { Plugin } from '@tiptap/pm/state'
+import type { DirectEditorProps } from '@tiptap/pm/view'
 import StarterKit from '@tiptap/starter-kit'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -9,6 +10,32 @@ describe('runtime editor options', () => {
   afterEach(() => {
     editor?.destroy()
     vi.restoreAllMocks()
+  })
+
+  it('retains the dispatcher for attributes and supports replacing or resetting it', () => {
+    const apply: NonNullable<DirectEditorProps['dispatchTransaction']> = function (transaction) {
+      this.updateState(this.state.apply(transaction))
+    }
+    const original = vi.fn(apply)
+    const replacement = vi.fn(apply)
+    const initial: Partial<DirectEditorProps> = { dispatchTransaction: original }
+    const update: Partial<DirectEditorProps> = { dispatchTransaction: replacement }
+    const reset: Partial<DirectEditorProps> = { dispatchTransaction: undefined }
+    editor = new Editor({ extensions: [StarterKit], editorProps: initial })
+
+    editor.setOptions({ editorProps: { attributes: { class: 'compact' } } })
+    editor.commands.insertContent('A')
+    expect(original).toHaveBeenCalledOnce()
+
+    editor.setOptions({ editorProps: update })
+    editor.commands.insertContent('B')
+    expect(original).toHaveBeenCalledOnce()
+    expect(replacement).toHaveBeenCalledOnce()
+
+    editor.setOptions({ editorProps: reset })
+    editor.commands.insertContent('C')
+    expect(replacement).toHaveBeenCalledOnce()
+    expect(editor.getText()).toBe('ABC')
   })
 
   it('calls only the latest option callback and keeps event listeners', () => {

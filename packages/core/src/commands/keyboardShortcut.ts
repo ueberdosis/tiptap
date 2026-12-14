@@ -1,4 +1,5 @@
 import { rebaseTransactionSteps } from '../helpers/rebaseTransactionSteps.js'
+import { preserveShortcutHistory } from '../helpers/shortcutHistory.js'
 import type { RawCommands } from '../types.js'
 import { isiOS } from '../utilities/isiOS.js'
 import { isMacOS } from '../utilities/isMacOS.js'
@@ -90,10 +91,11 @@ export const keyboardShortcut: RawCommands['keyboardShortcut'] =
       view.someProp('handleKeyDown', f => f(view, event))
     })
 
-    if (!dispatch || !capturedTransaction?.steps.length) {
+    if (!dispatch || !capturedTransaction) {
       return true
     }
 
+    preserveShortcutHistory(capturedTransaction, tr)
     rebaseTransactionSteps(capturedTransaction, tr)
 
     return true
