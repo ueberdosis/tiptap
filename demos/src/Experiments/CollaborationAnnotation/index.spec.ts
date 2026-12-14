@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Editor } from '@tiptap/core'
+import type { Doc, XmlElement } from 'yjs'
 
 const demoName = 'CollaborationAnnotation'
 const frameworkPaths = ['Vue']
@@ -69,6 +70,68 @@ test.describe(`${demoPath}/${demoName}`, () => {
           }, before),
         ).toEqual({ changed: true, image: true, paragraph: true, list: true })
         await before.dispose()
+      })
+
+      test('keeps concurrent typing in the original paragraph after Enter at its start', async ({
+        page,
+      }) => {
+        const first = page.locator('.editor-1 .tiptap')
+        const second = page.locator('.editor-2 .tiptap')
+        await expect(second.locator('p').first()).toContainText('Select some text')
+        await page.getByRole('button', { name: 'Pause sync' }).click()
+
+        await first.focus()
+        await first.evaluate(element =>
+          (element as HTMLElement & { editor: Editor }).editor.commands.setTextSelection(1),
+        )
+        await first.press('Enter')
+        await second.focus()
+        await second.evaluate(element =>
+          (element as HTMLElement & { editor: Editor }).editor.commands.setTextSelection(2),
+        )
+        await second.pressSequentially('!')
+        await expect(second.locator('p').first()).toContainText('S!elect some text')
+        await page.getByRole('button', { name: 'Resume sync' }).click()
+
+        for (const editor of [first, second]) {
+          await expect(editor.locator('p').first()).toHaveText('')
+          await expect(editor.locator('p').nth(1)).toContainText('S!elect some text')
+        }
+      })
+
+      test('synchronizes text merges when resuming after concurrent typing', async ({ page }) => {
+        const first = page.locator('.editor-1 .tiptap')
+        const second = page.locator('.editor-2 .tiptap')
+        await first.evaluate(element =>
+          (element as HTMLElement & { editor: Editor }).editor.commands.setContent(
+            '<p>Start</p><p></p>',
+          ),
+        )
+        await expect(second.locator('p')).toHaveText(['Start', ''])
+        await page.getByRole('button', { name: 'Pause sync' }).click()
+
+        await first.locator('p').last().click()
+        await first.pressSequentially('a')
+        await second.locator('p').last().click()
+        await second.pressSequentially('b')
+        await page.getByRole('button', { name: 'Resume sync' }).click()
+
+        for (const editor of [first, second]) {
+          await expect(editor.locator('p').last()).toHaveText(/^(ab|ba)$/)
+        }
+
+        const [firstText, secondText] = await page.locator('.tiptap').evaluateAll(elements =>
+          elements.map(element => {
+            const { editor } = element as HTMLElement & { editor: Editor }
+            const document: Doc = editor.extensionManager.extensions.find(
+              extension => extension.name === 'collaboration',
+            )!.options.document
+            const paragraph = document.getXmlFragment('default').get(1) as XmlElement
+
+            return paragraph.toArray().map(text => text.toString())
+          }),
+        )
+        expect(firstText).toEqual(secondText)
       })
 
       test('leaves a comment unresolved when a paragraph split replaces its text', async ({

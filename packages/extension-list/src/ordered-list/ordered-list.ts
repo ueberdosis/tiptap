@@ -1,7 +1,7 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { Plugin } from '@tiptap/pm/state'
 
-import { mergeAttributes, Node, wrappingInputRule } from '@tiptap/core'
+import { getAttributes, mergeAttributes, Node, wrappingInputRule } from '@tiptap/core'
 
 import { collectOrderedListItemsFromSource } from './collectOrderedListItemsFromSource.js'
 import { buildNestedStructure, parseListItems, parsePlainTextOrderedListPaste } from './utils.js'
@@ -271,11 +271,13 @@ export const OrderedList = Node.create<OrderedListOptions>({
     return {
       toggleOrderedList:
         () =>
-        ({ commands, chain }) => {
+        ({ commands, chain, state }) => {
           if (this.options.keepAttributes) {
+            const attributes = getAttributes(state, TextStyleName)
+
             return chain()
               .toggleList(this.name, this.options.itemTypeName, this.options.keepMarks)
-              .updateAttributes(ListItemName, this.editor.getAttributes(TextStyleName))
+              .updateAttributes(ListItemName, attributes)
               .run()
           }
           return commands.toggleList(this.name, this.options.itemTypeName, this.options.keepMarks)
