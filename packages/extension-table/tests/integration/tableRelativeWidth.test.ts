@@ -412,13 +412,53 @@ describe('relative table width', () => {
       }
     })
 
-    const { window, table } = startMeasuredDrag(editor.view)
+    const window = editor.view.dom.ownerDocument.defaultView!
+    const removeListener = vi.spyOn(window, 'removeEventListener')
+    const { table } = startMeasuredDrag(editor.view)
     const before = table.querySelector('colgroup')!.innerHTML
 
     window.dispatchEvent(new window.MouseEvent('mousemove', { buttons: 1, clientX: 150 }))
 
     expect(table.querySelector('colgroup')!.innerHTML).toBe(before)
     expect(columnResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+    expect(removeListener).toHaveBeenCalledWith('mousemove', expect.any(Function))
+  })
+
+  it('cancels a drag when a reconfigured state makes the editor read-only', () => {
+    editor = createStyledEditor({ relativeWidth: 50 }, true)
+
+    const { view } = editor
+    const { window, table } = startMeasuredDrag(view)
+    const before = table.querySelector('colgroup')!.innerHTML
+    const plugins = [...view.state.plugins, new Plugin({ key: new PluginKey('midDrag') })]
+
+    view.setProps({ state: view.state.reconfigure({ plugins }), editable: () => false })
+    window.dispatchEvent(new window.MouseEvent('mousemove', { buttons: 1, clientX: 150 }))
+
+    expect(table.querySelector('colgroup')!.innerHTML).toBe(before)
+    expect(columnResizingPluginKey.getState(view.state)?.dragging).toBeNull()
+  })
+
+  it('leaves no drag behind when its start is filtered', () => {
+    editor = createStyledEditor({ relativeWidth: 50 }, true)
+    editor.registerPlugin(
+      new Plugin({
+        filterTransaction: transaction =>
+          !transaction.getMeta(columnResizingPluginKey)?.setDragging,
+      }),
+    )
+
+    const window = editor.view.dom.ownerDocument.defaultView!
+    const removeListener = vi.spyOn(window, 'removeEventListener')
+    const { table } = startMeasuredDrag(editor.view)
+    const before = table.querySelector('colgroup')!.innerHTML
+
+    window.dispatchEvent(new window.MouseEvent('mousemove', { buttons: 1, clientX: 150 }))
+    window.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 150 }))
+
+    expect(table.querySelector('colgroup')!.innerHTML).toBe(before)
+    expect(removeListener).toHaveBeenCalledWith('mousemove', expect.any(Function))
+    expect(editor.state.doc.firstChild!.firstChild!.child(0).attrs.colwidth).toEqual([100])
   })
 
   it('writes no widths when the editor is read-only at the release', () => {

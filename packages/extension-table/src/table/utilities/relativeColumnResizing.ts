@@ -46,8 +46,14 @@ export function relativeColumnResizing({ cellMinWidth }: RelativeColumnResizingO
     key: relativeColumnResizingPluginKey,
     view: editorView => {
       // A reconfigured state recreates this view mid-drag. The drag goes on.
-      if (columnResizingPluginKey.getState(editorView.state)?.dragging) {
-        activeDrags.get(editorView)?.addListeners()
+      const drag = activeDrags.get(editorView)
+
+      if (!columnResizingPluginKey.getState(editorView.state)?.dragging) {
+        activeDrags.delete(editorView)
+      } else if (!editorView.editable) {
+        drag?.cancel()
+      } else {
+        drag?.addListeners()
       }
 
       return {
