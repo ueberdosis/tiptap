@@ -1,4 +1,4 @@
-import { mergeAttributes, Node, wrappingInputRule } from '@tiptap/core'
+import { getAttributes, mergeAttributes, Node, wrappingInputRule } from '@tiptap/core'
 
 const ListItemName = 'listItem'
 const TextStyleName = 'textStyle'
@@ -110,11 +110,13 @@ export const BulletList = Node.create<BulletListOptions>({
     return {
       toggleBulletList:
         () =>
-        ({ commands, chain }) => {
+        ({ commands, chain, state }) => {
           if (this.options.keepAttributes) {
+            const attributes = getAttributes(state, TextStyleName)
+
             return chain()
               .toggleList(this.name, this.options.itemTypeName, this.options.keepMarks)
-              .updateAttributes(ListItemName, this.editor.getAttributes(TextStyleName))
+              .updateAttributes(ListItemName, attributes)
               .run()
           }
           return commands.toggleList(this.name, this.options.itemTypeName, this.options.keepMarks)

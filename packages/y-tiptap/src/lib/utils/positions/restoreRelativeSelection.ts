@@ -76,8 +76,10 @@ export const restoreRelativeSelection = (
         binding.mapping,
       )
       if (oldDoc != null) {
+        const collapsed = relSel.absAnchor === relSel.absHead && anchor === head
         anchor = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absAnchor, anchor)
-        head = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head)
+        // A collapsed caret has one endpoint: check it once.
+        head = collapsed ? anchor : recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head)
       }
       if (anchor === null) {
         anchor = head
