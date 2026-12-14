@@ -237,6 +237,108 @@ describe('DecorationManager incremental merge', () => {
 })
 
 describe('DecorationManager view prop', () => {
+  it('builds lazily on mount and rebuilds after headless edits without mount transactions', () => {
+    let editor: Editor
+    const create = vi.fn(({ view, state }) => {
+      expect(view).toBe(editor.view)
+      expect(view.dom).toBeInstanceOf(HTMLElement)
+      return [Decoration.Inline(1, state.doc.content.size - 1, { class: 'mounted-probe' })]
+    })
+    const filterTransaction = vi.fn(() => true)
+    const appendTransaction = vi.fn(() => null)
+    const extension = Extension.create({
+      name: 'mountedProbe',
+      addDecorations: () => ({ create }),
+      addProseMirrorPlugins: () => [new Plugin({ filterTransaction, appendTransaction })],
+    })
+
+    vi.stubGlobal('document', undefined)
+    try {
+      editor = new Editor({
+        element: null,
+        extensions: [Document, Paragraph, Text, extension],
+        content: {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'hello' }] }],
+        },
+      })
+      expect(getState(editor)!.initialized).toBe(false)
+      expect(getState(editor)!.mergedDecorationSet.find()).toHaveLength(0)
+      editor.commands.insertContentAt(6, '!')
+      expect(create).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    try {
+      const state = editor.state
+      filterTransaction.mockClear()
+      appendTransaction.mockClear()
+      editor.mount(document.createElement('div'))
+      expect(editor.state).toBe(state)
+      expect(getState(editor)!.initialized).toBe(true)
+      expect(create).toHaveBeenCalledTimes(1)
+      expect(editor.view.dom.querySelector('.mounted-probe')?.textContent).toBe('hello!')
+      expect(filterTransaction).not.toHaveBeenCalled()
+      expect(appendTransaction).not.toHaveBeenCalled()
+
+      editor.unmount()
+      editor.mount(document.createElement('div'))
+      expect(create).toHaveBeenCalledTimes(1)
+      expect(filterTransaction).not.toHaveBeenCalled()
+      expect(appendTransaction).not.toHaveBeenCalled()
+
+      editor.registerPlugin(new Plugin({}))
+      editor.commands.insertContentAt(7, '?')
+      expect(create).toHaveBeenCalledTimes(2)
+      expect(editor.view.dom.querySelector('.mounted-probe')?.textContent).toBe('hello!?')
+
+      editor.unmount()
+      editor.commands.insertContentAt(8, '.')
+      expect(create).toHaveBeenCalledTimes(2)
+      expect(getState(editor)!.initialized).toBe(false)
+      expect(getState(editor)!.mergedDecorationSet.find()).toHaveLength(0)
+      filterTransaction.mockClear()
+      appendTransaction.mockClear()
+      editor.mount(document.createElement('div'))
+      expect(create).toHaveBeenCalledTimes(3)
+      expect(editor.view.dom.querySelector('.mounted-probe')?.textContent).toBe('hello!?.')
+      expect(filterTransaction).not.toHaveBeenCalled()
+      expect(appendTransaction).not.toHaveBeenCalled()
+    } finally {
+      editor.destroy()
+    }
+  })
+
+  it('initializes an unmaterialized state on its first mounted transaction', () => {
+    const create = vi.fn(({ state }) => [
+      Decoration.Inline(1, state.doc.content.size - 1, { class: 'fresh-probe' }),
+    ])
+    const editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Extension.create({ name: 'freshProbe', addDecorations: () => ({ create }) }),
+      ],
+      content: '<p>hello</p>',
+    })
+
+    try {
+      const state = editor.state
+      const freshState = state.reconfigure({ plugins: [] }).reconfigure({ plugins: state.plugins })
+      expect(DECORATION_MANAGER_PLUGIN_KEY.getState(freshState)!.initialized).toBe(false)
+      const updatedState = freshState.apply(freshState.tr.insertText('!', 6))
+      expect(DECORATION_MANAGER_PLUGIN_KEY.getState(updatedState)!.initialized).toBe(true)
+      expect(create).toHaveBeenCalledTimes(2)
+      const plugin = editor.extensionManager.decorationManager!.plugin!
+      plugin.props.decorations!.call(plugin, updatedState)
+      expect(create).toHaveBeenCalledTimes(2)
+    } finally {
+      editor.destroy()
+    }
+  })
+
   /** Records the `view` each create call receives. */
   function viewProbeExtension(views: unknown[]) {
     return Extension.create({
@@ -268,7 +370,7 @@ describe('DecorationManager view prop', () => {
     editor.destroy()
   })
 
-  it('passes null instead of the placeholder view after unmount', () => {
+  it('skips builders after unmount and rebuilds after headless edits', () => {
     const views: unknown[] = []
 
     const editor = new Editor({
@@ -276,13 +378,14 @@ describe('DecorationManager view prop', () => {
       content: '<p>hello</p>',
     })
 
-    // Read the state while mounted so the unmounted editor keeps the plugin state.
     expect(getState(editor)).toBeTruthy()
     editor.unmount()
 
     expect(() => editor.view.dispatch(editor.state.tr.insertText('!', 1))).not.toThrow()
+    expect(views).toHaveLength(1)
+    editor.mount(document.createElement('div'))
     expect(views).toHaveLength(2)
-    expect(views[1]).toBeNull()
+    expect(views[1]).toBe(editor.view)
 
     editor.destroy()
   })

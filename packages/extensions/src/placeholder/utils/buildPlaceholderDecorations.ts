@@ -38,7 +38,7 @@ export function scanRangeForDecorations({
 }): Decoration[] {
   const { anchor } = selection
   const decorations: Decoration[] = []
-  const isEmptyDoc = editor.isEmpty
+  const isEmptyDoc = isNodeEmpty(doc)
 
   doc.nodesBetween(from, to, (node, pos) => {
     const hasAnchor = anchor >= pos && anchor <= pos + node.nodeSize
@@ -107,7 +107,7 @@ export function buildPlaceholderDecorations({
 
   const { anchor } = selection
   const decorations: Decoration[] = []
-  const isEmptyDoc = editor.isEmpty
+  const isEmptyDoc = isNodeEmpty(doc)
 
   const useResolvedPath = options.showOnlyCurrent && !options.includeChildren
 

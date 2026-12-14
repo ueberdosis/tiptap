@@ -108,29 +108,24 @@ export class DecorationManager {
     return new Plugin<DecorationManagerState>({
       key: DECORATION_MANAGER_PLUGIN_KEY,
       state: {
-        init: (_config, state) => {
-          const decorationSetsByExtension: Record<string, DecorationSet> = {}
-          const widgetKeysByExtension: Record<string, Set<string>> = {}
-
-          for (const { name, spec } of entries) {
-            const { set, widgetKeys } = this.buildFullSet(name, spec, state)
-
-            decorationSetsByExtension[name] = set
-            widgetKeysByExtension[name] = widgetKeys
-          }
-
-          const managerState = {
-            decorationSetsByExtension,
-            widgetKeysByExtension,
-            mergedDecorationSet: this.buildMergedSet(state.doc, decorationSetsByExtension),
-            widgetKeys: unionWidgetKeys(widgetKeysByExtension),
-          }
-
-          this.warnDuplicateWidgetKeys(managerState)
-
-          return managerState
-        },
+        init: () => ({
+          initialized: false,
+          decorationSetsByExtension: {},
+          widgetKeysByExtension: {},
+          mergedDecorationSet: DecorationSet.empty,
+          widgetKeys: new Set(),
+        }),
         apply: (tr, previous, oldState, newState) => {
+          if (!editor.isMounted) {
+            return {
+              initialized: false,
+              decorationSetsByExtension: {},
+              widgetKeysByExtension: {},
+              mergedDecorationSet: DecorationSet.empty,
+              widgetKeys: new Set(),
+            }
+          }
+
           const meta = tr.getMeta(DECORATION_MANAGER_PLUGIN_KEY) as DecorationMeta | undefined
           const forceAll = meta?.type === 'force' && !meta.name
           const forceName = meta?.type === 'force' ? meta.name : undefined
@@ -142,17 +137,20 @@ export class DecorationManager {
           runInDecorationApplyScope(editor, () => {
             for (const { name, spec } of entries) {
               const forced = forceAll || forceName === name
-              const shouldRecompute = shouldRecomputeDecoration(
-                spec,
-                { editor, tr, oldState, newState },
-                forced,
-              )
+              const shouldRecompute =
+                !previous.initialized ||
+                shouldRecomputeDecoration(spec, { editor, tr, oldState, newState }, forced)
 
               if (!shouldRecompute) {
                 const result = mapDecorations(name, previous, tr)
                 decorationSetsByExtension[name] = result.set
                 widgetKeysByExtension[name] = result.widgetKeys
-              } else if (spec.update === 'changedRanges' && tr.docChanged && !forced) {
+              } else if (
+                previous.initialized &&
+                spec.update === 'changedRanges' &&
+                tr.docChanged &&
+                !forced
+              ) {
                 const result = this.applyChangedRangesRecompute(name, spec, previous, tr, newState)
 
                 decorationSetsByExtension[name] = result.set
@@ -181,6 +179,7 @@ export class DecorationManager {
           })
 
           return {
+            initialized: true,
             decorationSetsByExtension,
             widgetKeysByExtension,
             mergedDecorationSet,
@@ -189,11 +188,35 @@ export class DecorationManager {
         },
       },
       props: {
-        decorations(state) {
-          return (
-            DECORATION_MANAGER_PLUGIN_KEY.getState(state)?.mergedDecorationSet ??
-            DecorationSet.empty
-          )
+        decorations: state => {
+          const managerState = DECORATION_MANAGER_PLUGIN_KEY.getState(state)
+          if (!managerState) {
+            return DecorationSet.empty
+          }
+
+          if (!managerState.initialized) {
+            const decorationSetsByExtension: Record<string, DecorationSet> = {}
+            const widgetKeysByExtension: Record<string, Set<string>> = {}
+
+            for (const { name, spec } of entries) {
+              const { set, widgetKeys } = this.buildFullSet(name, spec, state)
+
+              decorationSetsByExtension[name] = set
+              widgetKeysByExtension[name] = widgetKeys
+            }
+
+            // Materialize the render cache without dispatching a transaction.
+            Object.assign(managerState, {
+              initialized: true,
+              decorationSetsByExtension,
+              widgetKeysByExtension,
+              mergedDecorationSet: this.buildMergedSet(state.doc, decorationSetsByExtension),
+              widgetKeys: unionWidgetKeys(widgetKeysByExtension),
+            })
+            this.warnDuplicateWidgetKeys(managerState)
+          }
+
+          return managerState.mergedDecorationSet
         },
       },
     })

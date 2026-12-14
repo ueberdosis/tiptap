@@ -1,4 +1,4 @@
-import { Editor } from '@tiptap/core'
+import { Editor, Extension } from '@tiptap/core'
 import BulletList from '@tiptap/extension-bullet-list'
 import Document from '@tiptap/extension-document'
 import { ListItem, TaskItem, TaskList } from '@tiptap/extension-list'
@@ -10,6 +10,7 @@ import {
   preparePlaceholderAttribute,
 } from '@tiptap/extensions'
 import { Node as PMNode } from '@tiptap/pm/model'
+import { Plugin } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 /** Lets ProseMirror DOMObserver timers settle before teardown. */
@@ -27,6 +28,78 @@ async function destroyMountedEditor(editor: Editor | null): Promise<void> {
   await flushView()
   editor.destroy()
 }
+
+describe('headless placeholders', () => {
+  it.each([
+    { showOnlyCurrent: true, includeChildren: false },
+    { showOnlyCurrent: false, includeChildren: false },
+    { showOnlyCurrent: true, includeChildren: true },
+  ])('defers callbacks until mounting: %j', options => {
+    const placeholder = vi.fn(({ editor }: { editor: Editor }) => {
+      expect(editor.view.dom).toBeInstanceOf(HTMLElement)
+      return editor.isEmpty ? 'Start' : 'Continue'
+    })
+    const emptyNodeClass = vi.fn(({ editor }: { editor: Editor }) =>
+      editor.isEmpty ? 'empty-editor-node' : 'empty-node',
+    )
+    const filterTransaction = vi.fn(() => true)
+    const appendTransaction = vi.fn(() => null)
+    let editor: Editor
+
+    vi.stubGlobal('document', undefined)
+    try {
+      editor = new Editor({
+        element: null,
+        extensions: [
+          Document,
+          Paragraph,
+          Text,
+          Placeholder.configure({ ...options, placeholder, emptyNodeClass }),
+          Extension.create({
+            name: 'mountProbe',
+            addProseMirrorPlugins: () => [new Plugin({ filterTransaction, appendTransaction })],
+          }),
+        ],
+        content: { type: 'doc', content: [{ type: 'paragraph' }] },
+      })
+      editor.view.dispatch(editor.state.tr.insertText('hello'))
+      editor.view.dispatch(editor.state.tr.split(6))
+      expect(placeholder).not.toHaveBeenCalled()
+      expect(emptyNodeClass).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    try {
+      const state = editor.state
+      filterTransaction.mockClear()
+      appendTransaction.mockClear()
+      editor.mount(document.createElement('div'))
+      expect(editor.state).toBe(state)
+      expect(
+        editor.view.dom.querySelector('[data-placeholder]')?.getAttribute('data-placeholder'),
+      ).toBe('Continue')
+      expect(editor.view.dom.querySelector('.empty-node')).toBeTruthy()
+      expect(filterTransaction).not.toHaveBeenCalled()
+      expect(appendTransaction).not.toHaveBeenCalled()
+
+      editor.unmount()
+      placeholder.mockClear()
+      emptyNodeClass.mockClear()
+      editor.commands.setContent({ type: 'doc', content: [{ type: 'paragraph' }] })
+      editor.commands.setPlaceholder(placeholder)
+      expect(placeholder).not.toHaveBeenCalled()
+      expect(emptyNodeClass).not.toHaveBeenCalled()
+      editor.mount(document.createElement('div'))
+      expect(
+        editor.view.dom.querySelector('[data-placeholder]')?.getAttribute('data-placeholder'),
+      ).toBe('Start')
+      expect(editor.view.dom.querySelector('.empty-editor-node')).toBeTruthy()
+    } finally {
+      editor.destroy()
+    }
+  })
+})
 
 describe('extension-placeholder', () => {
   let editor: Editor | null = null

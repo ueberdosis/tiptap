@@ -74,8 +74,6 @@ export class Editor extends EventEmitter<EditorEvents> {
 
   private destroyed = false
 
-  private hasMounted = false
-
   private hasCreated = false
 
   private editorState!: EditorState
@@ -162,6 +160,11 @@ export class Editor extends EventEmitter<EditorEvents> {
         doc: initialDoc,
         schema: this.schema,
         selection: selection || undefined,
+        plugins: this.extensionManager.plugins,
+      })
+    } else {
+      this.editorState = this.editorState.reconfigure({
+        plugins: [...this.extensionManager.plugins, ...this.editorState.plugins],
       })
     }
 
@@ -653,15 +656,8 @@ export class Editor extends EventEmitter<EditorEvents> {
       state: this.editorState.reconfigure({ plugins: [] }),
     })
 
-    const state = this.hasMounted
-      ? this.editorState
-      : this.editorState.reconfigure({
-          plugins: [...this.extensionManager.plugins, ...this.editorState.plugins],
-        })
-
-    this.hasMounted = true
     this.view.setProps({
-      state,
+      state: this.editorState,
       markViews: this.extensionManager.markViews,
       nodeViews: this.extensionManager.nodeViews,
     })

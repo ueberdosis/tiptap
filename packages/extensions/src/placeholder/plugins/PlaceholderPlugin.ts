@@ -45,22 +45,43 @@ export function createPlaceholderPlugin({ editor, options }: CreatePluginOptions
           }),
         }),
     props: {
-      decorations: useResolvedPath
-        ? state =>
-            buildPlaceholderDecorations({
-              editor,
-              options: getOptions(state),
-              dataAttribute,
-              doc: state.doc,
-              selection: state.selection,
-            })
-        : state => {
-            if (options.showOnlyWhenEditable && !editor.isEditable) {
-              return DecorationSet.empty
-            }
+      decorations: state => {
+        if (options.showOnlyWhenEditable && !editor.isEditable) {
+          return DecorationSet.empty
+        }
 
-            return PLUGIN_KEY.getState(state) ?? DecorationSet.empty
-          },
+        if (useResolvedPath) {
+          return buildPlaceholderDecorations({
+            editor,
+            options: getOptions(state),
+            dataAttribute,
+            doc: state.doc,
+            selection: state.selection,
+          })
+        }
+
+        const placeholderState = PLUGIN_KEY.getState(state)
+        if (!placeholderState) {
+          return DecorationSet.empty
+        }
+
+        if (!placeholderState.initialized) {
+          // Materialize the render cache without a mount transaction.
+          Object.assign(placeholderState, {
+            initialized: true,
+            decorations:
+              buildPlaceholderDecorations({
+                editor,
+                options: getOptions(state),
+                dataAttribute,
+                doc: state.doc,
+                selection: state.selection,
+              }) ?? DecorationSet.empty,
+          })
+        }
+
+        return placeholderState.decorations
+      },
     },
   })
 }

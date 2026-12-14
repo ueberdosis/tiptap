@@ -42,7 +42,7 @@ export const InvisibleCharacters = Extension.create<InvisibleCharactersOptions>(
   },
 
   addProseMirrorPlugins() {
-    return [InvisibleCharactersPlugin(this.editor.state, this.options)]
+    return [InvisibleCharactersPlugin(this.options)]
   },
 
   addStorage() {
