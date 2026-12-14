@@ -1,4 +1,5 @@
 import { Editor } from '@tiptap/core'
+import { Plugin } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -51,6 +52,31 @@ describe('runtime editor options', () => {
     editor = new Editor({ extensions, content: '<p>Original</p>' })
     editor.setOptions({ extensions, content: '<p>Original</p>' })
     expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('keeps edits dispatched by plugin views during a runtime option update', () => {
+    editor = new Editor({ extensions: [StarterKit], content: '<p>One</p>' })
+    let dispatchOnNextUpdate = false
+    editor.registerPlugin(
+      new Plugin({
+        view() {
+          return {
+            update(view) {
+              if (dispatchOnNextUpdate) {
+                dispatchOnNextUpdate = false
+                view.dispatch(view.state.tr.insertText('A', 1))
+              }
+            },
+          }
+        },
+      }),
+    )
+
+    dispatchOnNextUpdate = true
+    editor.setOptions({ editable: false })
+
+    expect(editor.getText()).toBe('AOne')
+    expect(editor.view.dom.textContent).toBe('AOne')
   })
 
   it('updates callbacks before mounting and on destruction', () => {

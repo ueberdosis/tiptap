@@ -1,3 +1,4 @@
+import { rebaseTransactionSteps } from '../helpers/rebaseTransactionSteps.js'
 import type { RawCommands } from '../types.js'
 import { isiOS } from '../utilities/isiOS.js'
 import { isMacOS } from '../utilities/isMacOS.js'
@@ -61,6 +62,7 @@ declare module '@tiptap/core' {
     keyboardShortcut: {
       /**
        * Trigger a keyboard shortcut.
+       * Each dispatch in the handler sees changes from earlier dispatches in that handler.
        * @param name The name of the keyboard shortcut.
        * @example editor.commands.keyboardShortcut('Mod-b')
        */
@@ -88,13 +90,11 @@ export const keyboardShortcut: RawCommands['keyboardShortcut'] =
       view.someProp('handleKeyDown', f => f(view, event))
     })
 
-    capturedTransaction?.steps.forEach(step => {
-      const newStep = step.map(tr.mapping)
+    if (!dispatch || !capturedTransaction?.steps.length) {
+      return true
+    }
 
-      if (newStep && dispatch) {
-        tr.maybeStep(newStep)
-      }
-    })
+    rebaseTransactionSteps(capturedTransaction, tr)
 
     return true
   }

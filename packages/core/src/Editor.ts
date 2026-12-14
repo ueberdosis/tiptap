@@ -2,6 +2,7 @@
 import type { MarkType, Node as PMNode, NodeType, Schema } from '@tiptap/pm/model'
 import type { Plugin, PluginKey, Transaction } from '@tiptap/pm/state'
 import { EditorState } from '@tiptap/pm/state'
+import { Mapping } from '@tiptap/pm/transform'
 import { type DirectEditorProps, EditorView } from '@tiptap/pm/view'
 
 import { CommandManager } from './CommandManager.js'
@@ -28,7 +29,9 @@ import { getTextSerializersFromSchema } from './helpers/getTextSerializersFromSc
 import { isActive } from './helpers/isActive.js'
 import { isNodeEmpty } from './helpers/isNodeEmpty.js'
 import { createMappablePosition, getUpdatedPosition } from './helpers/MappablePosition.js'
+import { rebaseTransactionSteps } from './helpers/rebaseTransactionSteps.js'
 import { resolveFocusPosition } from './helpers/resolveFocusPosition.js'
+import { updateCapturedHistory } from './helpers/updateCapturedHistory.js'
 import { warnOnDuplicatedProseMirrorModel } from './helpers/warnOnDuplicatedProseMirrorModel.js'
 import type { Storage } from './index.js'
 import { NodePos } from './NodePos.js'
@@ -319,18 +322,23 @@ export class Editor extends EventEmitter<EditorEvents> {
 
     this.options = { ...this.options, ...runtimeOptions }
 
-    if (!this.editorView || !this.state || this.isDestroyed) {
+    const view = this.editorView
+
+    if (!view || !this.state || this.isDestroyed) {
       return
     }
 
-    if (this.options.editorProps) {
-      this.view.setProps({
-        ...this.options.editorProps,
-        attributes: this.getEditorViewAttributes(),
-      })
-    }
+    this.updateCommittedState(() => {
+      if (this.options.editorProps) {
+        view.setProps({
+          ...this.options.editorProps,
+          attributes: this.getEditorViewAttributes(),
+          dispatchTransaction: view.props.dispatchTransaction,
+        })
+      }
 
-    this.view.updateState(this.state)
+      view.updateState(this.state)
+    })
   }
 
   /**
@@ -440,11 +448,7 @@ export class Editor extends EventEmitter<EditorEvents> {
       ? handlePlugins(plugin, [...this.state.plugins])
       : [...this.state.plugins, ...(Array.isArray(plugin) ? plugin : [plugin])]
 
-    const state = this.state.reconfigure({ plugins })
-
-    this.view.updateState(state)
-
-    return state
+    return this.reconfigurePlugins(plugins)
   }
 
   /**
@@ -476,13 +480,15 @@ export class Editor extends EventEmitter<EditorEvents> {
       return undefined
     }
 
-    const state = this.state.reconfigure({
-      plugins,
+    return this.reconfigurePlugins(plugins)
+  }
+
+  private reconfigurePlugins(plugins: readonly Plugin[]): EditorState {
+    this.updateCommittedState(() => {
+      this.view.updateState(this.state.reconfigure({ plugins }))
     })
 
-    this.view.updateState(state)
-
-    return state
+    return this.state
   }
 
   /**
@@ -632,11 +638,16 @@ export class Editor extends EventEmitter<EditorEvents> {
    */
   private createView(element: NonNullable<EditorOptions['element']>): void {
     const { editorProps, enableExtensionDispatchTransaction } = this.options
-    // If a user provided a custom `dispatchTransaction` through `editorProps`,
-    // we use that as the base dispatch function.
-    // Otherwise, we use Tiptap's internal `dispatchTransaction` method.
-    const baseDispatch =
-      (editorProps as DirectEditorProps).dispatchTransaction || this.dispatchTransaction.bind(this)
+    const baseDispatch = (transaction: Transaction) => {
+      const customDispatch = (this.options.editorProps as DirectEditorProps)?.dispatchTransaction
+
+      if (customDispatch && !this.isCapturingTransaction) {
+        customDispatch.call(this.view, transaction)
+        return
+      }
+
+      this.dispatchTransaction(transaction)
+    }
     const dispatch = enableExtensionDispatchTransaction
       ? this.extensionManager.dispatchTransaction(baseDispatch)
       : baseDispatch
@@ -702,16 +713,168 @@ export class Editor extends EventEmitter<EditorEvents> {
 
   private capturedTransaction: Transaction | null = null
 
-  public captureTransaction(fn: () => void) {
+  private captureView: {
+    committedState: EditorState
+    baseMapping: Mapping
+    refreshTransactions: Transaction[] | null
+  } | null = null
+
+  /**
+   * Capture dispatches while a callback runs.
+   * @param fn The callback that dispatches transactions.
+   * @returns The captured transaction, or null if nothing was dispatched.
+   */
+  public captureTransaction(fn: () => void): Transaction | null {
+    const state = this.state
+    const wasCapturing = this.isCapturingTransaction
+    const previousCapture = this.capturedTransaction
+    const previousCaptureView = this.captureView
+    const parentCapture = previousCaptureView?.refreshTransactions ? null : previousCaptureView
+    const captureView = parentCapture ?? {
+      committedState: state,
+      baseMapping: new Mapping(),
+      refreshTransactions: null,
+    }
+    const previousMapping = captureView.baseMapping
+
+    if (parentCapture && previousCapture) {
+      captureView.baseMapping = previousMapping.slice()
+      captureView.baseMapping.appendMapping(previousCapture.mapping)
+    }
+
+    this.captureView = captureView
     this.isCapturingTransaction = true
-    fn()
-    this.isCapturingTransaction = false
-
-    const tr = this.capturedTransaction
-
     this.capturedTransaction = null
 
-    return tr
+    try {
+      fn()
+
+      return this.capturedTransaction
+    } finally {
+      this.captureView = previousCaptureView
+      this.isCapturingTransaction = wasCapturing
+      this.capturedTransaction = previousCapture
+
+      const { committedState } = captureView
+      captureView.baseMapping = previousMapping
+      const restoredState = parentCapture
+        ? this.copyCaptureState(committedState, state)
+        : committedState
+
+      this.setCaptureState(restoredState)
+    }
+  }
+
+  private copyCaptureState(state: EditorState, source: EditorState | Transaction): EditorState {
+    const { doc, selection, storedMarks } = source
+    const copy: EditorState = Object.assign(Object.create(Object.getPrototypeOf(state)), state, {
+      doc,
+      selection,
+      storedMarks,
+    })
+
+    if (source instanceof EditorState) {
+      updateCapturedHistory(source, copy)
+    } else {
+      updateCapturedHistory(state, copy, source)
+    }
+
+    return copy
+  }
+
+  private setCaptureState(state: EditorState): void {
+    // Keep the DOM and plugin views on the committed state during capture.
+    if (this.editorView) {
+      this.editorView.state = state
+    }
+
+    this.editorState = state
+  }
+
+  private updateCommittedState(updateView: () => void): void {
+    const state = this.state
+    const captureView = this.captureView
+
+    if (!captureView || captureView.refreshTransactions) {
+      updateView()
+      return
+    }
+
+    // Plugin view callbacks build transactions against the committed document during refresh.
+    const hadStagedState = state !== captureView.committedState
+    const refreshTransactions: Transaction[] = []
+    captureView.refreshTransactions = refreshTransactions
+    this.setCaptureState(captureView.committedState)
+
+    try {
+      updateView()
+    } finally {
+      captureView.committedState = this.state
+      captureView.refreshTransactions = null
+      const { committedState } = captureView
+      this.setCaptureState(
+        hadStagedState ? this.copyCaptureState(committedState, state) : committedState,
+      )
+    }
+
+    refreshTransactions.forEach(transaction => {
+      this.captureRefreshDispatch(transaction, captureView.baseMapping)
+    })
+  }
+
+  private captureRefreshDispatch(transaction: Transaction, baseMapping: Mapping): void {
+    const state = this.state
+
+    if (state === this.captureView?.committedState) {
+      this.captureDispatch(transaction)
+      return
+    }
+
+    const priorMapping = baseMapping.slice()
+    if (this.capturedTransaction) {
+      priorMapping.appendMapping(this.capturedTransaction.mapping)
+    }
+
+    const rebased = state.tr
+    const mapping = rebaseTransactionSteps(transaction, rebased, priorMapping)
+
+    if (transaction.selectionSet) {
+      rebased.setSelection(transaction.selection.map(rebased.doc, mapping))
+    }
+
+    if (transaction.storedMarksSet) {
+      rebased.setStoredMarks(transaction.storedMarks)
+    }
+
+    if (transaction.getMeta('addToHistory') === false) {
+      rebased.setMeta('addToHistory', false)
+    }
+
+    this.captureDispatch(rebased)
+  }
+
+  private captureDispatch(transaction: Transaction): void {
+    const state = this.state
+    const refreshTransactions = this.captureView?.refreshTransactions
+    const captured = this.capturedTransaction
+
+    const expectedDoc = refreshTransactions ? state.doc : (captured?.doc ?? state.doc)
+    if (!transaction.before.eq(expectedDoc)) {
+      throw new RangeError('Applying a mismatched transaction')
+    }
+
+    if (refreshTransactions) {
+      refreshTransactions.push(transaction)
+      return
+    }
+
+    if (captured) {
+      transaction.steps.forEach(step => captured.step(step))
+    } else {
+      this.capturedTransaction = transaction
+    }
+
+    this.setCaptureState(this.copyCaptureState(state, transaction))
   }
 
   /**
@@ -725,14 +888,7 @@ export class Editor extends EventEmitter<EditorEvents> {
     }
 
     if (this.isCapturingTransaction) {
-      if (!this.capturedTransaction) {
-        this.capturedTransaction = transaction
-
-        return
-      }
-
-      transaction.steps.forEach(step => this.capturedTransaction?.step(step))
-
+      this.captureDispatch(transaction)
       return
     }
 
