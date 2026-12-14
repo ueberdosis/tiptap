@@ -38,6 +38,11 @@ export function createSuggestionProps({
      * Call the keydown hook if suggestion is active.
      */
     handleKeyDown(view: EditorView, event: KeyboardEvent) {
+      // Let the IME handle its own keys
+      if (event.isComposing) {
+        return false
+      }
+
       const state: SuggestionPluginState = pluginKey.getState(view.state) as any
 
       if (!state.active) {

@@ -80,15 +80,13 @@ export const focus: RawCommands['focus'] =
     }
 
     // we don’t try to resolve a NodeSelection or CellSelection
-    if (dispatch && position === null && !isTextSelection(editor.state.selection)) {
+    if (dispatch && position === null && !isTextSelection(tr.selection)) {
       delayedFocus()
       return true
     }
 
-    // pass through tr.doc instead of editor.state.doc
-    // since transactions could change the editors state before this command has been run
-    const selection = resolveFocusPosition(tr.doc, position) || editor.state.selection
-    const isSameSelection = editor.state.selection.eq(selection)
+    const selection = resolveFocusPosition(tr.doc, position) || tr.selection
+    const isSameSelection = tr.selection.eq(selection)
 
     if (dispatch) {
       if (!isSameSelection) {
