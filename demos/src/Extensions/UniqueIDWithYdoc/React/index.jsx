@@ -65,6 +65,10 @@ export default () => {
 
   return (
     <>
+      <p>
+        Type <code>##</code> and a space at the start of a paragraph. Undo the conversion to restore
+        the marker and place the cursor after the space.
+      </p>
       <EditorContent editor={editor} />
       <div className="output-group">
         <strong>IDs in the shared Y.Doc</strong>
