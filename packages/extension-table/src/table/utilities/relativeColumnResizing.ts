@@ -16,6 +16,15 @@ import { writeColumnWidths } from './writeColumnWidths.js'
 
 const relativeColumnResizingPluginKey = new PluginKey('relativeColumnResizing')
 
+type ActiveDrag = {
+  /** Ends the drag without writing widths. */
+  cancel: () => void
+  /** Removes the window listeners only. */
+  stop: () => void
+}
+
+const activeDrags = new WeakMap<EditorView, ActiveDrag>()
+
 export interface RelativeColumnResizingOptions {
   /**
    * The narrowest a column may be dragged, in pixels.
@@ -35,6 +44,15 @@ export interface RelativeColumnResizingOptions {
 export function relativeColumnResizing({ cellMinWidth }: RelativeColumnResizingOptions): Plugin {
   return new Plugin({
     key: relativeColumnResizingPluginKey,
+    // A read-only editor keeps its widths, as with row resizing.
+    view: editorView => ({
+      update: view => {
+        if (!view.editable) {
+          activeDrags.get(view)?.cancel()
+        }
+      },
+      destroy: () => activeDrags.get(editorView)?.stop(),
+    }),
     props: {
       handleDOMEvents: {
         mousedown: (view, event) => startDrag(view, event, cellMinWidth),
@@ -136,9 +154,26 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     )
   }
 
-  const finish = (pointer: MouseEvent) => {
+  const stop = () => {
     win.removeEventListener('mouseup', finish)
     win.removeEventListener('mousemove', move)
+    activeDrags.delete(view)
+  }
+
+  // Ending the drag redraws the table from its stored widths, which drops the preview.
+  const cancel = () => {
+    stop()
+    view.dispatch(view.state.tr.setMeta(columnResizingPluginKey, { setDragging: null }))
+  }
+
+  const finish = (pointer: MouseEvent) => {
+    if (!view.editable) {
+      cancel()
+
+      return
+    }
+
+    stop()
 
     const tr = view.state.tr.setMeta(columnResizingPluginKey, { setDragging: null })
     const current = findDragTarget(view)
@@ -164,6 +199,7 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     }),
   )
 
+  activeDrags.set(view, { cancel, stop })
   win.addEventListener('mouseup', finish)
   win.addEventListener('mousemove', move)
   event.preventDefault()

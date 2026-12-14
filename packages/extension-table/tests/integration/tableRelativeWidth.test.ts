@@ -367,4 +367,47 @@ describe('relative table width', () => {
     expect(cells.child(1).attrs.colwidth).toEqual([400])
     expect(editor.state.doc.firstChild?.attrs.relativeWidth).toBe(50)
   })
+
+  it('cancels the drag when the editor becomes read-only mid-drag', () => {
+    editor = createStyledEditor({ relativeWidth: 50 }, true)
+
+    const { window, table } = startMeasuredDrag(editor.view)
+    const before = table.querySelector('colgroup')!.innerHTML
+    const removeListener = vi.spyOn(window, 'removeEventListener')
+
+    window.dispatchEvent(new window.MouseEvent('mousemove', { buttons: 1, clientX: 150 }))
+    editor.setEditable(false)
+
+    expect(columnResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+    expect(table.querySelector('colgroup')!.innerHTML).toBe(before)
+    expect(removeListener).toHaveBeenCalledWith('mouseup', expect.any(Function))
+    expect(removeListener).toHaveBeenCalledWith('mousemove', expect.any(Function))
+
+    window.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 150 }))
+
+    const cells = editor.state.doc.firstChild!.firstChild!
+
+    expect(cells.child(0).attrs.colwidth).toEqual([100])
+    expect(cells.child(1).attrs.colwidth).toEqual([300])
+  })
+
+  it('writes no widths when the editor is read-only at the release', () => {
+    editor = createStyledEditor({ relativeWidth: 50 }, true)
+
+    const { view } = editor
+    const { window, table } = startMeasuredDrag(view)
+    const before = table.querySelector('colgroup')!.innerHTML
+
+    window.dispatchEvent(new window.MouseEvent('mousemove', { buttons: 1, clientX: 150 }))
+    // Changes `editable` without an update, so only the release sees it.
+    Object.defineProperty(view, 'editable', { value: false, configurable: true })
+    window.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 150 }))
+
+    const cells = editor.state.doc.firstChild!.firstChild!
+
+    expect(cells.child(0).attrs.colwidth).toEqual([100])
+    expect(cells.child(1).attrs.colwidth).toEqual([300])
+    expect(columnResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+    expect(table.querySelector('colgroup')!.innerHTML).toBe(before)
+  })
 })
