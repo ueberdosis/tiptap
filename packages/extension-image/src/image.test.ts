@@ -575,5 +575,23 @@ describe('extension-image', () => {
         },
       ])
     })
+
+    it('round trips an alt text that contains square brackets', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Image, Markdown],
+        content: { type: 'doc', content: [{ type: 'image', attrs: { src: 'keys.png', alt: 'Press ] to indent' } }] },
+      })
+
+      expect(editor.getMarkdown()).toBe('![Press \\] to indent](keys.png)')
+
+      editor.commands.setContent(editor.getMarkdown(), { contentType: 'markdown' })
+
+      expect(editor.getJSON().content).toEqual([
+        {
+          type: 'image',
+          attrs: expect.objectContaining({ src: 'keys.png', alt: 'Press ] to indent' }),
+        },
+      ])
+    })
   })
 })
