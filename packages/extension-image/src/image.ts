@@ -143,7 +143,7 @@ export const Image = Node.create<ImageOptions>({
 
   renderMarkdown: node => {
     const src = node.attrs?.src ?? ''
-    const alt = String(node.attrs?.alt ?? '').replace(/[\[\]]/g, '\\$&')
+    const alt = String(node.attrs?.alt ?? '').replace(/[[\]]/g, '\\$&')
     const title = String(node.attrs?.title ?? '').replace(/["\\]/g, '\\$&')
 
     return title ? `![${alt}](${src} "${title}")` : `![${alt}](${src})`
