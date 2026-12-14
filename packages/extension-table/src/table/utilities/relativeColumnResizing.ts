@@ -209,14 +209,21 @@ function startDrag(view: EditorView, event: MouseEvent, cellMinWidth: number): b
     view.dispatch(tr)
   }
 
+  // Registered before the start, so a read-only switch it triggers can cancel it.
+  activeDrags.set(view, { cancel, addListeners, removeListeners })
+  addListeners()
+
   view.dispatch(
     view.state.tr.setMeta(columnResizingPluginKey, {
       setDragging: { startX, startWidth: widths[target.column] },
     }),
   )
 
-  activeDrags.set(view, { cancel, addListeners, removeListeners })
-  addListeners()
+  // A filtered or cancelled start leaves nothing to drag.
+  if (!columnResizingPluginKey.getState(view.state)?.dragging) {
+    stop()
+  }
+
   event.preventDefault()
 
   return true

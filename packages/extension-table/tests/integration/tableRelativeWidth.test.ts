@@ -404,6 +404,23 @@ describe('relative table width', () => {
     expect(cells.child(1).attrs.colwidth).toEqual([300])
   })
 
+  it('cancels a drag whose start makes the editor read-only', () => {
+    editor = createStyledEditor({ relativeWidth: 50 }, true)
+    editor.on('transaction', ({ transaction }) => {
+      if (transaction.getMeta(columnResizingPluginKey)?.setDragging) {
+        editor!.setEditable(false)
+      }
+    })
+
+    const { window, table } = startMeasuredDrag(editor.view)
+    const before = table.querySelector('colgroup')!.innerHTML
+
+    window.dispatchEvent(new window.MouseEvent('mousemove', { buttons: 1, clientX: 150 }))
+
+    expect(table.querySelector('colgroup')!.innerHTML).toBe(before)
+    expect(columnResizingPluginKey.getState(editor.state)?.dragging).toBeNull()
+  })
+
   it('writes no widths when the editor is read-only at the release', () => {
     editor = createStyledEditor({ relativeWidth: 50 }, true)
 
