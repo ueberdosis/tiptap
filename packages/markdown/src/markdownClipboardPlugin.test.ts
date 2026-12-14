@@ -1305,6 +1305,19 @@ describe('markdown paste event', () => {
       expect(nodes?.[0].marks?.[0].attrs?.href).toBe('https://target.example')
     })
 
+    it('inserts a pasted autolink over a selection', () => {
+      editor = createEditor({ transformPastedText: true, withLink: true })
+      editor.commands.setContent('<p>word</p>')
+      editor.commands.setTextSelection({ from: 1, to: 5 })
+
+      pasteText(editor, '<https://label.example>')
+
+      const nodes = editor.getJSON().content?.[0].content
+
+      expect(editor.getText()).toBe('https://label.example')
+      expect(nodes?.[0].marks?.[0].attrs?.href).toBe('https://label.example')
+    })
+
     it('keeps the markdown link target when pasting inside an existing link', () => {
       editor = createEditor({ transformPastedText: true, withLink: true })
       editor.commands.setContent('<p><a href="https://old.example">word</a></p>')
@@ -1338,6 +1351,7 @@ describe('markdown paste event', () => {
       ['a URL label', '[https://y.example](https://x.example)', 'whttps://y.exampled'],
       ['the target as label', '[https://x.example](https://x.example)', 'whttps://x.exampled'],
       ['a bold URL label', '**[https://y.example](https://x.example)**', 'whttps://y.exampled'],
+      ['an autolink of the target', '<https://x.example>', 'whttps://x.exampled'],
     ])(
       'inserts a pasted markdown link with %s over part of a link to the same target',
       (_name, markdown, expectedText) => {

@@ -4,61 +4,7 @@ import Document from '@tiptap/extension-document'
 import Link from '@tiptap/extension-link'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { Fragment, Slice } from '@tiptap/pm/model'
-import { Plugin } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-
-// Turns the pasted text into a link whose href differs from its label
-const LinkedTextParser = Extension.create({
-  name: 'linkedTextParser',
-
-  addProseMirrorPlugins() {
-    return [
-      new Plugin({
-        props: {
-          clipboardTextParser: (text, _context, _plain, view) => {
-            if (text !== 'https://label.example') {
-              return null
-            }
-
-            const { schema } = view.state
-            const label = schema.text(text, [
-              schema.marks.link.create({ href: 'https://target.example' }),
-            ])
-
-            return new Slice(Fragment.from(schema.nodes.paragraph.create(null, label)), 0, 0)
-          },
-        },
-      }),
-    ]
-  },
-})
-
-// Mirrors a markdown parser: the href is written in the pasted text and equals the inherited link
-const LinkWritingParser = Extension.create({
-  name: 'linkWritingParser',
-
-  addProseMirrorPlugins() {
-    return [
-      new Plugin({
-        props: {
-          clipboardTextParser: (text, _context, _plain, view) => {
-            if (text !== '[https://label.example](https://old.example)') {
-              return null
-            }
-
-            const { schema } = view.state
-            const label = schema.text('https://label.example', [
-              schema.marks.link.create({ href: 'https://old.example' }),
-            ])
-
-            return new Slice(Fragment.from(schema.nodes.paragraph.create(null, label)), 0, 0)
-          },
-        },
-      }),
-    ]
-  },
-})
 
 const createLinkedEditor = (
   selection: { from: number; to: number },
@@ -141,16 +87,6 @@ describe('pasteHandler', () => {
     expect(getLinkedText(editor)).toEqual([{ text: 'word', href: 'https://x.example' }])
   })
 
-  it('keeps the link created by a text parser on a plain-text paste', () => {
-    editor = createEditor({ extensions: [LinkedTextParser], enablePasteRules: false })
-
-    paste(editor, { text: 'https://label.example' })
-
-    expect(getLinkedText(editor)).toEqual([
-      { text: 'https://label.example', href: 'https://target.example' },
-    ])
-  })
-
   it('links the selected text when a differing link is pasted as HTML', () => {
     editor = createEditor()
 
@@ -204,19 +140,6 @@ describe('pasteHandler', () => {
       })
 
       expect(getLinkedText(editor)).toEqual(partiallyRelinked('https://label.example'))
-    })
-
-    it('keeps the pasted text when a text parser wrote the link from it', () => {
-      editor = createLinkedEditor(
-        { from: 5, to: 9 },
-        { extensions: [LinkWritingParser], enablePasteRules: false },
-      )
-
-      paste(editor, { text: '[https://label.example](https://old.example)' })
-
-      expect(getLinkedText(editor)).toEqual([
-        { text: 'old https://label.example text', href: 'https://old.example' },
-      ])
     })
 
     it.each([

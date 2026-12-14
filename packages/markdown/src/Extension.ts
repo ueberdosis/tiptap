@@ -10,7 +10,7 @@ import type { marked, Token } from 'marked'
 
 import MarkdownManager from './MarkdownManager.js'
 import type { ContentType } from './types.js'
-import { createMarkdownClipboardPlugin } from './markdownClipboardPlugin.js'
+import { MarkdownClipboard } from './MarkdownClipboard.js'
 import { assumeContentType } from './utils.js'
 
 declare module '@tiptap/core' {
@@ -90,7 +90,8 @@ export type MarkdownExtensionOptions = {
   /**
    * Parse pasted plain text as markdown. Pastes with HTML use the normal HTML paste,
    * Shift+paste stays raw, and text without markdown syntax is pasted as usual.
-   * Paste rules of other extensions don't run on text pasted as markdown.
+   * Paste rules of other extensions don't run on text pasted as markdown, and Link doesn't
+   * relink the selection for it either.
    * @default false
    * @example
    * Markdown.configure({ transformPastedText: true })
@@ -137,8 +138,8 @@ export const Markdown = Extension.create<MarkdownExtensionOptions, MarkdownExten
     }
   },
 
-  addProseMirrorPlugins() {
-    return [createMarkdownClipboardPlugin(this.editor, () => this.options)]
+  addExtensions() {
+    return [MarkdownClipboard.configure({ getOptions: () => this.options })]
   },
 
   addCommands() {
