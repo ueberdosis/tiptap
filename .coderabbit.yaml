@@ -14,7 +14,14 @@ reviews:
   suggested_labels: true
   auto_apply_labels: true
   mutually_exclusive_groups:
-    complexity: ['complexity: trivial', 'complexity: easy', 'complexity: medium', 'complexity: hard', 'complexity: expert']
+    complexity:
+      [
+        'complexity: trivial',
+        'complexity: easy',
+        'complexity: medium',
+        'complexity: hard',
+        'complexity: expert',
+      ]
     impact: ['impact: low', 'impact: medium', 'impact: high', 'impact: critical']
   labeling_instructions:
     - label: 'area: ai'
