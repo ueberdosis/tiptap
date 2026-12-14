@@ -2,6 +2,7 @@ import '../types.js'
 
 import { mergeAttributes, Node } from '@tiptap/core'
 
+import { createBackgroundColorAttribute } from '../utils/backgroundColor.js'
 import { createAlignAttribute } from '../utils/parseAlign.js'
 import { parseColwidth } from '../utils/parseColwidth.js'
 import { fillEmptyCellContent, isEmptyCellElement } from '../utils/fillEmptyCellContent.js'
@@ -44,6 +45,7 @@ export const TableCell = Node.create<TableCellOptions>({
         parseHTML: parseColwidth,
       },
       align: createAlignAttribute(),
+      backgroundColor: createBackgroundColorAttribute(),
     }
   },
 
