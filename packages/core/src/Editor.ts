@@ -1,7 +1,7 @@
 /* oslint-disableno-empty-object-type */
 import type { MarkType, Node as PMNode, NodeType, Schema } from '@tiptap/pm/model'
 import type { Plugin, PluginKey, Transaction } from '@tiptap/pm/state'
-import { EditorState } from '@tiptap/pm/state'
+import { EditorState, TextSelection } from '@tiptap/pm/state'
 import { Mapping } from '@tiptap/pm/transform'
 import { type DirectEditorProps, EditorView } from '@tiptap/pm/view'
 
@@ -794,7 +794,7 @@ export class Editor extends EventEmitter<EditorEvents> {
     const copy: EditorState = Object.assign(Object.create(Object.getPrototypeOf(state)), state, {
       doc,
       selection,
-      storedMarks,
+      storedMarks: selection instanceof TextSelection && selection.$cursor ? storedMarks : null,
     })
 
     if (source instanceof EditorState) {
@@ -802,7 +802,7 @@ export class Editor extends EventEmitter<EditorEvents> {
       updateCapturedInputRules(source, copy)
     } else {
       updateCapturedHistory(state, copy, source)
-      updateCapturedInputRules(state, copy, source)
+      updateCapturedInputRules(state, copy, source, this.capturedTransaction)
     }
 
     return copy
@@ -863,10 +863,6 @@ export class Editor extends EventEmitter<EditorEvents> {
 
     const rebased = state.tr
     rebaseTransactionSteps(transaction, rebased, priorMapping)
-
-    if (transaction.getMeta('addToHistory') === false) {
-      rebased.setMeta('addToHistory', false)
-    }
 
     this.captureDispatch(rebased)
   }

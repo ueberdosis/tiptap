@@ -1,12 +1,15 @@
 import type { Transaction } from '@tiptap/pm/state'
 import type { Mapping } from '@tiptap/pm/transform'
 
+import { copyCapturedTransactionEffects } from './copyCapturedTransactionEffects.js'
+
 export function rebaseTransactionSteps(
   source: Transaction,
   target: Transaction,
   priorMapping: Mapping = target.mapping,
 ): void {
   const { steps } = source
+  const hadDocumentChanges = target.docChanged
   const mapping = source.mapping.invert()
   mapping.appendMapping(priorMapping)
 
@@ -27,4 +30,6 @@ export function rebaseTransactionSteps(
   if (source.storedMarksSet) {
     target.setStoredMarks(source.storedMarks)
   }
+
+  copyCapturedTransactionEffects(source, target, hadDocumentChanges)
 }

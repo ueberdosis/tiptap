@@ -3,7 +3,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { history, redo, undo, redoDepth } from '@tiptap/pm/history'
-import { Plugin, TextSelection } from '@tiptap/pm/state'
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
 import type { DirectEditorProps } from '@tiptap/pm/view'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -38,6 +38,144 @@ describe('keyboard shortcut view integration', () => {
   let editor: Editor
 
   afterEach(() => editor.destroy())
+
+  it('clears staged stored marks when a shortcut dispatch selects a range', () => {
+    const TestMark = Mark.create({ name: 'testMark', renderHTML: () => ['span', 0] })
+    const RangeAndInsert = Extension.create({
+      name: 'rangeAndInsert',
+      addKeyboardShortcuts() {
+        return {
+          F8: ({ editor }) => {
+            const { view } = editor
+            view.dispatch(
+              view.state.tr
+                .setSelection(TextSelection.create(view.state.doc, 1, 3))
+                .setStoredMarks([editor.schema.marks.testMark.create()]),
+            )
+            view.dispatch(view.state.tr.insertText('X', 4))
+            return true
+          },
+        }
+      },
+    })
+    editor = createEditor({ extensions: [Document, Paragraph, Text, TestMark, RangeAndInsert] })
+
+    editor.commands.keyboardShortcut('F8')
+
+    expect(editor.getText()).toBe('OneX')
+    expect(editor.state.doc.firstChild?.lastChild?.marks).toEqual([])
+  })
+
+  it('does not forward a command dispatch flag from a view transaction', () => {
+    const InsertThroughView = Extension.create({
+      name: 'insertThroughView',
+      addKeyboardShortcuts() {
+        return {
+          F8: ({ editor }) => {
+            const { view } = editor
+            view.dispatch(view.state.tr.insertText('X', 1).setMeta('preventDispatch', true))
+            return true
+          },
+        }
+      },
+    })
+    editor = createEditor({ extensions: [Document, Paragraph, Text, InsertThroughView] })
+
+    editor.commands.keyboardShortcut('F8')
+
+    expect(editor.getText()).toBe('XOne')
+  })
+
+  it('keeps update and history enabled for earlier edits and emits the last focus event', () => {
+    const onUpdate = vi.fn()
+    const onFocus = vi.fn()
+    const onBlur = vi.fn()
+    const TransactionFlags = Extension.create({
+      name: 'transactionFlags',
+      addProseMirrorPlugins: () => [history()],
+      addKeyboardShortcuts() {
+        return {
+          F8: ({ editor }) => {
+            const { view } = editor
+            view.dispatch(view.state.tr.insertText('X', 1))
+            view.dispatch(view.state.tr.setMeta('focus', { event: new FocusEvent('focus') }))
+            view.dispatch(
+              view.state.tr
+                .setMeta('blur', { event: new FocusEvent('blur') })
+                .setMeta('addToHistory', false)
+                .setMeta('preventUpdate', true),
+            )
+            return true
+          },
+        }
+      },
+    })
+    editor = createEditor({
+      extensions: [Document, Paragraph, Text, TransactionFlags],
+      onUpdate,
+      onFocus,
+      onBlur,
+    })
+    editor.commands.keyboardShortcut('F8')
+
+    expect(onUpdate).toHaveBeenCalledOnce()
+    expect(onFocus).not.toHaveBeenCalled()
+    expect(onBlur).toHaveBeenCalledOnce()
+    expect(undo(editor.state, editor.view.dispatch)).toBe(true)
+    expect(editor.getText()).toBe('One')
+  })
+
+  it.each(['direct', 'refresh'] as const)(
+    'commits metadata and scroll from a %s dispatch',
+    route => {
+      const key = new PluginKey<boolean>('shortcutFlag')
+      const apply = vi.fn(transaction => transaction.getMeta(key) === true)
+      const MetadataShortcut = Extension.create({
+        name: 'metadataShortcut',
+        addProseMirrorPlugins: () => [new Plugin({ key, state: { init: () => false, apply } })],
+        addKeyboardShortcuts() {
+          return {
+            F8: ({ editor }) => {
+              const { view } = editor
+              view.dispatch(view.state.tr.insertText('A', 1))
+
+              if (route === 'refresh') {
+                editor.registerPlugin(
+                  new Plugin({
+                    view(pluginView) {
+                      pluginView.dispatch(pluginView.state.tr.setMeta(key, true).scrollIntoView())
+                      return {}
+                    },
+                  }),
+                )
+              } else {
+                view.dispatch(view.state.tr.setMeta(key, true).scrollIntoView())
+              }
+
+              expect(apply).not.toHaveBeenCalled()
+              return true
+            },
+          }
+        },
+      })
+      const dispatch = vi.fn<NonNullable<DirectEditorProps['dispatchTransaction']>>(
+        function (transaction) {
+          this.updateState(this.state.apply(transaction))
+        },
+      )
+      const editorProps: Partial<DirectEditorProps> = { dispatchTransaction: dispatch }
+      editor = createEditor({
+        extensions: [Document, Paragraph, Text, MetadataShortcut],
+        editorProps,
+      })
+      editor.commands.keyboardShortcut('F8')
+
+      expect(editor.getText()).toBe('AOne')
+      expect.soft(key.getState(editor.state)).toBe(true)
+      expect(apply).toHaveBeenCalledOnce()
+      expect(dispatch.mock.calls[0][0].scrolledIntoView).toBe(true)
+    },
+  )
 
   it('commits explicit selection and marks from separate dispatches without steps', () => {
     const TestMark = Mark.create({ name: 'testMark' })

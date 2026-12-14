@@ -267,7 +267,7 @@ export function inputRulesPlugin(props: { editor: Editor; rules: InputRule[] }):
       apply(tr, prev, state) {
         const stored = tr.getMeta(plugin)
 
-        if (stored) {
+        if (stored?.transform.doc.eq(tr.doc)) {
           return stored
         }
 
