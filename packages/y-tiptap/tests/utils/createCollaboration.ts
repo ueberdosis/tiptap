@@ -15,38 +15,49 @@ const documentNode = (content: string | Node) => {
   return schema.node('doc', null, paragraphs)
 }
 
-export const createCollaboration = (initial: string | Node, firstId = 1) => {
+export const createCollaboration = (initial: string | Node, firstId = 1, withUndo = false) => {
   const first = new Y.Doc()
   const second = new Y.Doc()
   // Yjs orders concurrent inserts at the same position by client ID.
   first.clientID = firstId
   second.clientID = firstId === 1 ? 2 : 1
-  const sync = () => syncDocuments(first, second)
 
-  const alice = createTestView(first)
-  const bob = createTestView(second)
+  const initialDoc = documentNode(initial)
+  const viewSchema = initialDoc.type.schema
+  const clients = new Map<Y.Doc, ReturnType<typeof createTestView>>()
+  const mount = (doc: Y.Doc) => {
+    const view = createTestView(doc, viewSchema, withUndo)
+    clients.set(doc, view)
+    return view
+  }
+  const alice = mount(first)
+  const bob = mount(second)
+  const sync = () => syncDocuments(first, second)
+  const join = () => {
+    const doc = new Y.Doc()
+    doc.clientID = clients.size + 1
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(first))
+    return { doc, view: mount(doc) }
+  }
   onTestFinished(() => {
-    alice.destroy()
-    bob.destroy()
-    first.destroy()
-    second.destroy()
+    for (const [doc, view] of clients) {
+      view.destroy()
+      doc.destroy()
+    }
   })
 
   const expectDocument = (content: string | Node) => {
     const expected = documentNode(content).toJSON()
-    for (const [view, doc] of [
-      [alice, first],
-      [bob, second],
-    ] as const) {
+    for (const [doc, view] of clients) {
       view.state.doc.check()
       expect(view.state.doc.toJSON()).toEqual(expected)
-      expect(schema.nodeFromJSON(yDocToProsemirrorJSON(doc)).toJSON()).toEqual(expected)
+      expect(viewSchema.nodeFromJSON(yDocToProsemirrorJSON(doc)).toJSON()).toEqual(expected)
     }
   }
 
-  alice.dispatch(
-    alice.state.tr.replaceWith(0, alice.state.doc.content.size, documentNode(initial).content),
-  )
+  const setup = alice.state.tr.replaceWith(0, alice.state.doc.content.size, initialDoc.content)
+  if (withUndo) setup.setMeta('addToHistory', false)
+  alice.dispatch(setup)
   sync()
-  return { alice, bob, sync, expectDocument }
+  return { alice, bob, first, second, join, sync, expectDocument }
 }
