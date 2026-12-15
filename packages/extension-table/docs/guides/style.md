@@ -219,7 +219,7 @@ To change your defaults, change the `--tt-table-default-*` values. A styling sys
 
 ## Classes and attributes
 
-The editor adds these classes and attributes. They are not in `getHTML()`, except the wrapper with the [`renderWrapper`](./html-and-markdown.md#the-wrapper-in-saved-html) option.
+The editor adds these classes and attributes. They are not in `getHTML()`, except the wrapper with the [`renderWrapper`](./html-and-markdown.md#wrap-tables-in-a-div) option.
 
 | Name                         | On                                   | When                                                                                                                                                             |
 | ---------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |

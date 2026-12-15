@@ -22,7 +22,7 @@ TableKit.configure({
 
 [Install tables](../install.md#complete-example) has the complete editor with the CSS for the resize handle. At the end of a drag, the document stores the new width of that column, and the other columns keep theirs. The user can also drag the right edge of the table, which changes the last column, unless you set `lastColumnResizable` to `false`.
 
-A read-only editor shows the stored widths and cannot be resized. [HTML and Markdown](../guides/html-and-markdown.md) shows how the widths are stored.
+A read-only editor shows the stored widths and cannot be resized. [Tables in JSON, HTML and Markdown](../guides/html-and-markdown.md) shows how to save them.
 
 ## Give a table a width in percent
 

@@ -36,7 +36,7 @@ Pass options under `table` in `TableKit.configure()`, such as `TableKit.configur
 | `lastColumnResizable`     | `boolean`                    | `true`      | Whether the right border of the last column can be dragged. See [Table and column widths](../size/widths.md)                                                    |
 | `allowTableNodeSelection` | `boolean`                    | `false`     | Keeps a node selection of the whole table as one node, instead of turning it into a selection of all its cells. See [Select cells](../cells/select.md)          |
 | `markCursorCell`          | `boolean`                    | `false`     | Marks the cell with the cursor with `data-tt-cursor-cell`, so your CSS can highlight it. See [Style tables](../guides/style.md)                                 |
-| `renderWrapper`           | `boolean`                    | `false`     | Wraps each table in `<div class="tableWrapper">` in `getHTML()`. See [HTML and Markdown](../guides/html-and-markdown.md)                                        |
+| `renderWrapper`           | `boolean`                    | `false`     | Wraps each table in `<div class="tableWrapper">` in `getHTML()`. See [Tables in JSON, HTML and Markdown](../guides/html-and-markdown.md)                        |
 | `View`                    | A node view class, or `null` | `TableView` | The class that renders the table in the editor. See [Custom table view](../guides/custom-view.md)                                                               |
 
 ## Attributes
@@ -54,44 +54,44 @@ Each table stores these attributes in the document. Set them with the commands l
 
 Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or `editor.commands.addRowAfter()` in code. `editor.can().addRowAfter()` returns `false` where the command cannot run. Each link goes to the page with the command's arguments and an example.
 
-| Command                      | What it does                                                       | Page                                                                            |
-| ---------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `insertTable()`              | Inserts a table                                                    | [Add and delete](../rows-and-columns/add-and-delete.md#inserttable)             |
-| `addRowBefore()`             | Adds a row above                                                   | [Add and delete](../rows-and-columns/add-and-delete.md#addrowbefore)            |
-| `addRowAfter()`              | Adds a row below                                                   | [Add and delete](../rows-and-columns/add-and-delete.md#addrowafter)             |
-| `addColumnBefore()`          | Adds a column to the left                                          | [Add and delete](../rows-and-columns/add-and-delete.md#addcolumnbefore)         |
-| `addColumnAfter()`           | Adds a column to the right                                         | [Add and delete](../rows-and-columns/add-and-delete.md#addcolumnafter)          |
-| `deleteRow()`                | Deletes the selected rows                                          | [Add and delete](../rows-and-columns/add-and-delete.md#deleterow)               |
-| `deleteColumn()`             | Deletes the selected columns                                       | [Add and delete](../rows-and-columns/add-and-delete.md#deletecolumn)            |
-| `deleteTable()`              | Deletes the table                                                  | [Add and delete](../rows-and-columns/add-and-delete.md#deletetable)             |
-| `goToNextCell()`             | Moves the cursor to the next cell                                  | [Add and delete](../rows-and-columns/add-and-delete.md#gotonextcell)            |
-| `goToPreviousCell()`         | Moves the cursor to the previous cell                              | [Add and delete](../rows-and-columns/add-and-delete.md#gotopreviouscell)        |
-| `sortByColumn()`             | Sorts the rows by the text in one column                           | [Sort](../rows-and-columns/sort.md#sortbycolumn)                                |
-| `moveRow()`                  | Moves a row to another index                                       | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#move-a-row-or-column)         |
+| Command                      | What it does                                                       | Page                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `insertTable()`              | Inserts a table                                                    | [Add and delete](../rows-and-columns/add-and-delete.md#inserttable)                       |
+| `addRowBefore()`             | Adds a row above                                                   | [Add and delete](../rows-and-columns/add-and-delete.md#addrowbefore)                      |
+| `addRowAfter()`              | Adds a row below                                                   | [Add and delete](../rows-and-columns/add-and-delete.md#addrowafter)                       |
+| `addColumnBefore()`          | Adds a column to the left                                          | [Add and delete](../rows-and-columns/add-and-delete.md#addcolumnbefore)                   |
+| `addColumnAfter()`           | Adds a column to the right                                         | [Add and delete](../rows-and-columns/add-and-delete.md#addcolumnafter)                    |
+| `deleteRow()`                | Deletes the selected rows                                          | [Add and delete](../rows-and-columns/add-and-delete.md#deleterow)                         |
+| `deleteColumn()`             | Deletes the selected columns                                       | [Add and delete](../rows-and-columns/add-and-delete.md#deletecolumn)                      |
+| `deleteTable()`              | Deletes the table                                                  | [Add and delete](../rows-and-columns/add-and-delete.md#deletetable)                       |
+| `goToNextCell()`             | Moves the cursor to the next cell                                  | [Add and delete](../rows-and-columns/add-and-delete.md#gotonextcell)                      |
+| `goToPreviousCell()`         | Moves the cursor to the previous cell                              | [Add and delete](../rows-and-columns/add-and-delete.md#gotopreviouscell)                  |
+| `sortByColumn()`             | Sorts the rows by the text in one column                           | [Sort](../rows-and-columns/sort.md#sortbycolumn)                                          |
+| `moveRow()`                  | Moves a row to another index                                       | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#move-a-row-or-column)      |
 | `moveColumn()`               | Moves a column to another index                                    | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#move-a-row-or-column)      |
-| `duplicateRow()`             | Inserts a copy of a row after it                                   | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column)    |
+| `duplicateRow()`             | Inserts a copy of a row after it                                   | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
 | `duplicateColumn()`          | Inserts a copy of a column after it                                | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
-| `toggleHeaderRow()`          | Turns the first row into header cells, or back                     | [Header cells](../cells/header-cells.md#toggleheaderrow)                        |
-| `toggleHeaderColumn()`       | Turns the first column into header cells, or back                  | [Header cells](../cells/header-cells.md#toggleheadercolumn)                     |
-| `toggleHeaderCell()`         | Turns the selected cells into header cells, or back                | [Header cells](../cells/header-cells.md#toggleheadercell)                       |
-| `distributeColumns()`        | Makes all columns equally wide                                     | [Widths](../size/widths.md#distributecolumns)                                   |
-| `fitTableToContainer()`      | Makes the table as wide as its container                           | [Widths](../size/widths.md#fittabletocontainer)                                 |
-| `fitTableToContents()`       | Makes each column as wide as its content                           | [Widths](../size/widths.md#fittabletocontents)                                  |
-| `setRowResizeBelowContent()` | Lets rows of the table get smaller than their content, or stops it | [Clipped content](../size/clipped-content.md#setrowresizebelowcontent)          |
-| `selectRow()`                | Selects every cell of a row                                        | [Select](../cells/select.md#selectrow)                                          |
-| `selectColumn()`             | Selects every cell of a column                                     | [Select](../cells/select.md#selectcolumn)                                       |
-| `setCellSelection()`         | Selects cells from code                                            | [Select](../cells/select.md#setcellselection)                                   |
-| `clearCells()`               | Empties the selected cells                                         | [Select](../cells/select.md#clearcells)                                         |
-| `mergeCells()`               | Merges the selected cells                                          | [Merge and split](../cells/merge-and-split.md#mergecells)                       |
-| `splitCell()`                | Splits a merged cell                                               | [Merge and split](../cells/merge-and-split.md#splitcell)                        |
-| `mergeOrSplit()`             | Merges, or splits when there is nothing to merge                   | [Merge and split](../cells/merge-and-split.md#mergeorsplit)                     |
-| `setCellAttribute()`         | Sets an attribute on the selected cells                            | [Attributes](../cells/attributes.md#setcellattribute)                           |
-| `setCellAttributes()`        | Sets several attributes on the selected cells at once              | [Attributes](../cells/attributes.md#setcellattributes)                          |
-| `setTableCellPadding()`      | Sets the padding of the cells of the table                         | [Padding](../cells/padding.md#settablecellpadding)                              |
-| `setCellPadding()`           | Changes the own padding of the selected cells, side by side        | [Padding](../cells/padding.md#setcellpadding)                                   |
-| `setTableBorders()`          | Sets the borders of the table                                      | [Borders](../cells/borders.md#settableborders)                                  |
-| `setCellBorders()`           | Changes the own borders of the selected cells, side by side        | [Borders](../cells/borders.md#setcellborders)                                   |
-| `fixTables()`                | Repairs the structure of every table                               | [HTML and Markdown](../guides/html-and-markdown.md#repair-a-broken-table)       |
+| `toggleHeaderRow()`          | Turns the first row into header cells, or back                     | [Header cells](../cells/header-cells.md#toggleheaderrow)                                  |
+| `toggleHeaderColumn()`       | Turns the first column into header cells, or back                  | [Header cells](../cells/header-cells.md#toggleheadercolumn)                               |
+| `toggleHeaderCell()`         | Turns the selected cells into header cells, or back                | [Header cells](../cells/header-cells.md#toggleheadercell)                                 |
+| `distributeColumns()`        | Makes all columns equally wide                                     | [Widths](../size/widths.md#distributecolumns)                                             |
+| `fitTableToContainer()`      | Makes the table as wide as its container                           | [Widths](../size/widths.md#fittabletocontainer)                                           |
+| `fitTableToContents()`       | Makes each column as wide as its content                           | [Widths](../size/widths.md#fittabletocontents)                                            |
+| `setRowResizeBelowContent()` | Lets rows of the table get smaller than their content, or stops it | [Clipped content](../size/clipped-content.md#setrowresizebelowcontent)                    |
+| `selectRow()`                | Selects every cell of a row                                        | [Select](../cells/select.md#selectrow)                                                    |
+| `selectColumn()`             | Selects every cell of a column                                     | [Select](../cells/select.md#selectcolumn)                                                 |
+| `setCellSelection()`         | Selects cells from code                                            | [Select](../cells/select.md#setcellselection)                                             |
+| `clearCells()`               | Empties the selected cells                                         | [Select](../cells/select.md#clearcells)                                                   |
+| `mergeCells()`               | Merges the selected cells                                          | [Merge and split](../cells/merge-and-split.md#mergecells)                                 |
+| `splitCell()`                | Splits a merged cell                                               | [Merge and split](../cells/merge-and-split.md#splitcell)                                  |
+| `mergeOrSplit()`             | Merges, or splits when there is nothing to merge                   | [Merge and split](../cells/merge-and-split.md#mergeorsplit)                               |
+| `setCellAttribute()`         | Sets an attribute on the selected cells                            | [Attributes](../cells/attributes.md#setcellattribute)                                     |
+| `setCellAttributes()`        | Sets several attributes on the selected cells at once              | [Attributes](../cells/attributes.md#setcellattributes)                                    |
+| `setTableCellPadding()`      | Sets the padding of the cells of the table                         | [Padding](../cells/padding.md#settablecellpadding)                                        |
+| `setCellPadding()`           | Changes the own padding of the selected cells, side by side        | [Padding](../cells/padding.md#setcellpadding)                                             |
+| `setTableBorders()`          | Sets the borders of the table                                      | [Borders](../cells/borders.md#settableborders)                                            |
+| `setCellBorders()`           | Changes the own borders of the selected cells, side by side        | [Borders](../cells/borders.md#setcellborders)                                             |
+| `fixTables()`                | Repairs the structure of every table                               | [Tables in JSON, HTML and Markdown](../guides/html-and-markdown.md#repair-a-broken-table) |
 
 Keyboard shortcuts are listed on [Keyboard shortcuts](./keyboard-shortcuts.md).
 

@@ -35,7 +35,7 @@ The editor does not check the value, so a height such as `{ rule: 'exact' }` wit
 
 With cells selected in several rows, the command sets each of those rows. `null` removes the height, and `editor.getAttributes('tableRow').rowHeight` reads the height of the row with the cursor. A row you add with `addRowAfter()` or Tab starts without a height.
 
-[HTML and Markdown](../guides/html-and-markdown.md#heights-in-html) shows how a height is stored. `@tiptap/extension-table` exports the TypeScript type `RowHeight`.
+[Tables in JSON, HTML and Markdown](../guides/html-and-markdown.md) shows how to save a table with its heights. `@tiptap/extension-table` exports the TypeScript type `RowHeight`.
 
 ## Let users resize rows
 

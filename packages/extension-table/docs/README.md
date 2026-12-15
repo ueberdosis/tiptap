@@ -17,7 +17,7 @@ The extensions bring the table and its commands, but no buttons or menus. You ca
 - **Rows and columns.** [Add and delete](./rows-and-columns/add-and-delete.md) them, [move and duplicate](./rows-and-columns/move-and-duplicate.md) them, [sort rows](./rows-and-columns/sort.md) by a column.
 - **Size.** Set [column widths](./size/widths.md) and [row heights](./size/heights.md), let the user drag them, [fit a table](./size/widths.md#fit-the-widths-with-a-command) to the editor or to its content, and decide what happens to [content taller than its row](./size/clipped-content.md).
 - **Cells.** [Select cells](./cells/select.md), [merge and split](./cells/merge-and-split.md) them, mark [header cells](./cells/header-cells.md), and set [attributes](./cells/attributes.md) such as alignment and background color, [padding](./cells/padding.md) and [borders](./cells/borders.md).
-- **Looks and output.** [Style tables](./guides/style.md) with CSS, with [advanced styles](./guides/advanced-styles.md) for row heights and clipped cells, build a [table toolbar](./guides/toolbar.md), render tables with a [custom view](./guides/custom-view.md), and read what a table stores in [HTML and Markdown](./guides/html-and-markdown.md).
+- **Looks and output.** [Style tables](./guides/style.md) with CSS, with [advanced styles](./guides/advanced-styles.md) for row heights and clipped cells, build a [table toolbar](./guides/toolbar.md), render tables with a [custom view](./guides/custom-view.md), and read what a table stores in [Tables in JSON, HTML and Markdown](./guides/html-and-markdown.md).
 
 ## A first look
 
