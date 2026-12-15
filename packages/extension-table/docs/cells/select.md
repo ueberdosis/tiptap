@@ -25,7 +25,7 @@ editor.chain().focus().selectRow({ index: 0 }).run()
 editor.chain().focus().selectColumn({ index: 1 }).run()
 ```
 
-A merged cell is selected whole, so the selection can be wider than the row or column. A following `deleteRow()` then deletes every row the merged cell spans.
+A merged cell is selected whole, so the selection can be wider than the row or column. A following `deleteRow()` then deletes every row the merged cell spans, or nothing when these are all rows of the table.
 
 ## Cells by position
 

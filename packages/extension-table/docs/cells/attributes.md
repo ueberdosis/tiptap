@@ -18,10 +18,10 @@ To align the text of the selected cells, set the `align` attribute to `'left'`, 
 editor.chain().focus().setCellAttribute('align', 'center').run()
 ```
 
-To show a toolbar button as pressed, ask which alignment the cell with the cursor has. For a header cell, ask for `'tableHeader'`:
+To show a toolbar button as pressed, ask which alignment the cell with the cursor has. This works in cells and header cells:
 
 ```ts
-editor.isActive('tableCell', { align: 'center' })
+editor.isActive({ align: 'center' })
 ```
 
 ## Vertical alignment

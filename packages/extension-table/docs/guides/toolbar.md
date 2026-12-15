@@ -32,23 +32,30 @@ editor.on('transaction', update)
 ```
 
 ```tsx tab="React"
+import type { Editor } from '@tiptap/react'
 import { useEditorState } from '@tiptap/react'
 
-const canAddRow = useEditorState({
-  editor,
-  selector: ({ editor }) => editor.can().addRowAfter(),
-})
+export function AddRowButton({ editor }: { editor: Editor }) {
+  const canAddRow = useEditorState({
+    editor,
+    selector: ({ editor }) => editor.can().addRowAfter(),
+  })
 
-// <button disabled={!canAddRow}>Add row</button>
+  return (
+    <button disabled={!canAddRow} onClick={() => editor.chain().focus().addRowAfter().run()}>
+      Add row
+    </button>
+  )
+}
 ```
 
 ## Show a button as pressed
 
-To show a button as pressed, ask `isActive()` in the same `update()` function. It takes the name of a node, and the value of an attribute when the button sets one:
+To show a button as pressed, ask `isActive()` in the same `update()` function. Pass the name of a node, or the attribute and value that the button sets. Without a node name, it works in cells and header cells:
 
 ```ts
 headerButton.classList.toggle('is-active', editor.isActive('tableHeader'))
-centerButton.classList.toggle('is-active', editor.isActive('tableCell', { align: 'center' }))
+centerButton.classList.toggle('is-active', editor.isActive({ align: 'center' }))
 ```
 
 ## Row or column with the cursor
