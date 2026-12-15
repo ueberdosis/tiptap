@@ -26,7 +26,7 @@ The row or column keeps its cells, their content and attributes, and a column ke
 
 The first row stays the header row. When you move it down, its content lands in ordinary cells, and the row that takes its place becomes the header. A header column works the same way.
 
-The command returns `false` and changes nothing when `from` or `to` is not in the table, or when `to` belongs to the same merged cell as `from`. To move the row of the cursor, see [Act on the row or column of the cursor](../guides/toolbar.md#act-on-the-row-or-column-of-the-cursor).
+The command returns `false` and changes nothing when `from` or `to` is not in the table, or when `to` belongs to the same merged cell as `from`. To move the row with the cursor, see [Row or column with the cursor](../guides/toolbar.md#row-or-column-with-the-cursor).
 
 ## Duplicate
 
@@ -72,7 +72,7 @@ For a column, use `left` instead of `top` and call `moveColumn()`.
 
 ## Collaboration
 
-In an editor with the Collaboration extension, `moveRow()` and `moveColumn()` return `false`, and so does `can()`, so a move button shows as disabled. A move deletes the cells and inserts them again in the shared document, so an edit someone else makes in them at the same moment would be lost. Duplicating works with collaboration, and [sorting rows](./sort.md#collaboration) has the same limit as moving.
+In an editor with the Collaboration extension, `moveRow()` and `moveColumn()` return `false`, and so does `can()`, so a move button shows as disabled. A move deletes the cells and inserts them again in the shared document, so an edit someone else makes in them at the same moment would be lost. Duplicating works with collaboration, and [sorting rows](./sort.md#when-nothing-happens) has the same limit as moving.
 
 ## Commands
 
