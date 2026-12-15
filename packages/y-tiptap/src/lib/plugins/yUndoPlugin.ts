@@ -1,5 +1,5 @@
 import { Plugin } from 'prosemirror-state'
-import type { EditorState } from 'prosemirror-state'
+import type { EditorState, Transaction } from 'prosemirror-state'
 import { ContentType, Item, Text, UndoManager, XmlElement } from 'yjs'
 import type { Doc } from 'yjs'
 import type { UndoPluginOptions } from '../../types/UndoPluginOptions.js'
@@ -8,12 +8,11 @@ import { getSyncPluginState } from './getSyncPluginState.js'
 import { getUndoPluginState } from './getUndoPluginState.js'
 import { ySyncPluginKey, yUndoPluginKey } from './keys.js'
 import { getRelativeSelection } from '../utils/positions/getRelativeSelection.js'
-import { restorePositionHistory } from '../utils/positions/migrations/restorePositionHistory.js'
 
 const restoreHistory = (state: EditorState, direction: 'undo' | 'redo') => {
   const syncState = getSyncPluginState(state)
   if (
-    syncState.binding.projectionError !== null ||
+    syncState.binding.invalidContentError !== null ||
     syncState.snapshot != null ||
     syncState.prevSnapshot != null
   )
@@ -22,7 +21,7 @@ const restoreHistory = (state: EditorState, direction: 'undo' | 'redo') => {
   const undoManager = getUndoPluginState(state).undoManager
 
   if (undoManager != null) {
-    restorePositionHistory(syncState.type, undoManager, direction)
+    undoManager[direction]()
 
     return true
   }
@@ -88,12 +87,18 @@ export const yUndoPlugin = ({
           destroyListeners,
         }
       },
-      apply: (_, value, oldState, state) => {
+      apply: (tr, value, oldState, state) => {
         const binding = getSyncPluginState(state).binding
+        const rootTransaction: Transaction | undefined = tr.getMeta('appendedTransaction')
+        // The Yjs mapping still reflects the document before the first edit.
+        const canCaptureSelection =
+          binding &&
+          binding.invalidContentError === null &&
+          (!rootTransaction || tr.before === rootTransaction.before)
 
         return {
           ...value,
-          prevSel: binding ? getRelativeSelection(binding, oldState) : value.prevSel,
+          prevSel: canCaptureSelection ? getRelativeSelection(binding, oldState) : value.prevSel,
           hasUndoOps: value.undoManager.undoStack.length > 0,
           hasRedoOps: value.undoManager.redoStack.length > 0,
         }
@@ -107,15 +112,12 @@ export const yUndoPlugin = ({
         const binding = syncState.binding
 
         if (binding) {
-          stackItem.meta.set(binding, getUndoPluginState(view.state).prevSel)
-        }
-      })
-      manager.on('stack-item-popped', ({ stackItem }) => {
-        const binding = syncState.binding
-
-        if (binding) {
-          binding.beforeTransactionSelection =
-            stackItem.meta.get(binding) || binding.beforeTransactionSelection
+          // Capture the inverse selection before undo/redo changes the mapping.
+          const selection =
+            manager.undoing || manager.redoing
+              ? binding.beforeTransactionSelection
+              : getUndoPluginState(view.state).prevSel
+          stackItem.meta.set(binding, selection)
         }
       })
 

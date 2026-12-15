@@ -1,3 +1,4 @@
+import Blockquote from '@tiptap/extension-blockquote'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
@@ -311,6 +312,40 @@ describe('createNodeFromContent', () => {
       createNodeFromContent(content, getSchemaByResolvedExtensions([Document, Paragraph, Text]), {
         errorOnInvalidContent: true,
       })
+    }).toThrow('[tiptap error]: Invalid JSON content')
+  })
+
+  it('if `errorOnInvalidContent` is true, will throw an error, when the JSON array content does not follow the nesting rules of the schema', () => {
+    const content = [
+      {
+        type: 'paragraph',
+        content: [
+          {
+            type: 'blockquote',
+            content: [
+              {
+                type: 'paragraph',
+                content: [
+                  {
+                    type: 'text',
+                    text: 'Example Text',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]
+
+    expect(() => {
+      createNodeFromContent(
+        content,
+        getSchemaByResolvedExtensions([Document, Blockquote, Paragraph, Text]),
+        {
+          errorOnInvalidContent: true,
+        },
+      )
     }).toThrow('[tiptap error]: Invalid JSON content')
   })
 

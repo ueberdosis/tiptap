@@ -12,13 +12,6 @@
     table-layout: fixed;
     width: 100%;
 
-    &[data-no-border] {
-      td,
-      th {
-        border: none;
-      }
-    }
-
     td,
     th {
       border: 1px solid var(--gray-3);
@@ -37,6 +30,13 @@
       background-color: var(--gray-1);
       font-weight: bold;
       text-align: left;
+    }
+
+    /* The cell with the cursor, from markCursorCell. The extension leaves it unmarked
+       during a cell selection. Inset, because the table hides what overflows it */
+    [data-tt-cursor-cell] {
+      outline: 2px solid var(--purple);
+      outline-offset: -2px;
     }
 
     .selectedCell:after {
@@ -60,6 +60,16 @@
       top: 0;
       width: 4px;
     }
+
+    .row-resize-handle {
+      background-color: var(--purple);
+      bottom: -2px;
+      height: 4px;
+      left: 0;
+      pointer-events: none;
+      position: absolute;
+      right: 0;
+    }
   }
 
   .tableWrapper {
@@ -67,8 +77,66 @@
     overflow-x: auto;
   }
 
+  &.row-resize-cursor {
+    cursor: ns-resize;
+    cursor: row-resize;
+  }
+
+  /* Last, since at a cell's corner both classes are set and the column's drag wins */
   &.resize-cursor {
     cursor: ew-resize;
     cursor: col-resize;
+  }
+}
+
+/* Editor on the left, buttons in a sidebar on the right */
+.col-group {
+  display: flex;
+  flex-direction: row;
+  /* The sidebar's border runs down the whole demo, however short the table is */
+  min-height: 100vh;
+
+  @media (max-width: 540px) {
+    flex-direction: column-reverse;
+    min-height: 0;
+  }
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+}
+
+.sidebar {
+  border-left: 1px solid var(--gray-3);
+  flex-grow: 0;
+  flex-shrink: 0;
+  padding: 1rem;
+  width: 15rem;
+
+  @media (min-width: 800px) {
+    width: 20rem;
+  }
+
+  @media (max-width: 540px) {
+    border-bottom: 1px solid var(--gray-3);
+    border-left: unset;
+    width: 100%;
+    padding: 1.5rem;
+  }
+}
+
+.sidebar-options {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: sticky;
+  top: 1rem;
+
+  .label-large:not(:first-child) {
+    margin-top: 0.5rem;
   }
 }
