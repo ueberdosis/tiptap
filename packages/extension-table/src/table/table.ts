@@ -6,6 +6,7 @@ import {
   callOrReturn,
   findParentNodeClosestToPos,
   getExtensionField,
+  getRenderedAttributes,
   mergeAttributes,
   Node,
 } from '@tiptap/core'
@@ -42,6 +43,7 @@ import {
 import type { CellBordersChange, TableBordersChange } from '../cell/cellBorderProperties.js'
 import { CELL_BORDER_PROPERTIES, TABLE_BORDER_PROPERTIES } from '../cell/cellBorderProperties.js'
 import { createBordersAttribute, mergeBorders, normalizeBorders } from '../utils/borders.js'
+import type { TableViewOptions } from './TableView.js'
 import { TableView } from './TableView.js'
 import { normalizeRowHeight } from '../row/rowHeight.js'
 import { ROW_RESIZE_BELOW_CONTENT_ATTRIBUTE, rowResizing } from '../row/rowResizing.js'
@@ -54,6 +56,10 @@ import { duplicateLine } from './utilities/duplicateLine.js'
 import { getSelectedCells } from './utilities/getSelectedCells.js'
 import { isCellSelection } from './utilities/isCellSelection.js'
 import { isCollaborative } from './utilities/isCollaborative.js'
+import { distributeColumns } from './utilities/distributeColumns.js'
+import { fitTableToContainer } from './utilities/fitTableToContainer.js'
+import { fitTableToContents } from './utilities/fitTableToContents.js'
+import { getRelativeWidth } from './utilities/getRelativeWidth.js'
 import { keepCursorInTable } from './utilities/keepCursorInTable.js'
 import { markCursorCell } from './utilities/markCursorCell.js'
 import { moveLine } from './utilities/moveLine.js'
@@ -68,6 +74,10 @@ import { runOnCurrentState } from './utilities/runOnCurrentState.js'
 import { selectAllInCell } from './utilities/selectAllInCell.js'
 import { setAttributesOnCells } from './utilities/setAttributesOnCells.js'
 import { sortRowsByColumn } from './utilities/sortRowsByColumn.js'
+import type { MeasureTableColumns } from './utilities/measureTableColumns.js'
+import { measureTableColumns } from './utilities/measureTableColumns.js'
+import { parseTableWidth } from './utilities/parseTableWidth.js'
+import { relativeColumnResizing } from './utilities/relativeColumnResizing.js'
 
 type MarkdownTableToken = {
   align?: Array<TableCellAlign | null>
@@ -130,8 +140,9 @@ export interface TableOptions {
   rowResizable?: boolean
 
   /**
-   * Controls whether the table should be wrapped in a div with class "tableWrapper" when rendered.
-   * In editable mode with resizable tables, this wrapper is always present via TableView.
+   * Controls whether `renderHTML`, and with it `getHTML()`, wraps the table in a div with class
+   * "tableWrapper". In the editor, `TableView` renders that wrapper whenever `View` is set,
+   * which it is by default, whether or not the table is resizable.
    * @default false
    * @example true
    */
@@ -145,11 +156,22 @@ export interface TableOptions {
   handleWidth: number
 
   /**
-   * The minimum width of a cell.
+   * The narrowest a column can be resized to, in pixels. A stored column width below it
+   * renders at it.
    * @default 25
    * @example 50
    */
   cellMinWidth: number
+
+  /**
+   * The minimum width of a column without a stored width, in pixels, such as each column
+   * of a new table. Set it wider than `cellMinWidth` to give new tables room while still
+   * letting columns be resized narrower. `null` uses `cellMinWidth`. A table with a
+   * `relativeWidth` ignores it: there a column without a width gets the average of the others.
+   * @default null
+   * @example 120
+   */
+  defaultCellMinWidth: number | null
 
   /**
    * The node view to render the table.
@@ -161,6 +183,7 @@ export interface TableOptions {
         cellMinWidth: number,
         view: EditorView,
         HTMLAttributes?: Record<string, any>,
+        options?: TableViewOptions,
       ) => NodeView)
     | null
 
@@ -197,11 +220,17 @@ declare module '@tiptap/core' {
        * @param options The table attributes
        * @returns True if the command was successful, otherwise false
        * @example editor.commands.insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+       * @example editor.commands.insertTable({ rows: 3, cols: 3, width: 100 })
        */
       insertTable: (options?: {
         rows?: number
         cols?: number
         withHeaderRow?: boolean
+        /**
+         * The table's width in percent of its container. Leave it out for a table
+         * as wide as its columns.
+         */
+        width?: number
       }) => ReturnType
 
       /**
@@ -400,6 +429,35 @@ declare module '@tiptap/core' {
       setCellBorders: (borders: CellBordersChange | null) => ReturnType
 
       /**
+       * Make the table around the selection as wide as its container, at a relative width of
+       * 100%. The columns keep their proportions.
+       * @returns True if the table's widths changed, otherwise false
+       * @example editor.commands.fitTableToContainer()
+       */
+      fitTableToContainer: () => ReturnType
+
+      /**
+       * Give every column of the table around the selection the same width. The table keeps
+       * its width. Does nothing in a table without any stored column width.
+       * @returns True if the column widths changed, otherwise false
+       * @example editor.commands.distributeColumns()
+       */
+      distributeColumns: () => ReturnType
+
+      /**
+       * Make each column of the table around the selection as wide as its content, measured
+       * in the browser and stored as its width. A table wider than its container gets a
+       * relative width of 100%, so its content wraps. Where even the longest words do not fit,
+       * the table stays inside its container and those words overflow their cells. Needs a
+       * rendered editor. Under `can()` it only checks that the table can be measured and
+       * measures no columns, so it returns true also when the widths would not change, and
+       * the check stays cheap.
+       * @returns True if the table was measured, otherwise false
+       * @example editor.commands.fitTableToContents()
+       */
+      fitTableToContents: () => ReturnType
+
+      /**
        * Moves the selection to the next cell
        * @returns True if the command was successful, otherwise false
        * @example editor.commands.goToNextCell()
@@ -522,6 +580,26 @@ declare module '@tiptap/core' {
       }) => ReturnType
     }
   }
+
+  interface Storage {
+    table: TableStorage
+  }
+}
+
+/**
+ * What the table extension keeps at runtime, in `editor.storage.table`.
+ */
+export interface TableStorage {
+  /**
+   * Measures the content widths of a table's columns, which `fitTableToContents` fits the
+   * table to.
+   *
+   * By default it measures the one element the editor view draws for the node. An extension
+   * that draws a table in several elements, such as one per page, replaces it, for example
+   * with widths it measured ahead of time. Returning `null` makes the command return
+   * `false`, under `can()` too.
+   */
+  measureTableColumns: MeasureTableColumns
 }
 
 /**
@@ -540,6 +618,7 @@ export const Table = Node.create<TableOptions>({
       renderWrapper: false,
       handleWidth: 5,
       cellMinWidth: 25,
+      defaultCellMinWidth: null,
       // TODO: fix
       View: TableView,
       lastColumnResizable: true,
@@ -572,6 +651,25 @@ export const Table = Node.create<TableOptions>({
        * on the `<table>` (see `TABLE_BORDER_PROPERTIES` and `CELL_BORDER_VALUES`).
        */
       borders: createBordersAttribute(TABLE_BORDER_PROPERTIES, false),
+      /**
+       * The table's width in percent of its container, or `null` for a table as wide as
+       * its columns. With a width, each column's `colwidth` acts as its share of the sum.
+       *
+       * If another extension adds a `style` attribute that sets a width too, this one wins:
+       * the editor and the HTML show the table at this width, and it resizes relatively.
+       */
+      relativeWidth: {
+        default: null,
+        parseHTML: parseTableWidth,
+        // Rendered with the table's style in `renderHTML` and `TableView`.
+        rendered: false,
+      },
+    }
+  },
+
+  addStorage() {
+    return {
+      measureTableColumns,
     }
   },
 
@@ -588,16 +686,27 @@ export const Table = Node.create<TableOptions>({
   },
 
   renderHTML({ node, HTMLAttributes }) {
-    const { colgroup, tableWidth, tableMinWidth } = createColGroup(node, this.options.cellMinWidth)
+    const { colgroup, tableWidth, tableMinWidth } = createColGroup(node, {
+      cellMinWidth: this.options.cellMinWidth,
+      defaultCellMinWidth: this.options.defaultCellMinWidth ?? this.options.cellMinWidth,
+    })
 
     const userStyles = HTMLAttributes.style as string | undefined
+    const isRelative = getRelativeWidth(node) !== null
 
     function getTableStyle() {
-      if (userStyles) {
-        return userStyles
+      const computed = [
+        tableWidth && `width: ${tableWidth}`,
+        tableMinWidth && `min-width: ${tableMinWidth}`,
+      ].filter(Boolean)
+
+      if (!userStyles) {
+        return computed.join('; ')
       }
 
-      return tableWidth ? `width: ${tableWidth}` : `min-width: ${tableMinWidth}`
+      // A relative width is only stored here. It comes last, so it wins over a width in the
+      // user's style, and the HTML shows the table as the editor does.
+      return isRelative ? [userStyles, ...computed].join('; ') : userStyles
     }
 
     const customProperties = tableCustomProperties(node)
@@ -720,9 +829,11 @@ export const Table = Node.create<TableOptions>({
   addCommands() {
     return {
       insertTable:
-        ({ rows = 3, cols = 3, withHeaderRow = true } = {}) =>
+        ({ rows = 3, cols = 3, withHeaderRow = true, width } = {}) =>
         ({ tr, dispatch, editor }) => {
-          const node = createTable(editor.schema, rows, cols, withHeaderRow)
+          const node = createTable(editor.schema, rows, cols, withHeaderRow, undefined, {
+            relativeWidth: width,
+          })
 
           if (dispatch) {
             const offset = tr.selection.from + 1
@@ -936,6 +1047,28 @@ export const Table = Node.create<TableOptions>({
             cell => mergeBorders(cell.attrs.borders, borders, CELL_BORDER_PROPERTIES),
             borders === null,
           ),
+      fitTableToContainer:
+        () =>
+        ({ tr, dispatch }) =>
+          fitTableToContainer(tr, !!dispatch),
+      distributeColumns:
+        () =>
+        ({ tr, dispatch }) =>
+          distributeColumns(
+            tr,
+            !!dispatch,
+            this.options.defaultCellMinWidth ?? this.options.cellMinWidth,
+          ),
+      fitTableToContents:
+        () =>
+        ({ tr, view, dispatch }) =>
+          fitTableToContents(
+            tr,
+            view,
+            this.storage.measureTableColumns,
+            this.options.cellMinWidth,
+            !!dispatch,
+          ),
       goToNextCell:
         () =>
         ({ state, dispatch }) => {
@@ -1070,14 +1203,18 @@ export const Table = Node.create<TableOptions>({
 
   addProseMirrorPlugins() {
     const isResizable = this.options.resizable && this.editor.isEditable
+    const { cellMinWidth } = this.options
+    const defaultCellMinWidth = this.options.defaultCellMinWidth ?? cellMinWidth
 
     return [
       ...(isResizable
         ? [
+            // Before `columnResizing`, so it takes over the drag in tables with a relative width.
+            relativeColumnResizing({ cellMinWidth }),
             columnResizing({
               handleWidth: this.options.handleWidth,
-              cellMinWidth: this.options.cellMinWidth,
-              defaultCellMinWidth: this.options.cellMinWidth,
+              cellMinWidth,
+              defaultCellMinWidth,
               // Let Tiptap render the table attributes.
               View: null,
               lastColumnResizable: this.options.lastColumnResizable,
@@ -1119,7 +1256,19 @@ export const Table = Node.create<TableOptions>({
         ...(style ? { style } : {}),
       }
 
-      return new View(node, this.options.cellMinWidth, view, mergedAttributes) as NodeView
+      return new View(node, this.options.cellMinWidth, view, mergedAttributes, {
+        defaultCellMinWidth: this.options.defaultCellMinWidth ?? this.options.cellMinWidth,
+        renderHTMLAttributes: next => {
+          const rendered = getRenderedAttributes(next, this.editor.extensionManager.attributes)
+
+          const nextStyle = tableViewStyle(next, this.options.HTMLAttributes.style, rendered.style)
+
+          return {
+            ...mergeAttributes(this.options.HTMLAttributes, rendered),
+            ...(nextStyle ? { style: nextStyle } : {}),
+          }
+        },
+      }) as NodeView
     }
   },
 
