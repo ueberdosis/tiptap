@@ -4,13 +4,13 @@ description: Align the content of table cells, give them a background color, cha
 
 # Cell attributes
 
-You can align the content of table cells and header cells and give them a background color. Each setting is an attribute of the cell, so it is saved with the document. [Padding](./padding.md) and [borders](./borders.md) have their own commands.
+Align the content of table cells and header cells and give them a background color. Each setting is an attribute of the cell, so it is saved with the document, while [padding](./padding.md) and [borders](./borders.md) have their own commands.
 
 This demo sets the alignment and background color of cells:
 
 - Cell attributes: [Demo](https://embed.tiptap.dev/preview/Nodes/TableCellAttributes)
 
-## Align text in a cell
+## Text alignment
 
 To align the text of the selected cells, set the `align` attribute to `'left'`, `'center'` or `'right'`:
 
@@ -24,15 +24,15 @@ To show a toolbar button as pressed, ask which alignment the cell of the cursor 
 editor.isActive('tableCell', { align: 'center' })
 ```
 
-## Align content vertically
+## Vertical alignment
 
-To move the content of the selected cells to the top, middle or bottom of the row, set `verticalAlign` to `'top'`, `'middle'` or `'bottom'`. The effect shows only in a row that is taller than its content:
+To move the content of the selected cells to the top, middle or bottom of the row, set `verticalAlign` to `'top'`, `'middle'` or `'bottom'`. The effect shows only in a cell whose content is shorter than the row:
 
 ```ts
 editor.chain().focus().setCellAttribute('verticalAlign', 'middle').run()
 ```
 
-## Give a cell a background color
+## Background color
 
 To color the selected cells, set `backgroundColor` to a CSS color:
 
@@ -42,7 +42,7 @@ editor.chain().focus().setCellAttribute('backgroundColor', '#fef3c7').run()
 
 To remove the color, set `backgroundColor` to `null`. When the editor reads HTML, it takes the color from the cell's `style` and keeps it as written.
 
-## Set several attributes at once
+## Several attributes
 
 To change more than one attribute in a single undo step, pass them all to `setCellAttributes()`:
 
@@ -56,24 +56,9 @@ To remove any of these values, pass `null`. Your stylesheet then decides again. 
 
 ## Commands
 
-Both commands return `true` when at least one cell changed.
+Both commands return `true` when at least one cell changed. They return `false` outside a table, or when the attribute is unknown or already has this value in every selected cell.
 
-### setCellAttribute()
-
-Sets one attribute on the selected cells.
-
-```ts
-editor.commands.setCellAttribute('align', 'right')
-```
-
-Takes the attribute name and its value. Returns `false` outside a table. It also returns `false` when no selected cell defines the attribute or every selected cell already has the value.
-
-### setCellAttributes()
-
-Sets several attributes on the selected cells in one undo step.
-
-```ts
-editor.commands.setCellAttributes({ align: 'right', backgroundColor: null })
-```
-
-Takes an object of attribute names and values. Returns `false` outside a table, or when no selected cell changes.
+| Command               | Arguments                               |
+| --------------------- | --------------------------------------- |
+| `setCellAttribute()`  | The name of the attribute and its value |
+| `setCellAttributes()` | An object of attribute names and values |
