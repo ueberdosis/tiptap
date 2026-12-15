@@ -29,7 +29,7 @@ Pass options under `table` in `TableKit.configure()`, such as `TableKit.configur
 | ------------------------- | ---------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `HTMLAttributes`          | `Record<string, any>`        | `{}`        | Attributes for the `<table>` element, in the editor and in `getHTML()`. See [Style tables](../guides/style.md)                                                  |
 | `resizable`               | `boolean`                    | `false`     | Lets the user drag column borders. See [Let users resize columns](../size/widths.md#let-users-resize-columns)                                                   |
-| `rowResizable`            | `boolean`                    | `false`     | Lets the user drag the bottom edge of a row, and double-click it to remove the height. See [Let users resize rows](../size/heights.md#let-users-resize-rows)    |
+| `rowResizable`            | `boolean`                    | `false`     | Lets the user drag the bottom edge of a row, and double-click it to remove the height. See [Resize by dragging](../size/heights.md#resize-by-dragging)          |
 | `cellMinWidth`            | `number`                     | `25`        | The smallest width in pixels the user can drag a column to. See [Table and column widths](../size/widths.md)                                                    |
 | `defaultCellMinWidth`     | `number \| null`             | `null`      | The smallest width in pixels of a column without a stored width. `null` uses `cellMinWidth`. See [How wide a column is](../size/widths.md#how-wide-a-column-is) |
 | `handleWidth`             | `number`                     | `5`         | How close to a border, in pixels, the pointer has to be to start a resize                                                                                       |
@@ -67,10 +67,10 @@ Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or
 | `goToNextCell()`             | Moves the cursor to the next cell                                  | [Add and delete](../rows-and-columns/add-and-delete.md#gotonextcell)                      |
 | `goToPreviousCell()`         | Moves the cursor to the previous cell                              | [Add and delete](../rows-and-columns/add-and-delete.md#gotopreviouscell)                  |
 | `sortByColumn()`             | Sorts the rows by the text in one column                           | [Sort](../rows-and-columns/sort.md#sortbycolumn)                                          |
-| `moveRow()`                  | Moves a row to another index                                       | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#move-a-row-or-column)      |
-| `moveColumn()`               | Moves a column to another index                                    | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#move-a-row-or-column)      |
-| `duplicateRow()`             | Inserts a copy of a row after it                                   | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
-| `duplicateColumn()`          | Inserts a copy of a column after it                                | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
+| `moveRow()`                  | Moves a row to another index                                       | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#move)                      |
+| `moveColumn()`               | Moves a column to another index                                    | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#move)                      |
+| `duplicateRow()`             | Inserts a copy of a row after it                                   | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicate)                 |
+| `duplicateColumn()`          | Inserts a copy of a column after it                                | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicate)                 |
 | `toggleHeaderRow()`          | Turns the first row into header cells, or back                     | [Header cells](../cells/header-cells.md#toggleheaderrow)                                  |
 | `toggleHeaderColumn()`       | Turns the first column into header cells, or back                  | [Header cells](../cells/header-cells.md#toggleheadercolumn)                               |
 | `toggleHeaderCell()`         | Turns the selected cells into header cells, or back                | [Header cells](../cells/header-cells.md#toggleheadercell)                                 |
@@ -85,8 +85,8 @@ Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or
 | `mergeCells()`               | Merges the selected cells                                          | [Merge and split](../cells/merge-and-split.md#mergecells)                                 |
 | `splitCell()`                | Splits a merged cell                                               | [Merge and split](../cells/merge-and-split.md#splitcell)                                  |
 | `mergeOrSplit()`             | Merges, or splits when there is nothing to merge                   | [Merge and split](../cells/merge-and-split.md#mergeorsplit)                               |
-| `setCellAttribute()`         | Sets an attribute on the selected cells                            | [Attributes](../cells/attributes.md#setcellattribute)                                     |
-| `setCellAttributes()`        | Sets several attributes on the selected cells at once              | [Attributes](../cells/attributes.md#setcellattributes)                                    |
+| `setCellAttribute()`         | Sets an attribute on the selected cells                            | [Attributes](../cells/attributes.md#commands)                                             |
+| `setCellAttributes()`        | Sets several attributes on the selected cells at once              | [Attributes](../cells/attributes.md#commands)                                             |
 | `setTableCellPadding()`      | Sets the padding of the cells of the table                         | [Padding](../cells/padding.md#settablecellpadding)                                        |
 | `setCellPadding()`           | Changes the own padding of the selected cells, side by side        | [Padding](../cells/padding.md#setcellpadding)                                             |
 | `setTableBorders()`          | Sets the borders of the table                                      | [Borders](../cells/borders.md#settableborders)                                            |

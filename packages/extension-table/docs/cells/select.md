@@ -43,7 +43,7 @@ editor.chain().focus().selectColumn({ index: 1 }).run()
 
 A merged cell can make the selection larger. When a cell spans rows 0 and 1, `selectRow({ index: 1 })` selects both rows, and `deleteRow()` then deletes both. The same goes for a cell merged across columns and `selectColumn()`.
 
-Both commands act on the table the selection is in. To select a row in another table, pass `pos`, the position of that table or any position inside it, such as `selectRow({ index: 0, pos: tablePos })`. [Moving rows](../rows-and-columns/move-and-duplicate.md#a-table-the-cursor-is-not-in) explains `pos` in a nested table and in a chain, which is the same here.
+Both commands act on the table the selection is in. To select a row in another table, pass `pos`, the position of that table or any position inside it, such as `selectRow({ index: 0, pos: tablePos })`.
 
 ## Select all in a table
 
