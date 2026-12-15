@@ -1,76 +1,93 @@
 ---
-description: Move a row or column to another place in the table, or insert a copy of it.
+description: Move table rows and columns from a button or a drag handle, and insert copies of them.
 ---
 
 # Move and duplicate rows and columns
 
-Move a row or column to another place in a table, or insert a copy of it right after it.
+Move a row or column to another place in its table, or insert a copy of it. Moving does not work in a [collaborative editor](#collaboration).
 
-This demo moves and duplicates rows and columns:
+To try it, click a cell in this demo and use the buttons:
 
 - Move and duplicate rows and columns: [Demo](https://embed.tiptap.dev/preview/Nodes/TableMoveRows)
 
 ## Move
 
-To move a row, call `moveRow()` with the index of the row and the index to move it to. For a column, call `moveColumn()`. Indexes start at 0, at the top row and the left column:
+To move a row or column of the table with the cursor, pass its index in `from` and its new index in `to`. The first row or column has index 0, also when it is a header:
 
 ```ts
-// Move the first row to the third place
-editor.chain().focus().moveRow({ from: 0, to: 2 }).run()
+// The fourth row becomes the second
+editor.chain().focus().moveRow({ from: 3, to: 1 }).run()
 
-// Move the third column to the first place
-editor.chain().focus().moveColumn({ from: 2, to: 0 }).run()
+// The first column becomes the third
+editor.chain().focus().moveColumn({ from: 0, to: 2 }).run()
 ```
 
-The row or column keeps its cells, their content and attributes, and a column keeps its width. Afterwards the editor selects it where it landed, so the user can move it again. Pass `select: false` to keep the selection in the cells it was in.
+The moved row or column is selected afterwards. Rows that share a merged cell move together, and so do columns.
 
-The first row stays the header row. When you move it down, its content lands in ordinary cells, and the row that takes its place becomes the header. A header column works the same way.
+In a table with a header row, a row you move to index 0 becomes the header row, and the old one becomes an ordinary row.
 
-The command returns `false` and changes nothing when `from` or `to` is not in the table, or when `to` belongs to the same merged cell as `from`. To move the row with the cursor, see [Row or column with the cursor](../guides/toolbar.md#row-or-column-with-the-cursor).
+## Move the row with the cursor
+
+For a button, read the index of the row with `selectedRect()`. This function moves the row down:
+
+```ts
+import { isInTable, selectedRect } from '@tiptap/pm/tables'
+
+function moveRowDown() {
+  if (!isInTable(editor.state)) {
+    return
+  }
+
+  const { top, bottom } = selectedRect(editor.state)
+
+  editor.chain().focus().moveRow({ from: top, to: bottom, select: false }).run()
+}
+```
+
+With `select: false`, the cursor stays in its cell, so the user can click again to move the row further. To move up, pass `to: top - 1`. For a column, use `left`, `right` and `moveColumn()`.
 
 ## Duplicate
 
-To copy a row, call `duplicateRow()` with its index. For a column, call `duplicateColumn()`. The copy goes right after the original, with the same content and attributes, and the editor selects it:
+To insert a copy of a row below it, or of a column to its right, pass its index:
 
 ```ts
 editor.chain().focus().duplicateRow({ index: 1 }).run()
 editor.chain().focus().duplicateColumn({ index: 0 }).run()
 ```
 
-Both commands return `false` when the table has no such row or column, and for a row with a cell merged across rows or a column with a cell merged across columns.
+The copy has the same content and attributes, and is selected afterwards. A row with a cell that spans several rows cannot be duplicated, nor a column with a cell that spans several columns.
 
-## Drag handles
+## Drag handle
 
-The commands act on the table with the cursor. A drag handle can belong to any table, so it passes `pos`, a document position inside its table. This function moves the row of a cell, where `cell` is the `<td>` or `<th>` under the pointer and `to` is the index of the row it is dropped on:
+A drag handle can move a row in a table the cursor is not in. To name that table, pass `pos`, a document position: a number that says where in the document something is. Any position in the table works.
+
+Call this function when the user drops a row, with the `<tr>` elements of the dragged row and of the row under the pointer:
 
 ```ts
-import { cellAround, findCell } from '@tiptap/pm/tables'
-
-function dropRow(cell: HTMLElement, to: number) {
-  const pos = editor.view.posAtDOM(cell, 0)
-  const $cell = cellAround(editor.state.doc.resolve(pos))
-
-  if (!$cell) {
-    return false
+function dropRow(draggedRow: HTMLTableRowElement, targetRow: HTMLTableRowElement) {
+  if (draggedRow.closest('table') !== targetRow.closest('table')) {
+    return
   }
 
-  return editor.commands.moveRow({ from: findCell($cell).top, to, pos })
+  editor.commands.moveRow({
+    from: draggedRow.rowIndex,
+    to: targetRow.rowIndex,
+    pos: editor.view.posAtDOM(draggedRow, 0),
+  })
 }
 ```
 
-For a column, use `left` instead of `top` and call `moveColumn()`.
+To get a `<tr>`, call `closest('tr')` on the cell under the pointer. The [Table node](/ui-components/node-components/table-node) UI component comes with finished handles.
 
 ## Collaboration
 
-In an editor with the Collaboration extension, `moveRow()` and `moveColumn()` return `false`, because a move would delete the cells and insert them again in the shared document. `can()` returns `false` too, so a [button that asks it](../guides/toolbar.md#disable-a-button) is disabled. Duplicating works, and [sorting rows](./sort.md#when-nothing-happens) has the same limit as moving.
+With the Collaboration extension, `moveRow()`, `moveColumn()` and [`sortByColumn()`](./sort.md) do nothing, because a move would delete the cells and insert them again in the shared document. Leave out the buttons for them. Duplicating works.
 
 ## Commands
 
-The commands return `true` when they ran.
+Besides the indexes, the commands on this page take these options:
 
-| Command             | Arguments                                                                                                             |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `moveRow()`         | `from` and `to`, the row indexes (required), `select` (default `true`), `pos` (default: the table with the cursor)    |
-| `moveColumn()`      | `from` and `to`, the column indexes (required), `select` (default `true`), `pos` (default: the table with the cursor) |
-| `duplicateRow()`    | `index`, the row index (required), `select` (default `true`), `pos` (default: the table with the cursor)              |
-| `duplicateColumn()` | `index`, the column index (required), `select` (default `true`), `pos` (default: the table with the cursor)           |
+| Option   | Type      | Default                   | Description                                            |
+| -------- | --------- | ------------------------- | ------------------------------------------------------ |
+| `select` | `boolean` | `true`                    | Whether to select the moved row or column, or the copy |
+| `pos`    | `number`  | The table with the cursor | The position of the table, or any position in it       |

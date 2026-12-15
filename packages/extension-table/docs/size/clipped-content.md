@@ -1,12 +1,12 @@
 ---
-description: Cut off content that is taller than a row with an exact height, show that there is more, and let users drag a row below its content.
+description: Cut off content in table rows with an exact height, and show the user that there is more.
 ---
 
 # Clipped content
 
-Cut off the content of a cell when it does not fit in a row with an exact height. Without this, the row grows with its content.
+Keep a table row at its exact height and cut off the content that does not fit.
 
-This demo cuts off content that does not fit in its row:
+Type into a cell of this demo, or delete text, to see the mark for cut-off text come and go:
 
 - Clipped content: [Demo](https://embed.tiptap.dev/preview/Nodes/TableClippedCells)
 
@@ -15,52 +15,79 @@ This demo cuts off content that does not fit in its row:
 To cut off content, turn on `clipToRowHeight` for ordinary cells and header cells:
 
 ```ts
-TableKit.configure({
-  tableCell: { clipToRowHeight: true },
-  tableHeader: { clipToRowHeight: true },
-})
+import { TableKit } from '@tiptap/extension-table'
+import StarterKit from '@tiptap/starter-kit'
+
+const extensions = [
+  StarterKit,
+  TableKit.configure({
+    tableCell: { clipToRowHeight: true },
+    tableHeader: { clipToRowHeight: true },
+  }),
+]
 ```
 
-Rows with an [exact height](./heights.md#set-or-remove-a-height) then cut off what does not fit. The text stays in the document, and in `getHTML()`. A cell that spans several rows is not cut off.
+The option only affects rows with an [exact height](./heights.md#exact-or-minimum-height). This gives one to the row with the cursor:
 
-To find the line where it cuts, the cell reads its padding and borders from the [complete stylesheet](../guides/style.md#complete-stylesheet). Add the width of your borders to it:
+```ts
+editor
+  .chain()
+  .focus()
+  .updateAttributes('tableRow', { rowHeight: { rule: 'exact', value: 40 } })
+  .run()
+```
+
+The height includes the padding and borders of the cells, so tell the extension in your CSS how large they are. Otherwise the row gets too tall. These values fit the [starter stylesheet](../install.md#complete-example):
 
 ```css
-.tiptap :is(td, th) {
+.tiptap td,
+.tiptap th {
+  --tt-table-default-cell-padding-top: 6px;
+  --tt-table-default-cell-padding-bottom: 6px;
+  /* Half of the top border plus half of the bottom border */
   --tt-table-cell-border-block-width: 1px;
 }
 ```
 
+The [complete stylesheet](../guides/style.md#complete-stylesheet) already sets the padding, so add only the border line to it.
+
+A merged cell that spans several rows is not cut off.
+
 ## Show that there is more
 
-The editor adds the attribute `data-tt-clipped` to a cell whose content is cut off. To show that there is more, style it:
+A cell whose content is cut off has the attribute `data-tt-clipped` in the editor. This CSS fades out the last line of such a cell:
 
 ```css
-.tiptap td[data-tt-clipped],
-.tiptap th[data-tt-clipped] {
-  box-shadow: inset 0 -6px 6px -6px rgb(0 0 0 / 40%);
+.tiptap [data-tt-clipped]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5rem;
+  background: linear-gradient(to bottom, transparent, white);
+  pointer-events: none;
 }
 ```
 
 ## Let users drag a row below its content
 
-A row the user drags stays as tall as its content. To let the user drag the rows of a table smaller, call `setRowResizeBelowContent()`. Such a row gets an exact height and cuts off its content:
+With the table option [`rowResizable`](./heights.md#let-users-resize-rows), the user can drag rows, but a row stays as tall as its content. To let the user drag the rows of a table smaller, turn on `clipToRowHeight` as well and call this command while the cursor is in the table:
 
 ```ts
-editor.commands.setRowResizeBelowContent(true)
+editor.chain().focus().setRowResizeBelowContent(true).run()
 ```
 
-It needs `clipToRowHeight` and [`rowResizable`](./heights.md#resize-by-dragging). The command acts on the table with the cursor, and each table saves its own setting.
+A row dragged below its content gets an exact height and cuts off the rest.
 
-> [!WARNING]
-> **Turning it off changes saved heights.** With `false`, every exact row of the table gets a minimum height instead, also rows the user did not drag.
+`setRowResizeBelowContent(false)` turns this off for the table. All its rows with an exact height then get a minimum height of the same size, so their content shows again.
 
-## Style the content
+## Style paragraphs in a cell
 
-With `clipToRowHeight` on, the content of each cell sits in a `<div data-tt-cell-content>`. A selector such as `td > p` no longer matches, so select through the `<div>`:
+With `clipToRowHeight`, the content of each cell sits in an extra `<div>`, so a selector such as `td > p` no longer matches. Select that `<div>` by its attribute `data-tt-cell-content`. This rule removes the margins of paragraphs, which take up room in a low row:
 
 ```css
-.tiptap :is(td, th) > [data-tt-cell-content] > p {
+.tiptap [data-tt-cell-content] > p {
   margin: 0;
 }
 ```

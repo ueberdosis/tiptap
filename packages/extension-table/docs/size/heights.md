@@ -1,18 +1,18 @@
 ---
-description: Give table rows a minimum or an exact height, let users drag rows taller, and keep exact heights when copying to Word.
+description: Give table rows an exact or a minimum height, let users drag rows, and keep exact heights in Word.
 ---
 
 # Row heights
 
-Give a table row a minimum or an exact height, or let the user drag its bottom edge. Without a height, a row is as tall as its content.
+Give a table row a height from a button, or let the user drag its bottom border.
 
-This demo sets row heights and lets you drag them:
+Click a row in this demo and use the buttons, or drag a border:
 
 - Row heights: [Demo](https://embed.tiptap.dev/preview/Nodes/TableRowHeights)
 
 ## Set or remove a height
 
-To give a row a height, set its `rowHeight` attribute. This makes the row with the cursor, or every row with a selected cell, at least 60 pixels tall:
+To make the row with the cursor at least 60 pixels tall, set its attribute `rowHeight`. With selected cells, each of their rows gets the height:
 
 ```ts
 editor
@@ -22,55 +22,54 @@ editor
   .run()
 ```
 
-The `rule` decides what happens when the content needs more space:
-
-| Value                            | The row                                                                                                                        |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `{ rule: 'atLeast', value: 60 }` | Grows with its content                                                                                                         |
-| `{ rule: 'exact', value: 60 }`   | Stays at 60 pixels and cuts off the rest, with [`clipToRowHeight`](./clipped-content.md) on. Without that option, it grows too |
-| `{ rule: 'auto' }`               | Is as tall as its content, even when your stylesheet sets a height                                                             |
-| `null`                           | Has no height of its own, so your stylesheet or the content decides                                                            |
-
-To show the current height in a toolbar, read it from the row with the cursor:
+To remove the height, set the attribute to `null`:
 
 ```ts
-const { rowHeight } = editor.getAttributes('tableRow')
+editor.chain().focus().updateAttributes('tableRow', { rowHeight: null }).run()
 ```
 
-When the user pastes rows into an existing table, the pasted rows lose their heights. To set heights in CSS instead, see [Advanced table styles](../guides/advanced-styles.md#row-heights).
+## Exact or minimum height
 
-## Resize by dragging
+The `rule` decides what happens when the content needs more room than `value`:
 
-To let the user drag the bottom edge of a row, set the table option `rowResizable` to `true`. The handle is visible only with the CSS of the [complete stylesheet](../guides/style.md#complete-stylesheet):
+- **Minimum height, `'atLeast'`.** The row grows with its content.
+- **Exact height, `'exact'`.** The row keeps its height and cuts off the rest. This needs the option `clipToRowHeight`, which [Clipped content](./clipped-content.md#cut-off-content) explains. Without it, the row grows here too.
+
+## Let users resize rows
+
+To let the user drag the bottom border of a row, turn on the table option `rowResizable`:
 
 ```ts
-TableKit.configure({
-  table: { rowResizable: true },
-})
+import { TableKit } from '@tiptap/extension-table'
+import StarterKit from '@tiptap/starter-kit'
+
+const extensions = [StarterKit, TableKit.configure({ table: { rowResizable: true } })]
 ```
 
-A drag stores the new height on the row. An exact row stays exact, and any other row gets `atLeast`, so its content stays visible. A double click on the edge removes the height.
+The [starter stylesheet](../install.md#complete-example) does not draw the handle on the border, so add it:
 
-To let the user make a row shorter than its content, see [Let users drag a row below its content](./clipped-content.md#let-users-drag-a-row-below-its-content).
+```css
+.tiptap .row-resize-handle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 4px;
+  background-color: #3b82f6;
+  pointer-events: none;
+}
+
+.tiptap.row-resize-cursor {
+  cursor: row-resize;
+}
+```
+
+A dragged row gets a minimum height, and a row with an exact height keeps its rule. A double-click on the border removes the height.
 
 ## Copy exact rows to Word
 
-Word gives a pasted row an exact height only when the copied HTML asks for it. To add that to exact rows the user copies, turn on `wordClipboard`:
+When the user copies a table to Word, rows with an exact height arrive with a minimum height. To keep them exact, turn on the row option `wordClipboard`:
 
 ```ts
-TableKit.configure({
-  tableRow: { wordClipboard: true },
-})
+TableKit.configure({ tableRow: { wordClipboard: true } })
 ```
-
-The option sets the editor's `clipboardSerializer`, which turns copied content into HTML. An editor uses only one, so do not combine the option with a `clipboardSerializer` of your own.
-
-## Options
-
-Pass these to `TableKit.configure()`, under the node in the second column:
-
-| Option          | Under      | Type      | Default | Description                                                                |
-| --------------- | ---------- | --------- | ------- | -------------------------------------------------------------------------- |
-| `rowResizable`  | `table`    | `boolean` | `false` | Lets the user drag the bottom edge of a row                                |
-| `handleWidth`   | `table`    | `number`  | `5`     | How close to the edge the pointer has to be, in pixels. Columns use it too |
-| `wordClipboard` | `tableRow` | `boolean` | `false` | Keeps exact rows exact when the user copies them to Word                   |

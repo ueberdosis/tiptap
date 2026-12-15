@@ -14,19 +14,10 @@ This demo has a toolbar for the main table tasks:
 
 The Table extension comes in one package and ships no buttons or menus. The [Table node](/ui-components/node-components/table-node) UI component has menus and handles, or you can [build a toolbar](./guides/toolbar.md).
 
-- [Add and delete rows and columns](./rows-and-columns/add-and-delete.md), and insert a table of any size.
-- [Move and duplicate](./rows-and-columns/move-and-duplicate.md) rows and columns.
-- [Sort](./rows-and-columns/sort.md) rows by a column.
-- [Select cells](./cells/select.md) with the mouse, the keyboard or code.
-- [Merge and split](./cells/merge-and-split.md) cells.
-- Mark [header cells](./cells/header-cells.md) in a row or column.
-- Align and color cells with [cell attributes](./cells/attributes.md), and store [your own attributes](./cells/custom-attributes.md).
-- Set [padding](./cells/padding.md) and [borders](./cells/borders.md) for a table or single cells.
-- Let users resize columns, and fit a table to the editor, with [widths](./size/widths.md).
-- Set [row heights](./size/heights.md), and [clip content](./size/clipped-content.md) that does not fit in its row.
-- [Style tables](./guides/style.md) with your CSS, also with [named table styles](./guides/advanced-styles.md).
-- Put your own controls next to each table with a [custom table view](./guides/custom-view.md).
-- Save and load tables as [JSON, HTML and Markdown](./guides/html-and-markdown.md).
+- **Rows and columns.** [Add and delete](./rows-and-columns/add-and-delete.md) them, [move and duplicate](./rows-and-columns/move-and-duplicate.md) them, and [sort rows](./rows-and-columns/sort.md) by a column.
+- **Size.** Let users drag [column widths](./size/widths.md) and [row heights](./size/heights.md), fit a table to the editor, and [cut off content](./size/clipped-content.md) that is taller than its row.
+- **Cells.** [Select](./cells/select.md), [merge and split](./cells/merge-and-split.md) cells, mark [header cells](./cells/header-cells.md), and set [alignment and color](./cells/attributes.md), [padding](./cells/padding.md), [borders](./cells/borders.md) or [your own attributes](./cells/custom-attributes.md).
+- **Looks and output.** [Style tables](./guides/style.md) with your CSS or with [named table styles](./guides/advanced-styles.md), put controls next to each table with a [custom view](./guides/custom-view.md), and save tables as [JSON, HTML and Markdown](./guides/html-and-markdown.md).
 
 All commands and table options are on the [Table](./api-reference/table.md) reference page, the row and cell options on [TableRow](./api-reference/table-row.md) and [TableCell](./api-reference/table-cell.md), and the keys on [Keyboard shortcuts](./api-reference/keyboard-shortcuts.md).
 
@@ -65,7 +56,7 @@ Options such as `table: { resizable: true }` go into `TableKit.configure()`.
 | Turn the header row on or off       | `toggleHeaderRow()`                              | [Header cells](./cells/header-cells.md#header-row)                                     |
 | Color or align cells                | `setCellAttribute(name, value)`                  | [Cell attributes](./cells/attributes.md)                                               |
 | Let users resize columns            | `table: { resizable: true }`                     | [Table and column widths](./size/widths.md#let-users-resize-columns)                   |
-| Make a table as wide as the editor  | `fitTableToContainer()`                          | [Table and column widths](./size/widths.md#fit-commands)                               |
+| Make a table as wide as the editor  | `fitTableToContainer()`                          | [Table and column widths](./size/widths.md#fit-and-distribute-columns)                 |
 | Give a row a height                 | The row attribute `rowHeight`                    | [Row heights](./size/heights.md#set-or-remove-a-height)                                |
 | Disable a button that cannot run    | `editor.can().addRowAfter()`                     | [Build a table toolbar](./guides/toolbar.md#disable-a-button)                          |
 

@@ -1,64 +1,63 @@
 ---
-description: Align the content of table cells, give them a background color, change several cell attributes at once and store your own attribute on a cell.
+description: Align the text of table cells, place it at the top, middle or bottom, and give cells a background color.
 ---
 
 # Cell attributes
 
-Align the content of table cells and header cells and give them a background color. Each setting is an attribute of the cell, so it is saved with the document, while [padding](./padding.md) and [borders](./borders.md) have their own commands.
+Align the text of a cell, place it at the top, middle or bottom, and give the cell a background color. [Padding](./padding.md) and [borders](./borders.md) have commands of their own.
 
-This demo sets the alignment and background color of cells:
+Click a cell or drag across several, then use the buttons:
 
 - Cell attributes: [Demo](https://embed.tiptap.dev/preview/Nodes/TableCellAttributes)
 
+`setCellAttribute()` changes the cell with the cursor, or all selected cells. It takes the name of the attribute and the value. A misspelled name changes nothing and shows no error.
+
 ## Text alignment
 
-To align the text of the selected cells, set the `align` attribute to `'left'`, `'center'` or `'right'`:
+To center the text of a cell, set `align`:
 
 ```ts
 editor.chain().focus().setCellAttribute('align', 'center').run()
 ```
 
-To show a toolbar button as pressed, ask which alignment the cell with the cursor has. This works in cells and header cells:
-
-```ts
-editor.isActive({ align: 'center' })
-```
+The value is `'left'`, `'center'` or `'right'`. A paragraph that the user aligned with the [TextAlign](/editor/extensions/functionality/textalign) extension keeps its own alignment.
 
 ## Vertical alignment
 
-To move the content of the selected cells to the top, middle or bottom of the row, set `verticalAlign` to `'top'`, `'middle'` or `'bottom'`. The effect shows only in a cell whose content is shorter than the row:
+To place the content in the middle of the row's height, set `verticalAlign`:
 
 ```ts
 editor.chain().focus().setCellAttribute('verticalAlign', 'middle').run()
 ```
 
+The value is `'top'`, `'middle'` or `'bottom'`. You see a difference only in a cell whose row is taller than its content.
+
 ## Background color
 
-To color the selected cells, set `backgroundColor` to a CSS color:
+To make a cell yellow, set `backgroundColor` to a CSS color:
 
 ```ts
 editor.chain().focus().setCellAttribute('backgroundColor', '#fef3c7').run()
 ```
 
-To remove the color, set `backgroundColor` to `null`. When the editor reads HTML, it takes the color from the cell's `style` and keeps it as written.
+To color a whole row or column, [select it](./select.md#select-a-row-or-column) first.
 
-## Several attributes
+Cells pasted from another app bring their colors along. To prevent that, [remove pasted colors](./custom-attributes.md#remove-pasted-colors).
 
-To change more than one attribute in a single undo step, pass them all to `setCellAttributes()`:
+## Several attributes at once
+
+To center the text on a yellow background with one call, pass an object to `setCellAttributes()`:
 
 ```ts
-editor.chain().focus().setCellAttributes({ align: 'right', backgroundColor: '#fef3c7' }).run()
+editor.chain().focus().setCellAttributes({ align: 'center', backgroundColor: '#fef3c7' }).run()
 ```
 
-Both commands act on the selected cells, or on the cell with the cursor. A misspelled attribute name changes nothing and raises no error.
+Attributes you leave out keep their value.
 
-To remove any of these values, pass `null`. Your stylesheet then decides again. To store attributes of your own, see [Custom cell attributes](./custom-attributes.md).
+## Remove a value
 
-## Commands
+To remove a color or an alignment, set it to `null`. The cell then looks as your stylesheet says:
 
-Both commands return `true` when at least one cell changed. They return `false` outside a table, or when the attribute is unknown or already has this value in every selected cell.
-
-| Command               | Arguments                               |
-| --------------------- | --------------------------------------- |
-| `setCellAttribute()`  | The name of the attribute and its value |
-| `setCellAttributes()` | An object of attribute names and values |
+```ts
+editor.chain().focus().setCellAttribute('backgroundColor', null).run()
+```

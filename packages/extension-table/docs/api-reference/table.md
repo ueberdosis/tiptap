@@ -25,19 +25,19 @@ The node is named `table` and renders as `<table>`. It holds one or more rows.
 
 Pass options under `table` in `TableKit.configure()`, such as `TableKit.configure({ table: { resizable: true } })`, or to `Table.configure()`.
 
-| Option                    | Type                         | Default     | Description                                                                                                                                            |
-| ------------------------- | ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `HTMLAttributes`          | `Record<string, any>`        | `{}`        | Attributes for the `<table>` element, in the editor and in `getHTML()`. See [Style tables](../guides/style.md)                                         |
-| `resizable`               | `boolean`                    | `false`     | Lets the user drag column borders. See [Let users resize columns](../size/widths.md#let-users-resize-columns)                                          |
-| `rowResizable`            | `boolean`                    | `false`     | Lets the user drag the bottom edge of a row, and double-click it to remove the height. See [Resize by dragging](../size/heights.md#resize-by-dragging) |
-| `cellMinWidth`            | `number`                     | `25`        | The smallest width in pixels the user can drag a column to. See [Table and column widths](../size/widths.md)                                           |
-| `defaultCellMinWidth`     | `number \| null`             | `null`      | The smallest width in pixels of a column without a stored width. `null` uses `cellMinWidth`. See [Minimum widths](../size/widths.md#minimum-widths)    |
-| `handleWidth`             | `number`                     | `5`         | How close to a border, in pixels, the pointer has to be to start a resize                                                                              |
-| `lastColumnResizable`     | `boolean`                    | `true`      | Whether the right border of the last column can be dragged. See [Table and column widths](../size/widths.md)                                           |
-| `allowTableNodeSelection` | `boolean`                    | `false`     | Keeps a node selection of the whole table as one node, instead of turning it into a selection of all its cells. See [Select cells](../cells/select.md) |
-| `markCursorCell`          | `boolean`                    | `false`     | Marks the cell with the cursor with `data-tt-cursor-cell`, so your CSS can highlight it. See [Style tables](../guides/style.md)                        |
-| `renderWrapper`           | `boolean`                    | `false`     | Wraps each table in `<div class="tableWrapper">` in `getHTML()`. See [Tables in JSON, HTML and Markdown](../guides/html-and-markdown.md)               |
-| `View`                    | A node view class, or `null` | `TableView` | The class that renders the table in the editor. See [Custom table view](../guides/custom-view.md)                                                      |
+| Option                    | Type                         | Default     | Description                                                                                                                                               |
+| ------------------------- | ---------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HTMLAttributes`          | `Record<string, any>`        | `{}`        | Attributes for the `<table>` element, in the editor and in `getHTML()`. See [Style tables](../guides/style.md)                                            |
+| `resizable`               | `boolean`                    | `false`     | Lets the user drag column borders. See [Let users resize columns](../size/widths.md#let-users-resize-columns)                                             |
+| `rowResizable`            | `boolean`                    | `false`     | Lets the user drag the bottom edge of a row, and double-click it to remove the height. See [Resize by dragging](../size/heights.md#let-users-resize-rows) |
+| `cellMinWidth`            | `number`                     | `25`        | The smallest width in pixels the user can drag a column to. See [Table and column widths](../size/widths.md)                                              |
+| `defaultCellMinWidth`     | `number \| null`             | `null`      | The smallest width in pixels of a column without a stored width. `null` uses `cellMinWidth`. See [Minimum widths](../size/widths.md#minimum-widths)       |
+| `handleWidth`             | `number`                     | `5`         | How close to a border, in pixels, the pointer has to be to start a resize                                                                                 |
+| `lastColumnResizable`     | `boolean`                    | `true`      | Whether the right border of the last column can be dragged. See [Table and column widths](../size/widths.md)                                              |
+| `allowTableNodeSelection` | `boolean`                    | `false`     | Keeps a node selection of the whole table as one node, instead of turning it into a selection of all its cells. See [Select cells](../cells/select.md)    |
+| `markCursorCell`          | `boolean`                    | `false`     | Marks the cell with the cursor with `data-tt-cursor-cell`, so your CSS can highlight it. See [Style tables](../guides/style.md)                           |
+| `renderWrapper`           | `boolean`                    | `false`     | Wraps each table in `<div class="tableWrapper">` in `getHTML()`. See [Tables in JSON, HTML and Markdown](../guides/html-and-markdown.md)                  |
+| `View`                    | A node view class, or `null` | `TableView` | The class that renders the table in the editor. See [Custom table view](../guides/custom-view.md)                                                         |
 
 ## Attributes
 
@@ -74,28 +74,28 @@ Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or
 | `toggleHeaderRow()`          | Turns the first row into header cells, or back                     | [Header cells](../cells/header-cells.md#header-row)                                       |
 | `toggleHeaderColumn()`       | Turns the first column into header cells, or back                  | [Header cells](../cells/header-cells.md#header-column)                                    |
 | `toggleHeaderCell()`         | Turns the selected cells into header cells, or back                | [Header cells](../cells/header-cells.md#single-cells)                                     |
-| `distributeColumns()`        | Makes all columns equally wide                                     | [Widths](../size/widths.md#fit-commands)                                                  |
-| `fitTableToContainer()`      | Makes the table as wide as its container                           | [Widths](../size/widths.md#fit-commands)                                                  |
-| `fitTableToContents()`       | Makes each column as wide as its content                           | [Widths](../size/widths.md#fit-commands)                                                  |
+| `distributeColumns()`        | Makes all columns equally wide                                     | [Widths](../size/widths.md#fit-and-distribute-columns)                                    |
+| `fitTableToContainer()`      | Makes the table as wide as its container                           | [Widths](../size/widths.md#fit-and-distribute-columns)                                    |
+| `fitTableToContents()`       | Makes each column as wide as its content                           | [Widths](../size/widths.md#fit-and-distribute-columns)                                    |
 | `setRowResizeBelowContent()` | Lets rows of the table get smaller than their content, or stops it | [Clipped content](../size/clipped-content.md#let-users-drag-a-row-below-its-content)      |
-| `selectRow()`                | Selects every cell of a row                                        | [Select](../cells/select.md#commands)                                                     |
-| `selectColumn()`             | Selects every cell of a column                                     | [Select](../cells/select.md#commands)                                                     |
-| `setCellSelection()`         | Selects cells from code                                            | [Select](../cells/select.md#commands)                                                     |
-| `clearCells()`               | Empties the selected cells                                         | [Select](../cells/select.md#commands)                                                     |
+| `selectRow()`                | Selects every cell of a row                                        | [Select](../cells/select.md#select-a-row-or-column)                                       |
+| `selectColumn()`             | Selects every cell of a column                                     | [Select](../cells/select.md#select-a-row-or-column)                                       |
+| `setCellSelection()`         | Selects cells from code                                            | [Select](../cells/select.md#select-certain-cells)                                         |
+| `clearCells()`               | Empties the selected cells                                         | [Select](../cells/select.md#empty-cells)                                                  |
 | `mergeCells()`               | Merges the selected cells                                          | [Merge and split](../cells/merge-and-split.md#merge)                                      |
 | `splitCell()`                | Splits a merged cell                                               | [Merge and split](../cells/merge-and-split.md#split)                                      |
 | `mergeOrSplit()`             | Merges, or splits when there is nothing to merge                   | [Merge and split](../cells/merge-and-split.md#one-button-for-both)                        |
-| `setCellAttribute()`         | Sets an attribute on the selected cells                            | [Attributes](../cells/attributes.md#commands)                                             |
-| `setCellAttributes()`        | Sets several attributes on the selected cells at once              | [Attributes](../cells/attributes.md#commands)                                             |
-| `setTableCellPadding()`      | Sets the padding of the cells of the table                         | [Padding](../cells/padding.md#commands)                                                   |
-| `setCellPadding()`           | Changes the own padding of the selected cells, side by side        | [Padding](../cells/padding.md#commands)                                                   |
-| `setTableBorders()`          | Sets the borders of the table                                      | [Cell borders](../cells/borders.md#commands)                                              |
-| `setCellBorders()`           | Changes the own borders of the selected cells, side by side        | [Cell borders](../cells/borders.md#commands)                                              |
+| `setCellAttribute()`         | Sets an attribute on the selected cells                            | [Attributes](../cells/attributes.md)                                                      |
+| `setCellAttributes()`        | Sets several attributes on the selected cells at once              | [Attributes](../cells/attributes.md#several-attributes-at-once)                           |
+| `setTableCellPadding()`      | Sets the padding of the cells of the table                         | [Padding](../cells/padding.md#whole-table)                                                |
+| `setCellPadding()`           | Changes the own padding of the selected cells, side by side        | [Padding](../cells/padding.md#selected-cells)                                             |
+| `setTableBorders()`          | Sets the borders of the table                                      | [Cell borders](../cells/borders.md#whole-table)                                           |
+| `setCellBorders()`           | Changes the own borders of the selected cells, side by side        | [Cell borders](../cells/borders.md#selected-cells)                                        |
 | `fixTables()`                | Repairs the structure of every table                               | [Tables in JSON, HTML and Markdown](../guides/html-and-markdown.md#repair-a-broken-table) |
 
 ## Storage
 
-`editor.storage.table.measureTableColumns` is the function [`fitTableToContents()`](../size/widths.md#fit-commands) uses to measure a table. Replace it when your extension draws one table in several `<table>` elements, such as one per page, because the default measures only one:
+`editor.storage.table.measureTableColumns` is the function [`fitTableToContents()`](../size/widths.md#fit-and-distribute-columns) uses to measure a table. Replace it when your extension draws one table in several `<table>` elements, such as one per page, because the default measures only one:
 
 ```ts
 import type { MeasureTableColumns } from '@tiptap/extension-table'

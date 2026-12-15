@@ -1,14 +1,14 @@
 ---
-description: Copy a complete stylesheet for tables, change its defaults, style selected cells and handles, and give saved HTML the same look.
+description: Style tables with a complete stylesheet, and find the classes and attributes that your CSS can select.
 ---
 
 # Style tables
 
-Copy a stylesheet for tables and change it to fit your app. The extension ships no CSS, so a table has no borders until you add some.
+Copy the complete stylesheet into your app and change its colors and sizes. The Table extension ships no CSS, so your own decides how tables look.
 
 ## Complete stylesheet
 
-Use this in place of the [starter stylesheet](../install.md#complete-example). It also draws the [padding](../cells/padding.md) and [borders](../cells/borders.md) that you set with commands. `.tiptap` is the class of the editor element:
+This stylesheet replaces the [starter stylesheet](../install.md#complete-example). It also shows the [padding](../cells/padding.md) and [borders](../cells/borders.md) that commands set, and styles the handle for resizing rows and the cell with the cursor:
 
 ```css
 .tiptap table {
@@ -197,72 +197,146 @@ Use this in place of the [starter stylesheet](../install.md#complete-example). I
 }
 ```
 
-## Your own defaults
+Your table then has thin gray lines and gray header cells.
 
-To change the padding and borders that tables start with, change the `--tt-table-default-*` values in the stylesheet, one per side:
+## Padding and border colors
+
+To change the look of all tables, edit the values under `Your defaults`. This example gives cells more space and darker lines:
 
 ```css
---tt-table-default-cell-padding-top: 10px;
---tt-table-default-cell-border-top: 1px solid #94a3b8;
+.tiptap table {
+  --tt-table-default-cell-padding-top: 10px;
+  --tt-table-default-cell-padding-right: 12px;
+  --tt-table-default-cell-padding-bottom: 10px;
+  --tt-table-default-cell-padding-left: 12px;
+  --tt-table-default-cell-border-top: 1px solid #6b7280;
+  --tt-table-default-cell-border-bottom: 1px solid #6b7280;
+  --tt-table-default-cell-border-start: 1px solid #6b7280;
+  --tt-table-default-cell-border-end: 1px solid #6b7280;
+}
 ```
 
-Padding and borders set with commands win over these values.
+`start` is the left side in left-to-right text, and `end` is the right side. Do not set `padding` or `border` on `td` and `th` directly, because that hides the values that commands set.
 
-## Classes and attributes
+To offer several looks for the user to choose from, see [named table styles](./advanced-styles.md#named-table-styles).
 
-Your CSS can select these classes and attributes. The editor adds them while it runs, so `getHTML()` does not contain them, except the wrapper with [`renderWrapper`](./html-and-markdown.md#table-wrapper).
+## Selected cells
 
-| Name                   | Where                 | When                                                                                 |
-| ---------------------- | --------------------- | ------------------------------------------------------------------------------------ |
-| `tableWrapper`         | Div around each table | Always, unless you replace the [table view](./custom-view.md)                        |
-| `selectedCell`         | Cell                  | The cell is part of a [cell selection](../cells/select.md)                           |
-| `column-resize-handle` | Div in a cell         | The pointer is at a column border, with `resizable`                                  |
-| `resize-cursor`        | Editor                | The pointer is at a column border, with `resizable`                                  |
-| `row-resize-handle`    | Div in a cell         | The pointer is at a row's bottom edge, with `rowResizable`                           |
-| `row-resize-cursor`    | Editor                | The pointer is at a row's bottom edge, with `rowResizable`                           |
-| `data-tt-cell-edge`    | Cell                  | The cell is on the edge of its table. Its value lists the sides, such as `top start` |
-| `data-tt-cursor-cell`  | Cell                  | The cell has the cursor, with `markCursorCell`                                       |
-| `data-tt-clipped`      | Cell                  | The cell's content is [cut off](../size/clipped-content.md)                          |
+To change the color of the selected cells, set the `background` of `.selectedCell::after`. It lies over the cell, so keep it transparent enough to read the text:
 
-To add a class of your own to every table, set `HTMLAttributes`. This class is in `getHTML()` too:
-
-```js
-TableKit.configure({
-  table: { HTMLAttributes: { class: 'report-table' } },
-})
+```css
+.tiptap .selectedCell::after {
+  background: rgba(16, 185, 129, 0.2);
+}
 ```
+
+## Resize handles
+
+The handle is the line that appears when the pointer is near a border. Change its color for columns and rows:
+
+```css
+.tiptap .column-resize-handle,
+.tiptap .row-resize-handle {
+  background-color: #10b981;
+}
+```
+
+The handles only appear when users can resize [columns](../size/widths.md#let-users-resize-columns) or [rows](../size/heights.md#let-users-resize-rows).
 
 ## Cell with the cursor
 
-To outline the cell with the cursor, turn on `markCursorCell`. The complete stylesheet has the rule for it:
+To highlight the cell with the cursor, turn on `markCursorCell`:
 
-```js
-TableKit.configure({
-  table: { markCursorCell: true },
-})
+```ts
+TableKit.configure({ table: { markCursorCell: true } })
 ```
 
-The outline stays when the editor loses focus. To show it only with focus, replace `.tiptap` with `.tiptap:focus-within` in the selector of the `[data-tt-cursor-cell]` rule.
+The cell then gets the attribute `data-tt-cursor-cell`, and the complete stylesheet draws a blue outline around it. Change the outline here:
 
-## Saved HTML
+```css
+.tiptap :is(td, th)[data-tt-cursor-cell] {
+  outline: 2px solid #10b981;
+}
+```
 
-To show saved HTML on another page, load the same stylesheet and put the HTML into an element with the class `tiptap`:
+## Saved HTML on another page
+
+To show the HTML from `getHTML()` with the same look, load the complete stylesheet on that page and put the HTML into an element with the class `tiptap`:
 
 ```html
 <div class="tiptap">
-  <!-- the HTML from getHTML() -->
+  <!-- The HTML from editor.getHTML() -->
 </div>
 ```
 
-To let wide tables scroll there too, turn on [`renderWrapper`](./html-and-markdown.md#table-wrapper).
+Turn on [`renderWrapper`](./html-and-markdown.md#let-wide-tables-scroll) in the editor, so the saved tables keep their margin and wide ones scroll.
 
-The outer borders from [`setTableBorders()`](../cells/borders.md#whole-table) are missing there, because the rules for them select `data-tt-cell-edge`, which only the editor sets. In the stylesheet of that page, replace these selectors:
+If your users set the outer borders of a table, add these rules too, but only on that page. They are needed because the saved HTML does not mark the cells on the edge of the table:
 
-| Selector                                           | Replace with                           |
-| -------------------------------------------------- | -------------------------------------- |
-| `.tiptap :is(td, th)[data-tt-cell-edge~='top']`    | `.tiptap tr:first-child > :is(td, th)` |
-| `.tiptap :is(td, th)[data-tt-cell-edge~='bottom']` | `.tiptap tr:last-child > :is(td, th)`  |
-| `.tiptap :is(td, th)[data-tt-cell-edge~='start']`  | `.tiptap :is(td, th):first-child`      |
-| `.tiptap :is(td, th)[data-tt-cell-edge~='end']`    | `.tiptap :is(td, th):last-child`       |
+```css
+.tiptap tr:first-child > :is(td, th) {
+  border-top: var(
+    --tt-table-cell-border-top,
+    var(
+      --tt-table-border-top,
+      var(--tt-table-style-cell-border-top, var(--tt-table-default-cell-border-top, none))
+    )
+  );
+}
+.tiptap tr:last-child > :is(td, th) {
+  border-bottom: var(
+    --tt-table-cell-border-bottom,
+    var(
+      --tt-table-border-bottom,
+      var(--tt-table-style-cell-border-bottom, var(--tt-table-default-cell-border-bottom, none))
+    )
+  );
+}
+.tiptap tr > :is(td, th):first-child {
+  border-inline-start: var(
+    --tt-table-cell-border-start,
+    var(
+      --tt-table-border-start,
+      var(--tt-table-style-cell-border-start, var(--tt-table-default-cell-border-start, none))
+    )
+  );
+}
+.tiptap tr > :is(td, th):last-child {
+  border-inline-end: var(
+    --tt-table-cell-border-end,
+    var(
+      --tt-table-border-end,
+      var(--tt-table-style-cell-border-end, var(--tt-table-default-cell-border-end, none))
+    )
+  );
+}
+```
 
-In a table with cells that span rows, some outer borders can still be wrong.
+In a table with cells that span rows, these rules can put an outer border in the wrong place. For an exact copy, load the document into an editor with `editable: false` instead.
+
+## Classes and attributes
+
+Your CSS can select these. Most exist only in the editor:
+
+| Selector                             | Element                                                                                                                              | In `getHTML()`       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `.tableWrapper`                      | The `<div>` around each table                                                                                                        | With `renderWrapper` |
+| `.selectedCell`                      | Each of the selected cells                                                                                                           | No                   |
+| `[data-tt-cursor-cell]`              | The cell with the cursor, with `markCursorCell` on                                                                                   | No                   |
+| `[data-tt-cell-edge]`                | A cell on the edge of the table. The value lists its outer sides, such as `top start`                                                | No                   |
+| `.column-resize-handle`              | The line on a column border the user can drag                                                                                        | No                   |
+| `.column-resize-dragging`            | The cells next to the column border that the user drags                                                                              | No                   |
+| `.resize-cursor`                     | The editor, while the pointer is on a column border                                                                                  | No                   |
+| `.row-resize-handle`                 | The line on a row border the user can drag                                                                                           | No                   |
+| `.row-resize-cursor`                 | The editor, while the pointer is on a row border                                                                                     | No                   |
+| `[data-tt-row-resize-preview]`       | The row that the user drags. See [Row height while dragging](./advanced-styles.md#row-height-while-dragging)                         | No                   |
+| `[data-tt-height-rule]`              | A row with a [height](../size/heights.md#set-or-remove-a-height). The value is `auto`, `atLeast` or `exact`                          | Yes                  |
+| `[data-tt-row-resize-below-content]` | A table whose rows the user can drag [smaller than their content](../size/clipped-content.md#let-users-drag-a-row-below-its-content) | Yes                  |
+| `[data-tt-cell-content]`             | The `<div>` around the content of a cell, with [`clipToRowHeight`](../size/clipped-content.md) on                                    | Yes                  |
+| `[data-tt-clipped]`                  | A cell whose content is [cut off](../size/clipped-content.md#show-that-there-is-more)                                                | No                   |
+
+To add a class of your own to all tables, in the editor and in `getHTML()`, set `HTMLAttributes`:
+
+```ts
+TableKit.configure({ table: { HTMLAttributes: { class: 'my-table' } } })
+```

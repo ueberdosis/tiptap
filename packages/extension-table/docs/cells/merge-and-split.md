@@ -1,43 +1,43 @@
 ---
-description: Merge the selected cells into one cell, split a merged cell again, or do both with one button.
+description: Merge selected table cells into one, and split a merged cell again.
 ---
 
 # Merge and split cells
 
-Merge the selected cells into one cell that spans several rows or columns, and split a merged cell back into single cells.
+Merge selected cells into one cell that spans several rows or columns, and split it again.
 
-This demo merges and splits cells:
+In this demo, drag across two or more cells to merge them, or click the Workshop cell and split it:
 
 - Merge and split cells: [Demo](https://embed.tiptap.dev/preview/Nodes/TableMergeCells)
 
 ## Merge
 
-To merge the selected cells, call `mergeCells()`. How the user selects them is on [Select cells](./select.md):
+To merge the [selected cells](./select.md), call `mergeCells()`:
 
 ```ts
 editor.chain().focus().mergeCells().run()
 ```
 
-The merged cell keeps the attributes and the type of the top-left cell, and gets the content of all cells in reading order.
-
-The command returns `false` and changes nothing when fewer than two cells are selected, or when the selection holds only a part of a merged cell. The user then has to select all of it.
+The merged cell holds the content of all the cells, one below the other. It keeps the color and other attributes of the first cell.
 
 ## Split
 
-To split the merged cell with the cursor, call `splitCell()`:
+To split a merged cell, call `splitCell()` while the cursor is in it:
 
 ```ts
 editor.chain().focus().splitCell().run()
 ```
 
-The content stays in the top-left cell, and the new cells are empty. For a cell that is not merged, the command returns `false`.
+The content stays in the first cell, and the other cells are empty. All of them keep the color and other attributes of the merged cell.
+
+`splitCell()` only splits merged cells. To divide an ordinary cell in two, [add a column](../rows-and-columns/add-and-delete.md#add) next to it, then merge the new cell with its neighbor in every other row.
 
 ## One button for both
 
-To merge and split with the same button, call `mergeOrSplit()`. It merges the selected cells when it can, and otherwise splits the merged cell with the cursor:
+To merge and split with the same button, call `mergeOrSplit()`. It merges when several cells are selected, and otherwise splits the merged cell with the cursor:
 
 ```ts
 editor.chain().focus().mergeOrSplit().run()
 ```
 
-To disable a button while its command cannot run, see [Disable a button](../guides/toolbar.md#disable-a-button).
+To disable a button while there is nothing to merge or split, see [Build a table toolbar](../guides/toolbar.md#disable-a-button).

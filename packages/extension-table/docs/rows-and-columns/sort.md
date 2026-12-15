@@ -1,55 +1,70 @@
 ---
-description: Sort the rows of a table by a column from a button or from code, and find out why a sort does nothing.
+description: Sort the rows of a table by the text in one column, from A to Z or from Z to A.
 ---
 
 # Sort rows
 
-Sort the rows of a table by the text in one column, from A to Z or from Z to A.
+Sort the rows of a table by one of its columns.
 
-This demo sorts the rows by a column:
+To try it, click a cell in this demo and use the buttons:
 
 - Sort rows: [Demo](https://embed.tiptap.dev/preview/Nodes/TableSortRows)
 
-## Sort by a column
+## Sort button
 
-To sort by a column, call `sortByColumn()` with its index. Indexes start at 0, at the left column. The `direction` is `'asc'` for A to Z or `'desc'` for Z to A:
-
-```ts
-editor.chain().focus().sortByColumn({ index: 1, direction: 'desc' }).run()
-```
-
-Rows of only header cells keep their place.
-
-To sort by the column with the cursor, read its index from the selection:
+To sort by the column with the cursor, read the index of the column with `selectedRect()` and pass it to `sortByColumn()`:
 
 ```ts
 import { isInTable, selectedRect } from '@tiptap/pm/tables'
 
-if (isInTable(editor.state)) {
+function sortRows(direction: 'asc' | 'desc') {
+  if (!isInTable(editor.state)) {
+    return
+  }
+
   const { left } = selectedRect(editor.state)
 
-  editor.chain().focus().sortByColumn({ index: left }).run()
+  editor.chain().focus().sortByColumn({ index: left, direction }).run()
 }
 ```
 
-To disable a button when a sort would change nothing, ask `can()` with the same arguments, such as `editor.can().sortByColumn({ index: 0 })`.
+Call `sortRows('asc')` from a button for A to Z, and `sortRows('desc')` from one for Z to A. Whole rows move, and the header row stays in place.
 
-## Sort order
+## Sort by a column
 
-Digits compare as whole numbers, so "Item 2" comes before "Item 10". Decimals and negative numbers do not sort by value: "1.5" comes before "1.25", and "-3" before "-10". Rows with an empty cell in the column go last in both directions.
+To sort by a certain column of the table with the cursor, pass its index, counted from 0:
 
-## When nothing happens
+```ts
+// By the third column, from Z to A
+editor.chain().focus().sortByColumn({ index: 2, direction: 'desc' }).run()
+```
 
-`sortByColumn()` returns `false` and changes nothing in these cases:
+## Numbers and empty cells
 
-- The rows are in that order already.
-- A cell of the table spans several rows, because its rows cannot move apart.
-- The editor uses the Collaboration extension, for [the same reason as a move](./move-and-duplicate.md#collaboration).
+The sort compares the text of the cells:
+
+- **Whole numbers** sort by value, also within text, so "Item 2" comes before "Item 10".
+- **Other numbers** can end up in the wrong place: negative numbers, decimals, and numbers with a separator such as 1,200.
+- **Dates** sort correctly when they are written as 2026-03-07.
+- **Empty cells** come last in both directions.
+- **Upper and lower case** make no difference.
+
+## The sort does nothing
+
+`sortByColumn()` returns `false` and leaves the table as it is in these cases:
+
+- A cell anywhere in the table spans several rows. [Split it](../cells/merge-and-split.md#split) first.
+- The rows are already in this order.
+- The editor is collaborative. See [Collaboration](./move-and-duplicate.md#collaboration).
+
+When the header row moves with the others, its cells are not all [header cells](../cells/header-cells.md).
 
 ## Commands
 
-`sortByColumn()` returns `true` when the order of the rows changes.
+`sortByColumn()` takes these options:
 
-| Command          | Arguments                                                                                                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sortByColumn()` | `index`, the column index (required), `direction` (default `'asc'`), `pos` (default: the table with the cursor). See [Drag handles](./move-and-duplicate.md#drag-handles) |
+| Option      | Type              | Default                   | Description                                                                                              |
+| ----------- | ----------------- | ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `index`     | `number`          | Required                  | The index of the column, counted from 0                                                                  |
+| `direction` | `'asc' \| 'desc'` | `'asc'`                   | A to Z, or Z to A                                                                                        |
+| `pos`       | `number`          | The table with the cursor | The position of the table, or any position in it. See [Drag handle](./move-and-duplicate.md#drag-handle) |

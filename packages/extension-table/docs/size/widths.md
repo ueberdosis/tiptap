@@ -6,7 +6,7 @@ description: Let users drag column borders, give a table a width in percent, and
 
 Let users drag column borders, make a table as wide as the editor, or fit its columns to their content.
 
-This demo lets you drag column borders:
+Drag a column border in this demo. The line under the table shows the stored width:
 
 - Table and column widths: [Demo](https://embed.tiptap.dev/preview/Nodes/TableColumnWidths)
 
@@ -34,9 +34,9 @@ editor.chain().focus().updateAttributes('table', { relativeWidth: 60 }).run()
 
 For a table inside a cell, the percentage is of that cell. When the user drags the right edge of the table, the percentage changes.
 
-To go back to a table in pixels, call `fitTableToContents()`. Do not set `relativeWidth` to `null`, because the column widths of such a table are stored as shares, and as pixels they can be far too small.
+To go back to a table in pixels, call `fitTableToContents()`, which works when the content fits the editor. Do not set `relativeWidth` to `null`, because the column widths of such a table are stored as shares, and as pixels they can be far too small.
 
-## Fit commands
+## Fit and distribute columns
 
 These commands change the table with the cursor, also when the user cannot drag columns. This demo tries them:
 

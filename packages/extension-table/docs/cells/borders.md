@@ -1,63 +1,84 @@
 ---
-description: Set the borders of a whole table or of single cells, change the line between two cells, and remove borders again.
+description: Set the lines around and between cells, for a whole table or for the selected cells.
 ---
 
 # Cell borders
 
-Set the borders of a whole table or of single cells. The cells show the borders only with the [complete stylesheet](../guides/style.md#complete-stylesheet), which reads these values.
+Set the lines around and between cells, for a whole table or for the selected cells. To see them, you need the [complete stylesheet](../guides/style.md#complete-stylesheet), because the starter stylesheet from the install page does not show them.
 
-This demo sets the borders of a table and of single cells:
+Click a cell, then use the buttons to change the borders of the whole table or only of that cell:
 
 - Cell borders: [Demo](https://embed.tiptap.dev/preview/Nodes/TableBorders)
 
 ## Whole table
 
-To set the borders of the table with the cursor, call `setTableBorders()` with the sides to set. Each side takes a CSS border, such as `'2px solid #111827'`:
+To set the borders of the table with the cursor, call `setTableBorders()` with a CSS border per side. This call draws a thick frame with dashed lines between the rows, and no lines between the columns:
 
 ```ts
 editor
   .chain()
   .focus()
-  .setTableBorders({ top: '2px solid #111827', insideH: '1px dotted #9ca3af' })
+  .setTableBorders({
+    top: '2px solid #111827',
+    bottom: '2px solid #111827',
+    start: '2px solid #111827',
+    end: '2px solid #111827',
+    insideH: '1px dashed #9ca3af',
+    insideV: 'none',
+  })
   .run()
 ```
 
-`top`, `bottom`, `start` and `end` are the outer sides of the table, and `start` is the left one in left-to-right text. `insideH` is every line between two rows, and `insideV` every line between two columns.
+`start` is the left side in left-to-right text, and `end` the right side. `insideH` is for the lines between rows, and `insideV` for the lines between columns. Sides you leave out stay as they are. To change the default for all tables, edit your [stylesheet](../guides/style.md#padding-and-border-colors).
 
-A side you leave out stays as it is. A cell's own border wins over the table's, and the table's wins over the default of the stylesheet.
+## Selected cells
 
-On a page that shows the saved HTML, the outer borders need [a few more rules](../guides/style.md#saved-html).
-
-## Single cells
-
-To give the selected cells, or the cell with the cursor, their own borders, call `setCellBorders()` with `top`, `bottom`, `start` or `end`:
+To set the borders of the [selected cells](./select.md), or of the cell with the cursor, call `setCellBorders()`. This call draws a red line under each of the cells:
 
 ```ts
-editor.chain().focus().setCellBorders({ bottom: '2px solid #111827' }).run()
+editor.chain().focus().setCellBorders({ bottom: '2px solid #e11d48' }).run()
 ```
 
-The other sides of these cells keep the table's borders.
+A cell has the sides `top`, `bottom`, `start` and `end`. Those you leave out stay as they are.
 
-## Lines between two cells
+## Line between two cells
 
-Two cells share the line between them, and the browser draws only one of their two borders. The wider one wins. At equal width, solid wins over dashed and dotted, and with the same style the upper or left cell wins. So to change that line, set it on both cells.
+Both cells have a border on the line between them, and the browser shows only one. To make yours show:
 
-To use `insideH` or `insideV` for it, first remove the cells' own borders on that side.
+- **Changing the line.** Use a thicker border than the other cell has, or set the same border on both cells, as `bottom` of the upper one and `top` of the lower one.
+- **Hiding the line.** Use `'hidden'` on one of the cells. With `'none'`, the border of the other cell still shows.
 
-## Remove borders
-
-To remove one side, set it to `null`. A cell then takes the table's value again, and a table the stylesheet's. To remove all borders, pass `null` instead of an object:
+This call hides the line under the cell with the cursor:
 
 ```ts
+editor.chain().focus().setCellBorders({ bottom: 'hidden' }).run()
+```
+
+## Remove the borders
+
+To remove the borders, pass `null`, either for one side or for all of them:
+
+```ts
+// Only the bottom side of the selected cells
 editor.chain().focus().setCellBorders({ bottom: null }).run()
+
+// All sides of the selected cells
+editor.chain().focus().setCellBorders(null).run()
+
+// All sides of the table
 editor.chain().focus().setTableBorders(null).run()
 ```
 
-## Commands
+The cells then show the borders of the table again, or those of your stylesheet. For a table without any lines, set all six sides to `'none'`.
 
-Both commands return `true` when a border changed, and `false` when nothing changed or outside a table. They take the same argument:
+## Which border wins
 
-| Argument                                                                                    | Effect                                                                       |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| An object with `top`, `bottom`, `start` and `end`, for a table also `insideH` and `insideV` | Sets the sides you pass. Each is a CSS border, or `null` to remove that side |
-| `null`                                                                                      | Removes all of them                                                          |
+A cell's own borders win over the table's on each side they set, and both win over your stylesheet. A cell keeps its own borders when you change or remove those of the table.
+
+## The borders do not show
+
+When a command changes nothing in the editor, check your stylesheet and the value:
+
+- **The stylesheet has a fixed border.** A rule such as `td { border: 1px solid #d1d5db }` ignores what the commands set. Replace it with the rules of the [complete stylesheet](../guides/style.md#complete-stylesheet).
+- **The value has no line style.** `'1px #e11d48'` draws nothing, as in CSS. Write `'1px solid #e11d48'`.
+- **The side is called `left` or `right`.** The commands ignore these names without an error. Use `start` and `end`.

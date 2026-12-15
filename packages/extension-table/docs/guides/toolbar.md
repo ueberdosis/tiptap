@@ -1,44 +1,48 @@
 ---
-description: Build toolbar buttons for tables that call commands, disable themselves, show their state and act on the row or column with the cursor.
+description: Build a toolbar for tables with buttons that are disabled, pressed or hidden at the right time.
 ---
 
 # Build a table toolbar
 
-Build buttons that call table commands and follow the cursor, so a button is disabled where its command cannot run. The demo on the [overview](../README.md) has such a toolbar.
+Give your users buttons to add rows, delete columns and change cells. The toolbar shows only in a table, and a button is disabled while its command cannot run.
+
+The demo on [Tables](../README.md) has a complete toolbar. The examples here build on the editor from [Install tables](../install.md#complete-example).
 
 ## Call a command
 
-To run a command from a button, call `focus()` first, so the cursor returns to the editor:
+Run a command from the click handler of a button such as `<button id="add-row">Add row</button>`:
 
 ```ts
-document.querySelector('#add-row')!.addEventListener('click', () => {
+const addRowButton = document.querySelector<HTMLButtonElement>('#add-row')!
+
+addRowButton.addEventListener('click', () => {
   editor.chain().focus().addRowAfter().run()
 })
 ```
 
+`focus()` returns the focus to the editor, so the user can keep typing. [Table](../api-reference/table.md#commands) lists the other commands.
+
 ## Disable a button
 
-To disable a button when its command cannot run, ask `can()`. Ask once when you set up the toolbar, and again on every `transaction` event, which also fires when the cursor moves:
+To find out whether a command can run, call it on `editor.can()`. Check again after each transaction, which is any change of the content or the selection:
 
 ```ts tab="Vanilla"
-const button = document.querySelector<HTMLButtonElement>('#add-row')!
-
-function update() {
-  button.disabled = !editor.can().addRowAfter()
+const updateToolbar = () => {
+  addRowButton.disabled = !editor.can().addRowAfter()
 }
 
-update()
-editor.on('transaction', update)
+editor.on('transaction', updateToolbar)
+updateToolbar()
 ```
 
 ```tsx tab="React"
 import type { Editor } from '@tiptap/react'
 import { useEditorState } from '@tiptap/react'
 
-export function AddRowButton({ editor }: { editor: Editor }) {
-  const canAddRow = useEditorState({
+export function TableToolbar({ editor }: { editor: Editor }) {
+  const { canAddRow } = useEditorState({
     editor,
-    selector: ({ editor }) => editor.can().addRowAfter(),
+    selector: ({ editor }) => ({ canAddRow: editor.can().addRowAfter() }),
   })
 
   return (
@@ -49,82 +53,135 @@ export function AddRowButton({ editor }: { editor: Editor }) {
 }
 ```
 
+The button is disabled while the cursor is outside a table. `deleteRow()` and `deleteColumn()` need [one more check](#delete-rows-and-columns).
+
+The checks in the next sections go to the same place, `updateToolbar()` or the `selector`.
+
 ## Show a button as pressed
 
-To show a button as pressed, ask `isActive()` in the same `update()` function. Pass the name of a node, or the attribute and value that the button sets. Without a node name, it works in cells and header cells:
+To show which alignment the cell with the cursor has, ask `isActive()` for the attribute. `alignCenterButton` stands for your button:
 
 ```ts
-headerButton.classList.toggle('is-active', editor.isActive('tableHeader'))
-centerButton.classList.toggle('is-active', editor.isActive({ align: 'center' }))
+alignCenterButton.setAttribute('aria-pressed', String(editor.isActive({ align: 'center' })))
 ```
 
-## Row or column with the cursor
-
-A button that moves, copies or sorts needs the index of the row or column with the cursor. `selectedRect()` returns it as `top` for the row and `left` for the column. `bottom` and `right` are the indexes right after the selected cells. It throws outside a table, so check `isInTable()` first. This function moves the row down:
+For a button that calls `toggleHeaderRow()`, check whether the first row holds only header cells:
 
 ```ts
 import { isInTable, selectedRect } from '@tiptap/pm/tables'
 
-function moveRowDown() {
+const hasHeaderRow = () => {
   if (!isInTable(editor.state)) {
     return false
   }
 
-  const { top, bottom } = selectedRect(editor.state)
+  const firstRow = selectedRect(editor.state).table.child(0)
 
-  return editor.chain().focus().moveRow({ from: top, to: bottom }).run()
+  return firstRow.children.every(cell => cell.type.name === 'tableHeader')
 }
 ```
 
-To move the row up, pass `to: top - 1`.
+## Use the row or column with the cursor
 
-## Delete buttons
-
-When every row is selected, `deleteRow()` does nothing, but `can().deleteRow()` still returns `true`. To disable the button there, compare the selected rows with the size of the table:
+Commands such as `duplicateRow()` and `sortByColumn()` need the index of a row or column. `selectedRect()` returns it, counted from 0, as `top` for the row and `left` for the column. This function duplicates the row with the cursor:
 
 ```ts
-function canDeleteRow() {
+import { isInTable, selectedRect } from '@tiptap/pm/tables'
+
+const duplicateRow = () => {
+  // Outside a table, selectedRect() throws an error.
   if (!isInTable(editor.state)) {
-    return false
+    return
+  }
+
+  const { top } = selectedRect(editor.state)
+
+  editor.chain().focus().duplicateRow({ index: top }).run()
+}
+```
+
+Functions for other buttons are on the pages of their commands: [move the row with the cursor](../rows-and-columns/move-and-duplicate.md#move-the-row-with-the-cursor) and [sort by the column with the cursor](../rows-and-columns/sort.md#sort-button).
+
+## Delete rows and columns
+
+`deleteRow()` does nothing when all rows are selected, also in a table with only one row, and `can()` still returns `true`. Delete the table in that case:
+
+```ts
+import { isInTable, selectedRect } from '@tiptap/pm/tables'
+
+const deleteRows = () => {
+  if (!isInTable(editor.state)) {
+    return
   }
 
   const { top, bottom, map } = selectedRect(editor.state)
 
-  return bottom - top < map.height
+  if (bottom - top === map.height) {
+    editor.chain().focus().deleteTable().run()
+  } else {
+    editor.chain().focus().deleteRow().run()
+  }
 }
 ```
 
-For `deleteColumn()`, compare `right - left` with `map.width`. A button for `deleteTable()` removes the table itself.
+For `deleteColumn()`, compare `right - left` with `map.width`.
 
-## Floating menu
+## Show the toolbar only in a table
 
-To show a menu only while the cursor is in a table, use the `BubbleMenu` component with `shouldShow`. By default the menu follows the text selection. To keep it attached to the table, return the table's DOM element from `getReferencedVirtualElement`:
+To hide a fixed toolbar outside tables, check `isActive('table')`. `toolbar` stands for the element around your buttons:
 
-```tsx
-import type { Editor } from '@tiptap/core'
-import { findParentNode } from '@tiptap/core'
+```ts
+toolbar.hidden = !editor.isActive('table')
+```
+
+For a toolbar that floats above the table, use the [BubbleMenu](/editor/extensions/functionality/bubble-menu) extension. By default it opens only for selected text, next to the selection. `shouldShow` opens it for the cursor too, and `getReferencedVirtualElement` places it at the table.
+
+In plain JavaScript, give `#table-toolbar` the style `visibility: hidden`, so it does not show before the first click into a table:
+
+```ts tab="Vanilla"
+import { Editor, findParentNode } from '@tiptap/core'
+import { BubbleMenu } from '@tiptap/extension-bubble-menu'
+import { TableKit } from '@tiptap/extension-table'
+import StarterKit from '@tiptap/starter-kit'
+
+const editor: Editor = new Editor({
+  element: document.querySelector('#editor')!,
+  extensions: [
+    StarterKit,
+    TableKit,
+    BubbleMenu.configure({
+      element: document.querySelector<HTMLElement>('#table-toolbar')!,
+      shouldShow: ({ editor }) => editor.isActive('table'),
+      getReferencedVirtualElement: () => {
+        const table = findParentNode(node => node.type.name === 'table')(editor.state.selection)
+
+        return table ? (editor.view.nodeDOM(table.pos) as HTMLElement) : null
+      },
+    }),
+  ],
+})
+```
+
+```tsx tab="React"
+import type { Editor } from '@tiptap/react'
+import { findParentNode } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
 
-function getTableElement(editor: Editor): HTMLElement | null {
-  const table = findParentNode(node => node.type.name === 'table')(editor.state.selection)
-  const dom = table ? editor.view.nodeDOM(table.pos) : null
-
-  return dom instanceof HTMLElement ? dom : null
-}
+import { TableToolbar } from './TableToolbar'
 
 export function TableMenu({ editor }: { editor: Editor }) {
   return (
     <BubbleMenu
       editor={editor}
       shouldShow={({ editor }) => editor.isActive('table')}
-      getReferencedVirtualElement={() => getTableElement(editor)}
+      getReferencedVirtualElement={() => {
+        const table = findParentNode(node => node.type.name === 'table')(editor.state.selection)
+
+        return table ? (editor.view.nodeDOM(table.pos) as HTMLElement) : null
+      }}
     >
-      <button onClick={() => editor.chain().focus().addRowAfter().run()}>Add row</button>
+      <TableToolbar editor={editor} />
     </BubbleMenu>
   )
 }
 ```
-
-If the editor is in a scrolling element, give that element `position: relative`, so the menu scrolls with the table.
-
-In vanilla JavaScript, pass the same two options to the `BubbleMenu` extension of `@tiptap/extension-bubble-menu`, together with the `element` that holds your menu.

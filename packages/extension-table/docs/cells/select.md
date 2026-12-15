@@ -1,76 +1,101 @@
 ---
-description: Select table cells with the mouse, from a button or from code, empty the selected cells, and keep a table selected as one block.
+description: Select rows, columns or single cells of a table from code, and empty the selected cells.
 ---
 
 # Select cells
 
-Select a row, a column or any group of cells, so that a command such as `setCellAttribute()` or `deleteRow()` acts on them. A cell selection is a rectangle of whole cells.
+Select a row, a column or any rectangle of cells from your own buttons, and style how the selection looks.
 
-This demo selects rows, columns and cells:
+The user selects cells by dragging across them or with the [keyboard](../api-reference/keyboard-shortcuts.md). This makes a cell selection, a rectangle of whole cells. Commands such as `toggleBold()` or `mergeCells()` then act on all of its cells.
+
+In this demo, drag across cells, or click a cell and select its row or column:
 
 - Select cells: [Demo](https://embed.tiptap.dev/preview/Nodes/TableSelectCells)
 
-## Mouse and keyboard
+## Select a row or column
 
-The user makes a cell selection by dragging across cells, by shift-clicking a second cell, or by pressing Shift and an arrow key at the edge of a cell. Select all works [in steps](../api-reference/keyboard-shortcuts.md#select-all): the cell, the table, then the document.
-
-The editor gives each selected cell the class `selectedCell`. The user sees the selection only when your CSS styles that class, as the [starter stylesheet](../install.md#complete-example) does.
-
-## Rows and columns
-
-To select a row or column from a button, pass its index, counted from 0:
+To select the row with the cursor, get its index with `selectedRect()` and pass it to `selectRow()`:
 
 ```ts
-editor.chain().focus().selectRow({ index: 0 }).run()
-editor.chain().focus().selectColumn({ index: 1 }).run()
-```
+import { isInTable, selectedRect } from '@tiptap/pm/tables'
 
-A merged cell is selected whole, so the selection can be wider than the row or column. A following `deleteRow()` then deletes every row the merged cell spans, or nothing when these are all rows of the table.
+// In the click handler of a button
+if (isInTable(editor.state)) {
+  const { top } = selectedRect(editor.state)
 
-## Cells by position
-
-To select certain cells, call `setCellSelection()` with the two cells at opposite corners of the rectangle. It takes the document position right before each cell, which `TableMap` finds from the row and column. This example selects the first two cells of the first row in the table with the cursor:
-
-```ts
-import { findTable, TableMap } from '@tiptap/pm/tables'
-
-const table = findTable(editor.state.selection.$from)
-
-if (table) {
-  const map = TableMap.get(table.node)
-  const cellAt = (row: number, column: number) => table.start + map.map[row * map.width + column]
-
-  editor.commands.setCellSelection({ anchorCell: cellAt(0, 0), headCell: cellAt(0, 1) })
+  editor.chain().focus().selectRow({ index: top }).run()
 }
 ```
 
-## Clear cells
+For the column, take `left` instead of `top` and call `selectColumn({ index: left })`. Both are counted from 0.
 
-To empty the selected cells without deleting them, call `clearCells()`. It removes the whole content of each cell, not only the selected text, and keeps the cell's attributes, such as the background color:
+To select in a table the cursor is not in, pass `pos` too, as [Drag handle](../rows-and-columns/move-and-duplicate.md#drag-handle) explains.
+
+## Select certain cells
+
+To select a rectangle of cells, pass two opposite corners to `setCellSelection()`. Each corner is a position, the number that says where in the document the cell starts. In the table with the cursor, this example selects the first two cells of the second and third row:
+
+```ts
+import { selectedRect } from '@tiptap/pm/tables'
+
+const { map, tableStart } = selectedRect(editor.state)
+const cellAt = (row: number, column: number) => tableStart + map.map[row * map.width + column]
+
+editor
+  .chain()
+  .focus()
+  .setCellSelection({ anchorCell: cellAt(1, 0), headCell: cellAt(2, 1) })
+  .run()
+```
+
+For a single cell, leave out `headCell`.
+
+## Style selected cells
+
+Each selected cell has the class `selectedCell` in the editor. The [starter stylesheet](../install.md#complete-example) colors these cells blue. To change the color, add this rule after it:
+
+```css
+.tiptap .selectedCell::after {
+  background: rgba(34, 197, 94, 0.2);
+}
+```
+
+## Empty cells
+
+To remove the content of the selected cells, or of the cell with the cursor, call `clearCells()`. The cells keep their color and other attributes:
 
 ```ts
 editor.chain().focus().clearCells().run()
 ```
 
-Backspace and Delete do the same on selected cells. When every cell of the table is selected, they delete the table instead.
+The Delete key deletes the whole table when every cell is selected. `clearCells()` keeps the empty table.
 
-## Table as one node
+## Select a table as one block
 
-When your code selects the table itself, for example from a drag handle, the editor turns that into a cell selection of all its cells. To keep the table selected as one block, turn on `allowTableNodeSelection`:
+To select a table as one block, for example from a drag handle, turn on `allowTableNodeSelection`. Without it, the editor selects all cells instead:
 
 ```ts
-TableKit.configure({
-  table: { allowTableNodeSelection: true },
-})
+TableKit.configure({ table: { allowTableNodeSelection: true } })
 ```
 
-## Commands
+Then select the table with the cursor by its position:
 
-The commands return `true` when they ran, and `false` for a row or column the table does not have.
+```ts
+import { selectedRect } from '@tiptap/pm/tables'
 
-| Command              | Arguments                                                                                     |
-| -------------------- | --------------------------------------------------------------------------------------------- |
-| `selectRow()`        | `index`, the row index (required), `pos` (default: the table with the cursor)                 |
-| `selectColumn()`     | `index`, the column index (required), `pos` (default: the table with the cursor)              |
-| `setCellSelection()` | `anchorCell` (required) and `headCell` (default: `anchorCell`), positions right before a cell |
-| `clearCells()`       | None                                                                                          |
+const { tableStart } = selectedRect(editor.state)
+
+editor
+  .chain()
+  .focus()
+  .setNodeSelection(tableStart - 1)
+  .run()
+```
+
+To show the selection, style the class `ProseMirror-selectednode` on the element around the table:
+
+```css
+.tiptap .tableWrapper.ProseMirror-selectednode {
+  outline: 2px solid #3b82f6;
+}
+```
