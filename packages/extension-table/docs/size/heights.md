@@ -2,13 +2,13 @@
 description: Give table rows a minimum or an exact height, let users drag rows taller, and keep exact heights when copying to Word.
 ---
 
-# Heights
+# Row heights
 
 Give a table row a minimum or an exact height, or let the user drag its bottom edge. Without a height, a row is as tall as its content.
 
 This demo sets row heights and lets you drag them:
 
-- Heights: [Demo](https://embed.tiptap.dev/preview/Nodes/TableRowHeights)
+- Row heights: [Demo](https://embed.tiptap.dev/preview/Nodes/TableRowHeights)
 
 ## Set or remove a height
 

@@ -24,7 +24,7 @@ A header cell holds one or more blocks.
 
 Pass options under `tableHeader` in `TableKit.configure()`, or to `TableHeader.configure()`.
 
-| Option            | Type                  | Default | Description                                                                                                                                                                                                                 |
-| ----------------- | --------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HTMLAttributes`  | `Record<string, any>` | `{}`    | Attributes for the `<th>` element, in the editor and in `getHTML()`                                                                                                                                                         |
-| `clipToRowHeight` | `boolean`             | `false` | Wraps the content of the header cell, so a row with an exact height cuts off what does not fit. A header cell that spans rows is not cut off. See [Content taller than its row](../size/clipped-content.md#cut-off-content) |
+| Option            | Type                  | Default | Description                                                                                                                                                                                                     |
+| ----------------- | --------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HTMLAttributes`  | `Record<string, any>` | `{}`    | Attributes for the `<th>` element, in the editor and in `getHTML()`                                                                                                                                             |
+| `clipToRowHeight` | `boolean`             | `false` | Wraps the content of the header cell, so a row with an exact height cuts off what does not fit. A header cell that spans rows is not cut off. See [Clipped content](../size/clipped-content.md#cut-off-content) |

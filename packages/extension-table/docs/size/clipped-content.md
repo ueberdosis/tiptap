@@ -2,13 +2,13 @@
 description: Cut off content that is taller than a row with an exact height, show that there is more, and let users drag a row below its content.
 ---
 
-# Content taller than its row
+# Clipped content
 
 Cut off the content of a cell when it does not fit in a row with an exact height. Without this, the row grows with its content.
 
 This demo cuts off content that does not fit in its row:
 
-- Content taller than its row: [Demo](https://embed.tiptap.dev/preview/Nodes/TableClippedCells)
+- Clipped content: [Demo](https://embed.tiptap.dev/preview/Nodes/TableClippedCells)
 
 ## Cut off content
 

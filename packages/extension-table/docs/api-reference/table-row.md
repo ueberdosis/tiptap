@@ -18,9 +18,9 @@ A row holds ordinary cells and header cells in any order.
 
 ## Attributes
 
-| Attribute   | Type                | Default | Description                                                                                                       | HTML                                                                                                              |
-| ----------- | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `rowHeight` | `RowHeight \| null` | `null`  | The height of the row, or `null` when the row sets none. See [Heights](../size/heights.md#set-or-remove-a-height) | `data-tt-height-rule` and a `style` with `height` and `--tt-table-row-exact-height` on `<tr>`, only with a height |
+| Attribute   | Type                | Default | Description                                                                                                           | HTML                                                                                                              |
+| ----------- | ------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `rowHeight` | `RowHeight \| null` | `null`  | The height of the row, or `null` when the row sets none. See [Row heights](../size/heights.md#set-or-remove-a-height) | `data-tt-height-rule` and a `style` with `height` and `--tt-table-row-exact-height` on `<tr>`, only with a height |
 
 `RowHeight` is one of these:
 

@@ -23,7 +23,7 @@ The Table extension comes in one package and ships no buttons or menus. The [Tab
 - Align and color cells with [cell attributes](./cells/attributes.md), and store [your own attributes](./cells/custom-attributes.md).
 - Set [padding](./cells/padding.md) and [borders](./cells/borders.md) for a table or single cells.
 - Let users resize columns, and fit a table to the editor, with [widths](./size/widths.md).
-- Set row [heights](./size/heights.md), and cut off [content taller than its row](./size/clipped-content.md).
+- Set [row heights](./size/heights.md), and [clip content](./size/clipped-content.md) that does not fit in its row.
 - [Style tables](./guides/style.md) with your CSS, also with [named table styles](./guides/advanced-styles.md).
 - Put your own controls next to each table with a [custom table view](./guides/custom-view.md).
 - Save and load tables as [JSON, HTML and Markdown](./guides/html-and-markdown.md).
@@ -66,7 +66,7 @@ Options such as `table: { resizable: true }` go into `TableKit.configure()`.
 | Color or align cells                | `setCellAttribute(name, value)`                  | [Cell attributes](./cells/attributes.md)                                               |
 | Let users resize columns            | `table: { resizable: true }`                     | [Table and column widths](./size/widths.md#let-users-resize-columns)                   |
 | Make a table as wide as the editor  | `fitTableToContainer()`                          | [Table and column widths](./size/widths.md#fit-commands)                               |
-| Give a row a height                 | The row attribute `rowHeight`                    | [Heights](./size/heights.md#set-or-remove-a-height)                                    |
+| Give a row a height                 | The row attribute `rowHeight`                    | [Row heights](./size/heights.md#set-or-remove-a-height)                                |
 | Disable a button that cannot run    | `editor.can().addRowAfter()`                     | [Build a table toolbar](./guides/toolbar.md#disable-a-button)                          |
 
 ## Terms

@@ -2,13 +2,13 @@
 description: Set the borders of a whole table or of single cells, change the line between two cells, and remove borders again.
 ---
 
-# Borders
+# Cell borders
 
 Set the borders of a whole table or of single cells. The cells show the borders only with the [complete stylesheet](../guides/style.md#complete-stylesheet), which reads these values.
 
 This demo sets the borders of a table and of single cells:
 
-- Borders: [Demo](https://embed.tiptap.dev/preview/Nodes/TableBorders)
+- Cell borders: [Demo](https://embed.tiptap.dev/preview/Nodes/TableBorders)
 
 ## Whole table
 
