@@ -8,7 +8,7 @@ You can save a table as JSON, HTML or Markdown and load it into an editor again.
 
 ## Save a table as JSON
 
-To store a document with tables, save what `getJSON()` returns. Pass the saved object as `content` to load it again.
+To store a document with tables, save what `getJSON()` returns. To load it again, pass the saved object to `setContent()`, or as the `content` option when you create the editor.
 
 ```js
 const json = editor.getJSON()
@@ -71,7 +71,7 @@ A Markdown table has a header row and one line per row, so saving changes some c
 
 A table is broken when its rows cover different numbers of columns, or a cell's `colspan` or `rowspan` reaches past the end of the table.
 
-The editor repairs a table after each change to it. Content you pass as `content` at creation stays broken until the user changes the table. This also holds for an editor with no element to show in, such as one on a server.
+The editor repairs a table after each change to it. Content you pass as `content` at creation stays broken until the user changes the table. An editor that is never shown, such as one on a server, does not repair tables on its own.
 
 To repair every table at once, call `fixTables()`. It adds the missing cells and shortens the spans, so no text is lost. `html` stands for the HTML you load:
 
