@@ -1,20 +1,12 @@
 import { Marked, type MarkedOptions, type Token, marked } from 'marked'
 
-function copyPlugin<T extends object>(plugin: T | null | undefined): T | null | undefined {
-  return (
-    plugin && Object.create(Object.getPrototypeOf(plugin), Object.getOwnPropertyDescriptors(plugin))
-  )
-}
-
 export function createMarkedInstance(): typeof marked {
   const instance = new Marked()
-  const { extensions, hooks, renderer, tokenizer, ...defaults } = marked.defaults
+  const { extensions, ...defaults } = marked.defaults
 
+  // Marked's plugin wrappers close over their original hooks, renderer, or tokenizer.
   instance.setOptions({
     ...defaults,
-    hooks: copyPlugin(hooks),
-    renderer: copyPlugin(renderer),
-    tokenizer: copyPlugin(tokenizer),
     extensions: extensions && {
       renderers: { ...extensions.renderers },
       childTokens: { ...extensions.childTokens },

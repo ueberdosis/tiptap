@@ -56,6 +56,31 @@ describe('MarkdownManager marked instance isolation', () => {
     }
   })
 
+  it('uses the original context for inherited tokenizer, renderer, and hook plugins', () => {
+    const { tokenizer, renderer, hooks } = marked.defaults
+    marked.setOptions({ tokenizer: null, renderer: null, hooks: null })
+    marked.use({
+      tokenizer: { codespan: () => false },
+      renderer: { paragraph: () => false },
+      hooks: {
+        preprocess(markdown) {
+          return this.options.gfm ? markdown.replace('greeting', 'hello') : markdown
+        },
+      },
+    })
+
+    try {
+      const { instance } = new MarkdownManager({
+        extensions: withoutTaskList,
+        markedOptions: { gfm: true },
+      })
+
+      expect(instance('greeting `world`')).toBe('<p>hello <code>world</code></p>\n')
+    } finally {
+      marked.setOptions({ tokenizer, renderer, hooks })
+    }
+  })
+
   it('copies existing global settings and keeps editor options local', () => {
     const { breaks } = marked.defaults
     marked.setOptions({ breaks: true })
