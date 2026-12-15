@@ -1,84 +1,76 @@
 ---
-description: Add tables to your Tiptap editor with the Table extension, and learn what you can do with rows, columns, cells and sizes.
+description: Tables for Tiptap editors, with merged cells, resizable columns, sorting and cell styling.
 ---
 
 # Tables
 
-Tables let the user of your editor put content in rows and columns, merge cells, mark header cells and resize columns and rows. Everything comes from one package, `@tiptap/extension-table`, and [Install tables](./install.md) adds it with TableKit, the extension that registers every table node at once.
+Tables let the user of your editor put content in rows and columns, merge cells, resize columns and style cells. [Install tables](./install.md) takes you to the first working table.
 
-This demo has buttons for inserting a table and for adding, moving, duplicating and deleting rows and columns:
+This demo has a toolbar for the main table tasks:
 
 - Tables: [Demo](https://embed.tiptap.dev/preview/Nodes/Table)
 
 ## What you get
 
-The extensions bring the table and its commands, but no buttons or menus. You call the commands from your own toolbar, or use the [Table node](/ui-components/node-components/table-node) UI component, which has menus and handles.
+The Table extension comes in one package and ships no buttons or menus. The [Table node](/ui-components/node-components/table-node) UI component has menus and handles, or you can [build a toolbar](./guides/toolbar.md).
 
-- **Rows and columns.** [Add and delete](./rows-and-columns/add-and-delete.md) them, [move and duplicate](./rows-and-columns/move-and-duplicate.md) them, [sort rows](./rows-and-columns/sort.md) by a column.
-- **Size.** Set [column widths](./size/widths.md) and [row heights](./size/heights.md), let the user drag them, [fit a table](./size/widths.md#fit-the-widths-with-a-command) to the editor or to its content, and decide what happens to [content taller than its row](./size/clipped-content.md).
-- **Cells.** [Select cells](./cells/select.md), [merge and split](./cells/merge-and-split.md) them, mark [header cells](./cells/header-cells.md), and set [attributes](./cells/attributes.md) such as alignment and background color, [custom attributes](./cells/custom-attributes.md), [padding](./cells/padding.md) and [borders](./cells/borders.md).
-- **Looks and output.** [Style tables](./guides/style.md) with CSS, with [advanced styles](./guides/advanced-styles.md) for row heights and clipped cells, build a [table toolbar](./guides/toolbar.md), render tables with a [custom view](./guides/custom-view.md), and read what a table stores in [Tables in JSON, HTML and Markdown](./guides/html-and-markdown.md).
+- [Add and delete rows and columns](./rows-and-columns/add-and-delete.md), and insert a table of any size.
+- [Move and duplicate](./rows-and-columns/move-and-duplicate.md) rows and columns.
+- [Sort](./rows-and-columns/sort.md) rows by a column.
+- [Select cells](./cells/select.md) with the mouse, the keyboard or code.
+- [Merge and split](./cells/merge-and-split.md) cells.
+- Mark [header cells](./cells/header-cells.md) in a row or column.
+- Align and color cells with [cell attributes](./cells/attributes.md), and store [your own attributes](./cells/custom-attributes.md).
+- Set [padding](./cells/padding.md) and [borders](./cells/borders.md) for a table or single cells.
+- Let users resize columns, and fit a table to the editor, with [widths](./size/widths.md).
+- Set row [heights](./size/heights.md), and cut off [content taller than its row](./size/clipped-content.md).
+- [Style tables](./guides/style.md) with your CSS, also with [named table styles](./guides/advanced-styles.md).
+- Put your own controls next to each table with a [custom table view](./guides/custom-view.md).
+- Save and load tables as [JSON, HTML and Markdown](./guides/html-and-markdown.md).
+
+Every option and command is on the [Table](./api-reference/table.md) reference page, and every key on [Keyboard shortcuts](./api-reference/keyboard-shortcuts.md).
 
 ## A first look
 
-Install the package:
+Install the package, add `TableKit` to your extensions, and insert a table:
 
 ```bash
 npm install @tiptap/extension-table
 ```
 
-Add `TableKit` to the extensions of your editor, then insert a table with three rows and three columns and a header row:
-
 ```ts
 import { TableKit } from '@tiptap/extension-table'
 
-// the extensions you pass to new Editor({ extensions })
 const extensions = [StarterKit, TableKit]
 
-// in a button's click handler
-editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+// In the click handler of a button
+editor.chain().focus().insertTable({ rows: 3, cols: 3 }).run()
 ```
 
-[Install tables](./install.md) has the complete example with the editor and a stylesheet, because a table has no borders until you add CSS. A table is a node like a paragraph, so `getJSON()` and `getHTML()` include it, and undo works on every change to it.
+The [complete example](./install.md#complete-example) has the editor, the button and a stylesheet.
 
 ## Common tasks
 
-Options in this table, such as `table: { resizable: true }`, go into `TableKit.configure()`. Every option and command is on the [Table](./api-reference/table.md) reference page.
+Options such as `table: { resizable: true }` go into `TableKit.configure()`.
 
-| Task                                         | Use                                                                         | Page                                                                                            |
-| -------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Add tables to the editor                     | `TableKit`                                                                  | [Install tables](./install.md)                                                                  |
-| Insert a table                               | `insertTable({ rows, cols, withHeaderRow })`                                | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#insert-a-table)          |
-| Add a row below the cursor                   | `addRowAfter()`                                                             | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#add-rows-and-columns)    |
-| Delete the row of the cursor                 | `deleteRow()`                                                               | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#delete-rows-and-columns) |
-| Move a row                                   | `moveRow({ from, to })`                                                     | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#move)            |
-| Insert a copy of a row                       | `duplicateRow({ index })`                                                   | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#duplicate)       |
-| Insert a copy of a column                    | `duplicateColumn({ index })`                                                | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#duplicate)       |
-| Sort the rows by a column                    | `sortByColumn({ index, direction })`                                        | [Sort rows](./rows-and-columns/sort.md)                                                         |
-| Make the first row a header row              | `toggleHeaderRow()`                                                         | [Header cells](./cells/header-cells.md#header-row)                                              |
-| Let users resize columns                     | `table: { resizable: true }`                                                | [Table and column widths](./size/widths.md#let-users-resize-columns)                            |
-| Insert a table as wide as the editor         | `insertTable({ width: 100 })`                                               | [Table and column widths](./size/widths.md#give-a-table-a-width-in-percent)                     |
-| Make a table as wide as the editor           | `fitTableToContainer()`                                                     | [Table and column widths](./size/widths.md#fit-the-widths-with-a-command)                       |
-| Make all columns equally wide                | `distributeColumns()`                                                       | [Table and column widths](./size/widths.md#fit-the-widths-with-a-command)                       |
-| Make columns as wide as their content        | `fitTableToContents()`                                                      | [Table and column widths](./size/widths.md#fit-the-widths-with-a-command)                       |
-| Set the height of a row                      | `updateAttributes('tableRow', { rowHeight: { rule: 'exact', value: 40 } })` | [Heights](./size/heights.md#set-or-remove-a-height)                                             |
-| Let users resize rows                        | `table: { rowResizable: true }`                                             | [Heights](./size/heights.md#resize-by-dragging)                                                 |
-| Cut off content that does not fit            | `clipToRowHeight: true` for `tableCell` and `tableHeader`                   | [Content taller than its row](./size/clipped-content.md)                                        |
-| Select a whole row                           | `selectRow({ index })`                                                      | [Select cells](./cells/select.md#select-a-row-or-column)                                        |
-| Merge the selected cells                     | `mergeCells()`                                                              | [Merge and split cells](./cells/merge-and-split.md#merge-cells)                                 |
-| Set the padding of a table's cells           | `setTableCellPadding({ top: 4, bottom: 4 })`                                | [Cell padding](./cells/padding.md)                                                              |
-| Give the selected cells a bottom border      | `setCellBorders({ bottom: '2px solid #111827' })`                           | [Borders](./cells/borders.md)                                                                   |
-| Highlight the cell with the cursor           | `table: { markCursorCell: true }`                                           | [Style tables](./guides/style.md#highlight-the-cell-with-the-cursor)                            |
-| Give a cell a background color               | `setCellAttributes({ backgroundColor: '#fef3c7' })`                         | [Cell attributes](./cells/attributes.md#background-color)                                       |
-| Disable a button when its command cannot run | `editor.can().addRowAfter()`                                                | [Build a table toolbar](./guides/toolbar.md)                                                    |
-| Look up a keyboard shortcut                  | Tab, Shift-Tab                                                              | [Keyboard shortcuts](./api-reference/keyboard-shortcuts.md)                                     |
+| Task                                | Use                                              | Page                                                                                   |
+| ----------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Insert a table                      | `insertTable({ rows: 3, cols: 3 })`              | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#insert-a-table) |
+| Add a row or column                 | `addRowAfter()`, `addColumnAfter()`              | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#add)            |
+| Delete a row, a column or the table | `deleteRow()`, `deleteColumn()`, `deleteTable()` | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#delete)         |
+| Move a row                          | `moveRow({ from, to })`                          | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#move)   |
+| Sort the rows by a column           | `sortByColumn({ index, direction })`             | [Sort rows](./rows-and-columns/sort.md#sort-by-a-column)                               |
+| Merge or split cells                | `mergeCells()`, `splitCell()`                    | [Merge and split cells](./cells/merge-and-split.md)                                    |
+| Turn the header row on or off       | `toggleHeaderRow()`                              | [Header cells](./cells/header-cells.md#header-row)                                     |
+| Color or align cells                | `setCellAttribute(name, value)`                  | [Cell attributes](./cells/attributes.md)                                               |
+| Let users resize columns            | `table: { resizable: true }`                     | [Table and column widths](./size/widths.md#let-users-resize-columns)                   |
+| Make a table as wide as the editor  | `fitTableToContainer()`                          | [Table and column widths](./size/widths.md#fit-commands)                               |
+| Give a row a height                 | The row attribute `rowHeight`                    | [Heights](./size/heights.md#set-or-remove-a-height)                                    |
+| Disable a button that cannot run    | `editor.can().addRowAfter()`                     | [Build a table toolbar](./guides/toolbar.md#disable-a-button)                          |
 
-## The words these pages use
+## Terms
 
-| Word             | Meaning                                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Table, row, cell | The `table`, `tableRow` and `tableCell` nodes. A table holds rows, and a row holds cells.                               |
-| Header cell      | A `tableHeader` node, rendered as `<th>`. It labels a row or a column.                                                  |
-| Cell selection   | A rectangle of whole cells, which the user selects by dragging across cells. Commands such as `mergeCells()` act on it. |
-| Merged cell      | A cell that spans several columns or rows, stored in its `colspan` and `rowspan`.                                       |
-| TableKit         | The extension that adds the four table nodes at once.                                                                   |
+- **Header cell.** A cell that labels a row or column, shown as `<th>`. All other cells are ordinary cells.
+- **Cell selection.** A rectangle of whole cells, which the user selects by dragging across them. Commands act on all of its cells.
+- **Merged cell.** A cell that spans several rows or columns.
+- **`TableKit`.** The extension that adds the table, row, cell and header cell nodes at once.
