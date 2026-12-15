@@ -12,7 +12,7 @@ This demo adds and deletes rows and columns:
 
 ## Insert a table
 
-To insert a table, call `insertTable()`. It replaces what is selected and puts the cursor in the first cell:
+To insert a table, call `insertTable()`. It replaces the selected text and puts the cursor in the first cell:
 
 ```ts
 editor.chain().focus().insertTable({ rows: 4, cols: 5 }).run()

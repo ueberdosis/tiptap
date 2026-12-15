@@ -72,6 +72,6 @@ Options such as `table: { resizable: true }` go into `TableKit.configure()`.
 ## Terms
 
 - **Header cell.** A cell that labels a row or column, shown as `<th>`. All other cells are ordinary cells.
-- **Cell selection.** A rectangle of whole cells, which the user selects by dragging across them. Commands act on all of its cells.
+- **Cell selection.** A rectangle of whole cells, which the user selects by dragging across them. Table commands such as `setCellAttribute()` act on all of its cells.
 - **Merged cell.** A cell that spans several rows or columns.
 - **`TableKit`.** The extension that adds the table, row, cell and header cell nodes at once.
