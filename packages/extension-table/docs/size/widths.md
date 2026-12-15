@@ -138,16 +138,11 @@ editor.chain().focus().fitTableToContainer().run()
 
 ### fitTableToContents()
 
-Makes each column as wide as its content. Takes no arguments. Also returns `false` when the table has no measurable width, for example because the editor is hidden. Otherwise it returns `true`, even when the widths stay the same, and so does `can().fitTableToContents()`.
+Makes each column as wide as its content. Takes no arguments. Also returns `false` when the editor is not mounted, such as on a server, and when the table has no measurable width, for example because the editor is hidden. Otherwise it returns `true`, even when the widths stay the same, and so does `can().fitTableToContents()`.
 
 ```ts
 editor.chain().focus().fitTableToContents().run()
 ```
-
-> [!WARNING]
-> **Editors that are not mounted**
->
-> `fitTableToContents()` and `can().fitTableToContents()` throw an error while the cursor is in a table and the editor is not mounted, such as on a server.
 
 CSS that depends on a cell's place, such as `td:nth-child(2)`, does not count in the measurement. An `<iframe>` or `<video>` in a cell loads again when the command runs.
 
