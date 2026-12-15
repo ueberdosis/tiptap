@@ -44,22 +44,46 @@ const demoHeight = (root, win) => Math.ceil(root.getBoundingClientRect().bottom 
 const measure = (frame, root) => {
   const win = frame.contentWindow
   const inlineHeight = frame.style.height
-  const [smallest, small] = PROBE_HEIGHTS.map(probe => {
-    frame.style.height = `${probe}px`
+  let heights = []
 
-    return demoHeight(root, win)
-  })
+  try {
+    heights = PROBE_HEIGHTS.map(probe => {
+      frame.style.height = `${probe}px`
 
-  frame.style.height = inlineHeight
+      return demoHeight(root, win)
+    })
+  } finally {
+    frame.style.height = inlineHeight
+  }
+
+  const [smallest, small] = heights
 
   return small > smallest
     ? { height: win.innerHeight, fillsFrame: true }
     : { height: smallest, fillsFrame: false }
 }
 
-// Not the empty page before the demo rendered its editor; a demo without one after 3s
-const hasRendered = (root, loadedAt) =>
-  Boolean(root.querySelector('.ProseMirror, .tiptap')) || Date.now() - loadedAt >= 3000
+/**
+ * Hides the `resize` events that measuring causes. The size is the same as before, and a demo that
+ * changes its content on `resize` would be measured again and again.
+ */
+const hideMeasuring = win => {
+  let width = win.innerWidth
+  let height = win.innerHeight
+
+  win.addEventListener(
+    'resize',
+    event => {
+      if (win.innerWidth === width && win.innerHeight === height) {
+        event.stopImmediatePropagation()
+      }
+
+      width = win.innerWidth
+      height = win.innerHeight
+    },
+    { capture: true },
+  )
+}
 
 const isSameSize = (a, b) =>
   a?.fillsFrame === b.fillsFrame && (b.fillsFrame || a.height === b.height)
@@ -72,12 +96,18 @@ const isSameSize = (a, b) =>
 export const watchSize = (frame, onSize) => {
   const win = frame.contentWindow
   const root = win.document.getElementById('app') ?? win.document.body
-  const loadedAt = Date.now()
   let last = null
+  let hasWaited = false
   let timeout = null
 
+  // Not the empty page before the demo rendered its editor; a demo without one after 3s.
+  // Not a page the frame has already left.
+  const canMeasure = () =>
+    root.ownerDocument === frame.contentDocument &&
+    (hasWaited || root.querySelector('.ProseMirror, .tiptap'))
+
   const report = () => {
-    if (!hasRendered(root, loadedAt)) {
+    if (!canMeasure()) {
       return
     }
 
@@ -97,7 +127,14 @@ export const watchSize = (frame, onSize) => {
   const observer = new win.ResizeObserver(settle)
   // Content can grow inside a demo that is already as tall as its frame, which resizes nothing
   const mutations = new win.MutationObserver(settle)
-  const fallback = setTimeout(report, 3000)
+  const fallback = setTimeout(() => {
+    hasWaited = true
+    report()
+  }, 3000)
+
+  hideMeasuring(win)
+  // The page's minimum height would leave empty space to scroll below a short demo
+  win.document.body.style.minHeight = '0'
 
   observer.observe(root)
   mutations.observe(root, { childList: true, subtree: true, characterData: true })

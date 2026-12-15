@@ -45,6 +45,7 @@
 
 <script>
 import { getDebugJSON } from '@tiptap/core'
+import { markRaw } from 'vue'
 
 import { applyTheme } from '../setup/helper.js'
 import DemoFrame from './DemoFrame.vue'
@@ -155,7 +156,8 @@ export default {
     onEditor(event) {
       const editor = event.detail
 
-      this.editor = editor
+      // Raw: an editor behind a Vue proxy refuses its own transactions
+      this.editor = editor && markRaw(editor)
 
       if (!editor) {
         this.debugJSON = null
@@ -189,6 +191,8 @@ export default {
 
     // The demo's height, for a page that sizes its frame to the demo
     onFrameLoad() {
+      // A theme that came while the demo was loading, also for a demo without an editor
+      applyTheme(this.$refs.frame.contentDocument, this.theme)
       this.stopSize?.()
       this.stopSize = watchSize(this.$refs.frame, size => post('height', size))
     },
@@ -204,7 +208,8 @@ export default {
     },
 
     setContent({ json }) {
-      this.pendingContent = json
+      // Raw, so no Vue proxies end up in the document
+      this.pendingContent = json && markRaw(json)
       this.restoreContent()
     },
 
