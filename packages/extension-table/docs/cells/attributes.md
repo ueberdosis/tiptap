@@ -4,7 +4,7 @@ description: Align the content of table cells, give them a background color, cha
 
 # Cell attributes
 
-You can align the content of table cells and header cells and give them a background color. Each setting is an attribute of the cell, so it is saved with the document.
+You can align the content of table cells and header cells and give them a background color. Each setting is an attribute of the cell, so it is saved with the document. [Padding](./padding.md) and [borders](./borders.md) have their own commands.
 
 This demo sets the alignment and background color of cells:
 
@@ -16,6 +16,12 @@ To align the text of the selected cells, set the `align` attribute to `'left'`, 
 
 ```ts
 editor.chain().focus().setCellAttribute('align', 'center').run()
+```
+
+To show a toolbar button as pressed, ask which alignment the cell of the cursor has. For a header cell, ask for `'tableHeader'`:
+
+```ts
+editor.isActive('tableCell', { align: 'center' })
 ```
 
 ## Align content vertically

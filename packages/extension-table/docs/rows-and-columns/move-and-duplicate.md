@@ -24,7 +24,7 @@ editor.chain().focus().moveColumn({ from: 2, to: 0 }).run()
 
 The row or column keeps its cells, their content and attributes, and a column keeps its width. Afterwards the editor selects it where it landed, so the user can move it again. Pass `select: false` to keep the selection where it was.
 
-Header cells stay where they are and only their content moves, in a header row or a header column. A header row moved down therefore turns into ordinary cells, and the row that takes its place becomes the header.
+The first row stays the header row. When you move it down, its content lands in ordinary cells, and the row that takes its place becomes the header. A header column works the same way.
 
 The command returns `false` and changes nothing when `from` or `to` is not in the table, or when `to` belongs to the same merged cell as `from`. To move the row of the cursor, see [Act on the row or column of the cursor](../guides/toolbar.md#act-on-the-row-or-column-of-the-cursor).
 
