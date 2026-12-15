@@ -1,7 +1,26 @@
 ---
-'@tiptap/markdown': minor
+'@tiptap/markdown': major
 ---
 
-Each editor now parses markdown with its own `marked` instance. Editors previously shared the global one, so mounting a second editor could change how the first one parsed and, when the two had different extensions, silently drop content. Markdown parsing also no longer slows down as more editors are created.
+Each editor now parses markdown on its own. Mounting another editor no longer changes how existing editors parse markdown, drops their content, or slows parsing down.
 
-The `marked` option now accepts a `new Marked()` instance without a cast. If you relied on configuring the global `marked` export and having Tiptap pick it up, pass it explicitly: `Markdown.configure({ marked })`.
+The `marked` option now accepts a `new Marked()` instance without a type cast.
+
+This is a breaking change:
+
+- `editor.markdown.instance` is now a private `Marked` instance by default. It cannot be called as a function. Call `parse()` on it instead:
+
+  ```diff
+  - editor.markdown.instance(markdown)
+  + editor.markdown.instance.parse(markdown)
+  ```
+
+- Configuration applied to the global `marked` export is no longer picked up. Pass `marked` explicitly to keep using it:
+
+  ```ts
+  import { marked } from 'marked'
+
+  marked.use(myPlugin)
+
+  Markdown.configure({ marked })
+  ```

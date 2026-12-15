@@ -5,9 +5,9 @@ import {
   commands,
   Extension,
 } from '@tiptap/core'
-import type { MarkdownMarkedInstance } from './MarkdownManager.js'
+import type { marked } from 'marked'
 
-import MarkdownManager from './MarkdownManager.js'
+import MarkdownManager, { type MarkdownMarkedInstance } from './MarkdownManager.js'
 import type { ContentType } from './types.js'
 import { assumeContentType } from './utils.js'
 
