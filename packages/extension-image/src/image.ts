@@ -137,7 +137,7 @@ export const Image = Node.create<ImageOptions>({
     return helpers.createNode('image', {
       src: token.href,
       title: token.title,
-      alt: token.text?.replace(/\\([\\[\]])/g, '$1'),
+      alt: token.text?.replace(/\\\\/g, '\\'),
     })
   },
 

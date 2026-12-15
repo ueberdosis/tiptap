@@ -555,6 +555,21 @@ describe('extension-image', () => {
   })
 
   describe('markdown', () => {
+    it('keeps a backslash before a bracket in a Markdown image alt', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Image, Markdown],
+        content: '![a\\\\[b]](keys.png)',
+        contentType: 'markdown',
+      })
+
+      expect(editor.getJSON().content).toEqual([
+        {
+          type: 'image',
+          attrs: expect.objectContaining({ src: 'keys.png', alt: 'a\\[b]' }),
+        },
+      ])
+    })
+
     it('keeps an image whose title contains quotes and a backslash after a round trip', () => {
       editor = new Editor({
         extensions: [Document, Paragraph, Text, Image, Markdown],
