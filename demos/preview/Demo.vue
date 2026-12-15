@@ -29,52 +29,16 @@
         <demo-frame :src="currentIframeUrl" :key="currentIframeUrl" />
       </div>
 
-      <div class="text-white bg-black" v-if="!hideSource && currentFile">
-        <div class="flex overflow-x-auto">
-          <div class="flex flex-auto px-4 border-b-2 border-gray-800">
-            <button
-              class="inline-flex relative mr-4 py-2 pb-[calc(0.3rem + 2px)] mb-[-2px] border-b-2 border-transparent font-mono text-sm whitespace-nowrap"
-              :class="[
-                !showDebug && currentFile.content === file.content
-                  ? 'text-white border-white font-bold'
-                  : 'text-gray-400',
-              ]"
-              v-for="(file, index) in source"
-              :key="index"
-              @click="setFile(file.name)"
-            >
-              {{ file.name }}
-            </button>
-
-            <button
-              v-if="debugJSON"
-              class="inline-flex relative py-2 pb-[calc(0.3rem + 2px)] mb-[-2px] border-b-2 border-transparent font-mono text-sm ml-auto"
-              :class="[showDebug ? 'text-white border-white font-bold' : 'text-gray-400']"
-              @click="showDebug = !showDebug"
-            >
-              Inspect
-            </button>
-          </div>
-        </div>
-
-        <div class="overflow-dark overflow-auto max-h-[500px] relative text-white">
-          <shiki
-            class="p-4 overflow-visible"
-            :language="debugJSON && showDebug ? 'js' : getFileExtension(currentFile.name)"
-            :code="debugJSON && showDebug ? debugJSON : currentFile.content"
-          />
-        </div>
-
-        <div class="flex justify-between px-4 py-2 text-gray-400 border-t border-gray-800 text-md">
-          <a
-            class="flex-shrink min-w-0 overflow-hidden overflow-ellipsis whitespace-nowrap"
-            :href="currentIframeUrl"
-          >
-            {{ name }}/{{ currentTab }}
-          </a>
-          <a class="pl-4 whitespace-nowrap" :href="githubUrl" target="_blank"> Edit on GitHub → </a>
-        </div>
-      </div>
+      <demo-source
+        v-if="!hideSource && currentFile"
+        :files="source"
+        :file="currentFile"
+        :debug-json="debugJSON"
+        :href="currentIframeUrl"
+        :label="`${name}/${currentTab}`"
+        :github-url="githubUrl"
+        @select="setFile"
+      />
     </div>
   </div>
 </template>
@@ -84,28 +48,13 @@ import { getDebugJSON } from '@tiptap/core'
 
 import { applyTheme } from '../setup/helper.js'
 import DemoFrame from './DemoFrame.vue'
-import Shiki from './Shiki.vue'
-
-/**
- * A page that embeds this preview (the Tiptap docs) talks to it with `postMessage`.
- * The preview sends `{ channel: 'tiptap-demo', type }` with `ready`, `source`, `document`
- * and `height`; the page sends `{ channel: 'tiptap-docs', type }` with `hello`, `theme` and `content`.
- */
-const isEmbedded = window.parent !== window
-
-const post = (type, data = {}) => {
-  if (isEmbedded) {
-    window.parent.postMessage({ channel: 'tiptap-demo', type, ...data }, '*')
-  }
-}
-
-const usesCollaboration = editor =>
-  editor.extensionManager.extensions.some(extension => extension.name === 'collaboration')
+import DemoSource from './DemoSource.vue'
+import { pageMessages, post, postDocument, usesCollaboration, watchSize } from './embed.js'
 
 export default {
   components: {
     DemoFrame,
-    Shiki,
+    DemoSource,
   },
 
   props: {
@@ -128,7 +77,6 @@ export default {
       currentFile: null,
       tabOrder: ['React', 'Vue', 'Svelte', 'JS'],
       debugJSON: null,
-      showDebug: false,
       editor: null,
       theme: null,
       pendingContent: null,
@@ -186,10 +134,6 @@ export default {
   },
 
   methods: {
-    getFileExtension(name) {
-      return name.split('.').pop()
-    },
-
     setTab(name, persist = true) {
       this.currentTab = name
 
@@ -199,7 +143,6 @@ export default {
     },
 
     setFile(name) {
-      this.showDebug = false
       this.currentFile = this.source.find(item => item.name === name)
     },
 
@@ -221,18 +164,16 @@ export default {
       }
 
       // A theme that came while the demo was loading
-      applyTheme(this.$refs.frame?.contentDocument, this.theme, editor)
+      applyTheme(this.$refs.frame?.contentDocument, this.theme)
       this.restoreContent()
       this.debugJSON = JSON.stringify(getDebugJSON(editor.state.doc), null, '  ')
-      post('document', { tab: this.currentTab, json: editor.getJSON() })
+      postDocument(this.currentTab, editor)
 
       editor.on('update', () => {
         this.debugJSON = JSON.stringify(getDebugJSON(editor.state.doc), null, '  ')
 
         clearTimeout(this.postTimeout)
-        this.postTimeout = setTimeout(() => {
-          post('document', { tab: this.currentTab, json: editor.getJSON() })
-        }, 250)
+        this.postTimeout = setTimeout(() => postDocument(this.currentTab, editor), 250)
       })
     },
 
@@ -248,71 +189,23 @@ export default {
 
     // The demo's height, for a page that sizes its frame to the demo
     onFrameLoad() {
-      this.heightObserver?.disconnect()
-      clearTimeout(this.heightFallback)
-
-      const win = this.$refs.frame?.contentWindow
-      const root = win?.document.getElementById('app') ?? win?.document.body
-
-      if (!win || !root) {
-        return
-      }
-
-      const loadedAt = Date.now()
-
-      const report = () => {
-        // Not the empty page before the demo rendered its editor; a demo without one after 3s
-        if (!root.querySelector('.ProseMirror, .tiptap') && Date.now() - loadedAt < 3000) {
-          return
-        }
-
-        // The bottom, so the margins of the first and last element count; 24px for the last one's
-        const height = Math.ceil(root.getBoundingClientRect().bottom + win.scrollY + 24)
-
-        if (height !== this.lastHeight) {
-          this.lastHeight = height
-          post('height', { height })
-        }
-      }
-
-      // Once it settles: a demo that draws its charts in steps reports one height, not each step
-      const settle = () => {
-        clearTimeout(this.heightTimeout)
-        this.heightTimeout = setTimeout(report, 150)
-      }
-
-      this.heightObserver = new win.ResizeObserver(settle)
-      this.heightObserver.observe(root)
-      settle()
-      this.heightFallback = setTimeout(report, 3000)
+      this.stopSize?.()
+      this.stopSize = watchSize(this.$refs.frame, size => post('height', size))
     },
 
     postReady() {
       post('ready', { tabs: this.sortedTabs.map(({ name }) => name), tab: this.currentTab })
     },
 
-    onMessage(event) {
-      const message = event.data
+    setTheme({ theme }) {
+      this.theme = theme
+      applyTheme(document, theme)
+      applyTheme(this.$refs.frame?.contentDocument, theme)
+    },
 
-      if (event.source !== window.parent || message?.channel !== 'tiptap-docs') {
-        return
-      }
-
-      // The page may start listening after this preview loaded: it says hello, and gets `ready` again
-      if (message.type === 'hello') {
-        this.postReady()
-      }
-
-      if (message.type === 'theme') {
-        this.theme = message.theme
-        applyTheme(document, message.theme)
-        applyTheme(this.$refs.frame?.contentDocument, message.theme, this.editor)
-      }
-
-      if (message.type === 'content') {
-        this.pendingContent = message.json
-        this.restoreContent()
-      }
+    setContent({ json }) {
+      this.pendingContent = json
+      this.restoreContent()
     },
 
     fromString(value) {
@@ -357,16 +250,17 @@ export default {
   },
 
   created() {
-    this.heightObserver = null
-    this.lastHeight = 0
-    this.heightTimeout = null
-    this.heightFallback = null
+    this.stopSize = null
+    // The page may start listening after this preview loaded: it says hello, and gets `ready` again
+    this.onMessage = pageMessages({
+      hello: () => this.postReady(),
+      theme: message => this.setTheme(message),
+      content: message => this.setContent(message),
+    })
   },
 
   beforeUnmount() {
-    this.heightObserver?.disconnect()
-    clearTimeout(this.heightTimeout)
-    clearTimeout(this.heightFallback)
+    this.stopSize?.()
     clearTimeout(this.postTimeout)
     window.removeEventListener('message', this.onMessage)
     window.document.removeEventListener('editor', this.onEditor)

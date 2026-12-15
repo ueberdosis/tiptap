@@ -40,15 +40,16 @@ export function debug() {
 }
 
 /** Shows a demo light or dark: `?theme=dark` on its address, or a message from the page around it. */
-export function applyTheme(doc: Document | null | undefined, theme: unknown, editor?: any) {
+export function applyTheme(doc: Document | null | undefined, theme: unknown) {
   // A frame that is still loading has no document element yet; it reads `?theme` itself
   const root = doc?.documentElement
 
-  if (!root || (theme !== 'light' && theme !== 'dark')) {
+  if (!root || !isTheme(theme)) {
     return
   }
 
   root.classList.toggle('dark', theme === 'dark')
   root.style.colorScheme = theme
-  editor?.storage?.diagrams?.refresh?.()
 }
+
+const isTheme = (theme: unknown): theme is 'light' | 'dark' => theme === 'light' || theme === 'dark'
