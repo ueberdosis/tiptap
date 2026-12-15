@@ -1,40 +1,38 @@
 ---
-description: Turn the first row, the first column or single cells into header cells, or build tables without them.
+description: Turn the header row or the header column of a table on or off, make single cells header cells, or build a table without header cells.
 ---
 
 # Header cells
 
-Header cells label the rows or columns of a table. They are `tableHeader` nodes, rendered as `<th>` instead of `<td>`, and a table can have a header row, a header column, single header cells, or none.
+Mark the first row, the first column or single cells of a table as header cells. Header cells are `<th>` elements, so screen readers announce them with the cells they label.
 
-This demo shows header rows, header columns and single header cells:
+This demo toggles header cells:
 
 - Header cells: [Demo](https://embed.tiptap.dev/preview/Nodes/TableHeaderCells)
 
-A header cell has the same attributes as an ordinary cell, so a cell keeps its content, width and alignment when it turns into a header cell or back.
-
 ## Header row
 
-`toggleHeaderRow()` turns the first row of the table into header cells. When every cell of the first row is a header cell already, it turns them back into ordinary cells. When only some of them are, it turns the whole row into header cells.
+A table from `insertTable()` starts with a header row. To turn it off or on again, call `toggleHeaderRow()`:
 
 ```ts
 editor.chain().focus().toggleHeaderRow().run()
 ```
 
-The command acts on the first row of the table the cursor is in, not on the row of the cursor. A table from `insertTable()` starts with a header row unless you pass `withHeaderRow: false`, as [Insert a table](../rows-and-columns/add-and-delete.md#insert-a-table) shows.
+The command acts on the first row, not on the row with the cursor. When only some cells of that row are header cells, the whole row becomes a header row.
 
 ## Header column
 
-`toggleHeaderColumn()` does the same for the first column, so a table can label its rows:
+To toggle the first column the same way, call `toggleHeaderColumn()`:
 
 ```ts
 editor.chain().focus().toggleHeaderColumn().run()
 ```
 
-When a table has both a header row and a header column, the top-left cell belongs to both. Turning one of them off leaves that cell a header cell, because it still labels the other.
+In a table with both, the corner cell stays a header cell when you turn one of them off.
 
-## Single header cells
+## Single cells
 
-`toggleHeaderCell()` turns the selected cells into header cells, anywhere in the table. When some of them are header cells already, it turns only those back into ordinary cells and leaves the others as they are. Without a [cell selection](./select.md), it acts on the cell of the cursor.
+To toggle the selected cells, or the cell with the cursor, call `toggleHeaderCell()`. When any of them is a header cell, all become ordinary cells. Otherwise all become header cells:
 
 ```ts
 editor.chain().focus().toggleHeaderCell().run()
@@ -42,34 +40,19 @@ editor.chain().focus().toggleHeaderCell().run()
 
 ## Tables without header cells
 
-To allow no header cells, leave out `tableHeader` and register a `tableRow` that holds only ordinary cells. The default `tableRow` has the content `(tableCell | tableHeader)*`, which names `tableHeader`, so the row has to change together with the node. Insert tables with `withHeaderRow: false`:
+To forbid header cells, leave out `tableHeader` and `tableRow`, and add a row that holds only ordinary cells. The default row names `tableHeader`, so the editor fails to start when you leave out only the header:
 
 ```ts
 import { TableKit, TableRow } from '@tiptap/extension-table'
+import StarterKit from '@tiptap/starter-kit'
+
+const RowWithoutHeaders = TableRow.extend({ content: 'tableCell*' })
 
 const extensions = [
-  // StarterKit and the rest of your extensions
+  StarterKit,
   TableKit.configure({ tableHeader: false, tableRow: false }),
-  TableRow.extend({ content: 'tableCell*' }),
+  RowWithoutHeaders,
 ]
-
-editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: false }).run()
 ```
 
-[Install tables](../install.md#complete-example) has the complete example with the editor.
-
-## Commands
-
-Each command returns `true` when it ran and `false` when it could not run.
-
-### toggleHeaderRow()
-
-Turns the first row of the table into header cells, or back into ordinary cells. Takes no arguments. Returns `false` outside a table.
-
-### toggleHeaderColumn()
-
-Turns the first column of the table into header cells, or back into ordinary cells. Takes no arguments. Returns `false` outside a table.
-
-### toggleHeaderCell()
-
-Turns the selected cells into header cells, or turns the header cells among them back into ordinary cells. Takes no arguments. Returns `false` outside a table.
+Then insert tables with `insertTable({ withHeaderRow: false })`, because a header row is the default.

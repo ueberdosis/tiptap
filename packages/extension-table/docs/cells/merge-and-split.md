@@ -1,59 +1,43 @@
 ---
-description: Merge selected cells into one cell that spans several columns or rows, and split a merged cell back.
+description: Merge the selected cells into one cell, split a merged cell again, or do both with one button.
 ---
 
 # Merge and split cells
 
-A merge turns the selected cells into one cell that spans several columns or rows. A split turns a merged cell back into single cells.
+Merge the selected cells into one cell that spans several rows or columns, and split a merged cell back into single cells.
 
 This demo merges and splits cells:
 
 - Merge and split cells: [Demo](https://embed.tiptap.dev/preview/Nodes/TableMergeCells)
 
-## Merge cells
+## Merge
 
-`mergeCells()` merges the [selected cells](./select.md) into one cell. The merged cell is the top-left cell of the selection, and it gets the content of the other cells after its own, leaving out empty cells. Afterward the merged cell is selected.
+To merge the selected cells, call `mergeCells()`. How the user selects them is on [Select cells](./select.md):
 
 ```ts
 editor.chain().focus().mergeCells().run()
 ```
 
-The `colspan` attribute of the merged cell stores how many columns it spans, and `rowspan` how many rows.
+The merged cell keeps the attributes and the type of the top-left cell, and gets the content of all cells in reading order.
 
-`mergeCells()` returns `false` and changes nothing when the selection is not a cell selection of two or more cells. It also returns `false` when the selection covers only part of a merged cell, such as one of the two columns it spans, because the result would not be a rectangle. The user then selects a larger rectangle that holds the whole merged cell.
+The command returns `false` and changes nothing when fewer than two cells are selected, or when the selection holds only a part of a merged cell. The user then has to select all of it.
 
-## Split a merged cell
+## Split
 
-`splitCell()` splits the merged cell the cursor is in into single cells, one per column and row it spanned. The content stays in the top-left cell and the new cells are empty. A new cell has the type of the cell that was split, so a header cell stays a header cell.
+To split the merged cell with the cursor, call `splitCell()`:
 
 ```ts
 editor.chain().focus().splitCell().run()
 ```
 
-`splitCell()` returns `false` when the cell is not merged, because an ordinary cell has nothing to split. It also returns `false` when more than one cell is selected.
+The content stays in the top-left cell, and the new cells are empty. For a cell that is not merged, the command returns `false`.
 
-## Merge or split with one button
+## One button for both
 
-`mergeOrSplit()` merges when it can and splits otherwise, for a toolbar with a single button for both:
+To merge and split with the same button, call `mergeOrSplit()`. It merges the selected cells when it can, and otherwise splits the merged cell with the cursor:
 
 ```ts
 editor.chain().focus().mergeOrSplit().run()
 ```
 
-To disable a button while its command cannot run, ask `editor.can()`, such as `editor.can().mergeCells()`. [Build a table toolbar](../guides/toolbar.md) shows more. [Install tables](../install.md#complete-example) has the complete example with the editor.
-
-## Commands
-
-Each command returns `true` when it ran and `false` when it could not run.
-
-### mergeCells()
-
-Merges the selected cells into one cell. Takes no arguments. Returns `false` when the selection is not a cell selection of two or more cells, or when it cuts through a merged cell.
-
-### splitCell()
-
-Splits a merged cell into single cells. Takes no arguments. Returns `false` when the cell is not merged, and when more than one cell is selected.
-
-### mergeOrSplit()
-
-Merges the selected cells, or splits the merged cell when there is nothing to merge. Takes no arguments. Returns `false` when neither a merge nor a split is possible.
+To disable a button while its command cannot run, see [Disable a button](../guides/toolbar.md#disable-a-button).
