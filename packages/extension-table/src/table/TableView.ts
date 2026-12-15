@@ -2,6 +2,7 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view'
 
 import { getColStyleDeclaration } from './utilities/colStyle.js'
+import { tableStyleDeclarations } from './utilities/tableStyleDeclarations.js'
 
 export function updateColumns(
   node: PMNode,
@@ -102,20 +103,15 @@ export class TableView implements NodeView {
     // Apply extension-configured HTMLAttributes to the table element
     // (e.g. class, data-* set via Table.configure({ HTMLAttributes }))
     for (const [key, value] of Object.entries(HTMLAttributes)) {
-      if (value !== undefined && value !== null) {
-        if (key === 'style') {
-          this.table.style.cssText = String(value)
-        } else {
-          this.table.setAttribute(key, String(value))
-        }
+      if (value !== undefined && value !== null && key !== 'style') {
+        this.table.setAttribute(key, String(value))
       }
     }
 
-    // Apply user styles from the ProseMirror document node.
-    // This may come from HTML parsing (e.g. <table style="...">) and should
-    // override any style set via extension-configured HTMLAttributes above.
-    if (node.attrs.style) {
-      this.table.style.cssText = node.attrs.style
+    const { cssText } = tableStyleDeclarations(node, HTMLAttributes.style)
+
+    if (cssText) {
+      this.table.style.cssText = cssText
     }
 
     this.colgroup = this.table.appendChild(document.createElement('colgroup'))

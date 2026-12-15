@@ -1,3 +1,5 @@
+import { splitStyleDeclarations } from './splitStyleDeclarations.js'
+
 const IMPORTANT = /\s*!\s*important\s*$/i
 
 /**
@@ -35,7 +37,7 @@ export function findStyleDeclaration(
 ): StyleDeclaration | null {
   let winner: (StyleDeclaration & { important: boolean }) | null = null
 
-  for (const declaration of splitDeclarations(style)) {
+  for (const declaration of splitStyleDeclarations(style)) {
     const colon = declaration.indexOf(':')
 
     if (colon === -1) {
@@ -66,34 +68,4 @@ function matchProperty(name: string, properties: readonly string[]): string | un
   return properties.find(property =>
     property.startsWith('--') ? name === property : name.toLowerCase() === property.toLowerCase(),
   )
-}
-
-// Splits at semicolons that are not inside quotes or parentheses, such as in `url("a;b")`.
-function splitDeclarations(style: string): string[] {
-  const declarations: string[] = []
-  let current = ''
-  let depth = 0
-  let quote: string | null = null
-
-  for (const char of style) {
-    if (quote) {
-      quote = char === quote ? null : quote
-    } else if (char === '"' || char === "'") {
-      quote = char
-    } else if (char === '(') {
-      depth += 1
-    } else if (char === ')') {
-      depth = Math.max(depth - 1, 0)
-    } else if (char === ';' && depth === 0) {
-      declarations.push(current)
-      current = ''
-      continue
-    }
-
-    current += char
-  }
-
-  declarations.push(current)
-
-  return declarations
 }
