@@ -28,7 +28,7 @@ The Table extension comes in one package and ships no buttons or menus. The [Tab
 - Put your own controls next to each table with a [custom table view](./guides/custom-view.md).
 - Save and load tables as [JSON, HTML and Markdown](./guides/html-and-markdown.md).
 
-Every option and command is on the [Table](./api-reference/table.md) reference page, and every key on [Keyboard shortcuts](./api-reference/keyboard-shortcuts.md).
+All commands and table options are on the [Table](./api-reference/table.md) reference page, the row and cell options on [TableRow](./api-reference/table-row.md) and [TableCell](./api-reference/table-cell.md), and the keys on [Keyboard shortcuts](./api-reference/keyboard-shortcuts.md).
 
 ## A first look
 
@@ -40,6 +40,7 @@ npm install @tiptap/extension-table
 
 ```ts
 import { TableKit } from '@tiptap/extension-table'
+import StarterKit from '@tiptap/starter-kit'
 
 const extensions = [StarterKit, TableKit]
 

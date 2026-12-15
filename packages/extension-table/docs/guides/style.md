@@ -254,6 +254,8 @@ To show saved HTML on another page, load the same stylesheet and put the HTML in
 </div>
 ```
 
+To let wide tables scroll there too, turn on [`renderWrapper`](./html-and-markdown.md#table-wrapper).
+
 The outer borders from [`setTableBorders()`](../cells/borders.md#whole-table) are missing there, because the rules for them select `data-tt-cell-edge`, which only the editor sets. In the stylesheet of that page, replace these selectors:
 
 | Selector                                           | Replace with                           |

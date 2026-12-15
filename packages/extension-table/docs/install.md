@@ -11,30 +11,34 @@ Add tables to your Tiptap editor. At the end, a button inserts a table whose col
 
 `@tiptap/extension-table` holds everything for tables, also the commands. It is not part of StarterKit.
 
-1. **Install the package.** Run this, with the same version as your other Tiptap packages:
+1. **Install the package.** Run:
 
    ```bash
    npm install @tiptap/extension-table
    ```
 
-   A new project also needs the editor itself:
+   A project without a Tiptap editor also needs these:
 
    ```bash
    npm install @tiptap/core @tiptap/pm @tiptap/starter-kit
    ```
 
 2. **Register `TableKit`.** Add it to the `extensions` of your editor. It brings the table, row, cell and header cell nodes.
-3. **Add a stylesheet.** The extension ships no CSS, so without one a table has no borders. Start with the one in the complete example.
+3. **Add a stylesheet.** The extension ships no CSS, so without one a new table is only blank space. Start with the one in the complete example.
 
 ## Complete example
 
-This editor has a button that inserts a table. To try it in a new Vite project (`npm create vite@latest -- --template vanilla-ts`), put the HTML in `index.html`, the code in `src/main.ts` and the CSS in `src/style.css`.
+This editor has a button that inserts a table. To try it in a new project, run `npm create vite@latest tables -- --template vanilla-ts`, install the packages in the folder it creates, and replace three files.
+
+`index.html`:
 
 ```html
 <button id="insert-table">Insert table</button>
 <div id="editor"></div>
 <script type="module" src="/src/main.ts"></script>
 ```
+
+`src/main.ts`:
 
 ```ts
 import './style.css'
@@ -54,7 +58,7 @@ document.querySelector('#insert-table')!.addEventListener('click', () => {
 })
 ```
 
-This starter stylesheet draws the borders, the header cells, the selected cells and the handle for resizing columns. A table wider than the editor scrolls sideways:
+`src/style.css`, the starter stylesheet. It draws the borders, the header cells, the selected cells and the handle for resizing columns, and lets a wide table scroll sideways:
 
 ```css
 .tiptap table {
@@ -108,14 +112,17 @@ A click on the button inserts a table of three rows and three columns with a hea
 
 - Install tables: [Demo](https://embed.tiptap.dev/preview/Nodes/TableInsert)
 
-The starter stylesheet does not draw padding and borders that you set with commands. The [complete stylesheet](./guides/style.md#complete-stylesheet) does.
+Once you set [padding](./cells/padding.md) or [borders](./cells/borders.md) with commands, use the [complete stylesheet](./guides/style.md#complete-stylesheet), which shows them.
 
 ## Without StarterKit
 
 StarterKit includes `Gapcursor`, which lets the user put the cursor before or after a table at the start or end of the document. In an editor without StarterKit, install `@tiptap/extensions` and add it next to `TableKit`:
 
 ```ts
+import Document from '@tiptap/extension-document'
+import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
+import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 
 const extensions = [Document, Paragraph, Text, Gapcursor, TableKit]

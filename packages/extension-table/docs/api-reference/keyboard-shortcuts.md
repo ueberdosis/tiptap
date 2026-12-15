@@ -15,6 +15,8 @@ These keys work while the cursor is in a table. Mod is Cmd on macOS and Ctrl on 
 | Backspace, Delete         | Empties the selected cells, or deletes the table when every cell is selected                 |
 | Mod-Backspace, Mod-Delete | The same as Backspace and Delete                                                             |
 
+Tab does not leave the table. The user leaves it with the arrow keys, up from the first row or down from the last.
+
 To move between cells from code, see [Move between cells](../rows-and-columns/add-and-delete.md#move-between-cells).
 
 ## Select all

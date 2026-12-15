@@ -50,6 +50,6 @@ Digits compare as whole numbers, so "Item 2" comes before "Item 10". Decimals an
 
 `sortByColumn()` returns `true` when the order of the rows changes.
 
-| Command          | Arguments                                                                                                        |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `sortByColumn()` | `index`, the column index (required), `direction` (default `'asc'`), `pos` (default: the table of the selection) |
+| Command          | Arguments                                                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sortByColumn()` | `index`, the column index (required), `direction` (default `'asc'`), `pos` (default: the table with the cursor). See [Drag handles](./move-and-duplicate.md#drag-handles) |

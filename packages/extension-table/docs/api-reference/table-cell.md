@@ -14,7 +14,7 @@ TableCell is the node for an ordinary cell. It holds the content of the cell and
 import { TableCell } from '@tiptap/extension-table/cell'
 ```
 
-A cell holds one or more blocks. [TableHeader](./table-header.md) has the same attributes and options and renders as `<th>`.
+A cell holds one or more blocks. To allow less, [extend](./table-kit.md#use-an-extended-node) `TableCell` and `TableHeader` with your own `content`, such as `'paragraph+'`. Pasting a block that the cell does not allow can then split the table in two. [TableHeader](./table-header.md) has the same attributes and options and renders as `<th>`.
 
 ## Attributes
 

@@ -40,7 +40,7 @@ The other sides of these cells keep the table's borders.
 
 ## Lines between two cells
 
-Two cells share the line between them, and the browser draws only one of their two borders. The wider one wins, and at equal width the one of the upper or left cell. So to change that line, set it on both cells.
+Two cells share the line between them, and the browser draws only one of their two borders. The wider one wins. At equal width, solid wins over dashed and dotted, and with the same style the upper or left cell wins. So to change that line, set it on both cells.
 
 To use `insideH` or `insideV` for it, first remove the cells' own borders on that side.
 

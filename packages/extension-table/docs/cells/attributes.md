@@ -18,7 +18,7 @@ To align the text of the selected cells, set the `align` attribute to `'left'`, 
 editor.chain().focus().setCellAttribute('align', 'center').run()
 ```
 
-To show a toolbar button as pressed, ask which alignment the cell of the cursor has. For a header cell, ask for `'tableHeader'`:
+To show a toolbar button as pressed, ask which alignment the cell with the cursor has. For a header cell, ask for `'tableHeader'`:
 
 ```ts
 editor.isActive('tableCell', { align: 'center' })
@@ -50,7 +50,7 @@ To change more than one attribute in a single undo step, pass them all to `setCe
 editor.chain().focus().setCellAttributes({ align: 'right', backgroundColor: '#fef3c7' }).run()
 ```
 
-Both commands act on the selected cells, or on the cell that holds the cursor. A misspelled attribute name changes nothing and raises no error.
+Both commands act on the selected cells, or on the cell with the cursor. A misspelled attribute name changes nothing and raises no error.
 
 To remove any of these values, pass `null`. Your stylesheet then decides again. To store attributes of your own, see [Custom cell attributes](./custom-attributes.md).
 

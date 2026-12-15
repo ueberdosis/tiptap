@@ -12,7 +12,7 @@ This demo lets you drag column borders:
 
 ## Let users resize columns
 
-To let the user drag the border between two columns, turn on `resizable`. The handle is visible only with the CSS of the [starter stylesheet](../install.md#complete-example):
+To let the user drag the border between two columns, turn on `resizable`. The handle is visible only with CSS, such as the [starter stylesheet](../install.md#complete-example):
 
 ```ts
 TableKit.configure({
@@ -20,7 +20,7 @@ TableKit.configure({
 })
 ```
 
-The new width is saved with the document.
+The new width is saved with the document, and a read-only editor shows it without the handles. To switch between the two, create the editor editable and then call `setEditable(false)`. An editor created with `editable: false` never gets the handles.
 
 ## Width in percent
 
@@ -42,17 +42,19 @@ These commands change the table with the cursor, also when the user cannot drag 
 
 - Width commands: [Demo](https://embed.tiptap.dev/preview/Nodes/TableWidthCommands)
 
-| Command                 | The table                                                                 | The columns                                                   |
-| ----------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `fitTableToContainer()` | Gets a width of 100 percent                                               | Keep their proportions                                        |
-| `distributeColumns()`   | Keeps its width                                                           | Get the same width                                            |
-| `fitTableToContents()`  | Is as wide as its columns, or 100 percent when they do not fit the editor | Are as wide as their content. At 100 percent, long text wraps |
+| Command                 | The table                                                                 | The columns                                                         |
+| ----------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `fitTableToContainer()` | Gets a width of 100 percent                                               | Keep their proportions. One without a stored width gets the average |
+| `distributeColumns()`   | Keeps its width                                                           | Get the same width                                                  |
+| `fitTableToContents()`  | Is as wide as its columns, or 100 percent when they do not fit the editor | Are as wide as their content. At 100 percent, long text wraps       |
 
 In a table where only some columns have been dragged, `distributeColumns()` can make the table narrower. Call `fitTableToContainer()` before it.
 
 `fitTableToContents()` measures the table in the browser, so it returns `false` on a server. It runs once, so the columns do not follow when the user types more.
 
-A table in pixels can be wider than the editor, for example on a phone. Both stylesheets of these docs then let it [scroll sideways](../guides/style.md#classes-and-attributes).
+## Wide tables
+
+A table whose columns have stored widths can be wider than the editor, for example on a phone. With the starter or the [complete stylesheet](../guides/style.md#complete-stylesheet), it then scrolls sideways. A new table has no stored widths, so its columns get narrower instead. To make it scroll too, give them a [minimum width](#minimum-widths).
 
 ## Minimum widths
 

@@ -39,19 +39,9 @@ editor.chain().focus().duplicateColumn({ index: 0 }).run()
 
 Both commands return `false` when the table has no such row or column, and for a row with a cell merged across rows or a column with a cell merged across columns.
 
-## Disable a button
-
-To disable a toolbar button when its command cannot run, ask `can()`, which runs the command without changing the document:
-
-```ts
-const canMove = editor.can().moveRow({ from: 0, to: 1 })
-```
-
-[Build a table toolbar](../guides/toolbar.md) shows how to keep the answer up to date while the cursor moves.
-
 ## Drag handles
 
-The commands act on the table the cursor is in. A drag handle can belong to any table, so it passes `pos`, a document position inside its table. This function moves the row of a cell, where `cell` is the `<td>` or `<th>` under the pointer and `to` is the index of the row it is dropped on:
+The commands act on the table with the cursor. A drag handle can belong to any table, so it passes `pos`, a document position inside its table. This function moves the row of a cell, where `cell` is the `<td>` or `<th>` under the pointer and `to` is the index of the row it is dropped on:
 
 ```ts
 import { cellAround, findCell } from '@tiptap/pm/tables'
@@ -72,15 +62,15 @@ For a column, use `left` instead of `top` and call `moveColumn()`.
 
 ## Collaboration
 
-In an editor with the Collaboration extension, `moveRow()` and `moveColumn()` return `false`, and so does `can()`, so a move button shows as disabled. A move deletes the cells and inserts them again in the shared document, so an edit someone else makes in them at the same moment would be lost. Duplicating works with collaboration, and [sorting rows](./sort.md#when-nothing-happens) has the same limit as moving.
+In an editor with the Collaboration extension, `moveRow()` and `moveColumn()` return `false`, because a move would delete the cells and insert them again in the shared document. `can()` returns `false` too, so a [button that asks it](../guides/toolbar.md#disable-a-button) is disabled. Duplicating works, and [sorting rows](./sort.md#when-nothing-happens) has the same limit as moving.
 
 ## Commands
 
 The commands return `true` when they ran.
 
-| Command             | Arguments                                                                                                              |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `moveRow()`         | `from` and `to`, the row indexes (required), `select` (default `true`), `pos` (default: the table of the selection)    |
-| `moveColumn()`      | `from` and `to`, the column indexes (required), `select` (default `true`), `pos` (default: the table of the selection) |
-| `duplicateRow()`    | `index`, the row index (required), `select` (default `true`), `pos` (default: the table of the selection)              |
-| `duplicateColumn()` | `index`, the column index (required), `select` (default `true`), `pos` (default: the table of the selection)           |
+| Command             | Arguments                                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `moveRow()`         | `from` and `to`, the row indexes (required), `select` (default `true`), `pos` (default: the table with the cursor)    |
+| `moveColumn()`      | `from` and `to`, the column indexes (required), `select` (default `true`), `pos` (default: the table with the cursor) |
+| `duplicateRow()`    | `index`, the row index (required), `select` (default `true`), `pos` (default: the table with the cursor)              |
+| `duplicateColumn()` | `index`, the column index (required), `select` (default `true`), `pos` (default: the table with the cursor)           |
