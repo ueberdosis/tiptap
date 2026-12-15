@@ -538,6 +538,20 @@ describe('Markdown Conversion Tests', () => {
       expect(serialized).toBe('foo &amp;lt; bar')
     })
 
+    it('should decode decimal numeric entities like &#39; when parsing', () => {
+      const markdown = 'it&#39;s a test'
+      const json = markdownManager.parse(markdown)
+
+      expect(json.content[0].content[0].text).toBe("it's a test")
+    })
+
+    it('should decode hex numeric entities like &#x27; when parsing', () => {
+      const markdown = 'it&#x27;s a test'
+      const json = markdownManager.parse(markdown)
+
+      expect(json.content[0].content[0].text).toBe("it's a test")
+    })
+
     it('should preserve &nbsp; empty paragraph behavior', () => {
       const markdown = 'Line1\n\n&nbsp;\n\nLine2'
       const json = markdownManager.parse(markdown)
@@ -825,6 +839,34 @@ describe('Markdown Conversion Tests', () => {
 
         const markdown = markdownManager.serialize(json)
         expect(markdown).toBe('`*not bold*`')
+      })
+    })
+
+    describe('Heading levels in markdown parsing', () => {
+      it('should parse heading as paragraph if level is not configured in levels', () => {
+        const customManager = new MarkdownManager({
+          extensions: [
+            Document,
+            Paragraph,
+            Text,
+            Heading.configure({
+              levels: [1, 2, 3, 4],
+            }),
+          ],
+        })
+
+        const parsedAllowed = customManager.parse('### Allowed Heading')
+        expect(parsedAllowed.content[0]).toEqual({
+          type: 'heading',
+          attrs: { level: 3 },
+          content: [{ type: 'text', text: 'Allowed Heading' }],
+        })
+
+        const parsedDisallowed = customManager.parse('##### Disallowed Heading')
+        expect(parsedDisallowed.content[0]).toEqual({
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'Disallowed Heading' }],
+        })
       })
     })
   })

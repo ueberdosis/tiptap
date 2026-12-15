@@ -1,3 +1,4 @@
+import type { InputRuleMatch } from '@tiptap/core'
 import { InputRule, mergeAttributes, Node } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import katex, { type KatexOptions } from 'katex'
@@ -66,6 +67,28 @@ declare module '@tiptap/core' {
 }
 
 /**
+ * A negative lookbehind would crash old WebKit, and a consuming group like `(^|[^$])`
+ * would get replaced along with the math, so reject the preceding `$` in code instead.
+ */
+const findInlineMath = (text: string): InputRuleMatch | null => {
+  const pattern = /\$\$([^$\n]+?)\$\$(?!\$)/g
+
+  let match = pattern.exec(text)
+
+  while (match !== null) {
+    if (match.index === 0 || text[match.index - 1] !== '$') {
+      return { index: match.index, text: match[0], data: { latex: match[1] } }
+    }
+
+    // A valid match can start inside a rejected one, at its trailing `$$`.
+    pattern.lastIndex = match.index + 1
+    match = pattern.exec(text)
+  }
+
+  return null
+}
+
+/**
  * InlineMath is a Tiptap extension for rendering inline mathematical expressions using KaTeX.
  * It allows users to insert LaTeX formatted math expressions inline within text.
  * It supports rendering, input rules for LaTeX syntax, and click handling for interaction.
@@ -119,10 +142,10 @@ export const InlineMath = Node.create<InlineMathOptions>({
     return {
       insertInlineMath:
         options =>
-        ({ editor, tr }) => {
+        ({ tr }) => {
           const latex = options.latex
 
-          const from = options?.pos ?? editor.state.selection.from
+          const from = options?.pos ?? tr.selection.from
 
           if (!latex) {
             return false
@@ -134,9 +157,9 @@ export const InlineMath = Node.create<InlineMathOptions>({
 
       deleteInlineMath:
         options =>
-        ({ editor, tr }) => {
-          const pos = options?.pos ?? editor.state.selection.$from.pos
-          const node = editor.state.doc.nodeAt(pos)
+        ({ tr }) => {
+          const pos = options?.pos ?? tr.selection.from
+          const node = tr.doc.nodeAt(pos)
 
           if (!node || node.type.name !== this.name) {
             return false
@@ -148,15 +171,10 @@ export const InlineMath = Node.create<InlineMathOptions>({
 
       updateInlineMath:
         options =>
-        ({ editor, tr }) => {
+        ({ tr }) => {
           const latex = options?.latex
-          let pos = options?.pos
-
-          if (pos === undefined) {
-            pos = editor.state.selection.$from.pos
-          }
-
-          const node = editor.state.doc.nodeAt(pos)
+          const pos = options?.pos ?? tr.selection.from
+          const node = tr.doc.nodeAt(pos)
 
           if (!node || node.type.name !== this.name) {
             return false
@@ -220,9 +238,14 @@ export const InlineMath = Node.create<InlineMathOptions>({
   addInputRules() {
     return [
       new InputRule({
-        find: /(?<!\$)(\$\$([^$\n]+?)\$\$)(?!\$)/,
+        find: findInlineMath,
         handler: ({ state, range, match }) => {
-          const latex = match[2]
+          const latex = match.data?.latex
+
+          if (typeof latex !== 'string') {
+            return null
+          }
+
           const { tr } = state
           const start = range.from
           const end = range.to
