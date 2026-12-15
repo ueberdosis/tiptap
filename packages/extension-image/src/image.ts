@@ -137,13 +137,13 @@ export const Image = Node.create<ImageOptions>({
     return helpers.createNode('image', {
       src: token.href,
       title: token.title,
-      alt: token.text,
+      alt: token.text?.replace(/\\([\\[\]])/g, '$1'),
     })
   },
 
   renderMarkdown: node => {
     const src = node.attrs?.src ?? ''
-    const alt = String(node.attrs?.alt ?? '').replace(/[[\]]/g, '\\$&')
+    const alt = String(node.attrs?.alt ?? '').replace(/[\\[\]]/g, '\\$&')
     const title = String(node.attrs?.title ?? '').replace(/["\\]/g, '\\$&')
 
     return title ? `![${alt}](${src} "${title}")` : `![${alt}](${src})`
