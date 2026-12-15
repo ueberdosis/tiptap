@@ -75,8 +75,8 @@ export type MarkdownExtensionOptions = {
 
   /**
    * Use a custom version of `marked` for markdown parsing and serialization.
-   * Defaults to a private `Marked` instance, so configuration applied to the
-   * global `marked` export is only picked up when it is passed here.
+   * By default, each editor gets a callable parser initialized with the current
+   * global `marked` settings. A supplied parser is used directly.
    */
   marked?: MarkdownMarkedInstance
 
