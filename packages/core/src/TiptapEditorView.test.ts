@@ -2,12 +2,14 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { Plugin } from '@tiptap/pm/state'
+import type { DirectEditorProps } from '@tiptap/pm/view'
 import { expect, it, vi } from 'vite-plus/test'
 
 import { Editor } from './Editor.js'
 
-function createEditor(onDestroy: () => void) {
+function createEditor(onDestroy: () => void, editorProps: Partial<DirectEditorProps> = {}) {
   return new Editor({
+    editorProps,
     extensions: [
       Document,
       Text,
@@ -64,6 +66,34 @@ it('renders edits made while clearing node views and filters transactions as usu
     expect(editor.view.dom.textContent).toBe('abc')
     expect(transactions).toEqual(['ab', 'abc'])
     expect(updates).toEqual([['a', 'abc', 'abc']])
+  } finally {
+    editor.destroy()
+  }
+})
+
+it('preserves consecutive edits from a custom dispatchTransaction during node view teardown', () => {
+  const destroy = vi.fn()
+  const editor = createEditor(destroy, {
+    dispatchTransaction(tr) {
+      this.updateState(this.state.apply(tr))
+    },
+  })
+  const { view } = editor
+
+  try {
+    editor.commands.setContent('<p>a</p><p>x</p>')
+    for (const edits of ['bc', 'de']) {
+      destroy.mockImplementationOnce(() => {
+        for (const text of edits) {
+          const { state } = view
+          view.dispatch(state.tr.insertText(text, state.doc.firstChild!.nodeSize - 1))
+        }
+      })
+    }
+    editor.clearNodeViews()
+
+    expect(view.state.doc.textContent).toBe('abcdex')
+    expect(view.dom.textContent).toBe('abcdex')
   } finally {
     editor.destroy()
   }
