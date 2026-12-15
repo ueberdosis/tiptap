@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Editor } from '@tiptap/core'
 
-test('preserves HTML comments in headings after an update', async ({ page }) => {
+test('preserves checklist text and heading comments', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
 
@@ -10,6 +10,9 @@ test('preserves HTML comments in headings after an update', async ({ page }) => 
 
   const heading = page.locator('.tiptap h2').filter({ hasText: 'Week of' })
   await expect(heading).toHaveText('Week of <!-- date -->')
+  await expect(
+    page.getByRole('checkbox', { name: 'Task item checkbox for Buy milk' }),
+  ).toBeVisible()
 
   await page.locator('.tiptap').evaluate(element => {
     const { editor } = element as HTMLElement & { editor: Editor }
