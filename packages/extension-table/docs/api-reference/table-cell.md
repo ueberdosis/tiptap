@@ -1,46 +1,43 @@
 ---
-description: The TableCell node, its attributes and its options.
+description: The options and attributes of the TableCell node.
 ---
 
 # TableCell
 
-TableCell is the node for an ordinary cell of a table. It holds paragraphs and other blocks.
+TableCell is the node for an ordinary cell. It holds the content of the cell and renders as `<td>`.
 
 ## Import
 
-[TableKit](./table-kit.md) adds TableCell together with the other table nodes, and [Install tables](../install.md) shows how. To register it alone, import it from its own entry point:
+[`TableKit`](./table-kit.md) adds `TableCell` together with the other table nodes. To register it on its own, import it from its entry point:
 
 ```ts
 import { TableCell } from '@tiptap/extension-table/cell'
 ```
 
-The node is named `tableCell` and renders as `<td>`. Its content is `block+`. When the editor reads an empty `<td></td>`, it fills the cell with an empty paragraph. Header cells are a node of their own, [TableHeader](./table-header.md), with the same attributes and options.
+A cell holds one or more blocks. [TableHeader](./table-header.md) has the same attributes and options and renders as `<th>`.
 
 ## Attributes
 
-| Attribute         | Type                                       | Default | HTML                                                                       | Description                                                                                                                                                                                 |
-| ----------------- | ------------------------------------------ | ------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `colspan`         | `number`                                   | `1`     | `colspan`, left out when `1`                                               | How many columns the cell spans. See [Merge and split](../cells/merge-and-split.md#merge-cells)                                                                                             |
-| `rowspan`         | `number`                                   | `1`     | `rowspan`, left out when `1`                                               | How many rows the cell spans                                                                                                                                                                |
-| `colwidth`        | `number[] \| null`                         | `null`  | `colwidth`, comma separated                                                | The width in pixels of each column the cell spans. In a table with a [width in percent](../size/widths.md#give-a-table-a-width-in-percent), its proportion. See [Widths](../size/widths.md) |
-| `align`           | `'left' \| 'center' \| 'right' \| null`    | `null`  | `text-align` in the `style`                                                | The text alignment. See [Cell attributes](../cells/attributes.md)                                                                                                                           |
-| `verticalAlign`   | `'top' \| 'middle' \| 'bottom' \| null`    | `null`  | `vertical-align` in the `style`                                            | Where the content sits in the height of the row. See [Cell attributes](../cells/attributes.md#vertical-alignment)                                                                           |
-| `backgroundColor` | `string \| null`                           | `null`  | `background-color` or `background` in the `style`                          | A CSS color. See [Background color](../cells/attributes.md#background-color)                                                                                                                |
-| `padding`         | `{ top?, right?, bottom?, left? } \| null` | `null`  | `--tt-table-cell-padding-top`, `-right`, `-bottom`, `-left` in the `style` | The cell's own padding per side, in pixels. See [Cell padding](../cells/padding.md)                                                                                                         |
-| `borders`         | `{ top?, bottom?, start?, end? } \| null`  | `null`  | `--tt-table-cell-border-top` and so on, in the `style`                     | The cell's own borders as CSS border shorthands. See [Borders](../cells/borders.md)                                                                                                         |
+Set an attribute with the command linked in the description, or with `updateAttributes('tableCell', { ... })`.
+
+| Attribute         | Type                                       | Default | Description                                                                                                                                                                          | HTML                                                                                     |
+| ----------------- | ------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `colspan`         | `number`                                   | `1`     | The number of columns the cell spans. See [Merge and split cells](../cells/merge-and-split.md)                                                                                       | `colspan`, left out when it is `1`                                                       |
+| `rowspan`         | `number`                                   | `1`     | The number of rows the cell spans. See [Merge and split cells](../cells/merge-and-split.md)                                                                                          | `rowspan`, left out when it is `1`                                                       |
+| `colwidth`        | `number[] \| null`                         | `null`  | The width of each column the cell spans, in pixels, or `null` for none. In a table with a width in percent, the numbers are shares. See [Table and column widths](../size/widths.md) | `colwidth`, comma separated                                                              |
+| `align`           | `'left' \| 'center' \| 'right' \| null`    | `null`  | The alignment of the text. See [Cell attributes](../cells/attributes.md#commands)                                                                                                    | `text-align` in the `style`                                                              |
+| `verticalAlign`   | `'top' \| 'middle' \| 'bottom' \| null`    | `null`  | Where the content sits in the height of the row. See [Cell attributes](../cells/attributes.md#commands)                                                                              | `vertical-align` in the `style`                                                          |
+| `backgroundColor` | `string \| null`                           | `null`  | A CSS color for the background of the cell. See [Cell attributes](../cells/attributes.md#commands)                                                                                   | `background-color` in the `style`                                                        |
+| `padding`         | `{ top?, right?, bottom?, left? } \| null` | `null`  | The padding of the cell per side, in pixels. See [Cell padding](../cells/padding.md#commands)                                                                                        | `--tt-table-cell-padding-top`, `--tt-table-cell-padding-right` and so on, in the `style` |
+| `borders`         | `{ top?, bottom?, start?, end? } \| null`  | `null`  | The borders of the cell as CSS border shorthands. See [Borders](../cells/borders.md#commands)                                                                                        | `--tt-table-cell-border-top`, `--tt-table-cell-border-start` and so on, in the `style`   |
+
+To store an attribute of your own, see [Custom cell attributes](../cells/custom-attributes.md).
 
 ## Options
 
 Pass options under `tableCell` in `TableKit.configure()`, or to `TableCell.configure()`.
 
-| Option            | Type                  | Default | Description                                                                                                                                                                                                        |
-| ----------------- | --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `HTMLAttributes`  | `Record<string, any>` | `{}`    | Attributes for every `<td>` element, such as a class                                                                                                                                                               |
-| `clipToRowHeight` | `boolean`             | `false` | Wraps the content of each cell in `<div data-tt-cell-content>`, which cuts off content that does not fit in an exact row. A cell that spans rows is not cut off. See [Clipped content](../size/clipped-content.md) |
-
-## See also
-
-Related pages:
-
-- [Table](./table.md) for the table node and the commands.
-- [Add an attribute](../cells/custom-attributes.md#add-an-attribute) to store more on a cell.
+| Option            | Type                  | Default | Description                                                                                                                                                                                                   |
+| ----------------- | --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HTMLAttributes`  | `Record<string, any>` | `{}`    | Attributes for the `<td>` element, in the editor and in `getHTML()`                                                                                                                                           |
+| `clipToRowHeight` | `boolean`             | `false` | Wraps the content of the cell, so a row with an exact height cuts off what does not fit. A cell that spans rows is not cut off. See [Content taller than its row](../size/clipped-content.md#cut-off-content) |

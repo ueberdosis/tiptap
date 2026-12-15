@@ -1,39 +1,40 @@
 ---
-description: The TableRow node, its row height attribute and its options.
+description: The options and the attribute of the TableRow node.
 ---
 
 # TableRow
 
-TableRow is the node for a row of a table. It holds the cells and header cells of the row.
+TableRow is the node for one row of a table. It holds the cells of the row and renders as `<tr>`.
 
 ## Import
 
-[TableKit](./table-kit.md) adds TableRow together with the other table nodes, and [Install tables](../install.md) shows how. To register it alone, import it from its own entry point:
+[`TableKit`](./table-kit.md) adds `TableRow` together with the other table nodes. To register it on its own, import it from its entry point:
 
 ```ts
 import { TableRow } from '@tiptap/extension-table/row'
 ```
 
-The node is named `tableRow` and renders as `<tr>`. Its content is `(tableCell | tableHeader)*`, so a row holds cells and header cells in any order. To allow only ordinary cells, see [Tables without header cells](../cells/header-cells.md#tables-without-header-cells).
+A row holds ordinary cells and header cells in any order.
 
 ## Attributes
 
-| Attribute   | Type                                                                        | Default | HTML                                                                                            | Description                                                                  |
-| ----------- | --------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `rowHeight` | `{ rule: 'auto' } \| { rule: 'atLeast' \| 'exact', value: number } \| null` | `null`  | `data-tt-height-rule` on `<tr>`, plus `height` and `--tt-table-row-exact-height` in its `style` | The row's height in pixels, with its rule. See [Heights](../size/heights.md) |
+| Attribute   | Type                | Default | Description                                                                                                       | HTML                                                                                                              |
+| ----------- | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `rowHeight` | `RowHeight \| null` | `null`  | The height of the row, or `null` when the row sets none. See [Heights](../size/heights.md#set-or-remove-a-height) | `data-tt-height-rule` and a `style` with `height` and `--tt-table-row-exact-height` on `<tr>`, only with a height |
+
+`RowHeight` is one of these:
+
+| Value                                | The row                                                                                                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ rule: 'auto' }`                   | Is as tall as its content                                                                                                                                 |
+| `{ rule: 'atLeast', value: number }` | Is at least `value` pixels tall, and taller when the content needs it                                                                                     |
+| `{ rule: 'exact', value: number }`   | Is exactly `value` pixels tall and cuts off the rest, with [`clipToRowHeight`](../size/clipped-content.md) on. Without it, the row grows with its content |
 
 ## Options
 
 Pass options under `tableRow` in `TableKit.configure()`, or to `TableRow.configure()`.
 
-| Option           | Type                  | Default | Description                                                                      |
-| ---------------- | --------------------- | ------- | -------------------------------------------------------------------------------- |
-| `HTMLAttributes` | `Record<string, any>` | `{}`    | Attributes for every `<tr>` element, such as a class                             |
-| `wordClipboard`  | `boolean`             | `false` | Writes Word's exact row rule into copied HTML. See [Heights](../size/heights.md) |
-
-## See also
-
-Related pages:
-
-- [Table](./table.md) for the table node and the commands.
-- [Add and delete rows and columns](../rows-and-columns/add-and-delete.md) for the commands that work on rows.
+| Option           | Type                  | Default | Description                                                                                                                                                  |
+| ---------------- | --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `HTMLAttributes` | `Record<string, any>` | `{}`    | Attributes for the `<tr>` element, in the editor and in `getHTML()`                                                                                          |
+| `wordClipboard`  | `boolean`             | `false` | Marks exact rows in the HTML the editor copies, so Word pastes them as exact rows. See [Copy exact rows to Word](../size/heights.md#copy-exact-rows-to-word) |
