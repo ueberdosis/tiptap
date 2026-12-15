@@ -43,4 +43,4 @@ Pass options under `tableCell` in `TableKit.configure()`, or to `TableCell.confi
 Related pages:
 
 - [Table](./table.md) for the table node and the commands.
-- [Add your own attribute](../cells/attributes.md#add-your-own-attribute) to store more on a cell.
+- [Add your own attribute](../cells/custom-attributes.md#add-your-own-attribute) to store more on a cell.

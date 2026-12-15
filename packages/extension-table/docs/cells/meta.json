@@ -1,4 +1,12 @@
 {
   "title": "Cells",
-  "pages": ["select", "merge-and-split", "header-cells", "attributes", "padding", "borders"]
+  "pages": [
+    "select",
+    "merge-and-split",
+    "header-cells",
+    "attributes",
+    "custom-attributes",
+    "padding",
+    "borders"
+  ]
 }

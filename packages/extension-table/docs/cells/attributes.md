@@ -4,7 +4,7 @@ description: Align the content of table cells, give them a background color, cha
 
 # Cell attributes
 
-A cell stores settings such as its text alignment and background color as attributes, and you change them with a command on the selected cells. You can also add attributes of your own.
+A cell, header cells included, stores settings such as its text alignment and background color as attributes, and you change them with a command on the selected cells. You can add attributes of your own too.
 
 This demo sets the alignment and background color of cells:
 
@@ -12,13 +12,13 @@ This demo sets the alignment and background color of cells:
 
 ## Align text in a cell
 
-To align the text of the selected cells, set the `align` attribute to `'left'`, `'center'` or `'right'`. `editor` is the editor of the [complete example](../install.md#complete-example):
+To align the text of the selected cells, set the `align` attribute to `'left'`, `'center'` or `'right'`.:
 
 ```ts
 editor.chain().focus().setCellAttribute('align', 'center').run()
 ```
 
-Setting `align` to `null` removes it, so the cell takes the alignment of your stylesheet again. Header cells have the same attributes as other cells, so everything on this page works on both.
+Setting `align` to `null` removes it, so the cell takes the alignment of your stylesheet again.
 
 ## Align content vertically
 
@@ -32,13 +32,13 @@ Setting `verticalAlign` to `null` removes it, so your stylesheet decides.
 
 ## Give a cell a background color
 
-To color the selected cells, set `backgroundColor` to any CSS color:
+To color the selected cells, set `backgroundColor` to a CSS color:
 
 ```ts
 editor.chain().focus().setCellAttribute('backgroundColor', '#fef3c7').run()
 ```
 
-Setting `backgroundColor` to `null` removes the color. When the editor reads HTML, it takes the color from the cell's `style` and keeps it as written.
+Setting `backgroundColor` to `null` removes the color.
 
 ## Set several attributes at once
 
@@ -48,40 +48,13 @@ To change more than one attribute in a single undo step, pass them all to `setCe
 editor.chain().focus().setCellAttributes({ align: 'right', backgroundColor: '#fef3c7' }).run()
 ```
 
-Both commands act on every cell of a cell selection, or on the cell that holds the cursor. A cell skips an attribute it does not define, so a misspelled name changes nothing and raises no error.
+Both commands act on the selected cells, or on the cell that holds the cursor. A misspelled attribute name changes nothing and raises no error.
 
-To reset an attribute to its default, pass `undefined`. With `setCellAttributes()`, `null` resets too. With `setCellAttribute()`, `null` is stored as it is, which matters only for an attribute whose default is not `null`. For `colspan` and `rowspan`, `null` sets `1`, since they are counts.
-
-## Add your own attribute
-
-To store more on a cell, such as a status, extend `TableCell` with the attribute and turn off the original cell in `TableKit`. Spread `this.parent?.()` to keep the attributes the cell already has:
-
-```ts
-import { TableCell, TableKit } from '@tiptap/extension-table'
-
-const CustomTableCell = TableCell.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      status: {
-        default: null,
-        parseHTML: element => element.getAttribute('data-status'),
-        renderHTML: attributes => (attributes.status ? { 'data-status': attributes.status } : {}),
-      },
-    }
-  },
-})
-
-const extensions = [TableKit.configure({ tableCell: false }), CustomTableCell]
-```
-
-The cell now writes `<td data-status="done">` and reads the attribute back from HTML. `setCellAttribute('status', 'done')` sets it.
-
-Header cells are a node of their own, so they have the attribute only when you extend `TableHeader` the same way and set `tableHeader: false`. Until then, the commands skip them.
+To remove a value again, pass `null`. To store your own attributes too, see [Custom cell attributes](./custom-attributes.md).
 
 ## Commands
 
-Both commands act on the selected cells.
+Both commands act on the selected cells, as the sections above show.
 
 ### setCellAttribute()
 

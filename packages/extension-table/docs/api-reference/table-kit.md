@@ -49,7 +49,7 @@ const CustomTableCell = TableCell.extend({
 extensions: [TableKit.configure({ tableCell: false }), CustomTableCell]
 ```
 
-[Add your own attribute](../cells/attributes.md#add-your-own-attribute) has the complete example, with the HTML it reads and writes.
+[Add your own attribute](../cells/custom-attributes.md#add-your-own-attribute) has the complete example, with the HTML it reads and writes.
 
 ## Entry points
 
