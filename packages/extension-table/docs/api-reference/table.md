@@ -67,10 +67,10 @@ Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or
 | `goToNextCell()`             | Moves the cursor to the next cell                                  | [Add and delete](../rows-and-columns/add-and-delete.md#gotonextcell)            |
 | `goToPreviousCell()`         | Moves the cursor to the previous cell                              | [Add and delete](../rows-and-columns/add-and-delete.md#gotopreviouscell)        |
 | `sortByColumn()`             | Sorts the rows by the text in one column                           | [Sort](../rows-and-columns/sort.md#sortbycolumn)                                |
-| `moveRow()`                  | Moves a row to another index                                       | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#moverow)         |
-| `moveColumn()`               | Moves a column to another index                                    | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#movecolumn)      |
-| `duplicateRow()`             | Inserts a copy of a row after it                                   | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicaterow)    |
-| `duplicateColumn()`          | Inserts a copy of a column after it                                | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicatecolumn) |
+| `moveRow()`                  | Moves a row to another index                                       | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#move-a-row-or-column)         |
+| `moveColumn()`               | Moves a column to another index                                    | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#move-a-row-or-column)      |
+| `duplicateRow()`             | Inserts a copy of a row after it                                   | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column)    |
+| `duplicateColumn()`          | Inserts a copy of a column after it                                | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#duplicate-a-row-or-column) |
 | `toggleHeaderRow()`          | Turns the first row into header cells, or back                     | [Header cells](../cells/header-cells.md#toggleheaderrow)                        |
 | `toggleHeaderColumn()`       | Turns the first column into header cells, or back                  | [Header cells](../cells/header-cells.md#toggleheadercolumn)                     |
 | `toggleHeaderCell()`         | Turns the selected cells into header cells, or back                | [Header cells](../cells/header-cells.md#toggleheadercell)                       |
