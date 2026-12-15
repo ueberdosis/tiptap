@@ -77,7 +77,7 @@ These attributes hold the sizes:
 | --------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `colwidth`      | Cell  | A list with the width in pixels of each column the cell covers, or `null`. With a `relativeWidth`, the numbers are shares of the table width, not pixels |
 | `rowHeight`     | Row   | A rule and a height in pixels, or `null`. [Heights](../size/heights.md) lists the rules                                                                  |
-| `relativeWidth` | Table | The [width in percent](../size/widths.md#give-a-table-a-width-in-percent) of its container, such as `60`, or `null`                                      |
+| `relativeWidth` | Table | The [width in percent](../size/widths.md#width-in-percent) of its container, such as `60`, or `null`                                                     |
 
 ## HTML
 

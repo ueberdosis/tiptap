@@ -37,11 +37,11 @@ To show the current height in a toolbar, read it from the row with the cursor:
 const { rowHeight } = editor.getAttributes('tableRow')
 ```
 
-When the user pastes rows into an existing table, the pasted rows lose their heights. To set heights in CSS instead, see [Advanced table styles](../guides/advanced-styles.md#give-rows-a-height-in-a-stylesheet).
+When the user pastes rows into an existing table, the pasted rows lose their heights. To set heights in CSS instead, see [Advanced table styles](../guides/advanced-styles.md#row-heights).
 
 ## Resize by dragging
 
-To let the user drag the bottom edge of a row, set the table option `rowResizable` to `true`. The handle is visible only with the CSS of the [complete stylesheet](../guides/style.md#a-complete-stylesheet):
+To let the user drag the bottom edge of a row, set the table option `rowResizable` to `true`. The handle is visible only with the CSS of the [complete stylesheet](../guides/style.md#complete-stylesheet):
 
 ```ts
 TableKit.configure({
