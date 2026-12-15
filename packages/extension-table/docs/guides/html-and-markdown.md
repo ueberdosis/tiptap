@@ -58,9 +58,14 @@ In `getHTML()`, a cell with a stored width has a `colwidth` attribute, and the t
 </table>
 ```
 
-In a table without a width in percent, the table's style is `width` when every column has a stored width, and `min-width` otherwise. A column without a stored width writes `min-width` instead of `width` on its `<col>`.
+In a table without a width in percent, a column without a stored width writes `min-width` instead of `width` on its `<col>`. The table then has `min-width` in its style too, instead of `width`.
 
-The editor reads a cell's width from `colwidth`, such as `colwidth="180,120"`. A cell without one takes the `width` attribute of the `<col>` of each column it covers, such as `<col width="180">`, so HTML from other tools keeps its widths, also in tables with merged cells. The `style` of a `<col>` is for the browser only, and the editor does not read it.
+The editor reads a cell's width from the first of these it finds:
+
+1. The `colwidth` attribute of the cell, such as `colwidth="180,120"` for a cell across two columns.
+2. The `width` attribute of the `<col>` of each column the cell covers, such as `<col width="180">`. So HTML from other tools keeps its widths, also in tables with merged cells.
+
+The `style` of a `<col>` is for the browser only, and the editor does not read it.
 
 ### Tables with a width in percent
 
@@ -87,7 +92,7 @@ The editor reads the percentage from `style="width: 60%"` or `width="60%"` on th
 
 ## Heights in HTML
 
-A row with a height has its rule in `data-tt-height-rule` and the height in its inline style. The style also sets `--tt-table-row-exact-height`, which holds the height of an exact row and which [cell clipping](../size/clipped-content.md) reads. For the other rules it is `none`, so the row is never cut off:
+A row with a height has its rule in `data-tt-height-rule` and the height in its inline style:
 
 ```html
 <tr data-tt-height-rule="atLeast" style="height: 60px; --tt-table-row-exact-height: none;"></tr>
@@ -95,15 +100,25 @@ A row with a height has its rule in `data-tt-height-rule` and the height in its 
 <tr data-tt-height-rule="auto" style="height: auto; --tt-table-row-exact-height: none;"></tr>
 ```
 
-A row without a height is a plain `<tr>`. With `clipToRowHeight` on, it is `<tr style="--tt-table-row-exact-height: initial;">`, so a table nested in an exact row is not cut off to the outer row. A [table style's exact height](./style.md#give-rows-a-height-in-a-stylesheet) still applies to it.
+`--tt-table-row-exact-height` holds the height of an exact row, which [cell clipping](../size/clipped-content.md) reads. For the other rules it is `none`, so the row is never cut off.
 
-The editor reads the rule from `data-tt-height-rule`, or from `mso-height-rule: exactly` in the row's style, which is how Word writes an exact row. A height without a rule is `atLeast`, which is how CSS treats the height of a `<tr>`, so HTML from other tools keeps its heights as minimum heights.
+A row without a height is a plain `<tr>`. With `clipToRowHeight` on, it is `<tr style="--tt-table-row-exact-height: initial;">`, so a table nested in an exact row is not cut off to the outer row. An [exact height from your stylesheet](./advanced-styles.md#give-rows-a-height-in-a-stylesheet) still applies to it.
 
-The editor reads pixels, points, inches, centimeters and millimeters, and stores the height in pixels. A height in another unit, such as `2em`, gives the row `null`.
+### Heights the editor reads
 
-A table pasted as a new block keeps its row heights. A table pasted into an existing table loses them. The editor fills the existing cells with the pasted content and leaves out the pasted rows' heights, also for rows it adds to fit the paste.
+| In the HTML                                                             | The row gets                                                                                                   |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `data-tt-height-rule` with a height, or `auto` without one              | That rule                                                                                                      |
+| `mso-height-rule: exactly` and a height in the style, as Word writes it | An exact height                                                                                                |
+| A height without a rule                                                 | `atLeast`, as CSS treats the height of a `<tr>`, so HTML from other tools keeps its heights as minimum heights |
+| A height in pixels, points, inches, centimeters or millimeters          | The height in pixels                                                                                           |
+| A height in another unit, such as `2em`                                 | `null`                                                                                                         |
 
-Word pastes a row from the clipboard as an exact row only when the row has `mso-height-rule: exactly`. Turn on the `wordClipboard` option of the table row to write it on each exact row of the HTML the editor copies. `getHTML()` does not have it.
+A table pasted as a new block keeps its row heights. A table pasted into an existing table loses them, because the editor fills the existing cells with the pasted content. Rows it adds to fit the paste get no height either.
+
+### Copy exact rows to Word
+
+Word pastes a row as an exact row only when the row has `mso-height-rule: exactly`. Turn on the `wordClipboard` option of the table row to write it on each exact row of the HTML the editor copies. `getHTML()` does not have it:
 
 ```ts
 TableKit.configure({
@@ -111,7 +126,13 @@ TableKit.configure({
 })
 ```
 
-The option sets the editor's `clipboardSerializer`, and ProseMirror uses only the first one it finds, also when the user copies a paragraph. A `clipboardSerializer` in `editorProps` or in an Extension with a higher priority turns the Word rule off. One in an Extension with a lower priority is not used while the option is on.
+The option sets the editor's `clipboardSerializer`, the function that turns copied content into HTML. ProseMirror, the library Tiptap is built on, uses only the first one it finds, also when the user copies a paragraph. So the option conflicts with a `clipboardSerializer` of your own:
+
+| Your `clipboardSerializer` is in    | What happens                             |
+| ----------------------------------- | ---------------------------------------- |
+| `editorProps`                       | Yours runs, and the Word rule is off     |
+| An extension with a higher priority | Yours runs, and the Word rule is off     |
+| An extension with a lower priority  | Yours is not used while the option is on |
 
 ## The wrapper in saved HTML
 
@@ -123,13 +144,25 @@ TableKit.configure({
 })
 ```
 
-With it, `getHTML()` returns each table inside `<div class="tableWrapper">`, and the CSS for the wrapper works in the editor and on the page. The rules for the outer borders of a table need other selectors on the page. [Borders in HTML](../cells/borders.md#borders-in-html) has them. Reading HTML ignores the wrapper. With `View: null`, the editor renders tables with `renderHTML` as well, so there `renderWrapper` also decides whether the editor has the wrapper.
+With it, `getHTML()` returns each table inside `<div class="tableWrapper">`, and the CSS for the wrapper works in the editor and on the page. Reading HTML ignores the wrapper.
+
+The rules for the outer borders of a table need other selectors on the page. [Borders in HTML](../cells/borders.md#borders-in-html) has them.
+
+With `View: null`, the editor renders tables with `renderHTML` as well, so there `renderWrapper` also decides whether the editor has the wrapper.
 
 ## Repair a broken table
 
 A table is broken when its rows cover different numbers of columns, or a merged cell spans past the end of the table. After each change to a table, such as typing in it, the editor repairs that table by adding the missing cells and shortening the spans.
 
-Content you load with `setContent()` in a mounted editor is repaired right away, because loading it is a change. A table in the `content` you create the editor with stays as it is until the user changes it, and so does content you load into an editor that has never been mounted, such as a headless one. To repair it at once, call `fixTables()` right after you create the editor or load the content. It takes no arguments and returns `true`, also when nothing needed repair.
+When the editor repairs content you load depends on how you load it:
+
+| You load the content                                          | The editor repairs it              |
+| ------------------------------------------------------------- | ---------------------------------- |
+| With `setContent()` in a mounted editor                       | Right away, because it is a change |
+| As the `content` you create the editor with                   | When the user changes that table   |
+| Into an editor that was never mounted, such as a headless one | Not on its own                     |
+
+In the last two cases, call `fixTables()` right after you create the editor or load the content to repair it at once:
 
 ```ts
 const editor = new Editor({
@@ -140,22 +173,31 @@ const editor = new Editor({
 editor.commands.fixTables()
 ```
 
-`html` stands for the HTML you load. The imports are the ones of the [complete example](../install.md#complete-example).
+`html` stands for the HTML you load. The imports are the ones of the [complete example](../install.md#complete-example). `fixTables()` takes no arguments and returns `true`, also when nothing needed repair.
 
 ## Markdown
 
 With the [Markdown](/editor/markdown) extension, tables are read from and written to GitHub Flavored Markdown tables. A Markdown table has a header row and plain cells, so writing a table changes some content, as this table shows:
 
-| Editor table                                                                      | In Markdown                                                                                                                                                                                                                                                                                                                           |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Header cells                                                                      | When the first row has at least one header cell, the whole first row becomes the Markdown header row. A header column has a header cell in the first row too, so its first row becomes the header row as well. Header cells in other rows become ordinary cells. A table whose first row has no header cell gets an empty header row. |
-| Alignment (`align`)                                                               | Kept, taken from the first cell of the column that has one.                                                                                                                                                                                                                                                                           |
-| Cell with several paragraphs or line breaks                                       | One line, with `<br>` between the lines. Reading restores the breaks in the browser. On a server without `DOMParser`, `<br>` stays text.                                                                                                                                                                                              |
-| Merged cell                                                                       | One ordinary cell, so cells after it move to the left. Rows with fewer cells are padded with empty ones.                                                                                                                                                                                                                              |
-| Pipe character in a cell                                                          | Written as `\|`.                                                                                                                                                                                                                                                                                                                      |
-| Several spaces in a row                                                           | One space, also inside inline code. Spaces at the start and end of a cell are left out.                                                                                                                                                                                                                                               |
-| Formatting Markdown has no syntax for                                             | Left out, such as a text color. The text stays.                                                                                                                                                                                                                                                                                       |
-| Row heights, column widths and the width of the table in percent                  | Left out.                                                                                                                                                                                                                                                                                                                             |
-| `verticalAlign`, `backgroundColor`, `padding`, `borders`, `colspan` and `rowspan` | Left out.                                                                                                                                                                                                                                                                                                                             |
+| Editor table                                                                      | In Markdown                                                                                                                              |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Header cells                                                                      | Kept as a whole [header row](#header-cells-in-markdown) when the first row has one. Header cells in other rows become ordinary cells.    |
+| Alignment (`align`)                                                               | Kept, taken from the first cell of the column that has one.                                                                              |
+| Cell with several paragraphs or line breaks                                       | One line, with `<br>` between the lines. Reading restores the breaks in the browser. On a server without `DOMParser`, `<br>` stays text. |
+| Merged cell                                                                       | One ordinary cell, so cells after it move to the left. Rows with fewer cells are padded with empty ones.                                 |
+| Pipe character in a cell                                                          | Written as `\|`.                                                                                                                         |
+| Several spaces in a row                                                           | One space, also inside inline code. Spaces at the start and end of a cell are left out.                                                  |
+| Formatting Markdown has no syntax for                                             | Left out, such as a text color. The text stays.                                                                                          |
+| Row heights, column widths and the width of the table in percent                  | Left out.                                                                                                                                |
+| `verticalAlign`, `backgroundColor`, `padding`, `borders`, `colspan` and `rowspan` | Left out.                                                                                                                                |
 
-A Markdown table becomes a table with a header row of `tableHeader` cells.
+### Header cells in Markdown
+
+A Markdown table always has a header row, so what it holds depends on the first row of the editor table:
+
+| The first row has                                   | The Markdown header row                                                     |
+| --------------------------------------------------- | --------------------------------------------------------------------------- |
+| At least one header cell, also from a header column | The whole first row                                                         |
+| No header cell                                      | An empty row added above the table, and the first row stays an ordinary row |
+
+When the editor reads a Markdown table, its header row becomes a row of `tableHeader` cells.

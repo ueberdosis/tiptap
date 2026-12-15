@@ -12,7 +12,7 @@ This demo sets the borders of a table and of single cells:
 
 ## Set the borders of a table
 
-`setTableBorders()` changes the borders of the selected table, or the table around the selection, one side at a time like `setCellBorders()`. `editor` is the editor of the [complete example](../install.md#complete-example):
+`setTableBorders()` sets the borders of the selected table, or of the table around the selection. `editor` is the editor of the [complete example](../install.md#complete-example):
 
 ```ts
 editor
@@ -26,21 +26,48 @@ editor
   .run()
 ```
 
-`top`, `bottom`, `start` and `end` are the outer sides of the table. `start` and `end` follow the direction of the text, so in a left-to-right table `start` is the left side. `insideH` is every line between two rows, and `insideV` every line between two columns.
+The cells show these borders only with the stylesheet of [Style tables](../guides/style.md#padding-and-borders), which reads them. Each key names one part of the table:
 
-A shorthand sets that side, `null` removes it, and a side you leave out stays as the table has it. A side the table has not set falls back to a styling system's border, then to the default of your CSS. `setTableBorders(null)` removes all of the table's borders. The cells show the borders only with the stylesheet of [Style tables](../guides/style.md#padding-and-borders), which reads them. The table stores them in its `borders` attribute, and a cell with borders of its own keeps them.
+| Key             | The border                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| `top`, `bottom` | The top and bottom side of the table                                                               |
+| `start`, `end`  | The outer sides in the direction of the text, so in a left-to-right table `start` is the left side |
+| `insideH`       | Every line between two rows                                                                        |
+| `insideV`       | Every line between two columns                                                                     |
+
+Each side changes on its own:
+
+| You pass              | The side                                                                          |
+| --------------------- | --------------------------------------------------------------------------------- |
+| A border shorthand    | Gets that border                                                                  |
+| `null`                | Loses its border and takes the [next one in the order](#which-border-a-side-gets) |
+| Nothing for that side | Stays as it is                                                                    |
+| `null` for all of it  | `setTableBorders(null)` removes all borders of the table                          |
+
+The table stores its borders in its `borders` attribute, and a cell with borders of its own keeps them.
 
 ## Set the borders of a cell
 
-`setCellBorders()` changes the borders of the selected cells, or of the cell with the cursor, one side at a time:
+`setCellBorders()` sets the borders of the selected cells, or of the cell with the cursor:
 
 ```ts
 editor.chain().focus().setCellBorders({ bottom: '3px double #111827' }).run()
 ```
 
-A shorthand sets that side, `null` removes it so the cell takes the table's border again, and a side you leave out stays as it is. `setCellBorders(null)` removes all of a cell's own borders. The cell stores them in its `borders` attribute.
+It takes `top`, `bottom`, `start` and `end`, and each side changes on its own, as in `setTableBorders()`. A side set to `null` takes the table's border again, and `setCellBorders(null)` removes all of the cell's own borders. The cell stores them in its `borders` attribute.
 
-A border shorthand has a width, a line style and a color, each at most once and in any order, such as `1px solid #d1d5db`. A `var()` can stand for any of them. A value like `banana`, a color function with something other than numbers, colors and keywords in it such as `rgb(banana)`, a color function with missing channels such as `rgb(0 0)`, a width such as `calc(banana)`, or a value with `;`, quotes, braces or a parenthesis that is not closed, is not a border shorthand. The editor checks the value as text, so it gives the same answer in the browser and on a server. Both commands ignore it, so it never removes a side, and return `false` when no side is valid.
+## What counts as a border
+
+A border shorthand has a width, a line style and a color, each at most once and in any order, such as `1px solid #d1d5db`. A `var()` can stand for any of them. These values are not a border shorthand:
+
+| Value                                                            | Example                      |
+| ---------------------------------------------------------------- | ---------------------------- |
+| An unknown word                                                  | `banana`                     |
+| A color function with an unknown word in it, or missing channels | `rgb(banana)`, `rgb(0 0)`    |
+| A width with an unknown word in it                               | `calc(banana)`               |
+| A value with `;`, quotes, braces or a parenthesis left open      | `1px solid red; color: blue` |
+
+Both commands ignore such a value, so it never removes a side, and return `false` when no side is valid. The editor checks the value as text, so the answer is the same in the browser and on a server.
 
 ## Which border a side gets
 
@@ -51,11 +78,17 @@ Each side of a cell takes the first border that is set, in this order:
 3. The border a styling system gives the cell. A styling system is code outside the table extension that gives tables a named look, such as the table styles of a Word document.
 4. The default of your stylesheet.
 
-Two cells next to each other share the line between them, because the stylesheet sets `border-collapse: collapse`. The browser draws the wider of their two borders there, so a cell's own thinner border or `none` loses to its neighbour's. To change a line between two cells, set that side on both cells. To use `insideH` or `insideV` on the table instead, first remove the cells' own borders on that side, because a cell's own border comes first.
+The stylesheet has to read this order, because the extension only stores the values. [Style tables](../guides/style.md#padding-and-borders) has the rules. They tell the edge from the inside by `data-tt-cell-edge`, which the editor sets on each cell on the edge of its table, such as `top start` for the top-left cell.
 
-The stylesheet has to read this order, because the extension only stores the values. To tell the edge from the inside, the editor marks each cell on the edge of its table with `data-tt-cell-edge`, such as `top start` for the top-left cell. [Style tables](../guides/style.md#padding-and-borders) has the rules that use it.
+### Lines between two cells
 
-With [`clipToRowHeight`](../size/clipped-content.md), cells cut off their content at the row height minus `--tt-table-cell-border-block-width`, which your stylesheet sets. A border set with these commands that is wider or narrower than the stylesheet's moves the cut-off line by the difference, unless you update the property too.
+Two cells next to each other share the line between them, because the stylesheet sets `border-collapse: collapse`. The browser draws the wider of their two borders there, so a cell's own thinner border or `none` loses to its neighbor's.
+
+To change such a line, set that side on both cells. To use `insideH` or `insideV` instead, first remove the cells' own borders on that side, because a cell's own border comes first.
+
+### Borders in clipped cells
+
+With [`clipToRowHeight`](../size/clipped-content.md), cells cut off content that is taller than their row. Where they cut depends on `--tt-table-cell-border-block-width`, the border width your stylesheet sets. A border from these commands that is wider or narrower moves the cut-off line by the difference, unless you update the property too.
 
 ## Borders in HTML
 
@@ -79,24 +112,24 @@ Pasted HTML with these properties keeps its borders. When a style sets a side mo
 
 ## Commands
 
-`setTableBorders()` acts on the selected table, or the table around the selection. `setCellBorders()` acts on the selected cells, or the cell around the selection.
+Both commands return `true` when a border changed. An argument takes a border shorthand or `null` per side, as [Set the borders of a table](#set-the-borders-of-a-table) explains.
 
 ### setTableBorders()
 
-Changes the borders of the selected table, or the table around the selection, side by side.
+Changes the borders of the selected table, or of the table around the selection.
 
-| Argument  | Type                                                          | Description                                                                                                                  |
-| --------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `borders` | `{ top?, bottom?, start?, end?, insideH?, insideV? } \| null` | A shorthand sets a side, `null` removes it, a side left out stays. `null` for the whole argument removes the table's borders |
+| Argument  | Type                                                          | Description                                                  |
+| --------- | ------------------------------------------------------------- | ------------------------------------------------------------ |
+| `borders` | `{ top?, bottom?, start?, end?, insideH?, insideV? } \| null` | The sides to change. `null` removes all borders of the table |
 
 Returns `false` outside a table, and when the borders do not change, such as when every side given is invalid.
 
 ### setCellBorders()
 
-Changes the own borders of the selected cells, or of the cell with the cursor, side by side.
+Changes the own borders of the selected cells, or of the cell with the cursor.
 
-| Argument  | Type                                      | Description                                                                                                                     |
-| --------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `borders` | `{ top?, bottom?, start?, end? } \| null` | A shorthand sets a side, `null` removes it, a side left out stays. `null` for the whole argument removes the cell's own borders |
+| Argument  | Type                                      | Description                                                       |
+| --------- | ----------------------------------------- | ----------------------------------------------------------------- |
+| `borders` | `{ top?, bottom?, start?, end? } \| null` | The sides to change. `null` removes all of the cell's own borders |
 
 Returns `false` outside a table, and when no cell's borders change.

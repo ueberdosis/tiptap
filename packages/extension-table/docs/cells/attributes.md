@@ -22,9 +22,7 @@ editor.chain().focus().setCellAttribute('align', 'center').run()
 
 The cell renders the value as an inline `text-align` style, so it shows in `getHTML()` without a stylesheet. Any other value renders nothing.
 
-When the editor reads HTML, it takes the alignment from a `text-align` style on the cell, or from the older `align` attribute, and the style wins.
-
-With the Markdown extension, the alignment of a column in a Markdown table becomes the `align` of its cells, and the other way around.
+When the editor reads HTML, it takes the alignment from a `text-align` style on the cell, or from the older `align` attribute, and the style wins. With the Markdown extension, the alignment of a column in a Markdown table becomes the `align` of its cells, and the other way around.
 
 To show which alignment the cell of the cursor has, such as for a pressed button, ask `isActive()`. Use `'tableHeader'` for header cells:
 
@@ -40,11 +38,11 @@ editor.isActive('tableCell', { align: 'center' })
 editor.chain().focus().setCellAttribute('verticalAlign', 'middle').run()
 ```
 
-The cell renders the value as an inline `vertical-align` style. When the editor reads HTML, it takes the value from a `vertical-align` style, or from the older `valign` attribute that Word's clipboard uses. Word's `center` counts as `'middle'`. When the style holds another value, such as `baseline`, the editor reads `valign` instead, and with neither it leaves the attribute `null`.
-
 The alignment shows only when the row is taller than the content, such as next to a cell with more text or in a row with a height.
 
-A Markdown table has no vertical alignment, so writing one with the Markdown extension drops `verticalAlign`. Only `align` survives a Markdown round trip.
+The cell renders the value as an inline `vertical-align` style. When the editor reads HTML, it takes the value from that style, or from the older `valign` attribute that Word's clipboard uses. It reads `valign` also when the style holds another value, such as `baseline`. Word's `center` counts as `'middle'`.
+
+A Markdown table has no vertical alignment, so the Markdown extension drops `verticalAlign`.
 
 ## Give a cell a background color
 
@@ -55,29 +53,21 @@ editor.chain().focus().setCellAttributes({ backgroundColor: '#fef3c7' }).run()
 editor.chain().focus().setCellAttributes({ backgroundColor: null }).run()
 ```
 
-The cell renders the value as an inline `background-color` style, so it shows in `getHTML()` without a stylesheet. The editor reads the color from that style too and keeps it as written, so `#fde68a` stays a hex color. It also reads the color of a `background` shorthand, such as `#fde68a` in `background: url(a.png) #fde68a`, because the shorthand sets the color too. A shorthand without a color clears it. When the style has `background-color` or `background` more than once, the editor keeps the value a browser would show, except that it does not read CSS comments, so a `;` inside a comment ends the declaration. A value marked `!important` wins over one that is not, and a later value wins over an earlier one. The editor keeps the value without `!important` and renders it without it, so a rule in your stylesheet marked `!important` can override it. A value that is not a valid color is skipped while another value is one. Outside a browser, such as with `generateJSON()` on a server, the DOM library may not know newer colors such as `oklch()`. A single value it does not know is still kept, also inside a `background` shorthand, but next to a color it knows, that color wins.
+The cell renders the value as an inline `background-color` style, so it shows in `getHTML()` without a stylesheet. The command does not check that a string is a color. An empty value, or one with `;`, `{` or `}`, such as `'red; color: blue'`, renders nothing.
 
-An empty value, or one with `;`, `{` or `}`, such as `'red; color: blue'`, renders nothing. Any other string goes into the style as it is, without a check that it is a color.
+### The color in HTML
 
-If your app defines `backgroundColor` with `addGlobalAttributes()`, the built-in attribute now takes precedence on import, because node attributes are registered after global ones. Its `parseHTML` decides the value, and both `renderHTML` functions run. To keep your definition, remove it from `addGlobalAttributes()` and move it into `addAttributes()` of your extended cell and header node, after `...this.parent?.()`:
+When the editor reads HTML, it takes the color from the cell's `style` and keeps it as written, so `#fde68a` stays a hex color. When the style sets the color more than once, the editor keeps the one a browser would show:
 
-```ts
-const CustomTableCell = TableCell.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      backgroundColor: {
-        default: null,
-        parseHTML: element => element.getAttribute('data-background-color'),
-        renderHTML: attributes =>
-          attributes.backgroundColor ? { 'data-background-color': attributes.backgroundColor } : {},
-      },
-    }
-  },
-})
-```
+| The style has                     | The editor                                                                                                           |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| A `background` shorthand          | Reads its color, such as `#fde68a` in `background: url(a.png) #fde68a`. A shorthand without a color clears the color |
+| Several colors                    | Keeps the last one, or the last one marked `!important`                                                              |
+| `!important`                      | Stores and renders the color without it, so a rule in your stylesheet marked `!important` can override it            |
+| A value that is not a valid color | Skips it while another value is one                                                                                  |
+| A comment with a `;` in it        | Ends the declaration at that `;`, unlike a browser, because the editor does not read CSS comments                    |
 
-Extend `TableHeader` the same way, and set `tableCell: false` and `tableHeader: false` in TableKit.
+Outside a browser, such as with `generateJSON()` on a server, the DOM library may not know newer colors such as `oklch()`. The editor still keeps such a color when it is the only one, also inside a `background` shorthand. Next to a color the library knows, that color wins.
 
 ## Ignore a value in pasted HTML
 
@@ -118,12 +108,16 @@ HTML you saved with `getHTML()` loads through the same `parseHTML`, so it loses 
 
 ## Set an attribute on several cells
 
-`setCellAttribute()` sets one attribute and `setCellAttributes()` several in one undo step. Both act on the cell with the cursor, or on every selected cell. In `setCellAttributes()`, `null` resets a value to the default of the attribute. `setCellAttribute()` stores `null` as it is, so an attribute whose default is something else can hold `null`. In both, `colspan` and `rowspan` go back to 1 for `null`. Arrays such as `colwidth` are compared by their content:
+`setCellAttribute()` sets one attribute, and `setCellAttributes()` sets several in one undo step. Both act on the cell with the cursor, or on every selected cell:
 
 ```ts
 editor.chain().focus().setCellAttribute('align', 'right').run()
 editor.chain().focus().setCellAttributes({ align: 'center', backgroundColor: '#fef3c7' }).run()
 ```
+
+Both return `false` when nothing would change, so `editor.can()` disables a button whose value the cell already has. Both skip a name the cell does not have, such as a misspelled `backgroundColour`.
+
+They set these attributes, and other attributes have their own commands:
 
 | Attribute                                                | Set with                                                  |
 | -------------------------------------------------------- | --------------------------------------------------------- |
@@ -132,7 +126,17 @@ editor.chain().focus().setCellAttributes({ align: 'center', backgroundColor: '#f
 | `borders`                                                | [`setCellBorders()`](./borders.md#setcellborders)         |
 | `colspan`, `rowspan`, `colwidth`                         | [Merging](./merge-and-split.md) and resizing, not by hand |
 
-Both commands return `false` outside a table and when nothing would change, so `editor.can()` disables a button whose value the cell already has. Both skip a name the cell does not have, such as a misspelled `backgroundColour`.
+### Reset an attribute
+
+The two commands treat `null` differently, which matters for an attribute whose default is not `null`:
+
+| Value                             | `setCellAttribute()`                | `setCellAttributes()`               |
+| --------------------------------- | ----------------------------------- | ----------------------------------- |
+| `null`                            | Stores `null`                       | Resets the attribute to its default |
+| `null` for `colspan` or `rowspan` | Goes back to 1                      | Goes back to 1                      |
+| `undefined`                       | Resets the attribute to its default | Resets the attribute to its default |
+
+A required attribute has no default, so a reset leaves its value as it is. Both commands still set a new value for it.
 
 ## Add your own attribute
 
@@ -173,19 +177,27 @@ editor.chain().focus().setCellAttribute('status', 'done').run()
 
 Header cells are a node of their own. To give them the attribute too, extend `TableHeader` the same way and set `tableHeader: false`. The data attribute is part of your code, not of the table extension. [Extend an existing extension](/editor/extensions/custom-extensions/extend-existing#attributes) explains `addAttributes()`.
 
-If your extended cell already defines an attribute named `verticalAlign`, yours replaces the built-in one, because it comes after `...this.parent?.()`. Your `parseHTML` and `renderHTML` then decide how it is read and written. Remove yours to use the built-in one, or keep it if it stores other values.
+## Keep an attribute your app already defines
 
-If your app defines `verticalAlign` with `addGlobalAttributes()`, the default and `parseHTML` of the built-in attribute now take precedence, so cells start with `null`. To keep your definition, remove it from `addGlobalAttributes()` and move it into `addAttributes()` of your extended cell and header node, after `...this.parent?.()`:
+An app may define `verticalAlign` or `backgroundColor` itself, from a time before the table extension had them. Where it does that decides which definition counts:
+
+| Your definition is in                   | What happens                                                                                                                                                                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `addAttributes()` of your extended cell | Yours replaces the built-in one, because it comes after `...this.parent?.()`. Remove yours to use the built-in one, or keep it if it stores other values                                                          |
+| `addGlobalAttributes()`                 | The built-in one takes precedence, because node attributes are registered after global ones. New cells start with its default, `null`. In HTML, a value it finds wins over yours. Both `renderHTML` functions run |
+
+To keep a definition from `addGlobalAttributes()`, remove it there and move it into `addAttributes()` of your extended cell and header node:
 
 ```ts
 const CustomTableCell = TableCell.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
-      verticalAlign: {
-        default: 'top',
-        parseHTML: element => element.style.verticalAlign || 'top',
-        renderHTML: attributes => ({ style: `vertical-align: ${attributes.verticalAlign}` }),
+      backgroundColor: {
+        default: null,
+        parseHTML: element => element.getAttribute('data-background-color'),
+        renderHTML: attributes =>
+          attributes.backgroundColor ? { 'data-background-color': attributes.backgroundColor } : {},
       },
     }
   },
@@ -229,27 +241,27 @@ The table then renders with `data-striped`, which your CSS can select. `.tiptap`
 
 ## Commands
 
-Both commands run on the cell of the cursor, or on every selected cell.
+Both commands run on the cell of the cursor, or on every selected cell. They return `true` when a selected cell changed, and `false` in these cases:
+
+- Outside a table.
+- When the cells have none of the attributes you name.
+- When every selected cell has these values already. Values are compared deeply, so setting the same `colwidth` array again returns `false`.
+
+[Reset an attribute](#reset-an-attribute) explains what `null` and `undefined` do.
 
 ### setCellAttribute()
 
-`setCellAttribute()` sets one attribute, as [Set an attribute on several cells](#set-an-attribute-on-several-cells) shows.
+Sets one attribute. See [Set an attribute on several cells](#set-an-attribute-on-several-cells).
 
 | Argument | Type     | Description                                                         |
 | -------- | -------- | ------------------------------------------------------------------- |
 | `name`   | `string` | The name of a cell attribute, such as `align` or one you added      |
 | `value`  | `any`    | The new value. `null` is stored, except for `colspan` and `rowspan` |
 
-`null` is stored as the value, except for `colspan` and `rowspan`, which go back to 1. `undefined` resets an attribute to its default. A required attribute has no default, so a reset leaves its value as it is. A new value for a required attribute is still set.
-
-Returns `true` when a selected cell changed. It returns `false` outside a table, when the cells do not define an attribute with that name, and when every selected cell already has that value. Values are compared deeply, so setting the same `colwidth` array again returns `false`.
-
 ### setCellAttributes()
 
 Sets several attributes in one undo step.
 
-| Argument     | Type                  | Description                                                                                                                                                                                                                               |
-| ------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `attributes` | `Record<string, any>` | Attribute names with their new values. `null` or `undefined` resets a value to its default, such as 1 for `colspan`. Unknown names are skipped. A reset of a required attribute, which has no default, is skipped, but a new value is set |
-
-Returns `false` outside a table, and when every selected cell already has all of these values.
+| Argument     | Type                  | Description                                                                                            |
+| ------------ | --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `attributes` | `Record<string, any>` | Attribute names with their new values. `null` resets a value to its default. Unknown names are skipped |
