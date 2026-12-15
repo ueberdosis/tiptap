@@ -1,5 +1,6 @@
 ---
 description: Install the table package, add TableKit to your editor, and style the table so it shows borders.
+steps: true
 ---
 
 # Install tables
@@ -10,7 +11,7 @@ Install the table package, add `TableKit` to your editor, and give the table a s
 
 `@tiptap/extension-table` is the table package. Its `TableKit` extension adds the four nodes a table is made of, so it is the one extension you register.
 
-1. Install the package:
+1. **Install the package.** Run:
 
    ```bash
    npm install @tiptap/extension-table
@@ -22,8 +23,8 @@ Install the table package, add `TableKit` to your editor, and give the table a s
    npm install @tiptap/core @tiptap/pm @tiptap/starter-kit
    ```
 
-2. Add `TableKit` to the extensions of your editor, as in the [complete example](#complete-example).
-3. Add CSS for the table, such as the starter stylesheet in the complete example. The extension ships none, so without it a table has no borders.
+2. **Register the extension.** Add `TableKit` to the extensions of your editor, as in the [complete example](#complete-example).
+3. **Add a stylesheet.** Write CSS for the table, or start with the one in the complete example. The extension ships none, so without it a table has no borders.
 
 ## Complete example
 
