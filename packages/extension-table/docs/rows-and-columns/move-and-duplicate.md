@@ -4,15 +4,15 @@ description: Move a row or column to another place in the table, or insert a cop
 
 # Move and duplicate rows and columns
 
-You can move a row or column to another place in a table, or insert a copy of it right after it. Rows and columns are counted from 0, starting at the top row and the left column.
+Move a row or column to another place in a table, or insert a copy of it right after it.
 
 This demo moves and duplicates rows and columns:
 
 - Move and duplicate rows and columns: [Demo](https://embed.tiptap.dev/preview/Nodes/TableMoveRows)
 
-## Move a row or column
+## Move
 
-To move a row, call `moveRow()` with the index of the row and the index to move it to. For a column, call `moveColumn()`:
+To move a row, call `moveRow()` with the index of the row and the index to move it to. For a column, call `moveColumn()`. Indexes start at 0, at the top row and the left column:
 
 ```ts
 // Move the first row to the third place
@@ -22,13 +22,13 @@ editor.chain().focus().moveRow({ from: 0, to: 2 }).run()
 editor.chain().focus().moveColumn({ from: 2, to: 0 }).run()
 ```
 
-The row or column keeps its cells, their content and attributes, and a column keeps its width. Afterwards the editor selects it where it landed, so the user can move it again. Pass `select: false` to keep the selection where it was.
+The row or column keeps its cells, their content and attributes, and a column keeps its width. Afterwards the editor selects it where it landed, so the user can move it again. Pass `select: false` to keep the selection in the cells it was in.
 
 The first row stays the header row. When you move it down, its content lands in ordinary cells, and the row that takes its place becomes the header. A header column works the same way.
 
 The command returns `false` and changes nothing when `from` or `to` is not in the table, or when `to` belongs to the same merged cell as `from`. To move the row of the cursor, see [Act on the row or column of the cursor](../guides/toolbar.md#act-on-the-row-or-column-of-the-cursor).
 
-## Duplicate a row or column
+## Duplicate
 
 To copy a row, call `duplicateRow()` with its index. For a column, call `duplicateColumn()`. The copy goes right after the original, with the same content and attributes, and the editor selects it:
 
@@ -39,7 +39,7 @@ editor.chain().focus().duplicateColumn({ index: 0 }).run()
 
 Both commands return `false` when the table has no such row or column, and for a row with a cell merged across rows or a column with a cell merged across columns.
 
-## Enable a button only when it works
+## Disable a button
 
 To disable a toolbar button when its command cannot run, ask `can()`, which runs the command without changing the document:
 
@@ -49,13 +49,26 @@ const canMove = editor.can().moveRow({ from: 0, to: 1 })
 
 [Build a table toolbar](../guides/toolbar.md) shows how to keep the answer up to date while the cursor moves.
 
-## A table the cursor is not in
+## Drag handles
 
-The commands act on the table the selection is in. To act on another table, pass `pos`, the position of that table or any position inside it. Without `select: false`, the selection then moves into that table:
+The commands act on the table the cursor is in. A drag handle can belong to any table, so it passes `pos`, a document position inside its table. This function moves the row of a cell, where `cell` is the `<td>` or `<th>` under the pointer and `to` is the index of the row it is dropped on:
 
 ```ts
-editor.commands.moveRow({ from: 0, to: 2, pos: tablePos, select: false })
+import { cellAround, findCell } from '@tiptap/pm/tables'
+
+function dropRow(cell: HTMLElement, to: number) {
+  const pos = editor.view.posAtDOM(cell, 0)
+  const $cell = cellAround(editor.state.doc.resolve(pos))
+
+  if (!$cell) {
+    return false
+  }
+
+  return editor.commands.moveRow({ from: findCell($cell).top, to, pos })
+}
 ```
+
+For a column, use `left` instead of `top` and call `moveColumn()`.
 
 ## Collaboration
 
