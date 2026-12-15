@@ -21,15 +21,9 @@ import {
   marksEqual,
   sortExtensions,
 } from '@tiptap/core'
-import {
-  type Lexer,
-  type Token,
-  type TokenizerExtension,
-  type TokenizerThis,
-  Marked,
-  marked,
-} from 'marked'
+import type { Lexer, Marked, Token, TokenizerExtension, TokenizerThis, marked } from 'marked'
 
+import { createMarkedInstance } from './createMarkedInstance.js'
 import {
   closeMarksBeforeNode,
   extractAbsorbedBlankLines,
@@ -45,7 +39,7 @@ import { expelMarkWhitespace } from './utils/expelMarkWhitespace.js'
 import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
 
 /**
- * A `marked` instance the manager can drive: either the `marked` singleton or a `new Marked()`.
+ * A callable `marked` parser or a `Marked` object.
  */
 export type MarkdownMarkedInstance = typeof marked | Marked
 
@@ -89,9 +83,7 @@ export class MarkdownManager {
     indentation?: { style?: 'space' | 'tab'; size?: number }
     extensions: AnyExtension[]
   }) {
-    // Own the instance by default: `marked.use()` registrations are permanent, so
-    // sharing the singleton leaks every editor's tokenizers into every other one.
-    this.markedInstance = options?.marked ?? new Marked()
+    this.markedInstance = options?.marked ?? createMarkedInstance()
     this.indentStyle = options?.indentation?.style ?? 'space'
     this.indentSize = options?.indentation?.size ?? 2
     this.baseExtensions = options?.extensions || []
@@ -114,7 +106,10 @@ export class MarkdownManager {
     }
   }
 
-  /** Returns the underlying marked instance. */
+  /**
+   * Returns the callable default parser or the supplied parser.
+   * Use `typeof instance === 'function'` before calling it if a `Marked` object may be supplied.
+   */
   get instance(): MarkdownMarkedInstance {
     return this.markedInstance
   }
