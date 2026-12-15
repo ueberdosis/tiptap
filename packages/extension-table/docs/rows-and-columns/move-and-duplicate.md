@@ -44,7 +44,7 @@ function moveRowDown() {
 }
 ```
 
-With `select: false`, the cursor stays in its cell, so the user can click again to move the row further. To move up, pass `to: top - 1`. For a column, use `left`, `right` and `moveColumn()`.
+With `select: false`, the cursor stays in its cell, so the user can click again to move the row further. When cells in several rows are selected, only the first of these rows moves. To move up, pass `to: top - 1`. For a column, use `left`, `right` and `moveColumn()`.
 
 ## Duplicate
 
@@ -77,13 +77,27 @@ function dropRow(draggedRow: HTMLTableRowElement, targetRow: HTMLTableRowElement
 }
 ```
 
-To get a `<tr>`, call `closest('tr')` on the cell under the pointer. The [Table node](/ui-components/node-components/table-node) UI component comes with finished handles.
+To get a `<tr>`, call `closest('tr')` on the cell under the pointer.
+
+To drag a column, pass the cell to this function and the result to `moveColumn()`. The cell's place in its `<tr>` is not enough, because merged cells shift it:
+
+```ts
+import { cellAround, findCell } from '@tiptap/pm/tables'
+
+function getColumnIndex(cell: HTMLTableCellElement) {
+  const $cell = cellAround(editor.state.doc.resolve(editor.view.posAtDOM(cell, 0)))
+
+  return $cell ? findCell($cell).left : null
+}
+```
+
+The [Table node](/ui-components/node-components/table-node) UI component comes with finished handles.
 
 ## Collaboration
 
-With the Collaboration extension, `moveRow()`, `moveColumn()` and [`sortByColumn()`](./sort.md) do nothing, because a move would delete the cells and insert them again in the shared document. Leave out the buttons for them. Duplicating works.
+With the Collaboration extension, `moveRow()`, `moveColumn()` and [`sortByColumn()`](./sort.md) do nothing, because a move would delete the cells and insert them again in the shared document. `can()` returns `false` too, so a [button that asks it](../guides/toolbar.md#disable-a-button) is disabled. Duplicating works.
 
-## Commands
+## Command options
 
 Besides the indexes, the commands on this page take these options:
 

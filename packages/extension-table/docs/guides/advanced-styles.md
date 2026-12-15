@@ -37,6 +37,8 @@ Then set the height twice, because the cells read it from the custom property:
 }
 ```
 
+Remove the [margins of paragraphs](../size/clipped-content.md#cut-off-content) too, or a row this low cuts off its first line.
+
 A [height set on a single row](../size/heights.md#set-or-remove-a-height) wins over both. [Clipped content](../size/clipped-content.md#show-that-there-is-more) shows how to mark cells that are cut off.
 
 ## Named table styles
@@ -90,7 +92,7 @@ editor.chain().focus().updateAttributes('table', { tableStyle: 'striped' }).run(
 editor.chain().focus().updateAttributes('table', { tableStyle: null }).run()
 ```
 
-The table now has gray stripes and no vertical lines. Padding and borders that the user sets on the table or its cells, and colors on its cells, still win over the look.
+Padding and borders that the user sets on the table or its cells, and colors on its cells, still win over the look.
 
 ## Row height while dragging
 
@@ -138,11 +140,11 @@ Padding constants have the keys `top`, `right`, `bottom` and `left`, and border 
 
 | Constant                           | Holds                                                                                                          |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `CELL_PADDING_STYLE_PROPERTIES`    | Padding of a named look                                                                                        |
+| `CELL_PADDING_STYLE_PROPERTIES`    | Padding of a named table style                                                                                 |
 | `CELL_PADDING_DEFAULT_PROPERTIES`  | Your default padding                                                                                           |
 | `CELL_PADDING_PROPERTIES`          | Padding that commands set on a table or cell                                                                   |
 | `CELL_PADDING_VALUES`              | The finished value for `padding-top` and so on                                                                 |
-| `CELL_BORDER_STYLE_PROPERTIES`     | Borders of a named look                                                                                        |
+| `CELL_BORDER_STYLE_PROPERTIES`     | Borders of a named table style                                                                                 |
 | `CELL_BORDER_DEFAULT_PROPERTIES`   | Your default borders                                                                                           |
 | `CELL_BORDER_PROPERTIES`           | Borders that commands set on a cell                                                                            |
 | `TABLE_BORDER_PROPERTIES`          | Borders that commands set on a table                                                                           |

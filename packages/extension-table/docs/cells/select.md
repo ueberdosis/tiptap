@@ -29,6 +29,8 @@ if (isInTable(editor.state)) {
 
 For the column, take `left` instead of `top` and call `selectColumn({ index: left })`. Both are counted from 0.
 
+When a merged cell in the row spans more rows, they are selected too, and `deleteRow()` then deletes all of them.
+
 To select in a table the cursor is not in, pass `pos` too, as [Drag handle](../rows-and-columns/move-and-duplicate.md#drag-handle) explains.
 
 ## Select certain cells
@@ -52,13 +54,7 @@ For a single cell, leave out `headCell`.
 
 ## Style selected cells
 
-Each selected cell has the class `selectedCell` in the editor. The [starter stylesheet](../install.md#complete-example) colors these cells blue. To change the color, add this rule after it:
-
-```css
-.tiptap .selectedCell::after {
-  background: rgba(34, 197, 94, 0.2);
-}
-```
+Each selected cell has the class `selectedCell` in the editor, and the [starter stylesheet](../install.md#complete-example) colors these cells blue. To change the color, see [Selected cells](../guides/style.md#selected-cells).
 
 ## Empty cells
 

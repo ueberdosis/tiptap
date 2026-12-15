@@ -73,7 +73,7 @@ The cells then show the borders of the table again, or those of your stylesheet.
 
 ## Which border wins
 
-A cell's own borders win over the table's on each side they set, and both win over your stylesheet. A cell keeps its own borders when you change or remove those of the table.
+A cell's own borders win over the table's on each side they set, and both win over your stylesheet.
 
 ## The borders do not show
 

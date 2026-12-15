@@ -27,7 +27,7 @@ The table goes in at the cursor, or replaces the selected text, and the cursor m
 | `withHeaderRow` | `boolean` | `true`  | Whether the first row holds header cells                                                              |
 | `width`         | `number`  | None    | The width in percent of the editor. See [Table and column widths](../size/widths.md#width-in-percent) |
 
-`insertTable()` creates empty cells. To insert a table with content, pass it to `insertContent()` as [JSON or HTML](../guides/html-and-markdown.md#generate-a-table-as-json).
+To insert a table with content, pass it to `insertContent()` as [JSON or HTML](../guides/html-and-markdown.md#generate-a-table-as-json).
 
 ## Add
 

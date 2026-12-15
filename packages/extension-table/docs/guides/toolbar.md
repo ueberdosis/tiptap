@@ -27,7 +27,7 @@ addRowButton.addEventListener('click', () => {
 To find out whether a command can run, call it on `editor.can()`. Check again after each transaction, which is any change of the content or the selection:
 
 ```ts tab="Vanilla"
-const updateToolbar = () => {
+function updateToolbar() {
   addRowButton.disabled = !editor.can().addRowAfter()
 }
 
@@ -70,7 +70,7 @@ For a button that calls `toggleHeaderRow()`, check whether the first row holds o
 ```ts
 import { isInTable, selectedRect } from '@tiptap/pm/tables'
 
-const hasHeaderRow = () => {
+function hasHeaderRow() {
   if (!isInTable(editor.state)) {
     return false
   }
@@ -88,7 +88,7 @@ Commands such as `duplicateRow()` and `sortByColumn()` need the index of a row o
 ```ts
 import { isInTable, selectedRect } from '@tiptap/pm/tables'
 
-const duplicateRow = () => {
+function duplicateRow() {
   // Outside a table, selectedRect() throws an error.
   if (!isInTable(editor.state)) {
     return
@@ -109,7 +109,7 @@ Functions for other buttons are on the pages of their commands: [move the row wi
 ```ts
 import { isInTable, selectedRect } from '@tiptap/pm/tables'
 
-const deleteRows = () => {
+function deleteRows() {
   if (!isInTable(editor.state)) {
     return
   }
@@ -136,7 +136,7 @@ toolbar.hidden = !editor.isActive('table')
 
 For a toolbar that floats above the table, use the [BubbleMenu](/editor/extensions/functionality/bubble-menu) extension. By default it opens only for selected text, next to the selection. `shouldShow` opens it for the cursor too, and `getReferencedVirtualElement` places it at the table.
 
-In plain JavaScript, give `#table-toolbar` the style `visibility: hidden`, so it does not show before the first click into a table:
+In plain JavaScript, give `#table-toolbar` the style `visibility: hidden`, so it does not show before the first click into a table. When the editor is in a scrolling element, give that element `position: relative`, so the toolbar scrolls with the table:
 
 ```ts tab="Vanilla"
 import { Editor, findParentNode } from '@tiptap/core'

@@ -197,8 +197,6 @@ This stylesheet replaces the [starter stylesheet](../install.md#complete-example
 }
 ```
 
-Your table then has thin gray lines and gray header cells.
-
 ## Padding and border colors
 
 To change the look of all tables, edit the values under `Your defaults`. This example gives cells more space and darker lines:
@@ -316,24 +314,25 @@ In a table with cells that span rows, these rules can put an outer border in the
 
 ## Classes and attributes
 
-Your CSS can select these. Most exist only in the editor:
+Your CSS can select these:
 
-| Selector                             | Element                                                                                                                              | In `getHTML()`       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
-| `.tableWrapper`                      | The `<div>` around each table                                                                                                        | With `renderWrapper` |
-| `.selectedCell`                      | Each of the selected cells                                                                                                           | No                   |
-| `[data-tt-cursor-cell]`              | The cell with the cursor, with `markCursorCell` on                                                                                   | No                   |
-| `[data-tt-cell-edge]`                | A cell on the edge of the table. The value lists its outer sides, such as `top start`                                                | No                   |
-| `.column-resize-handle`              | The line on a column border the user can drag                                                                                        | No                   |
-| `.column-resize-dragging`            | The cells next to the column border that the user drags                                                                              | No                   |
-| `.resize-cursor`                     | The editor, while the pointer is on a column border                                                                                  | No                   |
-| `.row-resize-handle`                 | The line on a row border the user can drag                                                                                           | No                   |
-| `.row-resize-cursor`                 | The editor, while the pointer is on a row border                                                                                     | No                   |
-| `[data-tt-row-resize-preview]`       | The row that the user drags. See [Row height while dragging](./advanced-styles.md#row-height-while-dragging)                         | No                   |
-| `[data-tt-height-rule]`              | A row with a [height](../size/heights.md#set-or-remove-a-height). The value is `auto`, `atLeast` or `exact`                          | Yes                  |
-| `[data-tt-row-resize-below-content]` | A table whose rows the user can drag [smaller than their content](../size/clipped-content.md#let-users-drag-a-row-below-its-content) | Yes                  |
-| `[data-tt-cell-content]`             | The `<div>` around the content of a cell, with [`clipToRowHeight`](../size/clipped-content.md) on                                    | Yes                  |
-| `[data-tt-clipped]`                  | A cell whose content is [cut off](../size/clipped-content.md#show-that-there-is-more)                                                | No                   |
+| Selector                                 | Element                                                                                                                              | In `getHTML()`       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `.tableWrapper`                          | The `<div>` around each table                                                                                                        | With `renderWrapper` |
+| `.selectedCell`                          | Each of the selected cells                                                                                                           | No                   |
+| `.tableWrapper.ProseMirror-selectednode` | A table [selected as one block](../cells/select.md#select-a-table-as-one-block)                                                      | No                   |
+| `[data-tt-cursor-cell]`                  | The cell with the cursor, with `markCursorCell` on                                                                                   | No                   |
+| `[data-tt-cell-edge]`                    | A cell on the edge of the table. The value lists its outer sides, such as `top start`                                                | No                   |
+| `.column-resize-handle`                  | The line on a column border the user can drag                                                                                        | No                   |
+| `.column-resize-dragging`                | The cells of the column whose width the user drags                                                                                   | No                   |
+| `.resize-cursor`                         | The editor, while the pointer is on a column border                                                                                  | No                   |
+| `.row-resize-handle`                     | The line on a row border the user can drag                                                                                           | No                   |
+| `.row-resize-cursor`                     | The editor, while the pointer is on a row border                                                                                     | No                   |
+| `[data-tt-row-resize-preview]`           | The row that the user drags. See [Row height while dragging](./advanced-styles.md#row-height-while-dragging)                         | No                   |
+| `[data-tt-height-rule]`                  | A row with a [height](../size/heights.md#set-or-remove-a-height). The value is `auto`, `atLeast` or `exact`                          | Yes                  |
+| `[data-tt-row-resize-below-content]`     | A table whose rows the user can drag [smaller than their content](../size/clipped-content.md#let-users-drag-a-row-below-its-content) | Yes                  |
+| `[data-tt-cell-content]`                 | The `<div>` around the content of a cell, with [`clipToRowHeight`](../size/clipped-content.md) on                                    | Yes                  |
+| `[data-tt-clipped]`                      | A cell whose content is [cut off](../size/clipped-content.md#show-that-there-is-more)                                                | No                   |
 
 To add a class of your own to all tables, in the editor and in `getHTML()`, set `HTMLAttributes`:
 

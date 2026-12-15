@@ -12,13 +12,13 @@ Click a row in this demo and use the buttons, or drag a border:
 
 ## Set or remove a height
 
-To make the row with the cursor at least 60 pixels tall, set its attribute `rowHeight`. With selected cells, each of their rows gets the height:
+To make the row with the cursor at least 100 pixels tall, set its attribute `rowHeight`. With selected cells, each of their rows gets the height:
 
 ```ts
 editor
   .chain()
   .focus()
-  .updateAttributes('tableRow', { rowHeight: { rule: 'atLeast', value: 60 } })
+  .updateAttributes('tableRow', { rowHeight: { rule: 'atLeast', value: 100 } })
   .run()
 ```
 
@@ -27,6 +27,8 @@ To remove the height, set the attribute to `null`:
 ```ts
 editor.chain().focus().updateAttributes('tableRow', { rowHeight: null }).run()
 ```
+
+Rows that the user pastes into an existing table lose their heights. A table pasted as a whole keeps them.
 
 ## Exact or minimum height
 

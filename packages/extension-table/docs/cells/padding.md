@@ -47,7 +47,7 @@ The cells then show the padding of the table again, or that of your stylesheet. 
 
 ## Which padding wins
 
-A cell's own padding wins over the table's on each side it sets, and both win over your stylesheet. A cell keeps its own padding when you change or remove that of the table.
+A cell's own padding wins over the table's on each side it sets, and both win over your stylesheet.
 
 ## The padding does not show
 

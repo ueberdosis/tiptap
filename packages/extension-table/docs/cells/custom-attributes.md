@@ -50,7 +50,7 @@ To set the status of the cell with the cursor, or of all selected cells, use the
 editor.chain().focus().setCellAttribute('status', 'approved').run()
 ```
 
-The status is saved in JSON, and in HTML as `data-status`. Your stylesheet can use it too:
+In HTML, the status is the attribute `data-status`, which your stylesheet can use:
 
 ```css
 .tiptap [data-status='approved'] {
@@ -99,7 +99,7 @@ Colors in saved documents stay, because this only changes what the user pastes.
 
 ## Replace a built-in attribute
 
-Your app may already add an attribute that `TableCell` has too, such as `backgroundColor`, with `addGlobalAttributes()`. Both definitions then apply: the cell renders the HTML of both. Where they differ in the default or in what they read from HTML, the built-in one wins.
+Your app may already add an attribute that `TableCell` has too, such as `backgroundColor`, with `addGlobalAttributes()`. Both definitions then apply: the cell renders the HTML of both.
 
 To use only your own definition, move it from `addGlobalAttributes()` into the two cell nodes. This one stores the name of a color, which your stylesheet turns into a color:
 

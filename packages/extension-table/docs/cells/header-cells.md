@@ -4,7 +4,7 @@ description: Turn table rows, columns or single cells into header cells, or buil
 
 # Header cells
 
-Mark the cells that label a row or column as header cells. They render as `<th>` instead of `<td>`, and your stylesheet decides how they look.
+Mark the cells that label a row or column as header cells. They render as `<th>` instead of `<td>`, so screen readers announce them with the cells they label. Your stylesheet decides how they look.
 
 In this demo, click a cell and turn the first row, the first column or only that cell into header cells:
 
@@ -31,8 +31,6 @@ To do the same with the first column, call `toggleHeaderColumn()`:
 ```ts
 editor.chain().focus().toggleHeaderColumn().run()
 ```
-
-A table can have both a header row and a header column.
 
 ## Single cells
 

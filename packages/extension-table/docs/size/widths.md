@@ -50,15 +50,13 @@ These commands change the table with the cursor, also when the user cannot drag 
 
 In a table where only some columns have been dragged, `distributeColumns()` can make the table narrower. Call `fitTableToContainer()` before it.
 
-`fitTableToContents()` measures the table in the browser, so it returns `false` on a server. It runs once, so the columns do not follow when the user types more.
-
 ## Wide tables
 
 A table whose columns have stored widths can be wider than the editor, for example on a phone. With the starter or the [complete stylesheet](../guides/style.md#complete-stylesheet), it then scrolls sideways. A new table has no stored widths, so its columns get narrower instead. To make it scroll too, give them a [minimum width](#minimum-widths).
 
 ## Minimum widths
 
-The user can drag a column down to `cellMinWidth`. To give the columns of a new table more room than that, set `defaultCellMinWidth`:
+The user can drag a column down to `cellMinWidth`, which is 25 pixels by default. To give the columns of a new table more room than that, set `defaultCellMinWidth`:
 
 ```ts
 TableKit.configure({
@@ -68,14 +66,4 @@ TableKit.configure({
 
 A new table with ten columns is then at least 1200 pixels wide. A table with a width in percent ignores the option.
 
-## Options
-
-Pass these to `TableKit.configure()` under `table`:
-
-| Option                | Type             | Default | Description                                                                      |
-| --------------------- | ---------------- | ------- | -------------------------------------------------------------------------------- |
-| `resizable`           | `boolean`        | `false` | Lets the user drag column borders                                                |
-| `cellMinWidth`        | `number`         | `25`    | The smallest width in pixels the user can drag a column to                       |
-| `defaultCellMinWidth` | `number \| null` | `null`  | The minimum width of a column without a stored width. `null` uses `cellMinWidth` |
-| `lastColumnResizable` | `boolean`        | `true`  | Lets the user drag the right border of the last column                           |
-| `handleWidth`         | `number`         | `5`     | How close to the border the pointer has to be, in pixels. Rows use it too        |
+To keep the right border of the table fixed, or to make column borders easier to grab, set `lastColumnResizable` or `handleWidth`. Both are in the [options of the table](../api-reference/table.md#options).

@@ -28,7 +28,7 @@ function sortRows(direction: 'asc' | 'desc') {
 }
 ```
 
-Call `sortRows('asc')` from a button for A to Z, and `sortRows('desc')` from one for Z to A. Whole rows move, and the header row stays in place.
+Call `sortRows('asc')` from a button for A to Z, and `sortRows('desc')` from one for Z to A. The header row stays in place.
 
 ## Sort by a column
 
@@ -59,7 +59,7 @@ The sort compares the text of the cells:
 
 When the header row moves with the others, its cells are not all [header cells](../cells/header-cells.md).
 
-## Commands
+## Command options
 
 `sortByColumn()` takes these options:
 

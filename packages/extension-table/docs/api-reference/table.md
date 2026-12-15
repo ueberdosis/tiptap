@@ -25,19 +25,19 @@ The node is named `table` and renders as `<table>`. It holds one or more rows.
 
 Pass options under `table` in `TableKit.configure()`, such as `TableKit.configure({ table: { resizable: true } })`, or to `Table.configure()`.
 
-| Option                    | Type                         | Default     | Description                                                                                                                                               |
-| ------------------------- | ---------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HTMLAttributes`          | `Record<string, any>`        | `{}`        | Attributes for the `<table>` element, in the editor and in `getHTML()`. See [Style tables](../guides/style.md)                                            |
-| `resizable`               | `boolean`                    | `false`     | Lets the user drag column borders. See [Let users resize columns](../size/widths.md#let-users-resize-columns)                                             |
-| `rowResizable`            | `boolean`                    | `false`     | Lets the user drag the bottom edge of a row, and double-click it to remove the height. See [Resize by dragging](../size/heights.md#let-users-resize-rows) |
-| `cellMinWidth`            | `number`                     | `25`        | The smallest width in pixels the user can drag a column to. See [Table and column widths](../size/widths.md)                                              |
-| `defaultCellMinWidth`     | `number \| null`             | `null`      | The smallest width in pixels of a column without a stored width. `null` uses `cellMinWidth`. See [Minimum widths](../size/widths.md#minimum-widths)       |
-| `handleWidth`             | `number`                     | `5`         | How close to a border, in pixels, the pointer has to be to start a resize                                                                                 |
-| `lastColumnResizable`     | `boolean`                    | `true`      | Whether the right border of the last column can be dragged. See [Table and column widths](../size/widths.md)                                              |
-| `allowTableNodeSelection` | `boolean`                    | `false`     | Keeps a node selection of the whole table as one node, instead of turning it into a selection of all its cells. See [Select cells](../cells/select.md)    |
-| `markCursorCell`          | `boolean`                    | `false`     | Marks the cell with the cursor with `data-tt-cursor-cell`, so your CSS can highlight it. See [Style tables](../guides/style.md)                           |
-| `renderWrapper`           | `boolean`                    | `false`     | Wraps each table in `<div class="tableWrapper">` in `getHTML()`. See [Tables in JSON, HTML and Markdown](../guides/html-and-markdown.md)                  |
-| `View`                    | A node view class, or `null` | `TableView` | The class that renders the table in the editor. See [Custom table view](../guides/custom-view.md)                                                         |
+| Option                    | Type                         | Default     | Description                                                                                                                                                  |
+| ------------------------- | ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `HTMLAttributes`          | `Record<string, any>`        | `{}`        | Attributes for the `<table>` element, in the editor and in `getHTML()`. See [Style tables](../guides/style.md)                                               |
+| `resizable`               | `boolean`                    | `false`     | Lets the user drag column borders. See [Let users resize columns](../size/widths.md#let-users-resize-columns)                                                |
+| `rowResizable`            | `boolean`                    | `false`     | Lets the user drag the bottom edge of a row, and double-click it to remove the height. See [Let users resize rows](../size/heights.md#let-users-resize-rows) |
+| `cellMinWidth`            | `number`                     | `25`        | The smallest width in pixels the user can drag a column to. See [Table and column widths](../size/widths.md)                                                 |
+| `defaultCellMinWidth`     | `number \| null`             | `null`      | The smallest width in pixels of a column without a stored width. `null` uses `cellMinWidth`. See [Minimum widths](../size/widths.md#minimum-widths)          |
+| `handleWidth`             | `number`                     | `5`         | How close to a border, in pixels, the pointer has to be to start a resize                                                                                    |
+| `lastColumnResizable`     | `boolean`                    | `true`      | Whether the right border of the last column can be dragged. See [Table and column widths](../size/widths.md)                                                 |
+| `allowTableNodeSelection` | `boolean`                    | `false`     | Keeps a node selection of the whole table as one node, instead of turning it into a selection of all its cells. See [Select cells](../cells/select.md)       |
+| `markCursorCell`          | `boolean`                    | `false`     | Marks the cell with the cursor with `data-tt-cursor-cell`, so your CSS can highlight it. See [Style tables](../guides/style.md)                              |
+| `renderWrapper`           | `boolean`                    | `false`     | Wraps each table in `<div class="tableWrapper">` in `getHTML()`. See [Tables in JSON, HTML and Markdown](../guides/html-and-markdown.md)                     |
+| `View`                    | A node view class, or `null` | `TableView` | The class that renders the table in the editor. See [Custom table view](../guides/custom-view.md)                                                            |
 
 ## Attributes
 
@@ -52,7 +52,7 @@ Each table stores these attributes in the document. Set them with the commands l
 
 ## Commands
 
-Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or `editor.commands.addRowAfter()` in code. `editor.can().addRowAfter()` returns `false` where the command cannot run. Each link goes to the page that explains the command, with its arguments.
+Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or `editor.commands.addRowAfter()` in code. `editor.can().addRowAfter()` returns `false` where the command cannot run, except for [`deleteRow()` and `deleteColumn()`](../guides/toolbar.md#delete-rows-and-columns) with all rows or columns selected. Each link goes to the page that explains the command, with its arguments.
 
 | Command                      | What it does                                                       | Page                                                                                      |
 | ---------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -66,11 +66,11 @@ Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or
 | `deleteTable()`              | Deletes the table                                                  | [Add and delete](../rows-and-columns/add-and-delete.md#delete)                            |
 | `goToNextCell()`             | Moves to the next cell                                             | [Add and delete](../rows-and-columns/add-and-delete.md#move-between-cells)                |
 | `goToPreviousCell()`         | Moves to the previous cell                                         | [Add and delete](../rows-and-columns/add-and-delete.md#move-between-cells)                |
-| `sortByColumn()`             | Sorts the rows by the text in one column                           | [Sort](../rows-and-columns/sort.md#commands)                                              |
-| `moveRow()`                  | Moves a row to another index                                       | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#commands)                  |
-| `moveColumn()`               | Moves a column to another index                                    | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#commands)                  |
-| `duplicateRow()`             | Inserts a copy of a row after it                                   | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#commands)                  |
-| `duplicateColumn()`          | Inserts a copy of a column after it                                | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#commands)                  |
+| `sortByColumn()`             | Sorts the rows by the text in one column                           | [Sort](../rows-and-columns/sort.md#command-options)                                       |
+| `moveRow()`                  | Moves a row to another index                                       | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#command-options)           |
+| `moveColumn()`               | Moves a column to another index                                    | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#command-options)           |
+| `duplicateRow()`             | Inserts a copy of a row after it                                   | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#command-options)           |
+| `duplicateColumn()`          | Inserts a copy of a column after it                                | [Move and duplicate](../rows-and-columns/move-and-duplicate.md#command-options)           |
 | `toggleHeaderRow()`          | Turns the first row into header cells, or back                     | [Header cells](../cells/header-cells.md#header-row)                                       |
 | `toggleHeaderColumn()`       | Turns the first column into header cells, or back                  | [Header cells](../cells/header-cells.md#header-column)                                    |
 | `toggleHeaderCell()`         | Turns the selected cells into header cells, or back                | [Header cells](../cells/header-cells.md#single-cells)                                     |
@@ -88,9 +88,9 @@ Call a command as `editor.chain().focus().addRowAfter().run()` from a button, or
 | `setCellAttribute()`         | Sets an attribute on the selected cells                            | [Attributes](../cells/attributes.md)                                                      |
 | `setCellAttributes()`        | Sets several attributes on the selected cells at once              | [Attributes](../cells/attributes.md#several-attributes-at-once)                           |
 | `setTableCellPadding()`      | Sets the padding of the cells of the table                         | [Padding](../cells/padding.md#whole-table)                                                |
-| `setCellPadding()`           | Changes the own padding of the selected cells, side by side        | [Padding](../cells/padding.md#selected-cells)                                             |
+| `setCellPadding()`           | Sets the padding of the selected cells, per side                   | [Padding](../cells/padding.md#selected-cells)                                             |
 | `setTableBorders()`          | Sets the borders of the table                                      | [Cell borders](../cells/borders.md#whole-table)                                           |
-| `setCellBorders()`           | Changes the own borders of the selected cells, side by side        | [Cell borders](../cells/borders.md#selected-cells)                                        |
+| `setCellBorders()`           | Sets the borders of the selected cells, per side                   | [Cell borders](../cells/borders.md#selected-cells)                                        |
 | `fixTables()`                | Repairs the structure of every table                               | [Tables in JSON, HTML and Markdown](../guides/html-and-markdown.md#repair-a-broken-table) |
 
 ## Storage

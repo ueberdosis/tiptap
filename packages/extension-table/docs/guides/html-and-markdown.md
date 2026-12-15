@@ -8,7 +8,7 @@ Save a document with tables as JSON or HTML, and load it again without losing an
 
 ## Save and load
 
-Tables need no extra step. Store what `getJSON()` or `getHTML()` returns, and pass it back as `content`:
+Store what `getJSON()` or `getHTML()` returns, and pass it back as `content`:
 
 ```ts
 import { Editor } from '@tiptap/core'
@@ -25,6 +25,15 @@ const nextEditor = new Editor({
 ```
 
 To show the HTML outside the editor, see [Saved HTML on another page](./style.md#saved-html-on-another-page).
+
+## Load HTML from other apps
+
+The editor reads any HTML with `<table>`, `<tr>`, `<th>` and `<td>`, also when the user pastes it. What it keeps depends on where the HTML has it:
+
+- **Column widths** are kept from `<col width="120">`, but not from a width on a `<td>`, as Word writes it.
+- **Row heights** are kept from the `height` of a `<tr>`.
+- **Colors and alignment** are kept from the `style` of a cell.
+- **Borders and padding** are lost, so the table gets those of your stylesheet.
 
 ## Generate a table as JSON
 
@@ -78,7 +87,7 @@ To turn JSON into HTML and back without an editor, install `@tiptap/html` and `h
 npm install @tiptap/html happy-dom
 ```
 
-Pass the same extensions as in your editor. `doc` is the document as JSON:
+On a server, an editor can read and write JSON, but not HTML. Use these functions instead, with the same extensions as in your editor. `doc` is the document as JSON:
 
 ```ts
 import { TableKit } from '@tiptap/extension-table'
@@ -135,7 +144,8 @@ const markdown = editor.getMarkdown()
 | Text with bold, italic, links and inline code | Kept                                                                                                                    |
 | Text alignment                                | One alignment per column                                                                                                |
 | Several paragraphs in a cell                  | One paragraph with line breaks                                                                                          |
-| Lists, headings and code blocks in a cell     | Plain text with the Markdown signs, such as `- Desk`                                                                    |
+| Lists and headings in a cell                  | Plain text with the Markdown signs, such as `- Desk`                                                                    |
+| Code blocks in a cell                         | Inline code with `<br>` as text between the lines                                                                       |
 | Merged cells                                  | One cell, and the cells after it move to the left                                                                       |
 | Header row                                    | Kept. A table without header cells gets an empty one, and a first row with some header cells becomes a whole header row |
 | Header cells in other rows                    | Ordinary cells                                                                                                          |
@@ -160,4 +170,4 @@ const editor = new Editor({
 })
 ```
 
-The repair adds an empty cell where one is missing. Content you insert later, such as with `setContent()`, is repaired without this call.
+The repair fills short rows with empty cells, mostly at the end of the row but sometimes at the start. So check that the content is still in the right column. Content you insert later, such as with `setContent()`, is repaired without this call. On a server, pass JSON as `content` and call `fixTables()` after creating the editor.

@@ -37,7 +37,7 @@ editor
   .run()
 ```
 
-The height includes the padding and borders of the cells, so tell the extension in your CSS how large they are. Otherwise the row gets too tall. These values fit the [starter stylesheet](../install.md#complete-example):
+The height includes the padding and borders of the cells, so tell the extension in your CSS how large they are. Otherwise the row gets too tall. Paragraphs also need to lose their margins, which take up room in a low row. These values fit the [starter stylesheet](../install.md#complete-example):
 
 ```css
 .tiptap td,
@@ -47,9 +47,13 @@ The height includes the padding and borders of the cells, so tell the extension 
   /* Half of the top border plus half of the bottom border */
   --tt-table-cell-border-block-width: 1px;
 }
+
+.tiptap [data-tt-cell-content] > p {
+  margin: 0;
+}
 ```
 
-The [complete stylesheet](../guides/style.md#complete-stylesheet) already sets the padding, so add only the border line to it.
+The [complete stylesheet](../guides/style.md#complete-stylesheet) already sets the padding, so leave out those two lines there.
 
 A merged cell that spans several rows is not cut off.
 
@@ -72,22 +76,14 @@ A cell whose content is cut off has the attribute `data-tt-clipped` in the edito
 
 ## Let users drag a row below its content
 
-With the table option [`rowResizable`](./heights.md#let-users-resize-rows), the user can drag rows, but a row stays as tall as its content. To let the user drag the rows of a table smaller, turn on `clipToRowHeight` as well and call this command while the cursor is in the table:
+With the table option [`rowResizable`](./heights.md#let-users-resize-rows), the user can drag a row with an exact height below its content. Any other row stays as tall as its content. To let the user drag those smaller too, turn on `clipToRowHeight` and call this command while the cursor is in the table:
 
 ```ts
 editor.chain().focus().setRowResizeBelowContent(true).run()
 ```
 
-A row dragged below its content gets an exact height and cuts off the rest.
-
 `setRowResizeBelowContent(false)` turns this off for the table. All its rows with an exact height then get a minimum height of the same size, so their content shows again.
 
 ## Style paragraphs in a cell
 
-With `clipToRowHeight`, the content of each cell sits in an extra `<div>`, so a selector such as `td > p` no longer matches. Select that `<div>` by its attribute `data-tt-cell-content`. This rule removes the margins of paragraphs, which take up room in a low row:
-
-```css
-.tiptap [data-tt-cell-content] > p {
-  margin: 0;
-}
-```
+With `clipToRowHeight`, the content of each cell sits in an extra `<div data-tt-cell-content>`, so a selector such as `td > p` no longer matches. Write `[data-tt-cell-content] > p` instead.
