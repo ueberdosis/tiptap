@@ -33,10 +33,10 @@ The node is named `tableCell` and renders as `<td>`. Its content is `block+`. Wh
 
 Pass options under `tableCell` in `TableKit.configure()`, or to `TableCell.configure()`.
 
-| Option            | Type                  | Default | Description                                                                                                                                                                 |
-| ----------------- | --------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HTMLAttributes`  | `Record<string, any>` | `{}`    | Attributes for every `<td>` element, such as a class                                                                                                                        |
-| `clipToRowHeight` | `boolean`             | `false` | Wraps the content of each cell in `<div data-tt-cell-content>`, which cuts off content that does not fit in an exact row. See [Clipped content](../size/clipped-content.md) |
+| Option            | Type                  | Default | Description                                                                                                                                                                                                        |
+| ----------------- | --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `HTMLAttributes`  | `Record<string, any>` | `{}`    | Attributes for every `<td>` element, such as a class                                                                                                                                                               |
+| `clipToRowHeight` | `boolean`             | `false` | Wraps the content of each cell in `<div data-tt-cell-content>`, which cuts off content that does not fit in an exact row. A cell that spans rows is not cut off. See [Clipped content](../size/clipped-content.md) |
 
 ## See also
 

@@ -16,9 +16,16 @@ To change what the editor draws around a table, extend `TableView` and pass the 
 
 ```ts
 import { TableKit, TableView } from '@tiptap/extension-table'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import type { EditorView } from '@tiptap/pm/view'
 
 class ReportTableView extends TableView {
-  constructor(node, cellMinWidth, view, HTMLAttributes) {
+  constructor(
+    node: ProseMirrorNode,
+    cellMinWidth: number,
+    view: EditorView,
+    HTMLAttributes: Record<string, any>,
+  ) {
     super(node, cellMinWidth, view, HTMLAttributes)
     this.dom.classList.add('report-table-wrapper')
   }
@@ -46,7 +53,14 @@ This view adds a toolbar after each table, with a button that deletes that table
 
 ```ts
 class TableViewWithToolbar extends TableView {
-  constructor(node, cellMinWidth, view, HTMLAttributes) {
+  toolbar: HTMLDivElement
+
+  constructor(
+    node: ProseMirrorNode,
+    cellMinWidth: number,
+    view: EditorView,
+    HTMLAttributes: Record<string, any>,
+  ) {
     super(node, cellMinWidth, view, HTMLAttributes)
     this.toolbar = this.dom.appendChild(document.createElement('div'))
     this.toolbar.className = 'table-toolbar'
@@ -65,8 +79,8 @@ class TableViewWithToolbar extends TableView {
     })
   }
 
-  stopEvent(event) {
-    return this.toolbar.contains(event.target)
+  stopEvent(event: Event) {
+    return event.target instanceof Node && this.toolbar.contains(event.target)
   }
 }
 ```

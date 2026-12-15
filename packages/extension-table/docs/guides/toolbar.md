@@ -13,7 +13,11 @@ The main demo on the [overview](../README.md) has a toolbar built this way. The 
 A button calls its command in a chain that starts with `focus()`, so the cursor returns to the editor after the click. `editor.commands.addRowAfter()` runs the same command without that step.
 
 ```ts
-const button = document.querySelector('.add-row-after')
+const button = document.querySelector<HTMLButtonElement>('button.add-row-after')
+
+if (!button) {
+  throw new Error('The .add-row-after button is missing')
+}
 
 button.addEventListener('click', () => {
   editor.chain().focus().addRowAfter().run()
@@ -24,12 +28,15 @@ button.addEventListener('click', () => {
 
 ## Disable a button
 
-`editor.can()` runs a command without changing the document and returns `false` where the command would fail, such as outside a table. Ask it on every `transaction` event, which fires on each change and each move of the cursor, so the button follows the cursor in and out of a table:
+`editor.can()` runs a command without changing the document and returns `false` where the command would fail, such as outside a table. Ask it once when you set up the button, and again on every `transaction` event, which fires on each change and each move of the cursor, so the button follows the cursor in and out of a table:
 
 ```ts
-editor.on('transaction', () => {
+const updateButton = () => {
   button.disabled = !editor.can().addRowAfter()
-})
+}
+
+updateButton()
+editor.on('transaction', updateButton)
 ```
 
 `can().insertTable()` is `true` anywhere, so a button that inserts a table needs no check.
@@ -72,7 +79,7 @@ To sort by the column of the cursor, pass `left` to [`sortByColumn({ index: left
 Compare the selection with the size of the table instead. A selection of every row leaves no row to keep, so Delete row is disabled there, and the same holds for columns. A whole selected row covers every column, so Delete column is disabled then, while Delete row still works:
 
 ```ts
-editor.on('transaction', () => {
+function updateDeleteButtons() {
   if (!isInTable(editor.state)) {
     deleteRowButton.disabled = true
     deleteColumnButton.disabled = true
@@ -83,7 +90,10 @@ editor.on('transaction', () => {
 
   deleteRowButton.disabled = bottom - top === map.height
   deleteColumnButton.disabled = right - left === map.width
-})
+}
+
+updateDeleteButtons()
+editor.on('transaction', updateDeleteButtons)
 ```
 
 `deleteRowButton` and `deleteColumnButton` stand for your buttons. Where one of them is disabled, a Delete table button is what the user wants.
