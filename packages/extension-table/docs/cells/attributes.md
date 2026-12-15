@@ -4,7 +4,7 @@ description: Align the content of table cells, give them a background color, cha
 
 # Cell attributes
 
-A cell, header cells included, stores settings such as its text alignment and background color as attributes, and you change them with a command on the selected cells. You can add attributes of your own too.
+You can align the content of table cells and header cells and give them a background color. Each setting is an attribute of the cell, so it is saved with the document.
 
 This demo sets the alignment and background color of cells:
 
@@ -12,13 +12,11 @@ This demo sets the alignment and background color of cells:
 
 ## Align text in a cell
 
-To align the text of the selected cells, set the `align` attribute to `'left'`, `'center'` or `'right'`.:
+To align the text of the selected cells, set the `align` attribute to `'left'`, `'center'` or `'right'`:
 
 ```ts
 editor.chain().focus().setCellAttribute('align', 'center').run()
 ```
-
-Setting `align` to `null` removes it, so the cell takes the alignment of your stylesheet again.
 
 ## Align content vertically
 
@@ -28,8 +26,6 @@ To move the content of the selected cells to the top, middle or bottom of the ro
 editor.chain().focus().setCellAttribute('verticalAlign', 'middle').run()
 ```
 
-Setting `verticalAlign` to `null` removes it, so your stylesheet decides.
-
 ## Give a cell a background color
 
 To color the selected cells, set `backgroundColor` to a CSS color:
@@ -38,7 +34,7 @@ To color the selected cells, set `backgroundColor` to a CSS color:
 editor.chain().focus().setCellAttribute('backgroundColor', '#fef3c7').run()
 ```
 
-Setting `backgroundColor` to `null` removes the color.
+To remove the color, set `backgroundColor` to `null`. When the editor reads HTML, it takes the color from the cell's `style` and keeps it as written.
 
 ## Set several attributes at once
 
@@ -50,11 +46,11 @@ editor.chain().focus().setCellAttributes({ align: 'right', backgroundColor: '#fe
 
 Both commands act on the selected cells, or on the cell that holds the cursor. A misspelled attribute name changes nothing and raises no error.
 
-To remove a value again, pass `null`. To store your own attributes too, see [Custom cell attributes](./custom-attributes.md).
+To remove any of these values, pass `null`. Your stylesheet then decides again. To store attributes of your own, see [Custom cell attributes](./custom-attributes.md).
 
 ## Commands
 
-Both commands act on the selected cells, as the sections above show.
+Both commands return `true` when at least one cell changed.
 
 ### setCellAttribute()
 

@@ -29,7 +29,7 @@ const CustomTableCell = TableCell.extend({
 const extensions = [TableKit.configure({ tableCell: false }), CustomTableCell]
 ```
 
-The cell now writes `<td data-status="done">` and reads the attribute back from HTML. `setCellAttribute('status', 'done')` sets it.
+The cell now writes `<td data-status="done">` and reads the attribute back from HTML. To set it, call `setCellAttribute('status', 'done')`.
 
 Header cells are a node of their own, so they have the attribute only when you extend `TableHeader` the same way and set `tableHeader: false`.
 
@@ -73,6 +73,6 @@ A color set with a command still shows. HTML you saved with `getHTML()` loads th
 
 ## Keep an attribute your app already defines
 
-If your app defined `backgroundColor` or `verticalAlign` itself, for example with `addGlobalAttributes()`, the built-in attribute wins. Cells then start with `null`, and a color your app saved in its own format, such as `data-background-color`, stops loading.
+If your app defines `backgroundColor` or `verticalAlign` itself with `addGlobalAttributes()`, the built-in attribute wins. Cells then start with `null`, and a color your app saved in its own format, such as `data-background-color`, stops loading.
 
-To keep your definition, remove it from `addGlobalAttributes()` and put it into `addAttributes()` of an extended cell and header, as in the first section. Your definition then replaces the built-in one.
+To keep your definition, remove it from `addGlobalAttributes()` and put it into `addAttributes()` of an extended cell and header, as [Add your own attribute](#add-your-own-attribute) shows. Your definition then replaces the built-in one.
