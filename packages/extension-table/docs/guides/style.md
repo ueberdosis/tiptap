@@ -1,16 +1,14 @@
 ---
-description: A complete stylesheet for tables, and the classes and attributes the editor adds for your own CSS.
+description: Copy a complete stylesheet for tables, change its defaults, style selected cells and handles, and give saved HTML the same look.
 ---
 
 # Style tables
 
-The table extensions ship no CSS, so your stylesheet decides how a table looks. This page has a complete stylesheet that also draws the padding and borders the commands set, and lists the classes and attributes the editor adds. [Advanced table styles](./advanced-styles.md) covers row heights in CSS, clipped cells and building the rules in code.
+Copy a stylesheet for tables and change it to fit your app. The extension ships no CSS, so a table has no borders until you add some.
 
-## A complete stylesheet
+## Complete stylesheet
 
-This stylesheet draws the borders and padding, shades header cells and selected cells, shows the resize handles and outlines the cell with the cursor.
-
-[Install tables](../install.md#complete-example) has a shorter one for a first editor. Use this one once you set [padding](../cells/padding.md) or [borders](../cells/borders.md) with commands, because only this one reads them.
+Use this in place of the [starter stylesheet](../install.md#complete-example). It also draws the [padding](../cells/padding.md) and [borders](../cells/borders.md) that you set with commands. `.tiptap` is the class of the editor element:
 
 ```css
 .tiptap table {
@@ -199,64 +197,70 @@ This stylesheet draws the borders and padding, shades header cells and selected 
 }
 ```
 
-Every selector starts with `.tiptap`, the class of the editor element. Cells need `position: relative`, because the selection shade and the resize handles are placed inside the cell.
+## Your own defaults
 
-## Padding and borders
+To change the padding and borders that tables start with, change the `--tt-table-default-*` values in the stylesheet, one per side:
 
-The extension stores padding and borders, but your stylesheet draws them. It does so through CSS custom properties in three layers, and each `var()` in the stylesheet takes the first layer that is set:
+```css
+--tt-table-default-cell-padding-top: 10px;
+--tt-table-default-cell-border-top: 1px solid #94a3b8;
+```
 
-| Layer   | Who sets it                                                                                                                    | Where                                 | Properties                                                                     |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------ |
-| Own     | The extension, from the `padding`, `cellPadding` and `borders` attributes                                                      | Inline, on the cell and the `<table>` | `--tt-table-cell-padding-*`, `--tt-table-cell-border-*`, `--tt-table-border-*` |
-| Style   | A styling system: code outside the table extension that gives tables a named look, such as the table styles of a Word document | On the cells                          | `--tt-table-style-cell-padding-*`, `--tt-table-style-cell-border-*`            |
-| Default | Your stylesheet                                                                                                                | On `table`                            | `--tt-table-default-cell-padding-*`, `--tt-table-default-cell-border-*`        |
-
-So a cell's own value wins over the table's, the table's over a style, and a style over your default. [Cell padding](../cells/padding.md#which-padding-a-cell-gets) and [Borders](../cells/borders.md#which-border-a-side-gets) list the order with an example.
-
-Custom properties inherit, so a table inside a cell would take the padding and borders of that cell. The `initial` values on `table` stop that. A table's own values are in its inline style, so they still win over the `initial` values.
-
-To change your defaults, change the `--tt-table-default-*` values. A styling system sets the `--tt-table-style-*` properties on each cell, with the value that cell needs at its place in the table, such as a header cell or a cell on the edge, and never on the table.
+Padding and borders set with commands win over these values.
 
 ## Classes and attributes
 
-The editor adds these classes and attributes. They are not in `getHTML()`, except the wrapper with the [`renderWrapper`](./html-and-markdown.md#table-wrapper) option.
+Your CSS can select these classes and attributes. The editor adds them while it runs, so `getHTML()` does not contain them, except the wrapper with [`renderWrapper`](./html-and-markdown.md#table-wrapper).
 
-| Name                         | On                                   | When                                                                                                                                                             |
-| ---------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tableWrapper`               | A `<div>` around each `<table>`      | With the default table view, see [Custom table view](./custom-view.md)                                                                                           |
-| `selectedCell`               | A `<td>` or `<th>`                   | While it is part of a [cell selection](../cells/select.md)                                                                                                       |
-| `column-resize-handle`       | A `<div>` in a cell                  | While the pointer is near the cell's right border, with `resizable`                                                                                              |
-| `resize-cursor`              | The editor element                   | While the pointer is near a column border                                                                                                                        |
-| `data-tt-cell-edge`          | A `<td>` or `<th>`                   | The sides of the cell on the edge of its table, such as `top start`                                                                                              |
-| `data-tt-clipped`            | A `<td>` or `<th>`                   | When an exact row cuts off its content, see [Content taller than its row](../size/clipped-content.md)                                                            |
-| `row-resize-handle`          | A `<div>` in a cell                  | While the pointer is near the bottom edge of the row, with `rowResizable`                                                                                        |
-| `row-resize-cursor`          | The editor element                   | While the pointer is near the bottom edge of a row                                                                                                               |
-| `data-tt-row-resize-preview` | The `<tr>` the user drags            | During the drag, set to the rule the row gets, `exact` or `atLeast`. See [Show the new height](./advanced-styles.md#show-a-rows-new-height-while-the-user-drags) |
-| `data-tt-cursor-cell`        | The `<td>` or `<th>` with the cursor | With `markCursorCell`                                                                                                                                            |
+| Name                   | Where                 | When                                                                                 |
+| ---------------------- | --------------------- | ------------------------------------------------------------------------------------ |
+| `tableWrapper`         | Div around each table | Always, unless you replace the [table view](./custom-view.md)                        |
+| `selectedCell`         | Cell                  | The cell is part of a [cell selection](../cells/select.md)                           |
+| `column-resize-handle` | Div in a cell         | The pointer is at a column border, with `resizable`                                  |
+| `resize-cursor`        | Editor                | The pointer is at a column border, with `resizable`                                  |
+| `row-resize-handle`    | Div in a cell         | The pointer is at a row's bottom edge, with `rowResizable`                           |
+| `row-resize-cursor`    | Editor                | The pointer is at a row's bottom edge, with `rowResizable`                           |
+| `data-tt-cell-edge`    | Cell                  | The cell is on the edge of its table. Its value lists the sides, such as `top start` |
+| `data-tt-cursor-cell`  | Cell                  | The cell has the cursor, with `markCursorCell`                                       |
+| `data-tt-clipped`      | Cell                  | The cell's content is [cut off](../size/clipped-content.md)                          |
 
-To add a class of your own, set the `HTMLAttributes` option of a node, such as `TableKit.configure({ table: { HTMLAttributes: { class: 'report-table' } } })`. It goes on the `<table>` in the editor and in `getHTML()`.
+To add a class of your own to every table, set `HTMLAttributes`. This class is in `getHTML()` too:
 
-## Highlight the cell with the cursor
+```js
+TableKit.configure({
+  table: { HTMLAttributes: { class: 'report-table' } },
+})
+```
 
-CSS cannot see where the cursor is, so set the Table option `markCursorCell` to `true`:
+## Cell with the cursor
 
-```ts
+To outline the cell with the cursor, turn on `markCursorCell`. The complete stylesheet has the rule for it:
+
+```js
 TableKit.configure({
   table: { markCursorCell: true },
 })
 ```
 
-The cell with the cursor then gets `data-tt-cursor-cell`, which the outline rule of the complete stylesheet draws:
+The outline stays when the editor loses focus. To show it only with focus, replace `.tiptap` with `.tiptap:focus-within` in the selector of the `[data-tt-cursor-cell]` rule.
 
-- **A table in a cell.** Only the innermost cell is marked. To match the outer cell too, use `:has([data-tt-cursor-cell])`.
-- **Selected cells.** While the user selects cells, no cell is marked, and the selected cells have `selectedCell` instead.
-- **An editor without focus.** The cell stays marked, so the user still sees it while they click a toolbar button that acts on it.
+## Saved HTML
 
-To show the highlight only while the user types in the editor, replace the cursor cell rule of the complete stylesheet with one that uses `:focus-within` on the editor element:
+To show saved HTML on another page, load the same stylesheet and put the HTML into an element with the class `tiptap`:
 
-```css
-.tiptap:focus-within :is(td, th)[data-tt-cursor-cell] {
-  outline: 2px solid #68cef8;
-  outline-offset: -2px;
-}
+```html
+<div class="tiptap">
+  <!-- the HTML from getHTML() -->
+</div>
 ```
+
+The outer borders from [`setTableBorders()`](../cells/borders.md#whole-table) are missing there, because the rules for them select `data-tt-cell-edge`, which only the editor sets. In the stylesheet of that page, replace these selectors:
+
+| Selector                                           | Replace with                           |
+| -------------------------------------------------- | -------------------------------------- |
+| `.tiptap :is(td, th)[data-tt-cell-edge~='top']`    | `.tiptap tr:first-child > :is(td, th)` |
+| `.tiptap :is(td, th)[data-tt-cell-edge~='bottom']` | `.tiptap tr:last-child > :is(td, th)`  |
+| `.tiptap :is(td, th)[data-tt-cell-edge~='start']`  | `.tiptap :is(td, th):first-child`      |
+| `.tiptap :is(td, th)[data-tt-cell-edge~='end']`    | `.tiptap :is(td, th):last-child`       |
+
+In a table with cells that span rows, some outer borders can still be wrong.

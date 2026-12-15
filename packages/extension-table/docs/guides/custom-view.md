@@ -1,124 +1,105 @@
 ---
-description: Draw a table with your own view class to add elements around it, or render it as plain HTML.
+description: Extend TableView to put your own controls next to each table, add a class to its wrapper, follow its attributes, or render a plain table.
 ---
 
 # Custom table view
 
-The `View` option sets the class that draws a table in the editor. Extend `TableView` to add a class, a toolbar or other elements around a table, or set `View: null` to draw the table as plain HTML.
+Put a button next to every table, or give the element around it a class, by extending `TableView`. That is the class that draws each table in the editor, as a wrapper `<div>` with the `<table>` in it.
 
 ## Extend TableView
 
-The default `TableView` draws a `<div class="tableWrapper">` with the `<table>` in it. It draws the wrapper in the editor whether or not columns are resizable.
-
-The view also keeps the table's `<colgroup>` and width in step with the column widths. The wrapper lets `overflow-x: auto` scroll a table that is wider than the editor.
-
-To change what the editor draws around a table, extend `TableView` and pass the constructor arguments on with `super()`. In the subclass, `this.dom` is the wrapper element and `this.table` is the `<table>`. This view adds a class to the wrapper:
+To use your own view, subclass `TableView` and set it as the `View` option. Pass all five arguments of the constructor to `super()`. Without `options`, each change of a table attribute creates the view again and removes what you added. This view adds a class to the wrapper:
 
 ```ts
+import { Editor } from '@tiptap/core'
 import { TableKit, TableView } from '@tiptap/extension-table'
 import type { TableViewOptions } from '@tiptap/extension-table'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { EditorView } from '@tiptap/pm/view'
+import StarterKit from '@tiptap/starter-kit'
 
 class ReportTableView extends TableView {
   constructor(
     node: ProseMirrorNode,
     cellMinWidth: number,
     view: EditorView,
-    HTMLAttributes: Record<string, any>,
-    options: TableViewOptions,
+    HTMLAttributes: Record<string, any> = {},
+    options: TableViewOptions = {},
   ) {
     super(node, cellMinWidth, view, HTMLAttributes, options)
+
     this.dom.classList.add('report-table-wrapper')
   }
 }
 
-TableKit.configure({
-  table: { View: ReportTableView },
+const editor = new Editor({
+  extensions: [StarterKit, TableKit.configure({ table: { View: ReportTableView } })],
 })
 ```
 
-[Install tables](../install.md#complete-example) has the complete editor around `TableKit.configure()`. The Table extension creates the view once for each table and passes these arguments:
+For a class on the `<table>` itself, you need no view: set [`HTMLAttributes`](./style.md#classes-and-attributes).
 
-| Argument         | Description                                                                                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `node`           | The table node.                                                                                                                                                    |
-| `cellMinWidth`   | The `cellMinWidth` option of Table.                                                                                                                                |
-| `view`           | The editor view, which finds positions in the document and dispatches changes.                                                                                     |
-| `HTMLAttributes` | The attributes of the `<table>`, from the `HTMLAttributes` option and the attributes of the table node. Its `style` includes the table's cell padding and borders. |
-| `options`        | The `defaultCellMinWidth` option of Table, and a function `TableView` uses to update the `<table>` without creating it again. You only pass it on.                 |
+## Add controls
 
-Pass all five arguments on. Without `options`, the editor creates the view again each time an attribute of the table changes, such as its cell padding or its width in percent, and the elements you added are lost.
+To add a button next to each table, put it in `this.dom`, the wrapper, beside the table. Set `contentEditable` to `'false'` so the cursor cannot enter it, and return `true` from `stopEvent()` for its events, so the editor leaves clicks to your button.
 
-## Add controls next to the table
-
-Add controls to `this.dom`, not to `this.table`, because the `<table>` holds the rows the user edits. Elements you add to `this.dom` stay while the user edits the table and when its attributes change. They exist in the editor only, so `getHTML()` does not contain them.
-
-This view adds a toolbar after each table, with a button that deletes that table:
+The cursor can be in another table when the user clicks. So pass the position of this table as `pos`, which `view.posAtDOM(this.dom, 0)` returns. This button sorts its table by the first column:
 
 ```ts
-class TableViewWithToolbar extends TableView {
-  toolbar: HTMLDivElement
+class SortableTableView extends TableView {
+  private controls = document.createElement('div')
 
   constructor(
     node: ProseMirrorNode,
     cellMinWidth: number,
     view: EditorView,
-    HTMLAttributes: Record<string, any>,
-    options: TableViewOptions,
+    HTMLAttributes: Record<string, any> = {},
+    options: TableViewOptions = {},
   ) {
     super(node, cellMinWidth, view, HTMLAttributes, options)
-    this.toolbar = this.dom.appendChild(document.createElement('div'))
-    this.toolbar.className = 'table-toolbar'
-    this.toolbar.contentEditable = 'false'
 
-    const button = this.toolbar.appendChild(document.createElement('button'))
-    button.type = 'button'
-    button.textContent = 'Delete table'
+    const button = document.createElement('button')
+
+    button.textContent = 'Sort A to Z'
     button.addEventListener('click', () => {
-      const tablePos = view.posAtDOM(this.dom, 0) - 1
+      const pos = view.posAtDOM(this.dom, 0)
 
-      editor.commands.command(({ tr }) => {
-        tr.delete(tablePos, tablePos + this.node.nodeSize)
-        return true
-      })
+      editor.commands.sortByColumn({ index: 0, pos })
     })
+
+    this.controls.contentEditable = 'false'
+    this.controls.append(button)
+    this.dom.prepend(this.controls)
   }
 
   stopEvent(event: Event) {
-    return event.target instanceof Node && this.toolbar.contains(event.target)
+    return event.target instanceof Node && this.controls.contains(event.target)
   }
 }
 ```
 
-The button reaches the editor through the `editor` constant, which exists by the time the user clicks. `view.posAtDOM(this.dom, 0)` returns the position inside the table, before its first row, so the table starts one position earlier. `TableView` keeps `this.node` up to date as the user edits the table.
+`editor` is the editor you create with `View: SortableTableView`. Controls like this exist only in the editor, not in `getHTML()`.
 
-`contentEditable = 'false'` keeps the cursor out of the toolbar. The editor calls `stopEvent()` for each event inside the view, and returning `true` leaves clicks and key presses in the toolbar to your buttons.
+## Follow the table's attributes
 
-## Follow the attributes of the table
-
-The constructor runs once for each table, so a view that reads `node.attrs` there misses later changes. Override `update()`, which the editor calls each time the table changes. This method in the view class marks tables that are as wide as the editor:
+To react when an attribute of the table changes, override `update()`. The editor does not call it when it creates the view, so set the first state in the constructor too:
 
 ```ts
-update(node: ProseMirrorNode) {
-  const updated = super.update(node)
+class FluidTableView extends TableView {
+  update(node: ProseMirrorNode) {
+    if (!super.update(node)) return false
 
-  if (updated) {
-    this.dom.classList.toggle('full-width-table', node.attrs.relativeWidth === 100)
+    this.dom.toggleAttribute('data-fluid', node.attrs.relativeWidth !== null)
+
+    return true
   }
-
-  return updated
 }
 ```
-
-Set the class in the constructor too, because the editor does not call `update()` when it creates the view. `super.update()` returns `false` when the view cannot show the node, and the editor then creates another view.
 
 ## Turn the view off
 
-With `View: null`, the editor draws each table as the same HTML that `getHTML()` returns. That HTML has no wrapper unless the Table option `renderWrapper` is `true`.
+To render a plain `<table>` without the view, set `View` to `null`. The editor then draws the HTML that `getHTML()` returns, which has a wrapper only with [`renderWrapper`](./html-and-markdown.md#table-wrapper):
 
 ```ts
-TableKit.configure({
-  table: { View: null, renderWrapper: true },
-})
+TableKit.configure({ table: { View: null } })
 ```
