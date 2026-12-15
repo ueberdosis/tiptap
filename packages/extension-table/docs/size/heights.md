@@ -35,7 +35,7 @@ The editor does not check the value, so a height such as `{ rule: 'exact' }` wit
 
 With cells selected in several rows, the command sets each of those rows. `null` removes the height, and `editor.getAttributes('tableRow').rowHeight` reads the height of the row with the cursor. A row you add with `addRowAfter()` or Tab starts without a height.
 
-[Tables in JSON, HTML and Markdown](../guides/html-and-markdown.md) shows how to save a table with its heights. `@tiptap/extension-table` exports the TypeScript type `RowHeight`.
+[Tables in JSON, HTML and Markdown](../guides/html-and-markdown.md) shows how to save a table. A table pasted into an existing table loses its row heights, and so do the rows the paste adds. `@tiptap/extension-table` exports the TypeScript type `RowHeight`.
 
 ## Let users resize rows
 
@@ -57,6 +57,18 @@ The handle and the cursor need the CSS of [Style tables](../guides/style.md). Wh
 | Double-clicks the edge               | `null`, so the row gets the height of your stylesheet again. A stylesheet that gives rows an exact height can still cut off its content                                                                                      |
 
 Dragging works only while the editor is editable. A drag ends without a change when the editor becomes read-only, and works again after `setEditable(true)`. A click on the edge without a drag changes nothing.
+
+## Copy exact rows to Word
+
+Word pastes a row as an exact row only when the copied HTML has `mso-height-rule: exactly` on it. To write that rule on each exact row the editor copies, set the table row option `wordClipboard` to `true`. `getHTML()` does not have the rule.
+
+```ts
+TableKit.configure({
+  tableRow: { wordClipboard: true },
+})
+```
+
+The option sets the editor's `clipboardSerializer`, and the editor uses only one. A `clipboardSerializer` of your own in `editorProps` or in an extension with a higher priority runs instead, so the Word rule stays off. One in an extension with a lower priority is not used while the option is on.
 
 ## Options
 
