@@ -26,6 +26,8 @@ Pass `rows`, `cols` and `withHeaderRow` for another size, or for a table whose f
 editor.chain().focus().insertTable({ rows: 2, cols: 4, withHeaderRow: false }).run()
 ```
 
+To make the table as wide as the editor, pass `width: 100`. [Table and column widths](../size/widths.md#give-a-table-a-width-in-percent) explains tables with a width in percent.
+
 The header row is made of [TableHeader](../api-reference/table-header.md) nodes. TableKit includes them unless you configure it with `tableHeader: false`, and only an editor set up that way must pass `withHeaderRow: false`. With the default `TableRow`, `tableHeader: false` makes schema creation fail, because the row still references `tableHeader`. [Tables without header cells](../cells/header-cells.md#tables-without-header-cells) shows the full setup.
 
 ## Add rows and columns
@@ -76,11 +78,12 @@ Each command returns `true` when it ran and `false` when it could not run. Comma
 
 Inserts a table at the selection and puts the cursor in its first cell. Returns `true` every time. See [Insert a table](#insert-a-table).
 
-| Argument        | Type      | Default | Description                              |
-| --------------- | --------- | ------- | ---------------------------------------- |
-| `rows`          | `number`  | `3`     | The number of rows                       |
-| `cols`          | `number`  | `3`     | The number of columns                    |
-| `withHeaderRow` | `boolean` | `true`  | Whether the first row holds header cells |
+| Argument        | Type      | Default | Description                                                                                         |
+| --------------- | --------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `rows`          | `number`  | `3`     | The number of rows                                                                                  |
+| `cols`          | `number`  | `3`     | The number of columns                                                                               |
+| `withHeaderRow` | `boolean` | `true`  | Whether the first row holds header cells                                                            |
+| `width`         | `number`  | None    | The width of the table in percent of its container. Without it, the table is as wide as its columns |
 
 ### addRowBefore()
 

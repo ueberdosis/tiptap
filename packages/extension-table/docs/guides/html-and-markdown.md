@@ -27,12 +27,15 @@ The width of a column is stored on its cells in `colwidth`, an array of pixel wi
 }
 ```
 
-The height of a row is stored on the row:
+The height of a row is stored on the row, and a width in percent on the table:
 
-| Attribute   | Node | Value                                                          |
-| ----------- | ---- | -------------------------------------------------------------- |
-| `colwidth`  | cell | `[180]`, `[180, 120]` for a cell across two columns, or `null` |
-| `rowHeight` | row  | `{ rule: 'exact', value: 40 }` or `null`                       |
+| Attribute       | Node  | Value                                                          |
+| --------------- | ----- | -------------------------------------------------------------- |
+| `colwidth`      | cell  | `[180]`, `[180, 120]` for a cell across two columns, or `null` |
+| `rowHeight`     | row   | `{ rule: 'exact', value: 40 }` or `null`                       |
+| `relativeWidth` | table | `60` for a table at 60% of its container, or `null`            |
+
+In a table with a `relativeWidth`, the numbers in `colwidth` are proportions, not pixels.
 
 [Table and column widths](../size/widths.md) and [Heights](../size/heights.md) explain how each value changes the table.
 
@@ -55,9 +58,32 @@ In `getHTML()`, a cell with a stored width has a `colwidth` attribute, and the t
 </table>
 ```
 
-The table's style is `width` when every column has a stored width, and `min-width` otherwise. A column without a stored width writes `min-width` instead of `width` on its `<col>`.
+In a table without a width in percent, the table's style is `width` when every column has a stored width, and `min-width` otherwise. A column without a stored width writes `min-width` instead of `width` on its `<col>`.
 
-The editor reads a cell's width from `colwidth`, such as `colwidth="180,120"`. In a table without merged cells, a cell without one takes the `width` attribute of the matching `<col>`, so HTML from other tools keeps its widths. The editor matches a cell to a `<col>` by the cell's place in its row, so a cell after a cell that spans columns, or below one that spans rows, takes the width of the wrong `<col>`. Give such cells a `colwidth`.
+The editor reads a cell's width from `colwidth`, such as `colwidth="180,120"`. A cell without one takes the `width` attribute of the `<col>` of each column it covers, such as `<col width="180">`, so HTML from other tools keeps its widths, also in tables with merged cells. The `style` of a `<col>` is for the browser only, and the editor does not read it.
+
+### Tables with a width in percent
+
+A table with a [width in percent](../size/widths.md#give-a-table-a-width-in-percent) has it in its style, and each `<col>` has its part of the table in percent:
+
+```html
+<table style="width: 60%; min-width: 50px;">
+  <colgroup>
+    <col style="width: 60%;" />
+    <col style="width: 40%;" />
+  </colgroup>
+  <tbody>
+    <tr>
+      <td colwidth="180"><p>Design</p></td>
+      <td colwidth="120"><p>Done</p></td>
+    </tr>
+  </tbody>
+</table>
+```
+
+The `min-width` is the number of columns times `cellMinWidth`. It keeps the columns readable in a narrow container.
+
+The editor reads the percentage from `style="width: 60%"` or `width="60%"` on the `<table>`, so a table pasted from another app keeps it. When the `<table>` has both, the style counts. A width in another unit, such as `500px`, is not read, because a table without a percentage is as wide as its columns.
 
 ## Heights in HTML
 
@@ -129,7 +155,7 @@ With the [Markdown](/editor/markdown) extension, tables are read from and writte
 | Pipe character in a cell                                                          | Written as `\|`.                                                                                                                                                                                                                                                                                                                      |
 | Several spaces in a row                                                           | One space, also inside inline code. Spaces at the start and end of a cell are left out.                                                                                                                                                                                                                                               |
 | Formatting Markdown has no syntax for                                             | Left out, such as a text color. The text stays.                                                                                                                                                                                                                                                                                       |
-| Row heights and column widths                                                     | Left out.                                                                                                                                                                                                                                                                                                                             |
+| Row heights, column widths and the width of the table in percent                  | Left out.                                                                                                                                                                                                                                                                                                                             |
 | `verticalAlign`, `backgroundColor`, `padding`, `borders`, `colspan` and `rowspan` | Left out.                                                                                                                                                                                                                                                                                                                             |
 
 A Markdown table becomes a table with a header row of `tableHeader` cells.
