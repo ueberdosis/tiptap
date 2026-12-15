@@ -116,7 +116,7 @@ export default {
     }
 
     /* A cell whose text is cut off fades out at the bottom and gets a purple line.
-       ::before, because .selectedCell uses ::after */
+       The label sits on the content wrapper, because .selectedCell uses the cell's ::after */
     [data-tt-clipped] {
       box-shadow: inset 0 -2px 0 var(--purple);
 
@@ -132,7 +132,7 @@ export default {
         z-index: 1;
       }
 
-      &::after {
+      > [data-tt-cell-content]::after {
         background: var(--purple);
         border-radius: 0.25rem;
         bottom: 0.25rem;
@@ -144,7 +144,8 @@ export default {
         pointer-events: none;
         position: absolute;
         right: 0.25rem;
-        z-index: 2;
+        /* Above the selection overlay */
+        z-index: 3;
       }
     }
 
