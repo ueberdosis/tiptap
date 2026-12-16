@@ -1,7 +1,7 @@
 import type { CommandProps } from '@tiptap/core'
 import type { Node as PMNode, ResolvedPos } from '@tiptap/core/pm/model'
 import { NodeSelection, TextSelection } from '@tiptap/core/pm/state'
-import { CellSelection, findTable, TableMap } from 'prosemirror-tables'
+import { CellSelection, findTable, TableMap } from '@tiptap/core/pm/tables'
 
 import type { TableMoveOptions } from '../table.js'
 import { hasBrokenGrid } from './hasBrokenGrid.js'

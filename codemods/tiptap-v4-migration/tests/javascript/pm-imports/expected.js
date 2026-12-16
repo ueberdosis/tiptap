@@ -8,12 +8,12 @@ import { liftListItem } from '@tiptap/core/pm/schema-list'
 import { Plugin } from '@tiptap/core/pm/state'
 import { Transform } from '@tiptap/core/pm/transform'
 import { EditorView } from '@tiptap/core/pm/view'
-import { TableMap } from 'prosemirror-tables'
-import { inputRules } from 'prosemirror-inputrules'
-import { ChangeSet } from 'prosemirror-changeset'
+import { TableMap } from '@tiptap/core/pm/tables'
+import { inputRules } from '@tiptap/core/pm/inputrules'
+import { ChangeSet } from '@tiptap/core/pm/changeset'
 
 export const state = require('@tiptap/core/pm/state')
-export const tables = require('prosemirror-tables')
+export const tables = require('@tiptap/core/pm/tables')
 export {
   ChangeSet,
   dropCursor,

@@ -76,7 +76,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
-import { isInTable, selectedRect } from 'prosemirror-tables'
+import { isInTable, selectedRect } from '@tiptap/core/pm/tables'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 // The index of the cursor's row and column, and the table's size, or null outside a table.

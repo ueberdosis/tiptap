@@ -60,6 +60,14 @@
       "import": "./jsx-dev-runtime/index.js",
       "require": "./jsx-dev-runtime/index.cjs"
     },
+    "./pm/changeset": {
+      "types": {
+        "import": "./dist/pm/changeset/index.d.ts",
+        "require": "./dist/pm/changeset/index.d.cts"
+      },
+      "import": "./dist/pm/changeset/index.js",
+      "require": "./dist/pm/changeset/index.cjs"
+    },
     "./pm/commands": {
       "types": {
         "import": "./dist/pm/commands/index.d.ts",
@@ -91,6 +99,14 @@
       },
       "import": "./dist/pm/history/index.js",
       "require": "./dist/pm/history/index.cjs"
+    },
+    "./pm/inputrules": {
+      "types": {
+        "import": "./dist/pm/inputrules/index.d.ts",
+        "require": "./dist/pm/inputrules/index.d.cts"
+      },
+      "import": "./dist/pm/inputrules/index.js",
+      "require": "./dist/pm/inputrules/index.cjs"
     },
     "./pm/keymap": {
       "types": {
@@ -124,6 +140,14 @@
       "import": "./dist/pm/state/index.js",
       "require": "./dist/pm/state/index.cjs"
     },
+    "./pm/tables": {
+      "types": {
+        "import": "./dist/pm/tables/index.d.ts",
+        "require": "./dist/pm/tables/index.d.cts"
+      },
+      "import": "./dist/pm/tables/index.js",
+      "require": "./dist/pm/tables/index.cjs"
+    },
     "./pm/transform": {
       "types": {
         "import": "./dist/pm/transform/index.d.ts",
@@ -145,14 +169,17 @@
     "build": "vp pack"
   },
   "dependencies": {
+    "prosemirror-changeset": "^2.4.4",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-dropcursor": "^1.8.4",
     "prosemirror-gapcursor": "^1.4.1",
     "prosemirror-history": "^1.5.1",
+    "prosemirror-inputrules": "^1.5.1",
     "prosemirror-keymap": "^1.2.3",
     "prosemirror-model": "^1.25.12",
     "prosemirror-schema-list": "^1.5.1",
     "prosemirror-state": "^1.4.4",
+    "prosemirror-tables": "^1.8.5",
     "prosemirror-transform": "^1.12.2",
     "prosemirror-view": "^1.42.6"
   },

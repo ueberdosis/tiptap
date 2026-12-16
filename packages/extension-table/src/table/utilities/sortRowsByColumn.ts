@@ -1,8 +1,8 @@
 import type { Node as PMNode } from '@tiptap/core/pm/model'
 import type { Transaction } from '@tiptap/core/pm/state'
 import { AllSelection, NodeSelection, Selection, TextSelection } from '@tiptap/core/pm/state'
-import type { Rect } from 'prosemirror-tables'
-import { CellSelection, findTable, TableMap } from 'prosemirror-tables'
+import type { Rect } from '@tiptap/core/pm/tables'
+import { CellSelection, findTable, TableMap } from '@tiptap/core/pm/tables'
 import { StepMap } from '@tiptap/core/pm/transform'
 
 import { acceptsChildTypes } from './acceptsChildTypes.js'

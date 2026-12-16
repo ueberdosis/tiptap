@@ -81,9 +81,6 @@
   "scripts": {
     "build": "vp pack"
   },
-  "dependencies": {
-    "prosemirror-tables": "^1.8.5"
-  },
   "devDependencies": {
     "@tiptap/core": "workspace:^",
     "@tiptap/extension-collaboration": "workspace:^",

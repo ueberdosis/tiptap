@@ -1,4 +1,4 @@
-import type { TableMap } from 'prosemirror-tables'
+import type { TableMap } from '@tiptap/core/pm/tables'
 
 /**
  * The first and last row, or column, of the block around `index` that no merged cell crosses.

@@ -4,7 +4,7 @@ import HorizontalRule from '@tiptap/extension-horizontal-rule'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { AllSelection } from '@tiptap/core/pm/state'
-import { CellSelection } from 'prosemirror-tables'
+import { CellSelection } from '@tiptap/core/pm/tables'
 import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 

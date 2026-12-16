@@ -2,7 +2,7 @@ import { createStyleTag } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/core/pm/model'
 import type { EditorState, Transaction } from '@tiptap/core/pm/state'
 import { Plugin, PluginKey } from '@tiptap/core/pm/state'
-import { cellAround, columnResizingPluginKey, TableMap } from 'prosemirror-tables'
+import { cellAround, columnResizingPluginKey, TableMap } from '@tiptap/core/pm/tables'
 import type { EditorView } from '@tiptap/core/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/core/pm/view'
 

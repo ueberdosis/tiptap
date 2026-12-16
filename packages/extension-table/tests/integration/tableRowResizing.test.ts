@@ -12,7 +12,7 @@ import {
 import Text from '@tiptap/extension-text'
 import type { Transaction } from '@tiptap/core/pm/state'
 import { Plugin, PluginKey } from '@tiptap/core/pm/state'
-import { columnResizingPluginKey } from 'prosemirror-tables'
+import { columnResizingPluginKey } from '@tiptap/core/pm/tables'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // jsdom lays nothing out, so every cell and row is given the same 40px tall box.

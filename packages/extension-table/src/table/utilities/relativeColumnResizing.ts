@@ -1,6 +1,6 @@
 import type { Node as PMNode } from '@tiptap/core/pm/model'
 import { Plugin, PluginKey } from '@tiptap/core/pm/state'
-import { columnResizingPluginKey, TableMap } from 'prosemirror-tables'
+import { columnResizingPluginKey, TableMap } from '@tiptap/core/pm/tables'
 import type { EditorView } from '@tiptap/core/pm/view'
 
 import { applyColumnStyles } from './applyColumnStyles.js'

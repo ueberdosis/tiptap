@@ -1,7 +1,7 @@
 import type { CommandProps } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/core/pm/model'
 import type { Transaction } from '@tiptap/core/pm/state'
-import { findTable } from 'prosemirror-tables'
+import { findTable } from '@tiptap/core/pm/tables'
 
 import { isSameAttribute } from './isSameAttribute.js'
 import { positionInTable } from './positionInTable.js'

@@ -1,5 +1,5 @@
 import { Plugin, PluginKey } from '@tiptap/core/pm/state'
-import type { CellSelection } from 'prosemirror-tables'
+import type { CellSelection } from '@tiptap/core/pm/tables'
 import type { EditorView } from '@tiptap/core/pm/view'
 
 import { isCellSelection } from './isCellSelection.js'

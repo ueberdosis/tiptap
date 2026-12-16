@@ -30,7 +30,7 @@ import {
   tableEditing,
   toggleHeader,
   toggleHeaderCell,
-} from 'prosemirror-tables'
+} from '@tiptap/core/pm/tables'
 import type { EditorView, NodeView } from '@tiptap/core/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'

@@ -7,7 +7,7 @@ import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table
 import type { Node as PMNode, ResolvedPos } from '@tiptap/core/pm/model'
 import type { Transaction } from '@tiptap/core/pm/state'
 import { AllSelection, NodeSelection, Selection, TextSelection } from '@tiptap/core/pm/state'
-import { CellSelection } from 'prosemirror-tables'
+import { CellSelection } from '@tiptap/core/pm/tables'
 import type { Mappable } from '@tiptap/core/pm/transform'
 import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'

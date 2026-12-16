@@ -82,9 +82,6 @@
   "scripts": {
     "build": "vp pack"
   },
-  "dependencies": {
-    "prosemirror-tables": "^1.8.5"
-  },
   "devDependencies": {
     "@tiptap/core": "workspace:^",
     "@types/react": "^19.0.0",

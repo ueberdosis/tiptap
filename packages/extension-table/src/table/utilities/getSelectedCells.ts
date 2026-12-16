@@ -1,7 +1,7 @@
 import type { Node as PMNode } from '@tiptap/core/pm/model'
 import type { Selection } from '@tiptap/core/pm/state'
 import { NodeSelection } from '@tiptap/core/pm/state'
-import { cellAround, cellNear } from 'prosemirror-tables'
+import { cellAround, cellNear } from '@tiptap/core/pm/tables'
 
 import { isCellSelection } from './isCellSelection.js'
 

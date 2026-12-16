@@ -1,6 +1,6 @@
 import type { Node as PMNode } from '@tiptap/core/pm/model'
 import { Fragment } from '@tiptap/core/pm/model'
-import { TableMap } from 'prosemirror-tables'
+import { TableMap } from '@tiptap/core/pm/tables'
 
 type Grid = (PMNode | null)[][]
 

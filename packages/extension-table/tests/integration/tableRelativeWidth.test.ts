@@ -4,7 +4,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Plugin, PluginKey } from '@tiptap/core/pm/state'
-import { columnResizingPluginKey } from 'prosemirror-tables'
+import { columnResizingPluginKey } from '@tiptap/core/pm/tables'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const createEditor = (content: string, resizable = false) =>

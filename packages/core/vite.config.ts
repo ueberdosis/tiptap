@@ -2,14 +2,17 @@ import { defineConfig } from 'vite-plus'
 import { tsupCompatibleExtensions } from '../../pack.config.mjs'
 
 const pmEntries = [
+  'changeset',
   'commands',
   'dropcursor',
   'gapcursor',
   'history',
+  'inputrules',
   'keymap',
   'model',
   'schema-list',
   'state',
+  'tables',
   'transform',
   'view',
 ]

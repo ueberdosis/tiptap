@@ -62,9 +62,9 @@ const model = require('@tiptap/pm/model')
 <script setup lang="ts">
 import { Plugin } from '@tiptap/core/pm/state'
 import type { EditorView } from '@tiptap/core/pm/view'
-import { TableMap } from 'prosemirror-tables'
-import { inputRules } from 'prosemirror-inputrules'
-import { ChangeSet } from 'prosemirror-changeset'
+import { TableMap } from '@tiptap/core/pm/tables'
+import { inputRules } from '@tiptap/core/pm/inputrules'
+import { ChangeSet } from '@tiptap/core/pm/changeset'
 const model = require('@tiptap/core/pm/model')
 </script>`
 

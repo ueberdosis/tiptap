@@ -2,7 +2,7 @@ import type { Node as PMNode } from '@tiptap/core/pm/model'
 import type { Transaction } from '@tiptap/core/pm/state'
 import { Plugin, PluginKey } from '@tiptap/core/pm/state'
 import { AttrStep } from '@tiptap/core/pm/transform'
-import { TableMap } from 'prosemirror-tables'
+import { TableMap } from '@tiptap/core/pm/tables'
 import { Decoration, DecorationSet } from '@tiptap/core/pm/view'
 
 /**

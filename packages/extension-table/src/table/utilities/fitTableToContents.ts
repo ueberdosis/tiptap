@@ -1,5 +1,5 @@
 import type { Transaction } from '@tiptap/core/pm/state'
-import { findTable, TableMap } from 'prosemirror-tables'
+import { findTable, TableMap } from '@tiptap/core/pm/tables'
 import type { EditorView } from '@tiptap/core/pm/view'
 
 import { columnWidthsToFit } from './columnWidthsToFit.js'
