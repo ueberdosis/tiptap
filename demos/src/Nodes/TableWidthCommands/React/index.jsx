@@ -67,7 +67,7 @@ export default () => {
       }),
     ],
     content: `
-        <p>Click a cell, then try the buttons. Resize the window to see the table follow its container, until you fit it to its contents. Drag a column border to change a width.</p>
+        <p>Click a cell, then try the buttons. Resize the window to see the table follow its container. Fitted to its contents, it keeps a fixed width if it has enough room. Drag a column border to change a width.</p>
         <table style="width: 80%">
           <tbody>
             <tr>

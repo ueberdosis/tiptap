@@ -23,6 +23,7 @@ test.describe(`${demoPath}/${demoName}`, () => {
       test.beforeEach(async ({ page }) => {
         await page.goto(`${demoPath}/${demoName}/${frameworkPath}/`)
         await getEditor(page)
+        await expect(page.locator('.tiptap colgroup col')).toHaveCount(3)
       })
 
       test('disables the buttons outside the table', async ({ page }) => {
@@ -59,20 +60,28 @@ test.describe(`${demoPath}/${demoName}`, () => {
 
       test('fits the table to its container', async ({ page }) => {
         await page.locator('.tiptap td').first().click()
+
+        const before = await getColumnWidths(page)
+
         await clickButton(page, 'Fit table to container')
 
         await expect.poll(() => getTableWidth(page)).toBe('100%')
+        expect(await getColumnWidths(page)).toEqual(before)
       })
 
       test('fits the columns to their contents', async ({ page }) => {
         await page.locator('.tiptap td').first().click()
-
-        const before = await getColumnWidths(page)
-
         await clickButton(page, 'Fit table to contents')
 
-        await expect.poll(() => getColumnWidths(page)).not.toEqual(before)
-        await expect.poll(() => getTableWidth(page)).not.toBe('80%')
+        // Only a fit to the contents makes the widest column narrower than the one with long text
+        await expect
+          .poll(async () => {
+            const [, seats, equipment] = (await getColumnWidths(page)).map(parseFloat)
+
+            return seats < equipment
+          })
+          .toBe(true)
+        expect(await getTableWidth(page)).not.toBe('80%')
       })
     })
   })
