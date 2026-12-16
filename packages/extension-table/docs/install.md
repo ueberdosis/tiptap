@@ -1,46 +1,62 @@
 ---
-description: Install the Table extension and add a table to a Tiptap editor.
+description: Install the Table extension, style it and insert the first table from a button.
 steps: true
 ---
 
 # Install tables
 
-Add tables to your Tiptap editor. At the end, a button inserts a table whose columns the user can resize.
+Add tables to a Tiptap editor, with a button that inserts one. If you have no editor yet, start with the [complete example](#complete-example).
 
-## Install
-
-`@tiptap/extension-table` holds everything for tables, also the commands. It is not part of StarterKit.
-
-1. **Install the package.** Run:
+1. **Install the package.** In a project that already has Tiptap, run:
 
    ```bash
    npm install @tiptap/extension-table
    ```
 
-   A project without a Tiptap editor also needs these:
+2. **Add `TableKit` to your editor.** It contains the nodes for the table, its rows and its cells. With `resizable`, the user can drag the column borders:
 
-   ```bash
-   npm install @tiptap/core @tiptap/pm @tiptap/starter-kit
+   ```ts
+   import { Editor } from '@tiptap/core'
+   import { TableKit } from '@tiptap/extension-table'
+   import StarterKit from '@tiptap/starter-kit'
+
+   const editor = new Editor({
+     element: document.querySelector('#editor')!,
+     extensions: [StarterKit, TableKit.configure({ table: { resizable: true } })],
+   })
    ```
 
-2. **Register `TableKit`.** Add it to the `extensions` of your editor. It brings the table, row, cell and header cell nodes.
-3. **Add a stylesheet.** The extension ships no CSS, so without one a new table is only blank space. Start with the one in the complete example.
+   In React, pass the same extensions to `useEditor()`.
+
+3. **Add a stylesheet.** The extension ships no CSS, so a table has no borders until you add some. Copy the `.tiptap` rules from the [complete example](#complete-example).
+
+4. **Insert a table.** Call this from a button:
+
+   ```ts
+   editor.chain().focus().insertTable({ rows: 3, cols: 3 }).run()
+   ```
 
 ## Complete example
 
-This editor has a button that inserts a table. To try it in a new project, run `npm create vite@latest tables -- --template vanilla-ts`, install the packages in the folder it creates, and replace three files.
+To run the example in a new project, create one with Vite and install Tiptap:
 
-`index.html`:
-
-```html
-<button id="insert-table">Insert table</button>
-<div id="editor"></div>
-<script type="module" src="/src/main.ts"></script>
+```bash
+npm create vite@latest tables -- --template vanilla-ts
+cd tables
+npm install @tiptap/core @tiptap/pm @tiptap/starter-kit @tiptap/extension-table
 ```
 
-`src/main.ts`:
+Replace the `<body>` of `index.html`, and everything in `src/main.ts` and `src/style.css`. The CSS is the starter stylesheet:
 
-```ts
+```html title="index.html"
+<body>
+  <button id="insert-table" type="button">Insert table</button>
+  <div id="editor"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+```
+
+```ts title="src/main.ts"
 import './style.css'
 
 import { Editor } from '@tiptap/core'
@@ -50,34 +66,35 @@ import StarterKit from '@tiptap/starter-kit'
 const editor = new Editor({
   element: document.querySelector('#editor')!,
   extensions: [StarterKit, TableKit.configure({ table: { resizable: true } })],
-  content: '<p>Click the button to insert a table.</p>',
+  content: '<p>Click at the end of this line, then insert a table.</p>',
 })
 
 document.querySelector('#insert-table')!.addEventListener('click', () => {
-  editor.chain().focus().insertTable().run()
+  editor.chain().focus().insertTable({ rows: 3, cols: 3 }).run()
 })
 ```
 
-`src/style.css`, the starter stylesheet. It draws the borders, the header cells, the selected cells and the handle for resizing columns, and lets a wide table scroll sideways:
-
-```css
+```css title="src/style.css"
 .tiptap table {
   border-collapse: collapse;
   table-layout: fixed;
   width: 100%;
+  margin: 0;
 }
 
 .tiptap td,
 .tiptap th {
-  position: relative;
+  box-sizing: border-box;
   min-width: 1em;
+  position: relative;
+  vertical-align: top;
   padding: 6px 8px;
   border: 1px solid #d1d5db;
-  vertical-align: top;
 }
 
 .tiptap th {
   background-color: #f3f4f6;
+  font-weight: bold;
   text-align: left;
 }
 
@@ -104,32 +121,37 @@ document.querySelector('#insert-table')!.addEventListener('click', () => {
 }
 
 .tiptap .tableWrapper {
+  margin: 1.5rem 0;
   overflow-x: auto;
 }
 ```
 
-A click on the button inserts a table of three rows and three columns with a header row, and the user can drag the column borders. This demo inserts tables the same way, without the dragging:
+Start the project with `npm run dev` and click the button. A table with a gray header row appears, and a blue line shows on a column border when you point at it.
+
+To try a table without your own project, use this demo:
 
 - Install tables: [Demo](https://embed.tiptap.dev/preview/Nodes/TableInsert)
 
-Once you set [padding](./cells/padding.md) or [borders](./cells/borders.md) with commands, use the [complete stylesheet](./guides/style.md#complete-stylesheet), which shows them.
-
 ## Without StarterKit
 
-StarterKit includes `Gapcursor`, which lets the user put the cursor before or after a table at the start or end of the document. In an editor without StarterKit, install `@tiptap/extensions` and add it next to `TableKit`:
+In an editor without StarterKit, add `Gapcursor` from the package `@tiptap/extensions` next to `TableKit`. It lets the user put the cursor before or after a table where there is no paragraph:
 
 ```ts
+import { Editor } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 
-const extensions = [Document, Paragraph, Text, Gapcursor, TableKit]
+const editor = new Editor({
+  element: document.querySelector('#editor')!,
+  extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
+})
 ```
 
 ## Next steps
 
-- [Add and delete rows and columns](./rows-and-columns/add-and-delete.md) from your own buttons.
-- [Build a table toolbar](./guides/toolbar.md) that follows the cursor.
-- [Style tables](./guides/style.md) to match your app.
+- [Build a table toolbar](./guides/toolbar.md) with buttons for rows, columns and cells
+- [Style tables](./guides/style.md) with your own colors, padding and borders
+- [Load and save tables](./guides/html-and-markdown.md) as JSON, HTML or Markdown

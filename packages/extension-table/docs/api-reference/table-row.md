@@ -1,40 +1,52 @@
 ---
-description: The options and the attribute of the TableRow node.
+description: The options and the attribute of TableRow, and the shape of a row height.
 ---
 
 # TableRow
 
-TableRow is the node for one row of a table. It holds the cells of the row and renders as `<tr>`.
+`TableRow` is the node for one row of a table. It holds ordinary cells and header cells.
 
 ## Import
 
-[`TableKit`](./table-kit.md) adds `TableRow` together with the other table nodes. To register it on its own, import it from its entry point:
+`TableKit` already contains `TableRow`. Import it to [extend it](./table-kit.md#replace-a-node), or to add the nodes without the kit:
 
 ```ts
-import { TableRow } from '@tiptap/extension-table/row'
+import { TableRow } from '@tiptap/extension-table'
 ```
-
-A row holds ordinary cells and header cells in any order.
-
-## Attributes
-
-| Attribute   | Type                | Default | Description                                                                                                           | HTML                                                                                                              |
-| ----------- | ------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `rowHeight` | `RowHeight \| null` | `null`  | The height of the row, or `null` when the row sets none. See [Row heights](../size/heights.md#set-or-remove-a-height) | `data-tt-height-rule` and a `style` with `height` and `--tt-table-row-exact-height` on `<tr>`, only with a height |
-
-`RowHeight` is one of these:
-
-| Value                                | The row                                                                                                                                                   |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{ rule: 'auto' }`                   | Is as tall as its content                                                                                                                                 |
-| `{ rule: 'atLeast', value: number }` | Is at least `value` pixels tall, and taller when the content needs it                                                                                     |
-| `{ rule: 'exact', value: number }`   | Is exactly `value` pixels tall and cuts off the rest, with [`clipToRowHeight`](../size/clipped-content.md) on. Without it, the row grows with its content |
 
 ## Options
 
-Pass options under `tableRow` in `TableKit.configure()`, or to `TableRow.configure()`.
+Set the options through `TableKit`:
 
-| Option           | Type                  | Default | Description                                                                                                                                                  |
-| ---------------- | --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `HTMLAttributes` | `Record<string, any>` | `{}`    | Attributes for the `<tr>` element, in the editor and in `getHTML()`                                                                                          |
-| `wordClipboard`  | `boolean`             | `false` | Marks exact rows in the HTML the editor copies, so Word pastes them as exact rows. See [Copy exact rows to Word](../size/heights.md#copy-exact-rows-to-word) |
+```ts
+TableKit.configure({
+  tableRow: { wordClipboard: true },
+})
+```
+
+| Option           | Type                  | Default | Description                                                                                            |
+| ---------------- | --------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `HTMLAttributes` | `Record<string, any>` | `{}`    | HTML attributes for each `<tr>`, such as `{ class: 'my-row' }`                                         |
+| `wordClipboard`  | `boolean`             | `false` | Keeps exact heights when the user [copies a table to Word](../size/heights.md#copy-exact-rows-to-word) |
+
+## Attributes
+
+| Attribute   | Type                | Default | Description                                                                                          | HTML                                                                                 |
+| ----------- | ------------------- | ------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `rowHeight` | `RowHeight \| null` | `null`  | [Height of the row](../size/heights.md#set-or-remove-a-height). With `null`, your stylesheet decides | `data-tt-height-rule`, and `height` and `--tt-table-row-exact-height` in the `style` |
+
+## Row height
+
+A row height is an object with a rule and, for two of the rules, a number of pixels. Its type is exported:
+
+```ts
+type RowHeight = { rule: 'auto' } | { rule: 'atLeast' | 'exact'; value: number }
+```
+
+| Rule        | Example                           | Height of the row                                                                                                              |
+| ----------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `'atLeast'` | `{ rule: 'atLeast', value: 100 }` | At least `value`, and more when the content needs it                                                                           |
+| `'exact'`   | `{ rule: 'exact', value: 40 }`    | Exactly `value`, when [`clipToRowHeight`](../size/clipped-content.md#cut-off-content) is on. Otherwise the same as `'atLeast'` |
+| `'auto'`    | `{ rule: 'auto' }`                | As tall as the content, also when your stylesheet sets a height for rows                                                       |
+
+A plain number, such as `rowHeight: 40`, has no effect and shows no error.

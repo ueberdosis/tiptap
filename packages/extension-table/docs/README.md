@@ -1,68 +1,61 @@
 ---
-description: Tables for Tiptap editors, with merged cells, resizable columns, sorting and cell styling.
+description: See what users can do with tables in a Tiptap editor, and find the page, command or option for a task.
 ---
 
 # Tables
 
-Tables let the user of your editor put content in rows and columns, merge cells, resize columns and style cells. [Install tables](./install.md) takes you to the first working table.
+Let users write in tables, resize the columns, merge cells and give them colors. To add tables to your editor, see [Install tables](./install.md).
 
-This demo has a toolbar for the main table tasks:
+Click a cell in this demo and use the buttons, or drag a column border:
 
 - Tables: [Demo](https://embed.tiptap.dev/preview/Nodes/Table)
 
 ## What you get
 
-The Table extension comes in one package and ships no buttons or menus. The [Table node](/ui-components/node-components/table-node) UI component has menus and handles, or you can [build a toolbar](./guides/toolbar.md).
+- **Rows and columns.** Users can [add and delete](./rows-and-columns/add-and-delete.md), [move and duplicate](./rows-and-columns/move-and-duplicate.md), and [sort](./rows-and-columns/sort.md) them.
+- **Size.** Set [table and column widths](./size/widths.md) and [row heights](./size/heights.md), or let users drag the borders, and [cut off content](./size/clipped-content.md) that does not fit a row.
+- **Cells.** [Select](./cells/select.md) cells, [merge and split](./cells/merge-and-split.md) them, mark [header cells](./cells/header-cells.md), and set their [alignment and color](./cells/attributes.md), [padding](./cells/padding.md), [borders](./cells/borders.md) or [your own attributes](./cells/custom-attributes.md).
+- **Look and controls.** [Style tables](./guides/style.md) with your CSS, offer [named table styles](./guides/advanced-styles.md), [build a toolbar](./guides/toolbar.md), or [add elements around each table](./guides/custom-view.md).
+- **Saving and loading.** Store tables as [JSON or HTML, or convert them to Markdown](./guides/html-and-markdown.md).
 
-- **Rows and columns.** [Add and delete](./rows-and-columns/add-and-delete.md) them, [move and duplicate](./rows-and-columns/move-and-duplicate.md) them, and [sort rows](./rows-and-columns/sort.md) by a column.
-- **Size.** Let users drag [column widths](./size/widths.md) and [row heights](./size/heights.md), fit a table to the editor, and [cut off content](./size/clipped-content.md) that is taller than its row.
-- **Cells.** [Select](./cells/select.md), [merge and split](./cells/merge-and-split.md) cells, mark [header cells](./cells/header-cells.md), and set [alignment and color](./cells/attributes.md), [padding](./cells/padding.md), [borders](./cells/borders.md) or [your own attributes](./cells/custom-attributes.md).
-- **Looks and output.** [Style tables](./guides/style.md) with your CSS or with [named table styles](./guides/advanced-styles.md), put controls next to each table with a [custom view](./guides/custom-view.md), and save tables as [JSON, HTML and Markdown](./guides/html-and-markdown.md).
+The package has no buttons or menus. Build your own, or use the [Table node](/ui-components/node-components/table-node) UI component.
 
-All commands and table options are on the [Table](./api-reference/table.md) reference page, the row and cell options on [TableRow](./api-reference/table-row.md) and [TableCell](./api-reference/table-cell.md), and the keys on [Keyboard shortcuts](./api-reference/keyboard-shortcuts.md).
+[Moving and sorting](./rows-and-columns/move-and-duplicate.md#collaboration) do not work in a collaborative editor.
 
-## A first look
+## Insert a table
 
-Install the package, add `TableKit` to your extensions, and insert a table:
+Install the package next to Tiptap:
 
 ```bash
 npm install @tiptap/extension-table
 ```
 
+With `TableKit` in the `extensions` of your editor, this call inserts a table with three rows and three columns at the cursor:
+
 ```ts
-import { TableKit } from '@tiptap/extension-table'
-import StarterKit from '@tiptap/starter-kit'
-
-const extensions = [StarterKit, TableKit]
-
-// In the click handler of a button
 editor.chain().focus().insertTable({ rows: 3, cols: 3 }).run()
 ```
 
-The [complete example](./install.md#complete-example) has the editor, the button and a stylesheet.
+The [complete example](./install.md#complete-example) has the editor, a button and the CSS.
 
 ## Common tasks
 
-Options such as `table: { resizable: true }` go into `TableKit.configure()`.
+| To                                  | Use                                                                                                 |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Add a row below                     | [`addRowAfter()`](./rows-and-columns/add-and-delete.md#add)                                         |
+| Delete a row, a column or the table | [`deleteRow()`, `deleteColumn()`, `deleteTable()`](./rows-and-columns/add-and-delete.md#delete)     |
+| Let users drag column borders       | [`table: { resizable: true }`](./size/widths.md#let-users-resize-columns) in `TableKit.configure()` |
+| Make a table as wide as the editor  | [`fitTableToContainer()`](./size/widths.md#fit-and-distribute-columns)                              |
+| Turn the header row on or off       | [`toggleHeaderRow()`](./cells/header-cells.md#header-row)                                           |
+| Merge the selected cells            | [`mergeCells()`](./cells/merge-and-split.md#merge)                                                  |
+| Give a cell a background color      | [`setCellAttribute('backgroundColor', '#fef3c7')`](./cells/attributes.md#background-color)          |
+| Disable a button that cannot run    | [`editor.can()`](./guides/toolbar.md#disable-a-button)                                              |
 
-| Task                                | Use                                              | Page                                                                                   |
-| ----------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Insert a table                      | `insertTable({ rows: 3, cols: 3 })`              | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#insert-a-table) |
-| Add a row or column                 | `addRowAfter()`, `addColumnAfter()`              | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#add)            |
-| Delete a row, a column or the table | `deleteRow()`, `deleteColumn()`, `deleteTable()` | [Add and delete rows and columns](./rows-and-columns/add-and-delete.md#delete)         |
-| Move a row                          | `moveRow({ from, to })`                          | [Move and duplicate rows and columns](./rows-and-columns/move-and-duplicate.md#move)   |
-| Sort the rows by a column           | `sortByColumn({ index, direction })`             | [Sort rows](./rows-and-columns/sort.md#sort-by-a-column)                               |
-| Merge or split cells                | `mergeCells()`, `splitCell()`                    | [Merge and split cells](./cells/merge-and-split.md)                                    |
-| Turn the header row on or off       | `toggleHeaderRow()`                              | [Header cells](./cells/header-cells.md#header-row)                                     |
-| Color or align cells                | `setCellAttribute(name, value)`                  | [Cell attributes](./cells/attributes.md)                                               |
-| Let users resize columns            | `table: { resizable: true }`                     | [Table and column widths](./size/widths.md#let-users-resize-columns)                   |
-| Make a table as wide as the editor  | `fitTableToContainer()`                          | [Table and column widths](./size/widths.md#fit-and-distribute-columns)                 |
-| Give a row a height                 | The row attribute `rowHeight`                    | [Row heights](./size/heights.md#set-or-remove-a-height)                                |
-| Disable a button that cannot run    | `editor.can().addRowAfter()`                     | [Build a table toolbar](./guides/toolbar.md#disable-a-button)                          |
+[Table](./api-reference/table.md) lists the commands and options, and [Keyboard shortcuts](./api-reference/keyboard-shortcuts.md) what each key does.
 
 ## Terms
 
-- **Header cell.** A cell that labels a row or column, shown as `<th>`. All other cells are ordinary cells.
-- **Cell selection.** A rectangle of whole cells, which the user selects by dragging across them. Table commands such as `setCellAttribute()` act on all of its cells.
-- **Merged cell.** A cell that spans several rows or columns.
-- **`TableKit`.** The extension that adds the table, row, cell and header cell nodes at once.
+- **`TableKit`** is the extension that adds the four nodes of a table: `Table`, `TableRow`, `TableCell` and `TableHeader`.
+- **A header cell** labels a row or column and renders as `<th>`. An ordinary cell renders as `<td>`.
+- **A cell selection** is a rectangle of whole cells, which the user makes by dragging across them.
+- **The starter stylesheet** is the CSS from the install page. The **complete stylesheet** also shows the padding and borders that commands set.
