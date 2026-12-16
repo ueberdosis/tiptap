@@ -134,6 +134,13 @@ export default {
     },
   },
 
+  watch: {
+    // The old demo is gone. A document that comes now waits for the new demo's editor.
+    currentIframeUrl() {
+      this.editor = null
+    },
+  },
+
   methods: {
     setTab(name, persist = true) {
       this.currentTab = name
@@ -155,6 +162,8 @@ export default {
 
     onEditor(event) {
       const editor = event.detail
+      // The last edit is posted after a delay, and the reader may have switched by then
+      const tab = this.currentTab
 
       // Raw: an editor behind a Vue proxy refuses its own transactions
       this.editor = editor && markRaw(editor)
@@ -169,13 +178,13 @@ export default {
       applyTheme(this.$refs.frame?.contentDocument, this.theme)
       this.restoreContent()
       this.debugJSON = JSON.stringify(getDebugJSON(editor.state.doc), null, '  ')
-      postDocument(this.currentTab, editor)
+      postDocument(tab, editor)
 
       editor.on('update', () => {
         this.debugJSON = JSON.stringify(getDebugJSON(editor.state.doc), null, '  ')
 
         clearTimeout(this.postTimeout)
-        this.postTimeout = setTimeout(() => postDocument(this.currentTab, editor), 250)
+        this.postTimeout = setTimeout(() => postDocument(tab, editor), 250)
       })
     },
 
