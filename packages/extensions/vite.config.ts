@@ -6,7 +6,6 @@ const entries = [
   'src/drop-cursor/index.ts',
   'src/focus/index.ts',
   'src/gap-cursor/index.ts',
-  'src/undo-redo/index.ts',
   'src/placeholder/index.ts',
   'src/selection/index.ts',
   'src/trailing-node/index.ts',

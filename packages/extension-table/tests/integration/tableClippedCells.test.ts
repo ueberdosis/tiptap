@@ -9,7 +9,6 @@ import {
   TableRow,
 } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
-import { UndoRedo } from '@tiptap/extensions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // The tests run without layout, so heights are fed in: each character of a cell's text is
@@ -47,7 +46,6 @@ const createEditor = (content: object, clipToRowHeight = true, styleExact = fals
       Document,
       Paragraph,
       Text,
-      UndoRedo,
       Table.configure({
         HTMLAttributes: styleExact ? { class: 'style-exact' } : {},
         rowResizable: true,

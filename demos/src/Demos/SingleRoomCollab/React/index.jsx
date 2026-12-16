@@ -67,9 +67,7 @@ export default () => {
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({
-        undoRedo: false,
-      }),
+      StarterKit,
       CharacterCount.configure({
         limit: 10000,
       }),

@@ -49,3 +49,31 @@ nodes:
 
       - name: Migrate Vue SFC imports
         run: node scripts/vue-sfc-imports.mjs "${{ params.vue_target_path }}"
+
+  - id: migrate-core-undo-redo
+    name: Migrate UndoRedo imports to @tiptap/core
+    type: automatic
+    steps:
+      - name: Migrate JavaScript UndoRedo imports
+        js-ast-grep:
+          js_file: scripts/core-undo-redo.ts
+          base_path: '.'
+          language: 'javascript'
+          include: ['**/*.{js,mjs,cjs}']
+          exclude: ['**/node_modules/**', '**/dist/**', '**/build/**']
+
+      - name: Migrate TypeScript UndoRedo imports
+        js-ast-grep:
+          js_file: scripts/core-undo-redo.ts
+          base_path: '.'
+          language: 'typescript'
+          include: ['**/*.{ts,mts,cts}']
+          exclude: ['**/node_modules/**', '**/dist/**', '**/build/**']
+
+      - name: Migrate TSX UndoRedo imports
+        js-ast-grep:
+          js_file: scripts/core-undo-redo.ts
+          base_path: '.'
+          language: 'tsx'
+          include: ['**/*.{tsx,jsx}']
+          exclude: ['**/node_modules/**', '**/dist/**', '**/build/**']

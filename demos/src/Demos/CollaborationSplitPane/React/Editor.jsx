@@ -95,9 +95,7 @@ const Editor = ({ ydoc, provider, room }) => {
       })
     },
     extensions: [
-      StarterKit.configure({
-        undoRedo: false,
-      }),
+      StarterKit,
       Highlight,
       TaskList,
       TaskItem,

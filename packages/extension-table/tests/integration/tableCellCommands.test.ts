@@ -3,7 +3,6 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
-import { UndoRedo } from '@tiptap/extensions'
 import { GapCursor } from '@tiptap/pm/gapcursor'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -15,7 +14,7 @@ const content =
 
 const createEditor = (html = content) =>
   new Editor({
-    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader, UndoRedo],
+    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
     content: html,
   })
 

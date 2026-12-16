@@ -92,6 +92,8 @@ export const Collaboration = Extension.create<CollaborationOptions, Collaboratio
 
   priority: 1000,
 
+  disableCoreExtensions: ['undoRedo'],
+
   addOptions() {
     return {
       document: null,
@@ -110,7 +112,7 @@ export const Collaboration = Extension.create<CollaborationOptions, Collaboratio
   onCreate() {
     if (this.editor.extensionManager.extensions.find(extension => extension.name === 'undoRedo')) {
       console.warn(
-        '[tiptap warn]: "@tiptap/extension-collaboration" comes with its own history support and is not compatible with "@tiptap/extension-undo-redo".',
+        '[tiptap warn]: "@tiptap/extension-collaboration" comes with its own history support and is not compatible with "UndoRedoExtension" ("undoRedo").',
       )
     }
   },

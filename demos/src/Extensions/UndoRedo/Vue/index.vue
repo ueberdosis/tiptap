@@ -18,7 +18,6 @@
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { UndoRedo } from '@tiptap/extensions'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -34,7 +33,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo],
+      extensions: [Document, Paragraph, Text],
       content: `
         <p>
           With the UndoRedo extension the Editor will keep track of your changes. And if you think you made a mistake, you can redo your changes. Try it out, change the content and hit the undo button!

@@ -22,6 +22,7 @@ import type {
 import type { Editor } from './Editor.js'
 import type { Extendable } from './Extendable.js'
 import type { ExtensionConfig } from './Extension.js'
+import type { UndoRedoOptions } from './extensions/undoRedo.js'
 import type { GetUpdatedPositionResult, MappablePosition } from './helpers/MappablePosition.js'
 import type { Mark, MarkConfig } from './Mark.js'
 import type { Node, NodeConfig } from './Node.js'
@@ -287,6 +288,22 @@ export type DispatchTransactionProps = {
 
 export type EnableRules = (AnyExtension | string)[] | boolean
 
+/**
+ * Names of built-in core extensions enabled on the editor by default.
+ */
+export type CoreExtensionName =
+  | 'editable'
+  | 'clipboardTextSerializer'
+  | 'commands'
+  | 'focusEvents'
+  | 'keymap'
+  | 'tabindex'
+  | 'drop'
+  | 'paste'
+  | 'delete'
+  | 'textDirection'
+  | 'undoRedo'
+
 export interface EditorOptions {
   /**
    * The element to bind the editor to:
@@ -372,6 +389,10 @@ export interface EditorOptions {
        */
       filterTransaction?: (transaction: Transaction) => boolean
     }
+    /**
+     * Options for the `undoRedo` core extension.
+     */
+    undoRedo?: Partial<UndoRedoOptions>
   }
   /**
    * Whether to enable input rules behavior
@@ -398,23 +419,7 @@ export interface EditorOptions {
    *
    * @default true
    */
-  enableCoreExtensions?:
-    | boolean
-    | Partial<
-        Record<
-          | 'editable'
-          | 'clipboardTextSerializer'
-          | 'commands'
-          | 'focusEvents'
-          | 'keymap'
-          | 'tabindex'
-          | 'drop'
-          | 'paste'
-          | 'delete'
-          | 'textDirection',
-          false
-        >
-      >
+  enableCoreExtensions?: boolean | Partial<Record<CoreExtensionName, false>>
   /**
    * If `true`, the editor will check the content for errors on initialization.
    * Emitting the `contentError` event if the content is invalid.

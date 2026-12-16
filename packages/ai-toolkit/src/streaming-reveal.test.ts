@@ -70,7 +70,7 @@ function createCollabEditor(options?: {
     new Editor({
       element: document.createElement('div'),
       extensions: [
-        StarterKit.configure({ undoRedo: false }),
+        StarterKit,
         Collaboration.configure({ document: ydoc }),
         AiInsertReveal.configure({
           provider,
@@ -298,7 +298,7 @@ describe('AiInsertReveal', () => {
       new Editor({
         element: document.createElement('div'),
         extensions: [
-          StarterKit.configure({ undoRedo: false }),
+          StarterKit,
           Collaboration.configure({ document: ydoc }),
           AiInsertReveal.configure({ provider }),
         ],
@@ -352,7 +352,7 @@ describe('AiInsertReveal', () => {
       const created = new Editor({
         element: document.createElement('div'),
         extensions: [
-          StarterKit.configure({ undoRedo: false }),
+          StarterKit,
           Collaboration.configure({ document: ydoc }),
           AiInsertReveal.configure({ provider }),
         ],
@@ -424,7 +424,7 @@ describe('AiInsertReveal', () => {
       new Editor({
         element: document.createElement('div'),
         extensions: [
-          StarterKit.configure({ undoRedo: false }),
+          StarterKit,
           Collaboration.configure({ document: ydoc }),
           AiInsertReveal,
         ],

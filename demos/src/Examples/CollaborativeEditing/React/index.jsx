@@ -78,9 +78,7 @@ export default () => {
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({
-        undoRedo: false,
-      }),
+      StarterKit,
       Highlight,
       TaskList,
       TaskItem,

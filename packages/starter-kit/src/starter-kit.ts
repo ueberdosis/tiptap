@@ -32,8 +32,8 @@ import { Strike } from '@tiptap/extension-strike'
 import { Text } from '@tiptap/extension-text'
 import type { UnderlineOptions } from '@tiptap/extension-underline'
 import { Underline } from '@tiptap/extension-underline'
-import type { DropcursorOptions, TrailingNodeOptions, UndoRedoOptions } from '@tiptap/extensions'
-import { Dropcursor, Gapcursor, TrailingNode, UndoRedo } from '@tiptap/extensions'
+import type { DropcursorOptions, TrailingNodeOptions } from '@tiptap/extensions'
+import { Dropcursor, Gapcursor, TrailingNode } from '@tiptap/extensions'
 
 export interface StarterKitOptions {
   /**
@@ -95,12 +95,6 @@ export interface StarterKitOptions {
    * @example heading: false
    */
   heading: Partial<HeadingOptions> | false
-
-  /**
-   * If set to false, the undo-redo extension will not be registered
-   * @example undoRedo: false
-   */
-  undoRedo: Partial<UndoRedoOptions> | false
 
   /**
    * If set to false, the horizontalRule extension will not be registered
@@ -218,10 +212,6 @@ export const StarterKit = Extension.create<StarterKitOptions>({
 
     if (this.options.heading !== false) {
       extensions.push(Heading.configure(this.options.heading))
-    }
-
-    if (this.options.undoRedo !== false) {
-      extensions.push(UndoRedo.configure(this.options.undoRedo))
     }
 
     if (this.options.horizontalRule !== false) {

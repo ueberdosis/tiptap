@@ -5,7 +5,6 @@ import Document from '@tiptap/extension-document'
 import Link from '@tiptap/extension-link'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { UndoRedo } from '@tiptap/extensions'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 describe('extension-link autolink', () => {
@@ -17,7 +16,7 @@ describe('extension-link autolink', () => {
     document.body.appendChild(editorEl)
     editor = new Editor({
       element: editorEl,
-      extensions: [Document, Text, Paragraph, Link, Bold, UndoRedo],
+      extensions: [Document, Text, Paragraph, Link, Bold],
       content,
     })
     return editor

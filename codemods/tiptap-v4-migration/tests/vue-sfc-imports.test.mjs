@@ -46,3 +46,25 @@ import { EditorContent } from '@tiptap/vue'
 
   assert.equal(transformVueSource(source), expected)
 })
+
+test('migrates UndoRedo imports inside Vue script blocks', () => {
+  const source = `<script setup lang="ts">
+import { UndoRedo, type UndoRedoOptions } from '@tiptap/extensions/undo-redo'
+import { Dropcursor, UndoRedo as MyUndoRedo } from "@tiptap/extensions";
+import { UndoRedo as UndoRedoExtension } from '@tiptap/extensions'
+import type { DropcursorOptions, UndoRedoOptions as Opts } from '@tiptap/extensions'
+import { Gapcursor } from '@tiptap/extensions'
+</script>`
+
+  const expected = `<script setup lang="ts">
+import { UndoRedoExtension as UndoRedo, type UndoRedoOptions } from '@tiptap/core'
+import { Dropcursor } from "@tiptap/extensions";
+import { UndoRedoExtension as MyUndoRedo } from "@tiptap/core";
+import { UndoRedoExtension } from '@tiptap/core'
+import type { DropcursorOptions } from '@tiptap/extensions'
+import type { UndoRedoOptions as Opts } from '@tiptap/core'
+import { Gapcursor } from '@tiptap/extensions'
+</script>`
+
+  assert.equal(transformVueSource(source), expected)
+})

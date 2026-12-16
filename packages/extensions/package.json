@@ -69,14 +69,6 @@
       "import": "./dist/gap-cursor/index.js",
       "require": "./dist/gap-cursor/index.cjs"
     },
-    "./undo-redo": {
-      "types": {
-        "import": "./dist/undo-redo/index.d.ts",
-        "require": "./dist/undo-redo/index.d.cts"
-      },
-      "import": "./dist/undo-redo/index.js",
-      "require": "./dist/undo-redo/index.cjs"
-    },
     "./placeholder": {
       "types": {
         "import": "./dist/placeholder/index.d.ts",
