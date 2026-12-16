@@ -1,17 +1,10 @@
-import * as Y from 'yjs'
+import type { Doc, RelativePosition } from 'yjs'
+import { getLiveItem } from './getLiveItem.js'
 
 /** Checks if the content a relative position points to was deleted and not brought back by undo. */
-export const isRelativePositionDeleted = (doc: Y.Doc, position: Y.RelativePosition): boolean => {
+export const isRelativePositionDeleted = (doc: Doc, position: RelativePosition): boolean => {
   const id = position.item ?? position.type
 
   // The root fragment cannot be deleted
-  if (id === null) return false
-
-  let item: Y.Item | Y.GC = Y.getItem(doc.store, id)
-
-  while (item instanceof Y.Item && item.redone !== null) {
-    item = Y.getItem(doc.store, item.redone)
-  }
-
-  return item.deleted
+  return id !== null && getLiveItem(doc, id) === null
 }

@@ -1,7 +1,7 @@
 import { GapCursor } from 'prosemirror-gapcursor'
 import { Schema } from 'prosemirror-model'
 import type { Node, ResolvedPos } from 'prosemirror-model'
-import { Selection, TextSelection } from 'prosemirror-state'
+import { Selection, SelectionRange, TextSelection } from 'prosemirror-state'
 import type { Transaction } from 'prosemirror-state'
 import { CellSelection, tableNodes } from 'prosemirror-tables'
 import type { EditorView } from 'prosemirror-view'
@@ -25,6 +25,28 @@ const doc = (...blocks: Node[]) => schema.node('doc', null, blocks)
 // A table with two cells is 16 wide. Its cells start at 2 and 8.
 const twoTables = () => doc(table('A1', 'B1'), table('A2', 'B2'), paragraph('After'))
 const tableAndParagraph = () => doc(table('A1', 'B1'), paragraph('After'))
+
+const noteSchema = new Schema({
+  nodes: schema.spec.nodes.append({
+    note: { group: 'inline', inline: true, content: 'block+', toDOM: () => ['span', 0] },
+  }),
+})
+const noteTable = (...texts: string[]) =>
+  noteSchema.node(
+    'table',
+    null,
+    noteSchema.node(
+      'table_row',
+      null,
+      texts.map(text =>
+        noteSchema.node(
+          'table_cell',
+          null,
+          noteSchema.node('paragraph', null, noteSchema.text(text)),
+        ),
+      ),
+    ),
+  )
 
 const gapCursor = (document: Node, pos: number) => new GapCursor(document.resolve(pos))
 const select = (view: EditorView, selection: Selection) =>
@@ -118,6 +140,83 @@ it.each<{
   expect(alice.state.selection).toBeInstanceOf(TextSelection)
 })
 
+// Two rows of three cells: the first row starts at 2, 8 and 14, the second at 22, 28 and 34.
+const twoRows = () =>
+  doc(
+    schema.node('table', null, [
+      schema.node('table_row', null, ['A1', 'B1', 'C1'].map(cell)),
+      schema.node('table_row', null, ['A2', 'B2', 'C2'].map(cell)),
+    ]),
+    paragraph('After'),
+  )
+
+it.each<{ name: string; edit: (tr: Transaction) => Transaction; anchor: number; head: number }>([
+  {
+    name: 'turns a cell in the middle into a header cell',
+    edit: tr => tr.setNodeMarkup(8, schema.nodes.table_header),
+    anchor: 2,
+    head: 14,
+  },
+  {
+    name: 'adds a column in the middle',
+    edit: tr => tr.insert(28, cell('New')).insert(8, cell('New')),
+    anchor: 2,
+    head: 34,
+  },
+  {
+    name: 'adds a row in the middle',
+    edit: tr => tr.insert(21, schema.node('table_row', null, ['X', 'Y', 'Z'].map(cell))),
+    anchor: 2,
+    head: 34,
+  },
+])('gives up a cell selection when a remote user $name', ({ edit, anchor, head }) => {
+  const { alice, bob, sync } = createCollaboration(twoRows())
+  select(alice, CellSelection.create(alice.state.doc, anchor, head))
+  bob.dispatch(edit(bob.state.tr))
+  sync()
+  expect(alice.state.doc.eq(bob.state.doc)).toBe(true)
+  expect(alice.state.selection).toBeInstanceOf(TextSelection)
+})
+
+it.each<{ name: string; edit: (tr: Transaction) => Transaction; head: number }>([
+  { name: 'types in a cell in the middle', edit: tr => tr.insertText('XX', 10), head: 36 },
+  {
+    name: 'replaces the text of a cell in the middle',
+    edit: tr => tr.replaceWith(9, 13, paragraph('Z')),
+    head: 33,
+  },
+  {
+    name: 'changes the width of a cell in the middle',
+    edit: tr => tr.setNodeAttribute(8, 'colwidth', [80]),
+    head: 34,
+  },
+  {
+    name: 'adds a row below',
+    edit: tr => tr.insert(41, schema.node('table_row', null, ['X', 'Y', 'Z'].map(cell))),
+    head: 34,
+  },
+])('keeps a cell selection when a remote user $name', ({ edit, head }) => {
+  const { alice, bob, sync } = createCollaboration(twoRows())
+  select(alice, CellSelection.create(alice.state.doc, 2, 34))
+  bob.dispatch(edit(bob.state.tr))
+  sync()
+  expect(alice.state.doc.eq(bob.state.doc)).toBe(true)
+  expectSelection(alice, CellSelection.create(alice.state.doc, 2, head))
+})
+
+it('returns to every selected cell when undo brings back a cell in the middle', () => {
+  const { alice } = createCollaboration(twoRows(), 1, true)
+  select(alice, CellSelection.create(alice.state.doc, 2, 34))
+  alice.dispatch(alice.state.tr.setNodeMarkup(8, schema.nodes.table_header))
+
+  for (let cycle = 0; cycle < 2; cycle++) {
+    undo(alice.state)
+    expectSelection(alice, CellSelection.create(alice.state.doc, 2, 34))
+    redo(alice.state)
+    expectSelection(alice, CellSelection.create(alice.state.doc, 2, 34))
+  }
+})
+
 it('returns to a cell selection when undo brings the deleted cells back', () => {
   const { alice } = createCollaboration(tableAndParagraph(), 1, true)
   select(alice, CellSelection.create(alice.state.doc, 2, 8))
@@ -186,10 +285,47 @@ it('restores the captured selection when it differs from the editor selection', 
   }
 })
 
+it.each<{ name: string; before: Node[]; after: Node[]; replace: boolean }>([
+  { name: 'keeps', before: [], after: [], replace: false },
+  {
+    name: 'gives up',
+    before: [noteSchema.node('note', null, noteTable('X', 'Y', 'Z'))],
+    after: [noteSchema.node('note', null, noteTable('D', 'E', 'F'))],
+    replace: true,
+  },
+])('$name a cell selection in a table next to text', ({ before, after, replace }) => {
+  const paragraphNode = noteSchema.node('paragraph', null, [
+    ...before,
+    noteSchema.text('abc'),
+    noteSchema.node('note', null, noteTable('A', 'B', 'C')),
+    ...after,
+  ])
+  const { alice, bob, sync } = createCollaboration(noteSchema.node('doc', null, paragraphNode))
+  const cells: number[] = []
+  alice.state.doc.descendants((node, pos) => {
+    if (node.type.name === 'table_cell' && ['A', 'B', 'C'].includes(node.textContent)) {
+      cells.push(pos)
+    }
+  })
+  select(alice, CellSelection.create(alice.state.doc, cells[0], cells[2]))
+  bob.dispatch(
+    replace
+      ? bob.state.tr.setNodeMarkup(cells[1], noteSchema.nodes.table_header)
+      : bob.state.tr.insertText('X', cells[1] + 2),
+  )
+  sync()
+  expect(alice.state.doc.eq(bob.state.doc)).toBe(true)
+  expect(alice.state.selection).toBeInstanceOf(replace ? TextSelection : CellSelection)
+})
+
 /** An app selection that never registered itself with ProseMirror. */
 class UnknownSelection extends Selection {
-  constructor($pos: ResolvedPos) {
-    super($pos, $pos)
+  constructor($pos: ResolvedPos, positions = [$pos]) {
+    super(
+      $pos,
+      $pos,
+      positions.map(position => new SelectionRange(position, position)),
+    )
   }
   eq(other: Selection) {
     return other instanceof UnknownSelection && other.head === this.head
@@ -244,4 +380,23 @@ it('restores an unregistered selection through its own bookmark', () => {
   bob.dispatch(bob.state.tr.insertText('X', 1))
   sync()
   expectSelection(alice, new UnknownSelection(alice.state.doc.resolve(8)))
+})
+
+it('keeps a selection with several ranges in one block', () => {
+  const { alice, bob, sync } = createCollaboration('abc\ndef')
+  const create = (document: Node, offset: number): Selection => {
+    const positions = [6, 8].map(pos => document.resolve(pos + offset))
+    const selection = new UnknownSelection(positions[0], positions)
+    const bookmarkAt = (added: number): ReturnType<Selection['getBookmark']> => ({
+      map: mapping => bookmarkAt(mapping.map(6 + added) - 6),
+      resolve: target => create(target, added),
+    })
+
+    return Object.assign(selection, { getBookmark: () => bookmarkAt(offset) })
+  }
+  select(alice, create(alice.state.doc, 0))
+  bob.dispatch(bob.state.tr.insertText('X', 1))
+  sync()
+  expect(alice.state.selection).toBeInstanceOf(UnknownSelection)
+  expect(alice.state.selection.ranges.map(range => range.$from.pos)).toEqual([7, 9])
 })

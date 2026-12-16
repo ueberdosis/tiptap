@@ -2,6 +2,8 @@ import type { Transaction } from 'prosemirror-state'
 import type { RelativeBookmark } from '../../../types/RelativeBookmark.js'
 import type { ProsemirrorBinding } from '../binding/ProsemirrorBinding.js'
 import { createMappable } from './createMappable.js'
+import { getLiveItem } from './getLiveItem.js'
+import { getRangeItems } from './getRangeItems.js'
 import { getSelectionType } from './getSelectionType.js'
 import { isRelativePositionDeleted } from './isRelativePositionDeleted.js'
 import { relativePositionToAbsolutePosition } from './relativePositionToAbsolutePosition.js'
@@ -9,7 +11,7 @@ import { relativePositionToAbsolutePosition } from './relativePositionToAbsolute
 /** Restores a captured bookmark. Returns false when the original selection no longer fits. */
 export const restoreRelativeBookmark = (
   tr: Transaction,
-  { bookmark, positions }: RelativeBookmark,
+  { bookmark, positions, blocks }: RelativeBookmark,
   binding: ProsemirrorBinding,
 ): boolean => {
   const toAbsolutePosition = (pos: number) => {
@@ -37,6 +39,18 @@ export const restoreRelativeBookmark = (
 
     // Text selections have their own recovery for moved blocks
     if (getSelectionType(selection) === 'text') return false
+
+    const selected = getRangeItems(selection, binding)
+    const hasSameBlocks =
+      selected.size === blocks.length &&
+      blocks.every(id => {
+        const item = getLiveItem(binding.doc, id)
+
+        return item !== null && selected.has(item)
+      })
+
+    // Blocks added or replaced between the ends were never selected by the user
+    if (!hasSameBlocks) return false
 
     tr.setSelection(selection)
 
