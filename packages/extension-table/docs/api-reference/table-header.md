@@ -4,7 +4,7 @@ description: The options and attributes of TableHeader.
 
 # TableHeader
 
-`TableHeader` is the node for a header cell of a table. It holds blocks, such as paragraphs and lists.
+`TableHeader` is the node for a header cell of a table, with the name `tableHeader` in JSON and commands. It holds blocks, such as paragraphs and lists.
 
 ## Import
 

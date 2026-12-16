@@ -4,7 +4,7 @@ description: The options and the attribute of TableRow, and the shape of a row h
 
 # TableRow
 
-`TableRow` is the node for one row of a table. It holds ordinary cells and header cells.
+`TableRow` is the node for one row of a table, with the name `tableRow` in JSON and commands. It holds ordinary cells and header cells.
 
 ## Import
 

@@ -4,7 +4,7 @@ description: Look up the options, attributes, commands and storage of the Table 
 
 # Table
 
-`Table` is the node for a whole table. It also brings the commands for rows, columns and cells.
+`Table` is the node for a whole table, with the name `table` in JSON and commands. It also brings the commands for rows, columns and cells.
 
 ## Import
 
@@ -21,7 +21,7 @@ The types named on this page come from the same package. So do `TableOptions`, f
 
 ## Options
 
-Pass the options to `Table.configure()`, or to `TableKit` under `table`:
+Set the options through `TableKit`:
 
 ```ts
 TableKit.configure({ table: { resizable: true } })
@@ -45,12 +45,12 @@ TableKit.configure({ table: { resizable: true } })
 
 The table node stores these attributes. The widths of its columns are in the [attributes of the cells](./table-cell.md#attributes).
 
-| Attribute               | Type                   | Default | Description                                                                                                                                         | HTML                                               |
-| ----------------------- | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `relativeWidth`         | `number \| null`       | `null`  | The [width in percent](../size/widths.md#width-in-percent). With `null`, the table is as wide as its columns                                        | `style="width: 60%"`                               |
-| `cellPadding`           | `CellPadding \| null`  | `null`  | The [padding of all cells](../cells/padding.md#whole-table) in pixels, with the sides `top`, `right`, `bottom` and `left`                           | `style="--tt-table-cell-padding-top: 12px"`        |
-| `borders`               | `TableBorders \| null` | `null`  | The [borders of the table](../cells/borders.md#whole-table) as CSS borders, with the sides `top`, `bottom`, `start`, `end`, `insideH` and `insideV` | `style="--tt-table-border-top: 2px solid #111827"` |
-| `rowResizeBelowContent` | `boolean`              | `false` | Whether the user can drag rows [smaller than their content](../size/clipped-content.md#let-users-drag-a-row-below-its-content)                      | `data-tt-row-resize-below-content`                 |
+| Attribute               | Type                   | Default | Description                                                                                                                                              | HTML                                                   |
+| ----------------------- | ---------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `relativeWidth`         | `number \| null`       | `null`  | The [width in percent](../size/widths.md#width-in-percent). With `null`, the stored widths of the columns decide, or your stylesheet when there are none | `width` in the `style`, in percent                     |
+| `cellPadding`           | `CellPadding \| null`  | `null`  | The [padding of all cells](../cells/padding.md#whole-table) in pixels, with the sides `top`, `right`, `bottom` and `left`                                | `--tt-table-cell-padding-top` and so on in the `style` |
+| `borders`               | `TableBorders \| null` | `null`  | The [borders of the table](../cells/borders.md#whole-table) as CSS borders, with the sides `top`, `bottom`, `start`, `end`, `insideH` and `insideV`      | `--tt-table-border-top` and so on in the `style`       |
+| `rowResizeBelowContent` | `boolean`              | `false` | Whether the user can drag rows [smaller than their content](../size/clipped-content.md#let-users-drag-a-row-below-its-content)                           | `data-tt-row-resize-below-content`                     |
 
 ## Commands
 

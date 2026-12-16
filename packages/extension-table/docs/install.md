@@ -134,7 +134,13 @@ To try a table without your own project, use this demo:
 
 ## Without StarterKit
 
-In an editor without StarterKit, add `Gapcursor` from the package `@tiptap/extensions` next to `TableKit`. It lets the user put the cursor before or after a table where there is no paragraph:
+In an editor without StarterKit, add `Gapcursor` next to `TableKit`. It lets the user put the cursor before or after a table where there is no paragraph. Install it together with the nodes the editor needs:
+
+```bash
+npm install @tiptap/extension-document @tiptap/extension-paragraph @tiptap/extension-text @tiptap/extensions
+```
+
+Then pass them to the editor:
 
 ```ts
 import { Editor } from '@tiptap/core'
