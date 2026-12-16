@@ -29,12 +29,16 @@ export const getHeadlineLevel: GetTableOfContentLevelFunction = (headline, previ
     .reverse()
     .find(h => h.originalLevel <= headline.node.attrs.level)
 
-  const highestLevelAbove = highestHeadlineAbove?.level || 1
-
   if (headline.node.attrs.level > (previousHeadline?.originalLevel || 1)) {
     level = (previousHeadline?.level || 1) + 1
   } else if (headline.node.attrs.level < (previousHeadline?.originalLevel || 1)) {
-    level = highestLevelAbove
+    if (!highestHeadlineAbove) {
+      level = 1
+    } else if (highestHeadlineAbove.originalLevel < headline.node.attrs.level) {
+      level = highestHeadlineAbove.level + 1
+    } else {
+      level = highestHeadlineAbove.level
+    }
   } else {
     level = previousHeadline?.level || 1
   }

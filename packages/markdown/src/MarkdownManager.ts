@@ -21,8 +21,9 @@ import {
   marksEqual,
   sortExtensions,
 } from '@tiptap/core'
-import { type Lexer, type Token, type TokenizerExtension, type TokenizerThis, marked } from 'marked'
+import type { Lexer, Marked, Token, TokenizerExtension, TokenizerThis, marked } from 'marked'
 
+import { createMarkedInstance } from './createMarkedInstance.js'
 import {
   closeMarksBeforeNode,
   extractAbsorbedBlankLines,
@@ -42,8 +43,13 @@ export type MarkdownParseOptions = {
   implicitEmptyParagraphs?: boolean
 }
 
+/**
+ * A callable `marked` parser or a `Marked` object.
+ */
+export type MarkdownMarkedInstance = typeof marked | Marked
+
 export class MarkdownManager {
-  private markedInstance: typeof marked
+  private markedInstance: MarkdownMarkedInstance
   private activeParseLexer: Lexer | null = null
   private registry: Map<string, MarkdownExtensionSpec[]>
   private nodeTypeRegistry: Map<string, MarkdownExtensionSpec[]>
@@ -77,12 +83,12 @@ export class MarkdownManager {
    * @param options.extensions An array of Tiptap extensions to register for markdown parsing and rendering.
    */
   constructor(options?: {
-    marked?: typeof marked
+    marked?: MarkdownMarkedInstance
     markedOptions?: Parameters<typeof marked.setOptions>[0]
     indentation?: { style?: 'space' | 'tab'; size?: number }
     extensions: AnyExtension[]
   }) {
-    this.markedInstance = options?.marked ?? marked
+    this.markedInstance = options?.marked ?? createMarkedInstance()
     this.indentStyle = options?.indentation?.style ?? 'space'
     this.indentSize = options?.indentation?.size ?? 2
     this.baseExtensions = options?.extensions || []
@@ -105,8 +111,11 @@ export class MarkdownManager {
     }
   }
 
-  /** Returns the underlying marked instance. */
-  get instance(): typeof marked {
+  /**
+   * Returns the callable default parser or the supplied parser.
+   * Use `typeof instance === 'function'` before calling it if a `Marked` object may be supplied.
+   */
+  get instance(): MarkdownMarkedInstance {
     return this.markedInstance
   }
 

@@ -8,7 +8,7 @@ import {
 } from '@tiptap/core'
 import type { marked, Token } from 'marked'
 
-import MarkdownManager from './MarkdownManager.js'
+import MarkdownManager, { type MarkdownMarkedInstance } from './MarkdownManager.js'
 import type { ContentType } from './types.js'
 import { MarkdownClipboard } from './MarkdownClipboard.js'
 import { assumeContentType } from './utils.js'
@@ -77,9 +77,10 @@ export type MarkdownExtensionOptions = {
 
   /**
    * Use a custom version of `marked` for markdown parsing and serialization.
-   * If not provided, the default `marked` instance will be used.
+   * By default, each editor gets a callable parser initialized with the current
+   * global `marked` settings. A supplied parser is used directly.
    */
-  marked?: typeof marked
+  marked?: MarkdownMarkedInstance
 
   /**
    * Options to pass to `marked.setOptions()`.
