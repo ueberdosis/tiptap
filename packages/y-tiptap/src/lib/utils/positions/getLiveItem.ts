@@ -4,8 +4,14 @@ import * as Y from 'yjs'
 export const getLiveItem = (doc: Y.Doc, id: Y.ID): Y.Item | null => {
   let item: Y.Item | Y.GC = Y.getItem(doc.store, id)
 
+  let offset = id.clock - item.id.clock
+
   while (item instanceof Y.Item && item.redone !== null) {
-    item = Y.getItem(doc.store, item.redone)
+    // Stay on the same character when undo recreated a longer text
+    const redone = Y.createID(item.redone.client, item.redone.clock + offset)
+
+    item = Y.getItem(doc.store, redone)
+    offset = redone.clock - item.id.clock
   }
 
   return item instanceof Y.Item && !item.deleted ? item : null
