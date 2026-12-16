@@ -5,6 +5,7 @@ import {
   Extension,
   Node,
 } from '@tiptap/core'
+import { Blockquote } from '@tiptap/extension-blockquote'
 import { Bold } from '@tiptap/extension-bold'
 import { Document } from '@tiptap/extension-document'
 import { Heading } from '@tiptap/extension-heading'
@@ -174,6 +175,60 @@ describe('MarkdownManager Direct Tests', () => {
       expect(doc.content).toHaveLength(3)
       expect(doc.content?.[1].type).toBe('paragraph')
       expect(doc.content?.[1].content).toEqual([])
+    })
+
+    describe('nested blocks and implicitEmptyParagraphs', () => {
+      const text = (value: string) => ({
+        type: 'paragraph',
+        content: [{ type: 'text', text: value }],
+      })
+
+      beforeEach(() => {
+        markdownManager = new MarkdownManager({ extensions: [...basicExtensions, Blockquote] })
+      })
+
+      it('skips implicit empty paragraphs inside a blockquote when implicitEmptyParagraphs is false', () => {
+        const doc = markdownManager.parse('> a\n>\n>\n>\n> b', { implicitEmptyParagraphs: false })
+
+        expect(doc.content?.[0].type).toBe('blockquote')
+        expect(doc.content?.[0].content).toEqual([text('a'), text('b')])
+      })
+
+      it('keeps implicit empty paragraphs inside a blockquote by default', () => {
+        const doc = markdownManager.parse('> a\n>\n>\n>\n> b')
+        const children = doc.content?.[0].content
+
+        expect(children).toHaveLength(3)
+        expect(children?.[0]).toEqual(text('a'))
+        expect(children?.[1].content).toEqual([])
+        expect(children?.[2]).toEqual(text('b'))
+      })
+
+      it('keeps explicit &nbsp; paragraphs inside a blockquote when implicitEmptyParagraphs is false', () => {
+        const doc = markdownManager.parse('> a\n>\n> &nbsp;\n>\n> b', {
+          implicitEmptyParagraphs: false,
+        })
+        const children = doc.content?.[0].content
+
+        expect(children).toHaveLength(3)
+        expect(children?.[1].content).toEqual([])
+      })
+
+      it('skips implicit empty paragraphs inside a list item when implicitEmptyParagraphs is false', () => {
+        const doc = markdownManager.parse('- a\n\n\n\n  b', { implicitEmptyParagraphs: false })
+
+        expect(doc.content?.[0].content?.[0].content).toEqual([text('a'), text('b')])
+      })
+
+      it('restores the previous setting after a nested parse', () => {
+        const nestedDoc = markdownManager.parse('> a\n>\n>\n>\n> b', {
+          implicitEmptyParagraphs: false,
+        })
+        const defaultDoc = markdownManager.parse('> a\n>\n>\n>\n> b')
+
+        expect(nestedDoc.content?.[0].content).toHaveLength(2)
+        expect(defaultDoc.content?.[0].content).toHaveLength(3)
+      })
     })
 
     it('should parse headings', () => {

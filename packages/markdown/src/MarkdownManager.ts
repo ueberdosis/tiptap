@@ -51,6 +51,7 @@ export type MarkdownMarkedInstance = typeof marked | Marked
 export class MarkdownManager {
   private markedInstance: MarkdownMarkedInstance
   private activeParseLexer: Lexer | null = null
+  private activeImplicitEmptyParagraphs = true
   private registry: Map<string, MarkdownExtensionSpec[]>
   private nodeTypeRegistry: Map<string, MarkdownExtensionSpec[]>
   /**
@@ -407,9 +408,11 @@ export class MarkdownManager {
     }
 
     const previousParseLexer = this.activeParseLexer
+    const previousImplicitEmptyParagraphs = this.activeImplicitEmptyParagraphs
     const parseLexer = this.createLexer()
 
     this.activeParseLexer = parseLexer
+    this.activeImplicitEmptyParagraphs = implicitEmptyParagraphs
 
     try {
       // Use a parse-scoped lexer so follow-up inline tokenization can reuse
@@ -426,6 +429,7 @@ export class MarkdownManager {
       }
     } finally {
       this.activeParseLexer = previousParseLexer
+      this.activeImplicitEmptyParagraphs = previousImplicitEmptyParagraphs
     }
   }
 
@@ -729,7 +733,8 @@ export class MarkdownManager {
       parseInline: (tokens: MarkdownToken[]) => this.parseInlineTokens(tokens),
       tokenizeInline: (src: string) => this.tokenizeInline(src),
       parseChildren: (tokens: MarkdownToken[]) => this.parseTokens(tokens),
-      parseBlockChildren: (tokens: MarkdownToken[]) => this.parseTokens(tokens, true),
+      parseBlockChildren: (tokens: MarkdownToken[]) =>
+        this.parseTokens(tokens, this.activeImplicitEmptyParagraphs),
       createTextNode: (text: string, marks?: Array<{ type: string; attrs?: any }>) => {
         const node = {
           type: 'text',

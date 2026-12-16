@@ -13,7 +13,7 @@ import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import Youtube from '@tiptap/extension-youtube'
 import { Fragment, Slice } from '@tiptap/pm/model'
-import { TextSelection } from '@tiptap/pm/state'
+import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -1126,6 +1126,111 @@ describe('markdown paste event', () => {
 
       expect(transactions).toHaveLength(1)
       expect(blockTypes(editor)).toEqual(['paragraph', 'horizontalRule', 'paragraph'])
+    })
+  })
+
+  describe('content the selection cannot hold', () => {
+    const createRestrictedEditor = (transformPastedText: boolean) =>
+      new Editor({
+        extensions: [
+          Document.extend({ content: 'block' }),
+          Paragraph,
+          Text,
+          Bold,
+          HorizontalRule,
+          Markdown.configure({ transformPastedText }),
+        ],
+        content: '<p>xy</p>',
+      })
+
+    const pasteIntoRestricted = (
+      transformPastedText: boolean,
+      selection: number | { from: number; to: number },
+      text: string,
+    ) => {
+      const target = createRestrictedEditor(transformPastedText)
+
+      target.commands.setTextSelection(selection)
+      pasteText(target, text)
+
+      return target
+    }
+
+    const blockTexts = (target: Editor) => target.state.doc.children.map(node => node.textContent)
+
+    it('pastes a rule over a selection like the option off', () => {
+      editor = pasteIntoRestricted(true, { from: 1, to: 2 }, '---')
+      const reference = pasteIntoRestricted(false, { from: 1, to: 2 }, '---')
+
+      expect(editor.getJSON()).toEqual(reference.getJSON())
+      expect(editor.getText()).toBe('---y')
+
+      reference.destroy()
+    })
+
+    it('pastes a rule at a caret like the option off', () => {
+      editor = pasteIntoRestricted(true, 2, '---')
+      const reference = pasteIntoRestricted(false, 2, '---')
+
+      expect(editor.getJSON()).toEqual(reference.getJSON())
+      expect(editor.getText()).toBe('x---y')
+
+      reference.destroy()
+    })
+
+    it('still converts inline markdown that fits', () => {
+      editor = pasteIntoRestricted(true, 2, '**b**')
+
+      expect(inlineMarks(editor)).toEqual([
+        ['x', []],
+        ['b', ['bold']],
+        ['y', []],
+      ])
+    })
+
+    it('pastes a rule over the whole paragraph text like the option off', () => {
+      editor = pasteIntoRestricted(true, { from: 1, to: 3 }, '---')
+      const reference = pasteIntoRestricted(false, { from: 1, to: 3 }, '---')
+
+      expect(editor.getJSON()).toEqual(reference.getJSON())
+      expect(editor.getText()).toBe('---')
+
+      reference.destroy()
+    })
+
+    it('converts a rule over the whole document', () => {
+      editor = createRestrictedEditor(true)
+      editor.commands.selectAll()
+      pasteText(editor, '---')
+
+      expect(blockTypes(editor)).toEqual(['horizontalRule'])
+    })
+
+    it('replaces a selected rule with a pasted rule', () => {
+      editor = new Editor({
+        extensions: [
+          Document,
+          Paragraph,
+          Text,
+          HorizontalRule,
+          Markdown.configure({ transformPastedText: true }),
+        ],
+        content: '<p>a</p><hr><p>b</p>',
+      })
+      editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, 3)))
+      pasteText(editor, '---')
+
+      expect(blockTypes(editor)).toEqual(['paragraph', 'horizontalRule', 'paragraph'])
+      expect(blockTexts(editor)).not.toContain('---')
+    })
+
+    it('splits at a trailing newline like the option off in a restricted schema', () => {
+      editor = pasteIntoRestricted(true, 2, '**b**\n')
+      const reference = pasteIntoRestricted(false, 2, 'b\n')
+
+      expect(blockTexts(editor)).toEqual(blockTexts(reference))
+
+      reference.destroy()
     })
   })
 

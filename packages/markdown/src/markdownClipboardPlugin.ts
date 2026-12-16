@@ -1,6 +1,12 @@
 import { defaultBlockAt, type Editor, isAndroid, selectionToInsertionEnd } from '@tiptap/core'
 import { Fragment, type Node as ProseMirrorNode, type ResolvedPos, Slice } from '@tiptap/pm/model'
-import { Plugin, PluginKey, TextSelection, type Transaction } from '@tiptap/pm/state'
+import {
+  type EditorState,
+  Plugin,
+  PluginKey,
+  TextSelection,
+  type Transaction,
+} from '@tiptap/pm/state'
 import { handlePaste as handleTablePaste } from '@tiptap/pm/tables'
 import type { EditorView } from '@tiptap/pm/view'
 
@@ -129,10 +135,63 @@ function hasLeafNode(node: ProseMirrorNode): boolean {
   return found
 }
 
+// Counts the text characters and block leaves inside the range
+function contentWeight(fragment: Fragment, from: number, to: number): number {
+  let weight = 0
+
+  fragment.nodesBetween(from, to, (node, pos) => {
+    if (node.isText) {
+      weight += Math.min(to, pos + node.nodeSize) - Math.max(from, pos)
+    } else if (node.isLeaf && pos >= from && pos < to) {
+      weight += 1
+    }
+  })
+
+  return weight
+}
+
+// Whether replacing the selection with the slice keeps all of its content, rather than dropping nodes the schema can't place
+function keepsSliceContent(state: EditorState, slice: Slice): boolean {
+  const tr = state.tr.replaceSelection(slice)
+  let from = -1
+  let to = -1
+
+  // The range changed in the new doc, across every step
+  tr.mapping.maps.forEach(map => {
+    if (from !== -1) {
+      from = map.map(from, -1)
+      to = map.map(to, 1)
+    }
+
+    map.forEach((_oldStart, _oldEnd, newStart, newEnd) => {
+      from = from === -1 ? newStart : Math.min(from, newStart)
+      to = Math.max(to, newEnd)
+    })
+  })
+
+  if (from === -1) {
+    return false
+  }
+
+  const inverted = tr.mapping.invert()
+  const selected = state.selection.ranges.reduce(
+    (sum, range) => sum + contentWeight(state.doc.content, range.$from.pos, range.$to.pos),
+    0,
+  )
+  // Content that only moved is in both ranges and cancels out
+  const kept =
+    contentWeight(tr.doc.content, from, to) -
+    contentWeight(state.doc.content, inverted.map(from, -1), inverted.map(to, 1)) +
+    selected
+
+  return kept >= contentWeight(slice.content, 0, slice.content.size)
+}
+
 function parseMarkdownSlice(
   editor: Editor,
   text: string,
   $context: ResolvedPos,
+  state: EditorState,
   shouldTransformPastedText: ClipboardOptions['shouldTransformPastedText'],
 ): Slice | null {
   // Code excludes other marks, so converting would drop the markdown syntax
@@ -159,7 +218,10 @@ function parseMarkdownSlice(
     return null
   }
 
-  return createSlice(doc.content, $context, text)
+  const slice = createSlice(doc.content, $context, text)
+
+  // Content the selection can't hold pastes as plain text
+  return keepsSliceContent(state, slice) ? slice : null
 }
 
 /**
@@ -177,7 +239,7 @@ export function createMarkdownClipboardPlugin(
   return new Plugin({
     key: markdownClipboardPluginKey,
     props: {
-      clipboardTextParser: (text, $context, plainText) => {
+      clipboardTextParser: (text, $context, plainText, view) => {
         const { transformPastedText, shouldTransformPastedText } = getOptions()
 
         if (state !== 'pasting' || plainText || !transformPastedText || !editor.markdown) {
@@ -185,7 +247,13 @@ export function createMarkdownClipboardPlugin(
         }
 
         try {
-          const slice = parseMarkdownSlice(editor, text, $context, shouldTransformPastedText)
+          const slice = parseMarkdownSlice(
+            editor,
+            text,
+            $context,
+            view.state,
+            shouldTransformPastedText,
+          )
 
           if (slice) {
             parsedClosed = slice.openStart === 0 && slice.openEnd === 0
