@@ -4,15 +4,24 @@ import type { Fragment, Node as PMNode } from '@tiptap/core/pm/model'
 
 import type { ContentType } from './types.js'
 
-/**
- * Matches a run of two or more consecutive line breaks (a blank line) at the
- * end of a string, allowing horizontal whitespace between the breaks.
- *
- * @example
- * TRAILING_BLANK_LINES.test('paragraph\n  \n')
- * // => true
- */
-const TRAILING_BLANK_LINES = /\n[^\S\n]*(?:\n[^\S\n]*)+$/
+function getTrailingBlankLines(raw: string): string {
+  let newlineCount = 0
+  let firstNewlineIndex = -1
+
+  // Scan backwards to avoid polynomial regex backtracking on repeated newlines.
+  for (let index = raw.length - 1; index >= 0; index -= 1) {
+    const char = raw[index]
+
+    if (char === '\n') {
+      newlineCount += 1
+      firstNewlineIndex = index
+    } else if (!/\s/.test(char)) {
+      break
+    }
+  }
+
+  return newlineCount >= 2 ? raw.slice(firstNewlineIndex) : ''
+}
 
 /**
  * Extracts blank lines absorbed into marked token `raw` back into explicit
@@ -27,15 +36,16 @@ export function extractAbsorbedBlankLines(tokens: MarkdownToken[]): MarkdownToke
       return [token]
     }
 
-    const trailingBlankLines = (token.raw || '').match(TRAILING_BLANK_LINES)
+    const raw = token.raw || ''
+    const trailingBlankLines = getTrailingBlankLines(raw)
 
     if (!trailingBlankLines) {
       return [token]
     }
 
     return [
-      { ...token, raw: (token.raw || '').slice(0, -trailingBlankLines[0].length) },
-      { type: 'space', raw: trailingBlankLines[0] } as MarkdownToken,
+      { ...token, raw: raw.slice(0, -trailingBlankLines.length) },
+      { type: 'space', raw: trailingBlankLines } as MarkdownToken,
     ]
   })
 }
