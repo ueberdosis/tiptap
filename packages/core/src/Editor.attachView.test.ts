@@ -88,4 +88,31 @@ describe('Editor external view lifecycle', () => {
     externalView.destroy()
     editor.destroy()
   })
+
+  it('keeps transactions dispatched before attachView instead of overwriting them', () => {
+    const editor = new Editor({
+      element: null,
+      extensions: [Doc, Paragraph, Text],
+      content: '<p></p>',
+    })
+
+    const state = editor.configurePlugins()
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+
+    const externalView = new EditorView(host, {
+      state,
+      dispatchTransaction: editor.getDispatchTransaction(),
+    })
+
+    // Simulate a plugin dispatching via the editor before attachView runs.
+    editor.getDispatchTransaction()(editor.state.tr.insertText('Synced', 1))
+    editor.attachView(externalView)
+
+    expect(editor.getText()).toBe('Synced')
+    expect(externalView.state.doc.textContent).toBe('Synced')
+
+    externalView.destroy()
+    editor.destroy()
+  })
 })

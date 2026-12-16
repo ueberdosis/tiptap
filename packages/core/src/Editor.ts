@@ -80,6 +80,8 @@ export class Editor extends EventEmitter<EditorEvents> {
 
   private hasCreated = false
 
+  private hasPendingStateBeforeAttach = false
+
   private editorState!: EditorState
 
   private viewSyncListeners = new Set<(reason?: 'nodeViews') => void>()
@@ -339,7 +341,13 @@ export class Editor extends EventEmitter<EditorEvents> {
 
     this.editorView = view
     this.isExternalView = true
-    this.editorState = view.state
+
+    if (this.hasPendingStateBeforeAttach) {
+      this.hasPendingStateBeforeAttach = false
+      view.updateState(this.editorState)
+    } else {
+      this.editorState = view.state
+    }
 
     if (view.dom) {
       const dom = view.dom as TiptapEditorHTMLElement
@@ -940,6 +948,9 @@ export class Editor extends EventEmitter<EditorEvents> {
     }
 
     this.editorState = state
+    if (!this.editorView) {
+      this.hasPendingStateBeforeAttach = true
+    }
     this.view.updateState(state)
     this.notifyViewSync()
 
