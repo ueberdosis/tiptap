@@ -1,0 +1,101 @@
+/* Basic editor styles */
+.tiptap {
+  :first-child {
+    margin-top: 0;
+  }
+
+  /* Table-specific styling */
+  table {
+    /* The cell padding, per side. A table's or a cell's own padding overrides it,
+       and an exact row clips its content inside the top and bottom padding */
+    --tt-table-cell-padding-top: initial;
+    --tt-table-cell-padding-right: initial;
+    --tt-table-cell-padding-bottom: initial;
+    --tt-table-cell-padding-left: initial;
+    --tt-table-style-cell-padding-top: initial;
+    --tt-table-style-cell-padding-right: initial;
+    --tt-table-style-cell-padding-bottom: initial;
+    --tt-table-style-cell-padding-left: initial;
+    --tt-table-default-cell-padding-top: 6px;
+    --tt-table-default-cell-padding-right: 8px;
+    --tt-table-default-cell-padding-bottom: 6px;
+    --tt-table-default-cell-padding-left: 8px;
+
+    border-collapse: collapse;
+    margin: 0;
+    overflow: hidden;
+    table-layout: fixed;
+    width: 100%;
+
+    td,
+    th {
+      /* Half of each collapsed 1px border, which the row height includes */
+      --tt-table-cell-border-block-width: 1px;
+
+      border: 1px solid var(--gray-3);
+      box-sizing: border-box;
+      min-width: 1em;
+      padding-top: var(
+        --tt-table-cell-padding-top,
+        var(--tt-table-style-cell-padding-top, var(--tt-table-default-cell-padding-top, 0px))
+      );
+      padding-right: var(
+        --tt-table-cell-padding-right,
+        var(--tt-table-style-cell-padding-right, var(--tt-table-default-cell-padding-right, 0px))
+      );
+      padding-bottom: var(
+        --tt-table-cell-padding-bottom,
+        var(--tt-table-style-cell-padding-bottom, var(--tt-table-default-cell-padding-bottom, 0px))
+      );
+      padding-left: var(
+        --tt-table-cell-padding-left,
+        var(--tt-table-style-cell-padding-left, var(--tt-table-default-cell-padding-left, 0px))
+      );
+      position: relative;
+      vertical-align: top;
+
+      /* With clipToRowHeight, the content sits in a div[data-tt-cell-content] */
+      > [data-tt-cell-content] > * {
+        margin-bottom: 0;
+      }
+    }
+
+    th {
+      background-color: var(--gray-1);
+      font-weight: bold;
+      text-align: left;
+    }
+
+    .selectedCell:after {
+      background: var(--gray-2);
+      content: '';
+      left: 0;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      pointer-events: none;
+      position: absolute;
+      z-index: 2;
+    }
+
+    .row-resize-handle {
+      background-color: var(--purple);
+      bottom: -2px;
+      height: 4px;
+      left: 0;
+      pointer-events: none;
+      position: absolute;
+      right: 0;
+    }
+  }
+
+  .tableWrapper {
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+
+  &.row-resize-cursor {
+    cursor: ns-resize;
+    cursor: row-resize;
+  }
+}
