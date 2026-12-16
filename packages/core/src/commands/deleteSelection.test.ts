@@ -1,7 +1,5 @@
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { AllSelection } from '@tiptap/pm/state'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -37,7 +35,7 @@ const TestInlineNode = Node.create({
 describe('deleteSelection', () => {
   it('should return false for empty selection', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>hello</p>',
     })
 
@@ -51,7 +49,7 @@ describe('deleteSelection', () => {
 
   it('should delete selected text', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>hello world</p>',
     })
 
@@ -64,7 +62,7 @@ describe('deleteSelection', () => {
   // https://github.com/ueberdosis/tiptap/issues/8575
   it('keeps the marks of the deleted text for the next input', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
       content: '<p>a <strong>bold</strong> c</p>',
     })
 
@@ -78,7 +76,7 @@ describe('deleteSelection', () => {
 
   it('should delete selection across two paragraphs', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>one</p><p>two</p>',
     })
 
@@ -90,7 +88,7 @@ describe('deleteSelection', () => {
 
   it('should delete entire inline node with text* when selecting inside it', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, TestInlineNode],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TestInlineNode],
       content: '<p>before <span data-test-node>test</span> after</p>',
     })
 
@@ -102,7 +100,7 @@ describe('deleteSelection', () => {
 
   it('should keep inline node when selecting only half of its text content', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, TestInlineNode],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TestInlineNode],
       content: '<p>before <span data-test-node>test</span> after</p>',
     })
 
@@ -114,7 +112,7 @@ describe('deleteSelection', () => {
 
   it('collapses the selection to a cursor after deleting an AllSelection', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>hello world</p>',
     })
 
@@ -129,7 +127,7 @@ describe('deleteSelection', () => {
 
   it('should delete selection spanning around entire inline node', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, TestInlineNode],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TestInlineNode],
       content: '<p>before <span data-test-node>test</span> after</p>',
     })
 

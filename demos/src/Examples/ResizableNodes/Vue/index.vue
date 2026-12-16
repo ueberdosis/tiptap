@@ -5,9 +5,7 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Editor, EditorContent, Node as NodeExtension, ResizableNodeView } from '@tiptap/vue'
 
 const ResizableNode = NodeExtension.create({
@@ -111,7 +109,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, ResizableNode],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ResizableNode],
       content: `
         <p>This is a resizable node demo.</p>
         <div data-resizer>

@@ -1,15 +1,13 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Italic from '@tiptap/extension-italic'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
 
 export default () => {
   const editor = useEditor({
-    extensions: [Document, Paragraph, Text, Italic],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Italic],
     content: `
         <p>This isn’t italic.</p>
         <p><em>This is italic.</em></p>

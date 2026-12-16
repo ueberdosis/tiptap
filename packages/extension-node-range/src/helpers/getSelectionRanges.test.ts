@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { getSelectionRanges } from './getSelectionRanges.js'
@@ -25,7 +22,7 @@ describe('getSelectionRanges', () => {
   it('extends the trailing range by default when the selection ends at the next node start', () => {
     editor = new Editor({
       element: document.body,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>First</p><p>Second</p>',
     })
 
@@ -45,7 +42,7 @@ describe('getSelectionRanges', () => {
   it('does not extend the trailing range when boundary overlap is disabled', () => {
     editor = new Editor({
       element: document.body,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>First</p><p>Second</p>',
     })
 
@@ -67,7 +64,7 @@ describe('getSelectionRanges', () => {
   it('extends the leading range by default when the selection starts at the previous node end', () => {
     editor = new Editor({
       element: document.body,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>First</p><p>Second</p>',
     })
 
@@ -92,7 +89,7 @@ describe('getSelectionRanges', () => {
   it('does not extend the leading range when boundary overlap is disabled', () => {
     editor = new Editor({
       element: document.body,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>First</p><p>Second</p>',
     })
 

@@ -44,10 +44,7 @@
   "devDependencies": {
     "@tiptap/core": "workspace:^",
     "@tiptap/extension-collaboration": "workspace:^",
-    "@tiptap/extension-document": "workspace:^",
-    "@tiptap/extension-paragraph": "workspace:^",
     "@tiptap/extension-table": "workspace:^",
-    "@tiptap/extension-text": "workspace:^",
     "@tiptap/pm": "workspace:^",
     "@tiptap/y-tiptap": "workspace:^",
     "yjs": "^13.6.23"

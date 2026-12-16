@@ -3,8 +3,7 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, TextExtension } from '@tiptap/core'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 import Paper from './Paper.js'
@@ -23,10 +22,10 @@ export default {
   mounted() {
     this.editor = new Editor({
       extensions: [
-        Document.extend({
+        DocumentExtension.extend({
           content: 'paper',
         }),
-        Text,
+        TextExtension,
         Paper,
       ],
     })

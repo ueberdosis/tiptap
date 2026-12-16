@@ -1,10 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Blockquote from '@tiptap/extension-blockquote'
-import Document from '@tiptap/extension-document'
 import HorizontalRule from '@tiptap/extension-horizontal-rule'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { ContinuedParagraph } from '../tests/utils/ContinuedParagraph.js'
@@ -18,9 +15,9 @@ describe('result navigation', () => {
   const createEditor = (content: string, options: Partial<FindAndReplaceOptions> = {}) => {
     return new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         FindAndReplace.configure({ searchDebounceMs: 0, ...options }),
       ],
       content,
@@ -161,9 +158,9 @@ describe('continued textblocks', () => {
   const createEditor = (paragraphs: JSONContent[]) => {
     return new Editor({
       extensions: [
-        Document,
+        DocumentExtension,
         ContinuedParagraph,
-        Text,
+        TextExtension,
         Blockquote,
         HorizontalRule,
         FindAndReplace.configure({ searchDebounceMs: 0, continuesNode }),

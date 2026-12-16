@@ -2,15 +2,13 @@ import type { Extension } from '@tiptap/core'
 import { Bold } from '@tiptap/extension-bold'
 import { Code } from '@tiptap/extension-code'
 import { CodeBlock } from '@tiptap/extension-code-block'
-import { Document } from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { HardBreak } from '@tiptap/extension-hard-break'
 import { Heading } from '@tiptap/extension-heading'
 import { Italic } from '@tiptap/extension-italic'
 import { Link } from '@tiptap/extension-link'
 import { BulletList, ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list'
 import { Mention } from '@tiptap/extension-mention'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { Youtube } from '@tiptap/extension-youtube'
 import { MarkdownManager } from '@tiptap/markdown'
 import { describe, expect, it } from 'vite-plus/test'
@@ -19,9 +17,9 @@ import * as conversionfiles from '../fixtures/markdown/index.js'
 
 describe('Markdown Conversion Tests', () => {
   const extensions = [
-    Document,
-    Paragraph,
-    Text,
+    DocumentExtension,
+    ParagraphExtension,
+    TextExtension,
     Bold,
     Italic,
     Code,
@@ -846,9 +844,9 @@ describe('Markdown Conversion Tests', () => {
       it('should parse heading as paragraph if level is not configured in levels', () => {
         const customManager = new MarkdownManager({
           extensions: [
-            Document,
-            Paragraph,
-            Text,
+            DocumentExtension,
+            ParagraphExtension,
+            TextExtension,
             Heading.configure({
               levels: [1, 2, 3, 4],
             }),

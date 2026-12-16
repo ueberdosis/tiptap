@@ -1,10 +1,7 @@
 import { createRequire } from 'node:module'
 
-import { Editor, createNodeFromContent } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, createNodeFromContent, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Image from '@tiptap/extension-image'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // Put @tiptap/core on the CJS build and the rest of ProseMirror on the ESM one
@@ -30,7 +27,7 @@ describe('duplicated prosemirror-model', () => {
   })
 
   const createEditor = (content = '<p></p>') =>
-    new Editor({ extensions: [Document, Paragraph, Text, Image], content })
+    new Editor({ extensions: [DocumentExtension, ParagraphExtension, TextExtension, Image], content })
 
   const otherCopyFragment = (text: string) =>
     otherCopy.Fragment.fromArray([

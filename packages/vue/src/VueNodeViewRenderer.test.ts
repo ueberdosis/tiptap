@@ -1,7 +1,4 @@
-import { Editor, Node, mergeAttributes } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, Node, mergeAttributes, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { defineComponent } from 'vue'
 
@@ -96,9 +93,9 @@ describe('VueNodeViewRenderer contentDOM', () => {
     editor = createVueEditor({
       element: el!,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         leaf ? createLeafNode(component) : createBlockNode(component, options),
       ],
       content,

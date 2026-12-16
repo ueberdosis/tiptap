@@ -1,9 +1,6 @@
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import BulletList from '@tiptap/extension-bullet-list'
-import Document from '@tiptap/extension-document'
 import { ListItem, TaskItem, TaskList } from '@tiptap/extension-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import {
   type PlaceholderOptions,
   Placeholder,
@@ -38,7 +35,7 @@ describe('extension-placeholder', () => {
     }
 
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Placeholder.configure(placeholderOptions)],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(placeholderOptions)],
       content: '<p></p>',
     })
   }
@@ -122,9 +119,9 @@ describe('extension-placeholder with includeChildren and wrapper nodes', () => {
   it('should not show placeholder on non-textblock wrapper nodes (bulletList, listItem)', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         BulletList,
         ListItem,
         Placeholder.configure({
@@ -150,9 +147,9 @@ describe('extension-placeholder with includeChildren and wrapper nodes', () => {
   it('should not show placeholder on non-textblock nodes for taskList structures', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         TaskList,
         TaskItem,
         Placeholder.configure({
@@ -178,9 +175,9 @@ describe('extension-placeholder with includeChildren and wrapper nodes', () => {
   it('should not show placeholder on non-textblock nodes and not traverse their children when includeChildren is false', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         BulletList,
         ListItem,
         Placeholder.configure({
@@ -215,9 +212,9 @@ describe('extension-placeholder: fast path (default config)', () => {
   it('shows placeholder in the current empty paragraph via the fast path', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           placeholder: 'Type something...',
           showOnlyCurrent: true,
@@ -235,9 +232,9 @@ describe('extension-placeholder: fast path (default config)', () => {
   it('hides placeholder when the cursor is in a non-empty paragraph', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           placeholder: 'Type something...',
           showOnlyCurrent: true,
@@ -255,9 +252,9 @@ describe('extension-placeholder: fast path (default config)', () => {
   it('shows placeholder only for the current empty node when multiple paragraphs exist', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           placeholder: 'Write here...',
           showOnlyCurrent: true,
@@ -278,9 +275,9 @@ describe('extension-placeholder: fast path (default config)', () => {
   it('removes placeholder when user types into the empty paragraph', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           placeholder: 'Type something...',
           showOnlyCurrent: true,
@@ -302,9 +299,9 @@ describe('extension-placeholder: fast path (default config)', () => {
   it('shows the placeholder again after selecting all and deleting the content', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           placeholder: 'Type something...',
           showOnlyCurrent: true,
@@ -340,9 +337,9 @@ describe('extension-placeholder: slow path (showOnlyCurrent: false)', () => {
   it('shows placeholder on all empty textblocks when showOnlyCurrent is false', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           placeholder: 'Fill me in...',
           showOnlyCurrent: false,
@@ -372,7 +369,7 @@ describe('extension-placeholder — empty editor class', () => {
 
   it('adds is-editor-empty class when the entire document is empty', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Placeholder],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder],
       content: '<p></p>',
     })
 
@@ -382,7 +379,7 @@ describe('extension-placeholder — empty editor class', () => {
 
   it('removes is-editor-empty class when content is added', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Placeholder],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder],
       content: '<p></p>',
     })
 
@@ -396,9 +393,9 @@ describe('extension-placeholder — empty editor class', () => {
   it('uses custom emptyEditorClass option', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           emptyEditorClass: 'my-empty-editor',
           emptyNodeClass: 'my-empty-node',
@@ -415,9 +412,9 @@ describe('extension-placeholder — empty editor class', () => {
   it('uses emptyNodeClass function to return dynamic class names', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           emptyNodeClass: ({ node }) => {
             return node.type.name === 'paragraph' ? 'paragraph-empty' : 'other-empty'
@@ -453,7 +450,7 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('shows placeholder on all empty textblocks initially', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Placeholder.configure(slowPathConfig)],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
       content: '<p></p><p></p><p></p>',
     })
 
@@ -466,9 +463,9 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
   it('updates function-based placeholder text when selection moves between empty blocks', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           ...slowPathConfig,
           placeholder: ({ hasAnchor }) => (hasAnchor ? 'Focused' : 'Empty'),
@@ -490,7 +487,7 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('removes placeholder only for the edited node when typing into one of several empty paragraphs', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Placeholder.configure(slowPathConfig)],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
       content: '<p></p><p></p><p></p>',
     })
 
@@ -505,7 +502,7 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('preserves decorations on untouched nodes during remote-style edits', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Placeholder.configure(slowPathConfig)],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
       content: '<p></p><p></p><p></p><p></p><p></p>',
     })
 
@@ -521,7 +518,7 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('adds placeholder when a node becomes empty after deleteSelection', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Placeholder.configure(slowPathConfig)],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
       content: '<p>Hello</p>',
     })
 
@@ -536,7 +533,7 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('correctly updates when a top-level node is split (Enter)', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Placeholder.configure(slowPathConfig)],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
       content: '<p>Hello</p>',
     })
 
@@ -550,7 +547,7 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('correctly updates when two top-level nodes are merged (Backspace)', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Placeholder.configure(slowPathConfig)],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
       content: '<p>Hello</p><p></p>',
     })
 
@@ -569,7 +566,7 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
     const nodesBetweenSpy = vi.spyOn(PMNode.prototype, 'nodesBetween')
 
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Placeholder.configure(slowPathConfig)],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
       content: '<p></p>'.repeat(10),
     })
 
@@ -588,7 +585,7 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('handles rapid remote edits without losing decorations on untouched nodes', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Placeholder.configure(slowPathConfig)],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
       content: '<p></p><p></p><p></p><p></p><p></p>',
     })
 
@@ -616,9 +613,9 @@ describe('extension-placeholder: editable state', () => {
   it('returns empty decoration set when editor is not editable and showOnlyWhenEditable is true', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           placeholder: 'Type something...',
           showOnlyCurrent: false,
@@ -640,9 +637,9 @@ describe('extension-placeholder: editable state', () => {
   it('restores decorations when editor becomes editable again', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           placeholder: 'Type something...',
           showOnlyCurrent: false,
@@ -672,9 +669,9 @@ describe('extension-placeholder: showOnlyCurrent with includeChildren', () => {
   it('moves placeholder when cursor moves between empty textblocks', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           placeholder: 'Write here...',
           showOnlyCurrent: true,
@@ -697,9 +694,9 @@ describe('extension-placeholder: showOnlyCurrent with includeChildren', () => {
   it('removes the previous placeholder when the cursor moves up through empty textblocks', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Placeholder.configure({
           placeholder: 'Write here...',
           showOnlyCurrent: true,
@@ -731,9 +728,9 @@ describe('extension-placeholder: showOnlyCurrent with includeChildren', () => {
   it('removes the previous placeholder when the cursor moves between empty list items', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         BulletList,
         ListItem,
         Placeholder.configure({

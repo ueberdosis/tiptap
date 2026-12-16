@@ -7,7 +7,6 @@ import type { CodeOptions } from '@tiptap/extension-code'
 import { Code } from '@tiptap/extension-code'
 import type { CodeBlockOptions } from '@tiptap/extension-code-block'
 import { CodeBlock } from '@tiptap/extension-code-block'
-import { Document } from '@tiptap/extension-document'
 import type { HardBreakOptions } from '@tiptap/extension-hard-break'
 import { HardBreak } from '@tiptap/extension-hard-break'
 import type { HeadingOptions } from '@tiptap/extension-heading'
@@ -25,11 +24,8 @@ import type {
   OrderedListOptions,
 } from '@tiptap/extension-list'
 import { BulletList, ListItem, ListKeymap, OrderedList } from '@tiptap/extension-list'
-import type { ParagraphOptions } from '@tiptap/extension-paragraph'
-import { Paragraph } from '@tiptap/extension-paragraph'
 import type { StrikeOptions } from '@tiptap/extension-strike'
 import { Strike } from '@tiptap/extension-strike'
-import { Text } from '@tiptap/extension-text'
 import type { UnderlineOptions } from '@tiptap/extension-underline'
 import { Underline } from '@tiptap/extension-underline'
 import type { DropcursorOptions, TrailingNodeOptions, UndoRedoOptions } from '@tiptap/extensions'
@@ -65,12 +61,6 @@ export interface StarterKitOptions {
    * @example codeBlock: false
    */
   codeBlock: Partial<CodeBlockOptions> | false
-
-  /**
-   * If set to false, the document extension will not be registered
-   * @example document: false
-   */
-  document: false
 
   /**
    * If set to false, the dropcursor extension will not be registered
@@ -139,22 +129,10 @@ export interface StarterKitOptions {
   orderedList: Partial<OrderedListOptions> | false
 
   /**
-   * If set to false, the paragraph extension will not be registered
-   * @example paragraph: false
-   */
-  paragraph: Partial<ParagraphOptions> | false
-
-  /**
    * If set to false, the strike extension will not be registered
    * @example strike: false
    */
   strike: Partial<StrikeOptions> | false
-
-  /**
-   * If set to false, the text extension will not be registered
-   * @example text: false
-   */
-  text: false
 
   /**
    * If set to false, the underline extension will not be registered
@@ -198,10 +176,6 @@ export const StarterKit = Extension.create<StarterKitOptions>({
 
     if (this.options.codeBlock !== false) {
       extensions.push(CodeBlock.configure(this.options.codeBlock))
-    }
-
-    if (this.options.document !== false) {
-      extensions.push(Document.configure(this.options.document))
     }
 
     if (this.options.dropcursor !== false) {
@@ -248,16 +222,8 @@ export const StarterKit = Extension.create<StarterKitOptions>({
       extensions.push(OrderedList.configure(this.options.orderedList))
     }
 
-    if (this.options.paragraph !== false) {
-      extensions.push(Paragraph.configure(this.options.paragraph))
-    }
-
     if (this.options.strike !== false) {
       extensions.push(Strike.configure(this.options.strike))
-    }
-
-    if (this.options.text !== false) {
-      extensions.push(Text.configure(this.options.text))
     }
 
     if (this.options.underline !== false) {

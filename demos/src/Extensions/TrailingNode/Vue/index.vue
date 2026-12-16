@@ -7,10 +7,8 @@
 <script>
 import Code from '@tiptap/extension-code'
 import CodeBlock from '@tiptap/extension-code-block'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { BulletList, ListItem } from '@tiptap/extension-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { TrailingNode } from '@tiptap/extensions'
 import { Editor, EditorContent } from '@tiptap/vue'
 
@@ -27,7 +25,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, TrailingNode, Code, CodeBlock, BulletList, ListItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TrailingNode, Code, CodeBlock, BulletList, ListItem],
       content: `
         <p>A paragraph</p>
         <pre><code>There should be a paragraph right after this one, because it is a code-block</code></pre>

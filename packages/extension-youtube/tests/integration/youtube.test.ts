@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Youtube from '@tiptap/extension-youtube'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -31,7 +28,7 @@ describe('extension-youtube', () => {
     it(`does not output html for javascript schema or non-youtube links for url ${url}`, () => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Youtube],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
         content: {
           type: 'doc',
           content: [
@@ -55,7 +52,7 @@ describe('extension-youtube', () => {
   it('when nocookie youtube url is passed, still outputs html with iframe with the url', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Youtube],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
       content: {
         type: 'doc',
         content: [
@@ -92,7 +89,7 @@ describe('extension-youtube', () => {
     (originalSrc, expectedSrc, start) => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Youtube],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
         content: {
           type: 'doc',
           content: [
@@ -116,7 +113,7 @@ describe('extension-youtube', () => {
 
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Youtube],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
         content: html,
       })
 
@@ -144,7 +141,7 @@ describe('extension-youtube', () => {
     it('preserves percentage width and height when parsing HTML', () => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Youtube],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
         content:
           '<div data-youtube-video><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="100%" height="56.25%"></iframe></div>',
       })
@@ -161,7 +158,7 @@ describe('extension-youtube', () => {
     it('keeps percentage dimensions when content is loaded back from rendered HTML', () => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Youtube],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
         content: {
           type: 'doc',
           content: [
@@ -186,7 +183,7 @@ describe('extension-youtube', () => {
 
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Youtube],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
         content: html,
       })
 
@@ -202,7 +199,7 @@ describe('extension-youtube', () => {
     it('still parses plain numeric dimensions as numbers', () => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Youtube],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
         content:
           '<div data-youtube-video><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="720" height="405"></iframe></div>',
       })
@@ -223,7 +220,7 @@ describe('extension-youtube', () => {
     ])('preserves unit-based dimensions like %s when parsing HTML', (width, height) => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Youtube],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
         content: `<div data-youtube-video><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="${width}" height="${height}"></iframe></div>`,
       })
 
@@ -239,7 +236,7 @@ describe('extension-youtube', () => {
     it('preserves non-numeric strings instead of falling back to the default dimensions', () => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Youtube],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
         content:
           '<div data-youtube-video><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="not-a-size" height="auto"></iframe></div>',
       })
@@ -256,7 +253,7 @@ describe('extension-youtube', () => {
     it('accepts a percentage width in the setYoutubeVideo command', () => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Youtube],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
       })
 
       editor.commands.setYoutubeVideo({
@@ -278,7 +275,7 @@ describe('extension-youtube', () => {
   it('does not persist NaN width or height when parsing iframe dimensions from HTML', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Youtube],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
       content:
         '<div data-youtube-video><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="100%" height="auto"></iframe></div>',
     })
@@ -305,7 +302,7 @@ describe('extension-youtube', () => {
     it('refuses setYoutubeVideo with a missing src instead of throwing', () => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Youtube],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
       })
 
       expect(editor.commands.setYoutubeVideo({ src: null as unknown as string })).toBe(false)
@@ -318,7 +315,7 @@ describe('extension-youtube', () => {
       expect(() => {
         editor = new Editor({
           element: createEditorEl(),
-          extensions: [Document, Text, Paragraph, Youtube],
+          extensions: [DocumentExtension, TextExtension, ParagraphExtension, Youtube],
           content: iframeWithoutSrc,
         })
       }).not.toThrow()

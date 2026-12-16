@@ -1,10 +1,7 @@
-import { Editor, Extension } from '@tiptap/core'
+import { Editor, Extension, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import * as Y from 'yjs'
 
@@ -17,9 +14,9 @@ const createPeer = (document: Y.Doc) =>
   new Editor({
     element: globalThis.document.createElement('div'),
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Table,
       TableRow,
       TableCell,
@@ -98,9 +95,9 @@ describe('sortByColumn with collaboration', () => {
     })
     const editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table,
         TableRow,
         TableCell,

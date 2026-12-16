@@ -33,10 +33,8 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { BulletList, ListItem } from '@tiptap/extension-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -52,7 +50,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, BulletList, ListItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem],
       content: `
         <ul>
           <li>A list item</li>

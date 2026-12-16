@@ -1,7 +1,4 @@
-import { generateHTML, type JSONContent } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { generateHTML, type JSONContent, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, test } from 'vite-plus/test'
 
 import { Highlight } from './highlight.js'
@@ -24,9 +21,9 @@ const renderHighlight = (color: string) => {
   }
 
   return generateHTML(content, [
-    Document,
-    Paragraph,
-    Text,
+    DocumentExtension,
+    ParagraphExtension,
+    TextExtension,
     Highlight.configure({ multicolor: true }),
   ])
 }

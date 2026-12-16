@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TextStyle } from '@tiptap/extension-text-style'
 import Youtube from '@tiptap/extension-youtube'
 import { generateHTML } from './generateHTML.js'
@@ -25,13 +23,13 @@ describe('generateHTML', () => {
       ],
     }
 
-    const html = generateHTML(json, [Document, Paragraph, Text])
+    const html = generateHTML(json, [DocumentExtension, ParagraphExtension, TextExtension])
 
     expect(html).toBe('<p>Example Text</p>')
   })
 
   it('can convert from & to html', async () => {
-    const extensions = [Document, Paragraph, Text, Youtube]
+    const extensions = [DocumentExtension, ParagraphExtension, TextExtension, Youtube]
     const html = `<p>Tiptap now supports YouTube embeds! Awesome!</p>
       <div data-youtube-video>
         <iframe src="https://www.youtube.com/watch?v=cqHqLQgVCgY"></iframe>

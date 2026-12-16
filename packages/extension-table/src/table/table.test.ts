@@ -1,9 +1,6 @@
 // @vitest-environment happy-dom
 
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { TableCell } from '../cell/table-cell.js'
@@ -26,9 +23,9 @@ describe('Table HTMLAttributes', () => {
     editor = new Editor({
       element: editorEl,
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         TableCell,
         TableHeader,
         TableRow,
@@ -54,9 +51,9 @@ describe('Table HTMLAttributes', () => {
     editor = new Editor({
       element: editorEl,
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         TableCell,
         TableHeader,
         TableRow,

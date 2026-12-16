@@ -1,9 +1,7 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Table, TableKit } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 import { EditorContent, useEditor } from '@tiptap/react'
 import React from 'react'
@@ -24,9 +22,9 @@ const CustomTable = Table.extend({
 export default () => {
   const editor = useEditor({
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Gapcursor,
       CustomTable.configure({ resizable: true }),
       TableKit.configure({

@@ -27,10 +27,8 @@
 <script>
 import Bold from '@tiptap/extension-bold'
 import Collaboration from '@tiptap/extension-collaboration'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Placeholder } from '@tiptap/extensions'
 import { Editor, EditorContent } from '@tiptap/vue'
 import { BubbleMenu, FloatingMenu } from '@tiptap/vue/menus'
@@ -58,9 +56,9 @@ export default {
 
     this.editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Heading,
         Bold,
         Collaboration.configure({

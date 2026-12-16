@@ -1,15 +1,12 @@
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
 import Image from '@tiptap/extension-image'
-import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
 import { AllSelection, NodeSelection, Selection, TextSelection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
 import type { Mappable } from '@tiptap/pm/transform'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const row = (...cells: string[]) =>
@@ -20,7 +17,7 @@ const table = (...rows: string[]) => `<table><tbody>${rows.join('')}</tbody></ta
 
 const createEditor = (content: string) =>
   new Editor({
-    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
     content,
   })
 
@@ -131,7 +128,7 @@ describe('sortByColumn', () => {
 
   it('keeps the stored marks of a cursor outside the table when sorting through pos', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold, Table, TableRow, TableCell, TableHeader],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Table, TableRow, TableCell, TableHeader],
       content: `<p>before</p>${table(row('b'), row('a'))}`,
     })
     editor.commands.setTextSelection(3)
@@ -232,9 +229,9 @@ describe('sortByColumn', () => {
   it('keeps a node selection on the node it selected', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Image.configure({ inline: true }),
         Table,
         TableRow,
@@ -622,7 +619,7 @@ describe('sortByColumn', () => {
 
     // Loaded content is not repaired, so the row stays without cells until the sort.
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
       content: {
         type: 'doc',
         content: [{ type: 'table', content: [cellRow('2'), { type: 'tableRow' }, cellRow('1')] }],
@@ -667,9 +664,9 @@ describe('sortByColumn with a table schema that fixes the rows', () => {
   it('sorts a table with a fixed row count in one replacement', () => {
     const editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.extend({ content: 'tableRow tableRow tableRow' }),
         TableRow,
         TableCell,
@@ -690,9 +687,9 @@ describe('sortByColumn with a table schema that fixes the rows', () => {
     const SummaryRow = TableRow.extend({ name: 'summaryRow' })
     const editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.extend({ content: 'summaryRow tableRow+' }),
         TableRow,
         SummaryRow,
@@ -729,9 +726,9 @@ describe('sortByColumn with a table schema that fixes the rows', () => {
   it('sorts in one replacement when a step between would break pairs of rows', () => {
     const editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.extend({ content: '(tableRow tableRow)+' }),
         TableRow,
         TableCell,

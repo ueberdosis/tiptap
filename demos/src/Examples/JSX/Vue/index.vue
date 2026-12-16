@@ -22,9 +22,7 @@ export default {
   mounted() {
     this.editor = new Editor({
       extensions: [
-        StarterKit.configure({
-          paragraph: false,
-        }),
+        StarterKit,
         Paragraph,
       ],
       content: `

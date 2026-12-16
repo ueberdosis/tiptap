@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { dragHandler, getDragImageOffset, shouldResetMargin } from './dragHandler.js'
@@ -10,7 +7,7 @@ import { normalizeNestedOptions } from './normalizeOptions.js'
 describe('dragHandler', () => {
   it('clears the drag state when a handle drag ends outside the editor', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Drag me</p>',
     })
     const handle = document.body.appendChild(document.createElement('button'))

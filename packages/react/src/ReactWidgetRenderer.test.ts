@@ -1,7 +1,4 @@
-import { Editor, Extension } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, Extension, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { render, waitFor } from '@testing-library/react'
 import React from 'react'
@@ -202,7 +199,7 @@ function copiedKeyWidgets() {
 function createEditor(content: string) {
   const contentComponent = makeContentComponent()
   const editor = new Editor({
-    extensions: [Document, Paragraph, Text, paragraphWidgets()],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, paragraphWidgets()],
     content,
   })
 
@@ -215,7 +212,7 @@ function createEditor(content: string) {
 function createEditorWithUndo(content: string) {
   const contentComponent = makeContentComponent()
   const editor = new Editor({
-    extensions: [Document, Paragraph, Text, paragraphWidgets(), UndoRedo],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, paragraphWidgets(), UndoRedo],
     content,
   })
 
@@ -227,7 +224,7 @@ function createEditorWithUndo(content: string) {
 
 function createMountedEditor(content: string, extension: Extension) {
   const editor = new Editor({
-    extensions: [Document, Paragraph, Text, extension],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, extension],
     content,
   })
   const mounted = render(React.createElement(EditorContent, { editor }))
@@ -283,7 +280,7 @@ describe('ReactWidgetRenderer', () => {
       }),
     })
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, extension],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, extension],
       content: '<p>a</p>',
     })
     const decorationState = editor.state.plugins
@@ -354,7 +351,7 @@ describe('ReactWidgetRenderer', () => {
 
   it('keeps props from the final state when an appended transaction repairs a copied key', async () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, copiedKeyWidgets()],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, copiedKeyWidgets()],
       content: {
         type: 'doc',
         content: [

@@ -1,6 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import {
   draggedRowHeight,
   rowResizingPluginKey,
@@ -9,7 +7,6 @@ import {
   TableHeader,
   TableRow,
 } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import type { Transaction } from '@tiptap/pm/state'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { columnResizingPluginKey } from '@tiptap/pm/tables'
@@ -34,9 +31,9 @@ const createEditor = (
     element,
     editable,
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Table.configure(rowResizable === null ? {} : { rowResizable }),
       TableRow,
       TableCell.configure({ clipToRowHeight }),
@@ -258,9 +255,9 @@ describe('row resizing', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ rowResizable: true }),
         TableRow,
         TableCell,
@@ -511,9 +508,9 @@ describe('row resizing', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ rowResizable: true, handleWidth: 25 }),
         TableRow,
         TableCell,
@@ -618,9 +615,9 @@ describe('row resizing', () => {
       element,
       injectCSS: false,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ rowResizable: true }),
         TableRow,
         TableCell,
@@ -801,9 +798,9 @@ describe('row resizing', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ rowResizable: true }),
         TableRow,
         TableCell,
@@ -844,9 +841,9 @@ describe('row resizing', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ rowResizable: true, handleWidth: 25 }),
         TableRow,
         TableCell,
@@ -901,9 +898,9 @@ describe('row resizing', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ resizable: true, rowResizable: true }),
         TableRow,
         TableCell,
@@ -938,9 +935,9 @@ describe('row resizing', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ resizable: true, rowResizable: true }),
         TableRow,
         TableCell,

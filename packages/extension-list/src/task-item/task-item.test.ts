@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { BulletList, ListItem, OrderedList, TaskItem, TaskList } from '../index.js'
@@ -16,7 +13,7 @@ describe('TaskItem', () => {
   describe('accessibility', () => {
     it('gives the checkbox label to the wrapping label element', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, TaskList, TaskItem],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, TaskList, TaskItem],
         content: {
           type: 'doc',
           content: [
@@ -49,7 +46,7 @@ describe('TaskItem', () => {
 
     it('hides the checkbox label text visually', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, TaskList, TaskItem],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, TaskList, TaskItem],
         content: {
           type: 'doc',
           content: [
@@ -78,9 +75,9 @@ describe('TaskItem', () => {
     it('supports a custom checkbox label', () => {
       editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           TaskList,
           TaskItem.configure({
             a11y: {
@@ -117,9 +114,9 @@ describe('TaskItem', () => {
     it('uses the checked state for an initially checked task item', () => {
       editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           TaskList,
           TaskItem.configure({
             a11y: {
@@ -156,9 +153,9 @@ describe('TaskItem', () => {
     it('updates the checkbox label when the node changes', () => {
       editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           TaskList,
           TaskItem.configure({
             a11y: {
@@ -196,7 +193,7 @@ describe('TaskItem', () => {
 
     it('uses a fallback label for empty task items', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, TaskList, TaskItem],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, TaskList, TaskItem],
         content: {
           type: 'doc',
           content: [
@@ -221,7 +218,7 @@ describe('TaskItem', () => {
 
     it('does not parse the checkbox label as task item content', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, TaskList, TaskItem],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, TaskList, TaskItem],
         content: `
           <ul data-type="taskList">
             <li data-checked="true" data-type="taskItem">
@@ -238,7 +235,7 @@ describe('TaskItem', () => {
 
     it('still parses task items without a content wrapper', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, TaskList, TaskItem],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, TaskList, TaskItem],
         content: `
           <ul data-type="taskList">
             <li data-type="taskItem"><p>A list item</p></li>
@@ -272,7 +269,7 @@ describe('TaskItem', () => {
     })
 
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, TaskList, CustomTaskItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TaskList, CustomTaskItem],
       content: {
         type: 'doc',
         content: [
@@ -329,7 +326,7 @@ describe('TaskItem', () => {
     })
 
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, TaskList, CustomTaskItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TaskList, CustomTaskItem],
       content: {
         type: 'doc',
         content: [
@@ -391,7 +388,7 @@ describe('TaskItem', () => {
     })
 
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, TaskList, CustomTaskItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TaskList, CustomTaskItem],
       content: {
         type: 'doc',
         content: [
@@ -442,7 +439,7 @@ describe('TaskItem', () => {
     })
 
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, TaskList, ConfiguredTaskItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TaskList, ConfiguredTaskItem],
       content: {
         type: 'doc',
         content: [
@@ -502,7 +499,7 @@ describe('TaskItem', () => {
     })
 
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, TaskList, ConfiguredTaskItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TaskList, ConfiguredTaskItem],
       content: {
         type: 'doc',
         content: [
@@ -536,7 +533,7 @@ describe('TaskItem', () => {
 
   it('toggles off an ordered list when the whole document is selected', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, OrderedList, BulletList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList, BulletList],
       content: {
         type: 'doc',
         content: [
@@ -576,7 +573,7 @@ describe('TaskItem', () => {
 
   it('toggles off a bullet list when the whole document is selected', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, OrderedList, BulletList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList, BulletList],
       content: {
         type: 'doc',
         content: [
@@ -616,7 +613,7 @@ describe('TaskItem', () => {
 
   it('converts a bullet list to an ordered list when the whole document is selected', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, OrderedList, BulletList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList, BulletList],
       content: {
         type: 'doc',
         content: [
@@ -669,7 +666,7 @@ describe('TaskItem', () => {
   })
   it('reports ordered list toggle as available when the whole ordered list document is selected', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, OrderedList, BulletList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList, BulletList],
       content: {
         type: 'doc',
         content: [
@@ -701,7 +698,7 @@ describe('TaskItem', () => {
   })
   it('reports bullet list toggle as available when the whole bullet list document is selected', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, OrderedList, BulletList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList, BulletList],
       content: {
         type: 'doc',
         content: [
@@ -729,7 +726,7 @@ describe('TaskItem', () => {
   })
   it('reports ordered list toggle as available when the whole bullet list document is selected', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, OrderedList, BulletList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList, BulletList],
       content: {
         type: 'doc',
         content: [
@@ -758,7 +755,7 @@ describe('TaskItem', () => {
 
   it('reports bullet list toggle as available when the whole ordered list document is selected', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, OrderedList, BulletList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList, BulletList],
       content: {
         type: 'doc',
         content: [
@@ -787,7 +784,7 @@ describe('TaskItem', () => {
 
   it('preserves text selection after toggling off an ordered list with AllSelection', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, OrderedList, BulletList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList, BulletList],
       content: {
         type: 'doc',
         content: [
@@ -823,7 +820,7 @@ describe('TaskItem', () => {
 
   it('preserves text selection after toggling off a bullet list with AllSelection', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, OrderedList, BulletList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList, BulletList],
       content: {
         type: 'doc',
         content: [
@@ -859,7 +856,7 @@ describe('TaskItem', () => {
 
   it('preserves text selection after toggling off a multi-item ordered list with AllSelection', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, OrderedList, BulletList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList, BulletList],
       content: {
         type: 'doc',
         content: [
@@ -905,7 +902,7 @@ describe('TaskItem', () => {
   describe('splitListItem', () => {
     function createTaskEditor(checked: boolean, text: string) {
       return new Editor({
-        extensions: [Document, Paragraph, Text, TaskList, TaskItem],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, TaskList, TaskItem],
         content: {
           type: 'doc',
           content: [
@@ -968,7 +965,7 @@ describe('TaskItem', () => {
 
     it('splits a plain list item at the start without moving its content', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, BulletList, ListItem],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem],
         content: {
           type: 'doc',
           content: [
@@ -997,7 +994,7 @@ describe('TaskItem', () => {
 
   it('converts a simple bullet list to a task list', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, TaskItem, BulletList, TaskList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, TaskItem, BulletList, TaskList],
       content: {
         type: 'doc',
         content: [
@@ -1040,7 +1037,7 @@ describe('TaskItem', () => {
 
   it('converts a task list to a bullet list', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, TaskItem, BulletList, TaskList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, TaskItem, BulletList, TaskList],
       content: {
         type: 'doc',
         content: [
@@ -1088,7 +1085,7 @@ describe('TaskItem', () => {
 
   it('converts a bullet list with multiple items to a task list', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, TaskItem, BulletList, TaskList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, TaskItem, BulletList, TaskList],
       content: {
         type: 'doc',
         content: [
@@ -1133,7 +1130,7 @@ describe('TaskItem', () => {
 
   it('converts an ordered list to a task list', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, TaskItem, OrderedList, TaskList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, TaskItem, OrderedList, TaskList],
       content: '<ol><li><p>A</p></li><li><p>B</p></li></ol>',
     })
 
@@ -1149,7 +1146,7 @@ describe('TaskItem', () => {
 
   it('converts a task list to an ordered list', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, TaskItem, OrderedList, TaskList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, TaskItem, OrderedList, TaskList],
       content: {
         type: 'doc',
         content: [
@@ -1194,7 +1191,7 @@ describe('TaskItem', () => {
 
   it('keeps multiple paragraphs in one taskItem when converting a bullet list', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, TaskItem, BulletList, TaskList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, TaskItem, BulletList, TaskList],
       content: {
         type: 'doc',
         content: [
@@ -1238,7 +1235,7 @@ describe('TaskItem', () => {
 
   it('flattens nested lists when converting to non-nested task items', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, TaskItem, BulletList, TaskList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, TaskItem, BulletList, TaskList],
       content: {
         type: 'doc',
         content: [
@@ -1304,7 +1301,7 @@ describe('TaskItem', () => {
 
   it('preserves a text selection when flattening nested lists', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, TaskItem, BulletList, TaskList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, TaskItem, BulletList, TaskList],
       content: {
         type: 'doc',
         content: [
@@ -1354,7 +1351,7 @@ describe('TaskItem', () => {
     const NestedTaskItem = TaskItem.configure({ nested: true })
 
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, NestedTaskItem, BulletList, TaskList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, NestedTaskItem, BulletList, TaskList],
       content: {
         type: 'doc',
         content: [

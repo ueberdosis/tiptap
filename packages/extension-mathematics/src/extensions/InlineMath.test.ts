@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { InlineMath } from './InlineMath.js'
@@ -15,7 +12,7 @@ describe('InlineMath', () => {
 
   it('inserts math at the selection set earlier in the chain', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, InlineMath],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, InlineMath],
       content: '<p>abc</p>',
     })
 
@@ -25,7 +22,7 @@ describe('InlineMath', () => {
   })
 
   it('deletes math at an explicit position after it is inserted in the chain', () => {
-    editor = new Editor({ extensions: [Document, Paragraph, Text, InlineMath] })
+    editor = new Editor({ extensions: [DocumentExtension, ParagraphExtension, TextExtension, InlineMath] })
 
     const deleted = editor
       .chain()
@@ -39,7 +36,7 @@ describe('InlineMath', () => {
 
   it('preserves previous character to input rule match', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, InlineMath],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, InlineMath],
       content: {
         type: 'doc',
         content: [
@@ -80,7 +77,7 @@ describe('InlineMath', () => {
 
   it('ensure unmatched triple $ expressions', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, InlineMath],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, InlineMath],
       content: {
         type: 'doc',
         content: [
@@ -105,7 +102,7 @@ describe('InlineMath', () => {
   // Types a trailing `$` and returns whether an input rule handled it.
   const typeTrailingDollar = (initialText: string) => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, InlineMath],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, InlineMath],
       content: {
         type: 'doc',
         content: [

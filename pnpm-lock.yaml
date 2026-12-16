@@ -580,18 +580,9 @@ importers:
       '@tiptap/extension-collaboration':
         specifier: workspace:^
         version: link:../extension-collaboration
-      '@tiptap/extension-document':
-        specifier: workspace:^
-        version: link:../extension-document
-      '@tiptap/extension-paragraph':
-        specifier: workspace:^
-        version: link:../extension-paragraph
       '@tiptap/extension-table':
         specifier: workspace:^
         version: link:../extension-table
-      '@tiptap/extension-text':
-        specifier: workspace:^
-        version: link:../extension-text
       '@tiptap/pm':
         specifier: workspace:^
         version: link:../pm
@@ -619,12 +610,6 @@ importers:
       '@tiptap/pm':
         specifier: workspace:^
         version: link:../pm
-
-  packages/extension-document:
-    devDependencies:
-      '@tiptap/core':
-        specifier: workspace:^
-        version: link:../core
 
   packages/extension-drag-handle:
     dependencies:
@@ -883,12 +868,6 @@ importers:
         specifier: workspace:^
         version: link:../extension-list
 
-  packages/extension-paragraph:
-    devDependencies:
-      '@tiptap/core':
-        specifier: workspace:^
-        version: link:../core
-
   packages/extension-ruby-text:
     devDependencies:
       '@tiptap/core':
@@ -952,12 +931,6 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.5.1(@types/node@22.20.1)(@vitest/ui@5.1.0)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.6.1)(playwright@1.62.1)(sass-embedded@1.100.0)(sass@1.100.0)(svelte@5.57.2)(terser@5.50.0)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
-
-  packages/extension-text:
-    devDependencies:
-      '@tiptap/core':
-        specifier: workspace:^
-        version: link:../core
 
   packages/extension-text-align:
     devDependencies:
@@ -1154,9 +1127,6 @@ importers:
       '@tiptap/extension-code-block':
         specifier: workspace:*
         version: link:../extension-code-block
-      '@tiptap/extension-document':
-        specifier: workspace:*
-        version: link:../extension-document
       '@tiptap/extension-hard-break':
         specifier: workspace:*
         version: link:../extension-hard-break
@@ -1178,15 +1148,9 @@ importers:
       '@tiptap/extension-ordered-list':
         specifier: workspace:*
         version: link:../extension-ordered-list
-      '@tiptap/extension-paragraph':
-        specifier: workspace:*
-        version: link:../extension-paragraph
       '@tiptap/extension-strike':
         specifier: workspace:*
         version: link:../extension-strike
-      '@tiptap/extension-text':
-        specifier: workspace:*
-        version: link:../extension-text
       '@tiptap/extension-underline':
         specifier: workspace:*
         version: link:../extension-underline

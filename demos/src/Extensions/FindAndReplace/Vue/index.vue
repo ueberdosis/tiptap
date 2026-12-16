@@ -89,10 +89,8 @@
 </template>
 
 <script setup lang="ts">
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import FindAndReplace from '@tiptap/extension-find-and-replace'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Editor, EditorContent } from '@tiptap/vue'
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 
@@ -132,7 +130,7 @@ const content = `
 
 onMounted(() => {
   const nextEditor = new Editor({
-    extensions: [Document, Paragraph, Text, FindAndReplace],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, FindAndReplace],
     content,
   })
 

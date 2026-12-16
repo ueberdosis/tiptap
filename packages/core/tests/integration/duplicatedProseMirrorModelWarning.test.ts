@@ -1,9 +1,6 @@
 import { createRequire } from 'node:module'
 
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // Put @tiptap/core on the CJS build and the rest of ProseMirror on the ESM one.
@@ -24,7 +21,7 @@ describe('warnOnDuplicatedProseMirrorModel with a duplicated copy', () => {
 
   it('warns once, not for every editor', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const extensions = [Document, Paragraph, Text]
+    const extensions = [DocumentExtension, ParagraphExtension, TextExtension]
 
     editor = new Editor({ extensions, content: '<p>hello</p>' })
     const second = new Editor({ extensions, content: '<p>hello</p>' })

@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details'
@@ -18,7 +15,7 @@ describe('Details', () => {
 
   it('adds a default aria-label to the toggle button', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Details, DetailsSummary, DetailsContent],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Details, DetailsSummary, DetailsContent],
       content: {
         type: 'doc',
         content: [
@@ -52,9 +49,9 @@ describe('Details', () => {
   it('supports custom toggle button rendering and updates it when the node open state changes', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Details.configure({
           persist: true,
           renderToggleButton: ({ element, isOpen, node }) => {
@@ -107,9 +104,9 @@ describe('Details', () => {
   it('preserves custom attributes when toggling a persisted details node at the start of the document', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Details.extend({
           addAttributes() {
             return {
@@ -169,7 +166,7 @@ describe('Details', () => {
 
     editor = new Editor({
       element: editorElement,
-      extensions: [Document, Paragraph, Text, Details, DetailsSummary, DetailsContent],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Details, DetailsSummary, DetailsContent],
       content: {
         type: 'doc',
         content: [
@@ -221,9 +218,9 @@ describe('Details', () => {
 
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Details.configure({
           renderToggleButton: ({ element, isOpen }) => {
             renderToggleButtonCallCount += 1

@@ -1,4 +1,4 @@
-import { Paragraph as BaseParagraph } from '@tiptap/extension-paragraph'
+import { ParagraphExtension as BaseParagraph } from '@tiptap/core'
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react'
 
 const ParagraphComponent = ({ node }) => {

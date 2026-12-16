@@ -1,11 +1,8 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import HorizontalRule from '@tiptap/extension-horizontal-rule'
-import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { AllSelection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const content =
@@ -17,7 +14,7 @@ const content =
 const createEditor = (html = content) =>
   new Editor({
     element: document.createElement('div'),
-    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
     content: html,
   })
 
@@ -249,9 +246,9 @@ describe('select all in a table cell', () => {
       new Editor({
         element: document.createElement('div'),
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           HorizontalRule,
           Table,
           TableRow,

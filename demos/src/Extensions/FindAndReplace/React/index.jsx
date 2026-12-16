@@ -1,16 +1,14 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import FindAndReplace from '@tiptap/extension-find-and-replace'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { EditorContent, useEditor } from '@tiptap/react'
 
 import { useFindAndReplace } from './hooks/useFindAndReplace'
 
 export default () => {
   const editor = useEditor({
-    extensions: [Document, Paragraph, Text, FindAndReplace],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, FindAndReplace],
     content: `
       <p>
         Find and replace is one of those features you only miss once it is gone.

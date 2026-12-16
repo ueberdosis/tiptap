@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { Selection } from './selection.js'
@@ -17,7 +14,7 @@ describe('extension-selection', () => {
 
   it('clears the native selection on blur', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Selection],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Selection],
       content: '<p>Hello world</p>',
     })
 
@@ -39,7 +36,7 @@ describe('extension-selection', () => {
 
   it('adds selection decorations when blurred with a non-empty selection', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Selection],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Selection],
       content: '<p>Hello world</p>',
     })
 
@@ -59,7 +56,7 @@ describe('extension-selection', () => {
 
   it('does not clear or restore the DOM selection when the editor is not editable', async () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Selection],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Selection],
       content: '<p>Hello world</p>',
       editable: false,
     })

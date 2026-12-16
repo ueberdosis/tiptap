@@ -1,7 +1,4 @@
-import { Editor, Node } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, Node, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { ListItem, ListKeymap, OrderedList } from '../../src/index.js'
@@ -18,7 +15,7 @@ const Frame = Node.create({
   },
 })
 
-const Page = Document.extend({
+const Page = DocumentExtension.extend({
   content: 'frame+',
 })
 
@@ -85,7 +82,7 @@ describe('ListKeymap Delete across isolating frames (#8321)', () => {
 
   it('moves the following paragraph into the list, then joins it without changing the next frame', () => {
     editor = new Editor({
-      extensions: [Page, Paragraph, Text, Frame, OrderedList, ListItem, ListKeymap],
+      extensions: [Page, ParagraphExtension, TextExtension, Frame, OrderedList, ListItem, ListKeymap],
       content: isolatingFramesContent,
     })
 
@@ -121,7 +118,7 @@ describe('ListKeymap Delete across isolating frames (#8321)', () => {
 
   it('still joins two list items inside the same isolating frame', () => {
     editor = new Editor({
-      extensions: [Page, Paragraph, Text, Frame, OrderedList, ListItem, ListKeymap],
+      extensions: [Page, ParagraphExtension, TextExtension, Frame, OrderedList, ListItem, ListKeymap],
       content: {
         type: 'doc',
         content: [

@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import * as Y from 'yjs'
 
@@ -35,7 +32,7 @@ describe('content check with collaboration', () => {
     ydoc.on('update', (update: Uint8Array) => updates.push(update))
     editor = new Editor({
       element: document.createElement('div'),
-      extensions: [Document, Paragraph, Text, Collaboration.configure({ document: ydoc })],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
       enableContentCheck: true,
       onContentError,
     })
@@ -54,7 +51,7 @@ describe('content check with collaboration', () => {
 
     editor = new Editor({
       element: document.createElement('div'),
-      extensions: [Document, Paragraph, Text, Collaboration.configure({ document: ydoc })],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
       enableContentCheck: true,
       onContentError: ({ editor: contentErrorEditor, disableCollaboration }) => {
         disableCollaboration()
@@ -73,7 +70,7 @@ describe('content check with collaboration', () => {
 
     editor = new Editor({
       element: document.createElement('div'),
-      extensions: [Document, Paragraph, Text, Collaboration.configure({ document: ydoc })],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
       onContentError,
     })
 

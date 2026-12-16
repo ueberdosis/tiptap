@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { App } from 'vue'
 import { createApp, h, nextTick } from 'vue'
@@ -40,7 +38,7 @@ describe('EditorContent shadow root remounts', () => {
   ])('uses the current selection root after $from → $to', async ({ from, to }) => {
     const editor = new Editor({
       element: document.createElement('div'),
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello World</p>',
     })
     editors.push(editor)

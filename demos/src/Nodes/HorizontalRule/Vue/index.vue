@@ -12,10 +12,8 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import HorizontalRule from '@tiptap/extension-horizontal-rule'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -31,7 +29,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, HorizontalRule],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, HorizontalRule],
       content: `
         <p>This is a paragraph.</p>
         <hr>

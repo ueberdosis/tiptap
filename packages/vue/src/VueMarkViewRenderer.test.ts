@@ -1,7 +1,4 @@
-import { Editor, Mark, mergeAttributes } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, Mark, mergeAttributes, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { defineComponent } from 'vue'
 
@@ -61,7 +58,7 @@ describe('VueMarkViewRenderer IME composition', () => {
     // Create editor with custom mark
     editor = new Editor({
       element: editorElement!,
-      extensions: [Document, Paragraph, Text, CustomMark],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CustomMark],
       content: '<p>This is <mark>marked text</mark> here.</p>',
     })
 
@@ -92,7 +89,7 @@ describe('VueMarkViewRenderer IME composition', () => {
     // Create editor with custom mark
     editor = new Editor({
       element: editorElement!,
-      extensions: [Document, Paragraph, Text, CustomMark],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CustomMark],
       content: '<p>This is <mark>marked text</mark> here.</p>',
     })
 
@@ -116,7 +113,7 @@ describe('VueMarkViewRenderer IME composition', () => {
   it('should handle content replacement without errors', async () => {
     editor = new Editor({
       element: editorElement!,
-      extensions: [Document, Paragraph, Text, CustomMark],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CustomMark],
       content: '<p>This is <mark>marked text</mark> here.</p>',
     })
 

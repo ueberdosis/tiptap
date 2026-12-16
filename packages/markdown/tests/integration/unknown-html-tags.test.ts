@@ -2,12 +2,9 @@
  * @vitest-environment happy-dom
  */
 
-import { Node } from '@tiptap/core'
-import { Document } from '@tiptap/extension-document'
+import { Node, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Heading } from '@tiptap/extension-heading'
 import { Italic } from '@tiptap/extension-italic'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { MarkdownManager } from '@tiptap/markdown'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -22,7 +19,7 @@ import { describe, expect, it } from 'vite-plus/test'
  * preserved as literal plain text instead of being lost.
  */
 describe('MarkdownManager unrecognized HTML tags', () => {
-  const basicExtensions = [Document, Paragraph, Text, Heading, Italic]
+  const basicExtensions = [DocumentExtension, ParagraphExtension, TextExtension, Heading, Italic]
 
   const collectText = (node: any): string => {
     if (!node) {

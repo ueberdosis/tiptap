@@ -1,10 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
 import Link from '@tiptap/extension-link'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -17,7 +14,7 @@ describe('extension-link autolink', () => {
     document.body.appendChild(editorEl)
     editor = new Editor({
       element: editorEl,
-      extensions: [Document, Text, Paragraph, Link, Bold, UndoRedo],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Link, Bold, UndoRedo],
       content,
     })
     return editor

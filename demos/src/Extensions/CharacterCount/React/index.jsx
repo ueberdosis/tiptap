@@ -1,8 +1,6 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { CharacterCount } from '@tiptap/extensions'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { useState } from 'react'
@@ -19,9 +17,9 @@ export default () => {
   const [limit, setLimit] = useState(280)
   const editor = useEditor({
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       CharacterCount.configure({
         limit,
       }),

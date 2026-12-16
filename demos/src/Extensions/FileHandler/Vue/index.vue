@@ -3,12 +3,10 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import FileHandler from '@tiptap/extension-file-handler'
 import Heading from '@tiptap/extension-heading'
 import Image from '@tiptap/extension-image'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Editor, EditorContent } from '@tiptap/vue'
 import { defineComponent } from 'vue'
 
@@ -26,10 +24,10 @@ export default defineComponent({
   mounted() {
     this.editor = new Editor({
       extensions: [
-        Document,
+        DocumentExtension,
         Heading,
-        Paragraph,
-        Text,
+        ParagraphExtension,
+        TextExtension,
         Image,
         FileHandler.configure({
           allowedMimeTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],

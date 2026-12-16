@@ -4,17 +4,17 @@ import {
   Editor,
   Extension,
   liveWidgetKeys,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
 } from '@tiptap/core'
 import type { DecorationSpec } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import type { Decoration as PMDecoration } from '@tiptap/pm/view'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 function createEditor(extension?: Extension, content = '<p>hello world</p>') {
   return new Editor({
-    extensions: [Document, Paragraph, Text, ...(extension ? [extension] : [])],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, ...(extension ? [extension] : [])],
     content,
   })
 }
@@ -110,7 +110,7 @@ describe('addDecorations', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, a, b],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, a, b],
       content: '<p>hello world</p>',
     })
 
@@ -196,7 +196,7 @@ describe('updateDecorations', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, a, b],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, a, b],
       content: '<p>hello world</p>',
     })
 
@@ -294,7 +294,7 @@ describe('updateDecorations', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, a, b],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, a, b],
       content: '<p>hello world</p>',
     })
 
@@ -341,7 +341,7 @@ describe('updateDecorations', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, a, b],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, a, b],
       content: '<p>hello world</p>',
     })
 

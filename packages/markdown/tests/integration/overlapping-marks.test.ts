@@ -1,12 +1,9 @@
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Bold } from '@tiptap/extension-bold'
-import { Document } from '@tiptap/extension-document'
 import { HardBreak } from '@tiptap/extension-hard-break'
 import { Italic } from '@tiptap/extension-italic'
 import { Link } from '@tiptap/extension-link'
-import { Paragraph } from '@tiptap/extension-paragraph'
 import Strike from '@tiptap/extension-strike'
-import { Text } from '@tiptap/extension-text'
 import { Markdown } from '@tiptap/markdown'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -36,7 +33,7 @@ const normalizeMarks = (node: any): any => {
 }
 
 describe('Overlapping marks serialization', () => {
-  const extensions = [Document, Paragraph, Text, Bold, Italic, Link]
+  const extensions = [DocumentExtension, ParagraphExtension, TextExtension, Bold, Italic, Link]
   const markdownManager = new MarkdownManager({ extensions })
 
   /**
@@ -266,7 +263,7 @@ describe('Overlapping marks serialization', () => {
 
   it('closes html-reopened italic correctly before a hard break', () => {
     const markdownManagerWithBreak = new MarkdownManager({
-      extensions: [Document, Paragraph, Text, Bold, Italic, HardBreak],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Italic, HardBreak],
     })
     const json = {
       type: 'doc',
@@ -292,7 +289,7 @@ describe('Overlapping marks serialization', () => {
 
   it('does not switch non-bold-italic marks to html reopen mode', () => {
     const markdownManagerWithStrike = new MarkdownManager({
-      extensions: [Document, Paragraph, Text, Italic, Strike],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Italic, Strike],
     })
     const json = {
       type: 'doc',
@@ -407,7 +404,7 @@ describe('Overlapping marks serialization', () => {
 
   it('serializes partial italic in link text correctly from editor commands', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold, Italic, Link, Markdown],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Italic, Link, Markdown],
       content: {
         type: 'doc',
         content: [
@@ -482,7 +479,7 @@ describe('Overlapping marks serialization', () => {
    */
   it('closes multiple simultaneously-ending marks in LIFO order (simple path)', () => {
     const markdownManagerWithStrike = new MarkdownManager({
-      extensions: [Document, Paragraph, Text, Bold, Italic, Strike],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Italic, Strike],
     })
     const json = {
       type: 'doc',
@@ -519,7 +516,7 @@ describe('Overlapping marks serialization', () => {
    */
   it('closes previously-active marks in LIFO order on a crossed boundary', () => {
     const markdownManagerWithStrike = new MarkdownManager({
-      extensions: [Document, Paragraph, Text, Bold, Italic, Strike],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Italic, Strike],
     })
     const json = {
       type: 'doc',
@@ -557,7 +554,7 @@ describe('Overlapping marks serialization', () => {
  * be serialized as separate marks instead of being merged into one.
  */
 describe('adjacent marks with different attributes', () => {
-  const extensions = [Document, Paragraph, Text, Link]
+  const extensions = [DocumentExtension, ParagraphExtension, TextExtension, Link]
   const markdownManager = new MarkdownManager({ extensions })
 
   it('should serialize adjacent links with different href values as separate links', () => {

@@ -14,12 +14,11 @@ import {
   callOrReturn,
   decodeHtmlEntities,
   encodeHtmlEntities,
-  flattenExtensions,
   generateJSON,
   getExtensionField,
   getSchema,
   marksEqual,
-  sortExtensions,
+  resolveExtensions,
 } from '@tiptap/core'
 import { type Lexer, type Token, type TokenizerExtension, type TokenizerThis, marked } from 'marked'
 
@@ -57,6 +56,7 @@ export class MarkdownManager {
   private indentSize: number
   private baseExtensions: AnyExtension[] = []
   private extensions: AnyExtension[] = []
+  private includeParagraph: boolean
   /** Set of extension names whose `code` spec property is truthy (nodes and marks). */
   private codeTypes: Set<string> = new Set()
   /** Lazy cache of tag names declared by the registered schema's parseDOM rules. */
@@ -70,17 +70,20 @@ export class MarkdownManager {
    * @param options.markedOptions Optional options to pass to marked.setOptions
    * @param options.indentation Indentation settings (style and size).
    * @param options.extensions An array of Tiptap extensions to register for markdown parsing and rendering.
+   * @param options.includeParagraph Whether to include the built-in Paragraph node when none is provided (defaults to true).
    */
   constructor(options?: {
     marked?: typeof marked
     markedOptions?: Parameters<typeof marked.setOptions>[0]
     indentation?: { style?: 'space' | 'tab'; size?: number }
     extensions: AnyExtension[]
+    includeParagraph?: boolean
   }) {
     this.markedInstance = options?.marked ?? marked
     this.indentStyle = options?.indentation?.style ?? 'space'
     this.indentSize = options?.indentation?.size ?? 2
     this.baseExtensions = options?.extensions || []
+    this.includeParagraph = options?.includeParagraph ?? true
 
     if (options?.markedOptions && typeof this.markedInstance.setOptions === 'function') {
       this.markedInstance.setOptions(options.markedOptions)
@@ -95,7 +98,9 @@ export class MarkdownManager {
     // serializer relies on to nest higher-priority marks like link outermost.
     if (options?.extensions) {
       this.baseExtensions = options.extensions
-      const flattened = sortExtensions(flattenExtensions(options.extensions))
+      const flattened = resolveExtensions(options.extensions, {
+        includeParagraph: this.includeParagraph,
+      })
       flattened.forEach(ext => this.registerExtension(ext))
     }
   }
@@ -1016,7 +1021,9 @@ export class MarkdownManager {
 
     // Use generateJSON to parse the HTML using extensions' parseHTML rules
     try {
-      const parsed = generateJSON(html, this.baseExtensions)
+      const parsed = generateJSON(html, this.baseExtensions, {
+        includeParagraph: this.includeParagraph,
+      })
 
       // If the result is a doc node, extract its content
       if (parsed.type === 'doc' && parsed.content) {
@@ -1074,7 +1081,9 @@ export class MarkdownManager {
     const types = new Set<string>(['text'])
 
     try {
-      const schema = getSchema(this.baseExtensions)
+      const schema = getSchema(this.baseExtensions, undefined, {
+        includeParagraph: this.includeParagraph,
+      })
 
       Object.values(schema.nodes).forEach(type => {
         if (type.isInline) {
@@ -1127,7 +1136,9 @@ export class MarkdownManager {
     const tags = new Set<string>()
 
     try {
-      const schema = getSchema(this.baseExtensions)
+      const schema = getSchema(this.baseExtensions, undefined, {
+        includeParagraph: this.includeParagraph,
+      })
 
       const collect = (spec: any) => {
         const parseDOM = spec?.parseDOM

@@ -7,9 +7,7 @@
 import Bold from '@tiptap/extension-bold'
 // Option 2: Browser-only (lightweight)
 // import { generateHTML } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { generateHTML } from '@tiptap/html'
 
 const json = {
@@ -40,9 +38,9 @@ export default {
   computed: {
     output() {
       return generateHTML(json, [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Bold,
         // other extensions …
       ])

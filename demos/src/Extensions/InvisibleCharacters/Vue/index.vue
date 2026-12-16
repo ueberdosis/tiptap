@@ -29,12 +29,10 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import HardBreak from '@tiptap/extension-hard-break'
 import Heading from '@tiptap/extension-heading'
 import InvisibleCharacters from '@tiptap/extension-invisible-characters'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -50,7 +48,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, Heading, InvisibleCharacters, HardBreak],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Heading, InvisibleCharacters, HardBreak],
       content: `
         <h1>
           This is a heading.

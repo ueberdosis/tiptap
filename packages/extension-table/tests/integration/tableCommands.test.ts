@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TableKit } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
 const countCells = (editor: Editor, selector: string) =>
@@ -42,7 +39,7 @@ describe('Table commands', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, TableKit],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TableKit],
       content: '',
     })
     editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()

@@ -1,10 +1,8 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
 import { ListKit } from '@tiptap/extension-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import Twitch from '@tiptap/extension-twitch'
 import { EditorContent, useEditor } from '@tiptap/react'
 import React from 'react'
@@ -61,11 +59,11 @@ const MenuBar = ({ editor }) => {
 export default () => {
   const editor = useEditor({
     extensions: [
-      Document,
+      DocumentExtension,
       Heading,
-      Paragraph,
+      ParagraphExtension,
       ListKit,
-      Text,
+      TextExtension,
       Twitch.configure({
         parent: window.location.hostname,
         allowFullscreen: true,

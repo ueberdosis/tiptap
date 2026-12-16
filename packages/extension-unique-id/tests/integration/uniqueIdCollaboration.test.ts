@@ -1,8 +1,5 @@
 // @vitest-environment happy-dom
-import { type Extensions, Editor, Extension } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { type Extensions, Editor, Extension, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { UniqueID } from '../../src/unique-id.js'
@@ -18,9 +15,9 @@ function generateID() {
 function createEditor(options: { withCollaboration?: boolean } = {}) {
   idCounter = 0
   const extensions: Extensions = [
-    Document,
-    Paragraph,
-    Text,
+    DocumentExtension,
+    ParagraphExtension,
+    TextExtension,
     UniqueID.configure({
       attributeName: ATTR,
       types: ['paragraph'],
@@ -67,9 +64,9 @@ function createCollabEditorWithProvider(provider: ReturnType<typeof createMockPr
 
   return new Editor({
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       UniqueID.configure({
         attributeName: ATTR,
         types: ['paragraph'],

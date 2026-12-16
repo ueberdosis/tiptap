@@ -1,8 +1,5 @@
-import { Editor, type EditorOptions } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, type EditorOptions, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import HardBreak from '@tiptap/extension-hard-break'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { handleMobileEnter } from './handleMobileEnter.js'
@@ -21,8 +18,8 @@ describe('handleMobileEnter', () => {
     vi.stubGlobal('navigator', { platform: 'Android', userAgent: 'Android 14' })
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph.extend({
+        DocumentExtension,
+        ParagraphExtension.extend({
           addNodeView() {
             return () => {
               const dom = document.createElement('p')
@@ -36,7 +33,7 @@ describe('handleMobileEnter', () => {
             }
           },
         }),
-        Text,
+        TextExtension,
         HardBreak,
       ],
       content: '<p>Hello</p>',

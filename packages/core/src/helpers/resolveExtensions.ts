@@ -1,16 +1,60 @@
+import { DocumentExtension } from '../extensions/document.js'
+import { ParagraphExtension } from '../extensions/paragraph.js'
+import { TextExtension } from '../extensions/text.js'
 import type { Extensions } from '../types.js'
 import { findDuplicates } from '../utilities/findDuplicates.js'
 import { flattenExtensions } from './flattenExtensions.js'
+import { getExtensionField } from './getExtensionField.js'
 import { sortExtensions } from './sortExtensions.js'
 
+export interface ResolveExtensionsOptions {
+  /**
+   * Whether to include the built-in `Paragraph` node when no `paragraph` node is provided.
+   * @default true
+   */
+  includeParagraph?: boolean
+}
+
 /**
- * Returns a flattened and sorted extension list while
- * also checking for duplicated extensions and warns the user.
+ * Returns a flattened and sorted extension list with built-in base nodes
+ * (`Document`, `Text`, and optionally `Paragraph`) added as fallbacks when missing.
+ * Also checks for duplicated extensions and warns the user.
  * @param extensions An array of Tiptap extensions
- * @returns An flattened and sorted array of Tiptap extensions
+ * @param options Resolution options
+ * @returns A flattened and sorted array of Tiptap extensions
  */
-export function resolveExtensions(extensions: Extensions): Extensions {
-  const resolvedExtensions = sortExtensions(flattenExtensions(extensions))
+export function resolveExtensions(
+  extensions: Extensions,
+  options?: ResolveExtensionsOptions,
+): Extensions {
+  const flattened = flattenExtensions(extensions)
+  const fallbacks: Extensions = []
+
+  const hasTopNode = flattened.some(
+    extension =>
+      extension.type === 'node' &&
+      (Boolean(getExtensionField(extension, 'topNode')) || extension.name === 'doc'),
+  )
+  const hasText = flattened.some(
+    extension => extension.type === 'node' && extension.name === 'text',
+  )
+  const hasParagraph = flattened.some(
+    extension => extension.type === 'node' && extension.name === 'paragraph',
+  )
+
+  if (!hasTopNode) {
+    fallbacks.push(DocumentExtension)
+  }
+
+  if (!hasText) {
+    fallbacks.push(TextExtension)
+  }
+
+  if (options?.includeParagraph !== false && !hasParagraph) {
+    fallbacks.push(ParagraphExtension)
+  }
+
+  const resolvedExtensions = sortExtensions([...fallbacks, ...flattened])
   const duplicatedNames = findDuplicates(resolvedExtensions.map(extension => extension.name))
 
   if (duplicatedNames.length) {

@@ -1,10 +1,7 @@
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCaret from '@tiptap/extension-collaboration-caret'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 import * as Y from 'yjs'
 
@@ -54,9 +51,9 @@ describe('extension-collaboration-caret', () => {
       const editor = new Editor({
         element: editorEl,
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Table,
           TableRow,
           TableHeader,
@@ -115,9 +112,9 @@ describe('extension-collaboration-caret', () => {
       const editor = new Editor({
         element: editorEl,
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Collaboration.configure({
             document: ydoc,
           }),
@@ -166,9 +163,9 @@ describe('extension-collaboration-caret', () => {
     const editor = new Editor({
       element: editorEl,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Collaboration.configure({ document: ydoc }),
         CollaborationCaret.configure({
           provider: mockProvider,
@@ -209,9 +206,9 @@ describe('extension-collaboration-caret', () => {
       const editor = new Editor({
         element: editorEl,
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Collaboration.configure({
             document: ydoc,
           }),
@@ -256,9 +253,9 @@ describe('extension-collaboration-caret', () => {
     const editor = new Editor({
       element: editorEl,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Collaboration.configure({
           document: ydoc,
         }),

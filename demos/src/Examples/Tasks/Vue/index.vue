@@ -3,13 +3,11 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Editor, EditorContent } from '@tiptap/vue'
 
-const CustomDocument = Document.extend({
+const CustomDocument = DocumentExtension.extend({
   content: 'taskList',
 })
 
@@ -30,7 +28,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [CustomDocument, Paragraph, Text, TaskList, CustomTaskItem],
+      extensions: [CustomDocument, ParagraphExtension, TextExtension, TaskList, CustomTaskItem],
       content: `
         <ul data-type="taskList">
           <li data-type="taskItem" data-checked="true">flour</li>

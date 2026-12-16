@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { FileHandler } from '@tiptap/extension-file-handler'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -62,7 +59,7 @@ describe('extension-file-handler', () => {
     it('returns false when no onPaste callback is provided', () => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, FileHandler],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, FileHandler],
         content: '<p>test</p>',
       })
 
@@ -80,9 +77,9 @@ describe('extension-file-handler', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           FileHandler.configure({
             onPaste: onPasteSpy,
           }),
@@ -113,9 +110,9 @@ describe('extension-file-handler', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           FileHandler.configure({
             onPaste: onPasteSpy,
             allowedMimeTypes: ['application/pdf'],
@@ -139,9 +136,9 @@ describe('extension-file-handler', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           FileHandler.configure({
             onPaste: onPasteSpy,
           }),
@@ -165,9 +162,9 @@ describe('extension-file-handler', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           FileHandler.configure({
             onPaste: onPasteSpy,
           }),
@@ -191,9 +188,9 @@ describe('extension-file-handler', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           FileHandler.configure({
             onPaste: onPasteSpy,
           }),
@@ -218,9 +215,9 @@ describe('extension-file-handler', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           FileHandler.configure({
             onPaste: onPasteSpy,
           }),
@@ -244,9 +241,9 @@ describe('extension-file-handler', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           FileHandler.configure({
             onPaste: onPasteSpy,
             consumePasteEvent: true,
@@ -271,9 +268,9 @@ describe('extension-file-handler', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           FileHandler.configure({
             onPaste: onPasteSpy,
             consumePasteEvent: true,
@@ -297,9 +294,9 @@ describe('extension-file-handler', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           FileHandler.configure({
             onPaste: onPasteSpy,
             consumePasteEvent: true,
@@ -323,9 +320,9 @@ describe('extension-file-handler', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           FileHandler.configure({
             onPaste: (_editor, files) => {
               receivedFiles = files
@@ -353,9 +350,9 @@ describe('extension-file-handler', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           FileHandler.configure({
             onPaste: vi.fn(),
             consumePasteEvent: true,
@@ -379,9 +376,9 @@ describe('extension-file-handler', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           FileHandler.configure({
             onPaste: onPasteSpy,
             allowedMimeTypes: ['application/pdf'],

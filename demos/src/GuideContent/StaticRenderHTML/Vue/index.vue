@@ -4,9 +4,7 @@
 
 <script>
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { renderToHTMLString } from '@tiptap/static-renderer'
 
 const json = {
@@ -46,9 +44,9 @@ export default {
       return renderToHTMLString({
         content: json,
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Bold,
           // other extensions …
         ],

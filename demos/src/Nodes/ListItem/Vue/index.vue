@@ -39,10 +39,8 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { BulletList, ListItem, OrderedList } from '@tiptap/extension-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -58,7 +56,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, BulletList, OrderedList, ListItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, OrderedList, ListItem],
       content: `
         <p>
           I like lists. Let’s add one:

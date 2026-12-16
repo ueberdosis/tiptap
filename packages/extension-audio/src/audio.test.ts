@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Audio } from './audio.js'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 describe('extension-audio', () => {
@@ -28,7 +25,7 @@ describe('extension-audio', () => {
   it('does not output html for javascript schema or invalid links', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Audio],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Audio],
       content: {
         type: 'doc',
         content: [
@@ -55,7 +52,7 @@ describe('extension-audio', () => {
 
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Audio],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Audio],
       content: {
         type: 'doc',
         content: [
@@ -75,7 +72,7 @@ describe('extension-audio', () => {
 
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Audio.configure({ allowBase64: true })],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Audio.configure({ allowBase64: true })],
       content: {
         type: 'doc',
         content: [
@@ -98,9 +95,9 @@ describe('extension-audio', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Audio.configure({
           autoplay: true,
           controls: false,
@@ -146,7 +143,7 @@ describe('extension-audio', () => {
   it('does not insert invalid audio sources via command', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Audio],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Audio],
     })
 
     const succeeded = editor.commands.setAudio({
@@ -183,7 +180,7 @@ describe('extension-audio', () => {
   it('creates audio node when pasting a valid audio URL', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Audio],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Audio],
     })
 
     const audioUrl = 'https://assets.tiptap.dev/sounds/loop.mp3'
@@ -203,7 +200,7 @@ describe('extension-audio', () => {
   it('does not create audio node when paste handler is disabled', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Audio.configure({ addPasteHandler: false })],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Audio.configure({ addPasteHandler: false })],
     })
 
     const audioUrl = 'https://assets.tiptap.dev/sounds/loop.mp3'
@@ -221,7 +218,7 @@ describe('extension-audio', () => {
   it('renders audio node as inline when inline option is enabled', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Audio.configure({ inline: true })],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Audio.configure({ inline: true })],
       content: {
         type: 'doc',
         content: [
@@ -255,7 +252,7 @@ describe('extension-audio', () => {
   it('renders audio node as block by default', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Audio],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Audio],
       content: {
         type: 'doc',
         content: [

@@ -6,6 +6,7 @@ Codemod workflows for migrating Tiptap projects from v3 to v4.
 
 - Renames `@tiptap/vue-3` to `@tiptap/vue`.
 - Renames `@tiptap/extension-drag-handle-vue-3` to `@tiptap/extension-drag-handle-vue`.
+- Migrates `@tiptap/extension-document`, `@tiptap/extension-paragraph`, and `@tiptap/extension-text` imports to `DocumentExtension`, `ParagraphExtension`, and `TextExtension` from `@tiptap/core`, and removes those packages from `package.json`.
 
 ## Local development
 

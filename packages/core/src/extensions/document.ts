@@ -1,10 +1,10 @@
-import { Node } from '@tiptap/core'
+import { Node } from '../Node.js'
 
 /**
  * The default document node which represents the top level node of the editor.
  * @see https://tiptap.dev/api/nodes/document
  */
-export const Document = Node.create({
+export const DocumentExtension = Node.create({
   name: 'doc',
   topNode: true,
   content: 'block+',

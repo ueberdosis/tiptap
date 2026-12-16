@@ -1,9 +1,6 @@
 import { act, cleanup, render } from '@testing-library/react'
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import HardBreak from '@tiptap/extension-hard-break'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Plugin } from '@tiptap/pm/state'
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -39,7 +36,7 @@ describe('React node view portal mutations after Enter', () => {
     vi.stubGlobal('navigator', { platform, userAgent })
 
     const mutations: Array<{ mutation: MutationRecord; ignored: boolean }> = []
-    const ReactParagraph = Paragraph.extend({
+    const ReactParagraph = ParagraphExtension.extend({
       addNodeView() {
         const renderer = ReactNodeViewRenderer(ParagraphView)
 
@@ -66,7 +63,7 @@ describe('React node view portal mutations after Enter', () => {
     })
 
     editor = new Editor({
-      extensions: [Document, ReactParagraph, Text, HardBreak],
+      extensions: [DocumentExtension, ReactParagraph, TextExtension, HardBreak],
       content: '<p>Hello</p>',
     })
     const currentEditor = editor

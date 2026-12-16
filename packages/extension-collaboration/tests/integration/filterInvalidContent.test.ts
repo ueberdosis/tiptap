@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import type { Plugin } from '@tiptap/pm/state'
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -32,7 +29,7 @@ describe('filterInvalidContent', () => {
 
     editor = new Editor({
       element: el,
-      extensions: [Document, Paragraph, Text, Collaboration.configure({ document: ydoc })],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
       enableContentCheck: true,
       onContentError: opts.onContentError ?? (() => {}),
     })
@@ -164,7 +161,7 @@ describe('filterInvalidContent', () => {
     expect(() => {
       editor = new Editor({
         element: el as HTMLElement,
-        extensions: [Document, Paragraph, Text, Collaboration.configure({ document: ydoc })],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
         content: '<p>keepme</p><foobar></foobar>',
         enableContentCheck: true,
         onContentError: ({ editor: contentErrorEditor, disableCollaboration }) => {

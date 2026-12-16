@@ -1,13 +1,11 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import FindAndReplace from '@tiptap/extension-find-and-replace'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { useState } from 'react'
 
-const ContinuedParagraph = Paragraph.extend({
+const ContinuedParagraph = ParagraphExtension.extend({
   addAttributes() {
     return {
       continued: {
@@ -29,9 +27,9 @@ export default () => {
   const [searchInput, setSearchInput] = useState('')
   const editor = useEditor({
     extensions: [
-      Document,
+      DocumentExtension,
       ContinuedParagraph,
-      Text,
+      TextExtension,
       FindAndReplace.configure({ continuesNode: node => node.attrs.continued === true }),
     ],
     // JSON keeps the trailing spaces that HTML parsing would trim

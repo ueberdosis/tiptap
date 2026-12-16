@@ -1,14 +1,11 @@
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
 import FindAndReplace, {
   createSearchRegex,
   searchDocument,
 } from '@tiptap/extension-find-and-replace'
 import type { FindAndReplaceOptions } from '@tiptap/extension-find-and-replace'
 import HardBreak from '@tiptap/extension-hard-break'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { normalizeCurrentIndex } from '../../src/utils/normalizeCurrentIndex.js'
@@ -25,7 +22,7 @@ describe('FindAndReplace', () => {
 
     return new Editor({
       element,
-      extensions: [Document, Paragraph, Text, Bold, FindAndReplace.configure(options)],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, FindAndReplace.configure(options)],
       content,
     })
   }
@@ -100,9 +97,9 @@ describe('FindAndReplace', () => {
     editor.destroy()
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Bold,
         FindAndReplace.configure({ searchTerm: 'hello', searchDebounceMs: 0 }),
       ],
@@ -167,9 +164,9 @@ describe('FindAndReplace', () => {
     editor.destroy()
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         HardBreak,
         FindAndReplace.configure({ searchDebounceMs: 0 }),
       ],

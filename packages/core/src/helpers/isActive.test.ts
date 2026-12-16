@@ -1,7 +1,5 @@
 import CodeBlock from '@tiptap/extension-code-block'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Color, FontFamily, TextStyle } from '@tiptap/extension-text-style'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -17,7 +15,7 @@ describe('isActive', () => {
 
   it('should check the current node', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
     })
 
     expect(editor.isActive('paragraph')).toBe(true)
@@ -25,7 +23,7 @@ describe('isActive', () => {
 
   it('should check non-existent nodes', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
     })
 
     expect(editor.isActive('doesNotExist')).toBe(false)
@@ -33,7 +31,7 @@ describe('isActive', () => {
 
   it('should check the current mark for correct values', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, TextStyle, FontFamily, Color],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, FontFamily, Color],
       content: `
         <p><span style="font-family: Inter">text</span></p>
       `,
@@ -44,7 +42,7 @@ describe('isActive', () => {
 
   it('should check the current mark for false values', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, TextStyle, FontFamily, Color],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, FontFamily, Color],
       content: `
         <p><span style="font-family: Inter; color: red">text</span></p>
       `,
@@ -55,7 +53,7 @@ describe('isActive', () => {
 
   it('should check the current mark for any values', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, TextStyle, FontFamily],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, FontFamily],
       content: `
         <p><span style="font-family: Inter; color: red">text</span></p>
       `,
@@ -66,7 +64,7 @@ describe('isActive', () => {
 
   it('should check the current mark for correct values (multiple)', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, TextStyle, FontFamily, Color],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, FontFamily, Color],
       content: `
         <p><span style="font-family: Inter; color: red">text</span></p>
       `,
@@ -77,7 +75,7 @@ describe('isActive', () => {
 
   it('should check the current mark for false values (multiple)', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, TextStyle, FontFamily, Color],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, FontFamily, Color],
       content: `
         <p><span style="font-family: Inter; color: red">text</span></p>
       `,
@@ -88,7 +86,7 @@ describe('isActive', () => {
 
   it('should skip code blocks when checking the current mark', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, TextStyle, FontFamily, CodeBlock],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, FontFamily, CodeBlock],
       content: `
         <pre>code</pre>
         <p><span style="font-family: Inter; color: red">text</span></p>

@@ -1,9 +1,7 @@
 import Bold from '@tiptap/extension-bold'
 // Option 2: Browser-only (lightweight)
 // import { generateHTML } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 // Option 1: Browser + server-side
 import { generateHTML } from '@tiptap/html'
 import React, { useMemo } from 'react'
@@ -35,9 +33,9 @@ const json = {
 export default () => {
   const output = useMemo(() => {
     return generateHTML(json, [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Bold,
       // other extensions …
     ])

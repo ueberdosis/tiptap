@@ -29,10 +29,8 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import RubyText from '@tiptap/extension-ruby-text'
-import Text from '@tiptap/extension-text'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -49,7 +47,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, RubyText],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, RubyText],
       content: `
         <p><ruby>東京<rp>(</rp><rt>とうきょう</rt><rp>)</rp></ruby>は日本の首都です。</p>
         <p><ruby>漢字<rt>かんじ</rt></ruby>の上にルビを表示できます。</p>

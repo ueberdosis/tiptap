@@ -57,10 +57,8 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Highlight from '@tiptap/extension-highlight'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -76,7 +74,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, Highlight.configure({ multicolor: true })],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Highlight.configure({ multicolor: true })],
       content: `
         <p>This isn’t highlighted.</s></p>
         <p><mark>But that one is.</mark></p>

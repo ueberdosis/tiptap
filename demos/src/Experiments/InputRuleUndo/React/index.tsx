@@ -1,9 +1,6 @@
-import { Extension, InputRule } from '@tiptap/core'
+import { Extension, InputRule, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'
-import Document from '@tiptap/extension-document'
 import { BulletList, ListItem } from '@tiptap/extension-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { EditorContent, useEditor } from '@tiptap/react'
 import * as Y from 'yjs'
 
@@ -36,9 +33,9 @@ const CustomListInputRule = Extension.create({
 export default function InputRuleUndo() {
   const editor = useEditor({
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       BulletList,
       ListItem,
       CustomListInputRule,

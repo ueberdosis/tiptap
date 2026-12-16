@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import { Document } from '@tiptap/extension-document'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { CodeBlock } from './code-block.js'
@@ -19,7 +16,7 @@ describe('CodeBlock ArrowUp exit', () => {
 
   it('inserts a paragraph above when the code block is the only node', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, CodeBlock],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CodeBlock],
       content: '<pre><code>hello</code></pre>',
     })
     editor.commands.setTextSelection(1)
@@ -34,7 +31,7 @@ describe('CodeBlock ArrowUp exit', () => {
 
   it('inserts a paragraph above when the code block is the first node in the doc', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, CodeBlock],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CodeBlock],
       content: '<pre><code>hello</code></pre><p>after</p>',
     })
     editor.commands.setTextSelection(1)
@@ -49,7 +46,7 @@ describe('CodeBlock ArrowUp exit', () => {
 
   it('does nothing when exitOnArrowUp is disabled', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, CodeBlock.configure({ exitOnArrowUp: false })],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CodeBlock.configure({ exitOnArrowUp: false })],
       content: '<pre><code>hello</code></pre>',
     })
     editor.commands.setTextSelection(1)
@@ -62,7 +59,7 @@ describe('CodeBlock ArrowUp exit', () => {
 
   it('does nothing when a node precedes the code block', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, CodeBlock],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CodeBlock],
       content: '<p>before</p><pre><code>hello</code></pre>',
     })
 
@@ -84,7 +81,7 @@ describe('CodeBlock ArrowUp exit', () => {
 
   it('does nothing when the caret is not at the start of the code block', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, CodeBlock],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CodeBlock],
       content: '<pre><code>hello</code></pre>',
     })
     editor.commands.setTextSelection(3)

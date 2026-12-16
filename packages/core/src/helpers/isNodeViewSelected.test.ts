@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -45,7 +43,7 @@ describe('isNodeViewSelected', () => {
 
   it('returns true when a NodeSelection wraps the node', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, AtomBlock],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, AtomBlock],
       content: '<atom-block></atom-block>',
     })
 
@@ -64,7 +62,7 @@ describe('isNodeViewSelected', () => {
 
   it('returns true when a TextSelection fully engulfs the node', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockWithContent],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockWithContent],
       content: '<block-with-content>hello</block-with-content>',
     })
 
@@ -86,7 +84,7 @@ describe('isNodeViewSelected', () => {
 
   it('returns false when the cursor is inside the node and the option is disabled', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockWithContent],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockWithContent],
       content: '<block-with-content>hello</block-with-content>',
     })
 
@@ -106,7 +104,7 @@ describe('isNodeViewSelected', () => {
 
   it('returns true when the cursor is inside the node and the option is enabled', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockWithContent],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockWithContent],
       content: '<block-with-content>hello</block-with-content>',
     })
 
@@ -126,7 +124,7 @@ describe('isNodeViewSelected', () => {
 
   it('returns false when the selection is outside the node even with the option enabled', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockWithContent],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockWithContent],
       content: '<block-with-content>hello</block-with-content><p>world</p>',
     })
 
@@ -149,7 +147,7 @@ describe('isNodeViewSelected', () => {
 
   it('returns false when the cursor sits exactly at the node boundary before it with the option enabled', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockWithContent],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockWithContent],
       content: '<block-with-content>hello</block-with-content>',
     })
 
@@ -170,7 +168,7 @@ describe('isNodeViewSelected', () => {
 
   it('returns false when the cursor sits exactly at the node boundary after it with the option enabled', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockWithContent],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockWithContent],
       content: '<block-with-content>hello</block-with-content><p>world</p>',
     })
 
@@ -193,7 +191,7 @@ describe('isNodeViewSelected', () => {
 
   it('returns false on a partial overlap (selection crosses the boundary) with the option enabled', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockWithContent],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockWithContent],
       content: '<block-with-content>hello</block-with-content><p>world</p>',
     })
 

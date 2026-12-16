@@ -4,9 +4,7 @@
 
 <script>
 import Code from '@tiptap/extension-code'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Typography from '@tiptap/extension-typography'
 import { Editor, EditorContent } from '@tiptap/vue'
 
@@ -26,7 +24,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, Code, Typography, ColorHighlighter, SmilieReplacer],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Code, Typography, ColorHighlighter, SmilieReplacer],
       content: `
         <p>
           → With the Typography extension, Tiptap understands »what you mean« and adds correct characters to your text — it’s like a “typography nerd” on your side.

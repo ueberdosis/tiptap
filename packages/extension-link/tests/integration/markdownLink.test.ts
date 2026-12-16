@@ -1,8 +1,5 @@
-import { Editor, Mark } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, Mark, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Link from '@tiptap/extension-link'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const Code = Mark.create({
@@ -35,7 +32,7 @@ describe('markdown links', () => {
   const createEditor = (options: Partial<ConstructorParameters<typeof Editor>[0]> = {}) => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Link.configure({ markdownLinks: true })],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Link.configure({ markdownLinks: true })],
       ...options,
     })
 
@@ -306,7 +303,7 @@ describe('markdown links', () => {
 
     it('does not convert inside code marks', () => {
       createEditor({
-        extensions: [Document, Text, Paragraph, Code, Link.configure({ markdownLinks: true })],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Code, Link.configure({ markdownLinks: true })],
         content: '<p><code>[Tiptap](https://tiptap.dev</code></p>',
       })
 
@@ -318,7 +315,7 @@ describe('markdown links', () => {
 
     it('does not convert unless the markdownLinks option is enabled', () => {
       createEditor({
-        extensions: [Document, Text, Paragraph, Link],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Link],
         content: '<p>[Tiptap](https://tiptap.dev</p>',
       })
 
@@ -331,9 +328,9 @@ describe('markdown links', () => {
     it('respects a custom isAllowedUri option', () => {
       createEditor({
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           Link.configure({ markdownLinks: true, isAllowedUri: () => false }),
         ],
         content: '<p>[Tiptap](https://tiptap.dev</p>',
@@ -495,7 +492,7 @@ describe('markdown links', () => {
 
     it('does not convert unless the markdownLinks option is enabled', () => {
       createEditor({
-        extensions: [Document, Text, Paragraph, Link],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Link],
       })
 
       editor!.view.pasteText('[Tiptap](https://tiptap.dev)')

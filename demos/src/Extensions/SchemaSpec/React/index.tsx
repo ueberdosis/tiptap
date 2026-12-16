@@ -1,8 +1,6 @@
 import type { SchemaSpec } from '@tiptap/pm/model'
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 
 import { CustomNode } from './CustomNode.js'
@@ -26,7 +24,7 @@ const schemaSpec: SchemaSpec = {
   marks: { bold: {} },
 }
 
-const LocalParagraph = Paragraph.extend({
+const LocalParagraph = ParagraphExtension.extend({
   marks: '',
   addAttributes() {
     return {
@@ -41,7 +39,7 @@ const LocalParagraph = Paragraph.extend({
 
 export default function SchemaSpecDemo() {
   const editor = useEditor({
-    extensions: [Document, Text, LocalParagraph, Bold, CustomNode],
+    extensions: [DocumentExtension, TextExtension, LocalParagraph, Bold, CustomNode],
     schemaSpec,
     content: '<p>Edit this newsletter.</p><aside data-type="custom-node"></aside>',
   })

@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { CommandManager } from '../CommandManager.js'
@@ -12,7 +10,7 @@ describe('cut command', () => {
     document.body.appendChild(element)
     return new Editor({
       element,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello world</p>',
     })
   }

@@ -1,20 +1,18 @@
 import { Blockquote } from '@tiptap/extension-blockquote'
 import { Bold } from '@tiptap/extension-bold'
 import { CodeBlock } from '@tiptap/extension-code-block'
-import { Document } from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { HardBreak } from '@tiptap/extension-hard-break'
 import { Heading } from '@tiptap/extension-heading'
 import { HorizontalRule } from '@tiptap/extension-horizontal-rule'
 import { BulletList, ListItem, OrderedList } from '@tiptap/extension-list'
 import { BlockMath } from '@tiptap/extension-mathematics'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { MarkdownManager } from '../../src/MarkdownManager.js'
 
 describe('Ordered list lazy continuation parsing', () => {
-  const extensions = [Document, Paragraph, Text, HardBreak, BulletList, OrderedList, ListItem]
+  const extensions = [DocumentExtension, ParagraphExtension, TextExtension, HardBreak, BulletList, OrderedList, ListItem]
 
   it('keeps non-indented lazy continuation lines inside the current list item when breaks are enabled', () => {
     const markdownManager = new MarkdownManager({
@@ -127,9 +125,9 @@ describe('Ordered list lazy continuation parsing', () => {
   it('stops lazy continuation at a heading line', () => {
     const markdownManager = new MarkdownManager({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         HardBreak,
         Bold,
         Heading,
@@ -170,9 +168,9 @@ describe('Ordered list lazy continuation parsing', () => {
   it('stops lazy continuation at heading lines of any level, for any item', () => {
     const markdownManager = new MarkdownManager({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         HardBreak,
         Heading,
         BulletList,
@@ -211,9 +209,9 @@ describe('Ordered list lazy continuation parsing', () => {
   it('keeps hashtag-like lines that are not headings as lazy continuation', () => {
     const markdownManager = new MarkdownManager({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         HardBreak,
         Heading,
         BulletList,
@@ -259,9 +257,9 @@ describe('Ordered list lazy continuation parsing', () => {
   it('parses indented heading lines as block content inside the list item', () => {
     const markdownManager = new MarkdownManager({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         HardBreak,
         Heading,
         BulletList,
@@ -296,9 +294,9 @@ describe('Ordered list lazy continuation parsing', () => {
   })
 
   const blockExtensions = [
-    Document,
-    Paragraph,
-    Text,
+    DocumentExtension,
+    ParagraphExtension,
+    TextExtension,
     HardBreak,
     Heading,
     HorizontalRule,

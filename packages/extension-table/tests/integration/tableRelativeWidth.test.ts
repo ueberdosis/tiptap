@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { columnResizingPluginKey } from '@tiptap/pm/tables'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -11,9 +8,9 @@ const createEditor = (content: string, resizable = false) =>
   new Editor({
     element: document.createElement('div'),
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Table.configure({ resizable }),
       TableRow,
       TableCell,
@@ -33,9 +30,9 @@ const createStyledEditor = (attrs: Record<string, unknown>, resizable = false) =
   new Editor({
     element: document.createElement('div'),
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       StyledTable.configure({ resizable }),
       TableRow,
       TableCell,
@@ -198,7 +195,7 @@ describe('relative table width', () => {
 
     editor = new Editor({
       element: document.createElement('div'),
-      extensions: [Document, Paragraph, Text, PixelTable, TableRow, TableCell, TableHeader],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, PixelTable, TableRow, TableCell, TableHeader],
       content: {
         type: 'doc',
         content: [

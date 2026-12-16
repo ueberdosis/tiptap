@@ -25,9 +25,7 @@
 
 <script>
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -43,7 +41,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
       content: `
         <p>This isn’t bold.</p>
         <p><strong>This is bold.</strong></p>

@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import TextExtension from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 vi.hoisted(() => {
@@ -26,7 +23,7 @@ describe('Android native Backspace', () => {
     composing => {
       vi.useFakeTimers()
       editor = new Editor({
-        extensions: [Document, Paragraph, TextExtension],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension],
         content: '<p>First paragraph</p><p>Second paragraph</p>',
       })
       document.body.append(editor.view.dom)

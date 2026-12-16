@@ -1,7 +1,4 @@
-import { Editor, Mark, markPasteRule } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, Mark, markPasteRule, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -31,7 +28,7 @@ const PasteMark = Mark.create({
 const createEditor = () =>
   new Editor({
     element: createEditorEl(),
-    extensions: [Document, Paragraph, Text, PasteMark],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, PasteMark],
     content: '<p>content</p>',
   })
 

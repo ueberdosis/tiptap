@@ -1,7 +1,5 @@
-import { Document } from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { BulletList, ListItem } from '@tiptap/extension-list'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { MarkdownManager } from '../../src/MarkdownManager.js'
@@ -9,7 +7,7 @@ import { MarkdownManager } from '../../src/MarkdownManager.js'
 describe('Custom tokenizer lexer state', () => {
   it('preserves list-item context across block-tokenization calls', () => {
     const tokenTypes: string[] = []
-    const Probe = Paragraph.extend({
+    const Probe = ParagraphExtension.extend({
       name: 'probe',
       markdownTokenizer: {
         name: 'probe',
@@ -32,7 +30,7 @@ describe('Custom tokenizer lexer state', () => {
       }),
     })
     const manager = new MarkdownManager({
-      extensions: [Document, Paragraph, Text, BulletList, ListItem, Probe],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem, Probe],
     })
 
     manager.parse('- probe')

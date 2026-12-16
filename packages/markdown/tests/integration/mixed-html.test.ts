@@ -2,22 +2,19 @@
  * @vitest-environment happy-dom
  */
 
-import { Document } from '@tiptap/extension-document'
 import { HardBreak } from '@tiptap/extension-hard-break'
 import { Heading } from '@tiptap/extension-heading'
 import { Italic } from '@tiptap/extension-italic'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { Markdown, MarkdownManager } from '@tiptap/markdown'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Bold } from '@tiptap/extension-bold'
 import { Underline } from '@tiptap/extension-underline'
 import { Code } from '@tiptap/extension-code'
 
 describe('MarkdownManager Mixed Markdown + HTML', () => {
   let manager: MarkdownManager
-  const basicExtensions = [Document, Paragraph, Text, Heading, Italic, HardBreak]
+  const basicExtensions = [DocumentExtension, ParagraphExtension, TextExtension, Heading, Italic, HardBreak]
 
   beforeEach(() => {
     manager = new MarkdownManager({ extensions: basicExtensions })
@@ -131,7 +128,7 @@ describe('MarkdownManager Mixed Markdown + HTML', () => {
 })
 
 describe('Underline Markdown', () => {
-  const extensions = [Document, Paragraph, Text, Bold, Underline]
+  const extensions = [DocumentExtension, ParagraphExtension, TextExtension, Bold, Underline]
   const manager = new MarkdownManager({ extensions })
 
   it.each(['`</u>`', '``a ` </u> b``'])(

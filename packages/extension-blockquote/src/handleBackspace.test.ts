@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Image from '@tiptap/extension-image'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { GapCursor } from '@tiptap/pm/gapcursor'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
@@ -17,7 +14,7 @@ describe('Blockquote handleBackspace', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, Image, Blockquote],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Image, Blockquote],
       content: '<img src="https://example.com/image.png">',
     })
   })

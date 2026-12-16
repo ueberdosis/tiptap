@@ -7,6 +7,15 @@ const packageSpecifiers = new Map([
   ['@tiptap/extension-drag-handle-vue-3', '@tiptap/extension-drag-handle-vue'],
 ])
 
+const baseNodePackages = new Map([
+  ['@tiptap/extension-document', { oldName: 'Document', newName: 'DocumentExtension' }],
+  ['@tiptap/extension-paragraph', { oldName: 'Paragraph', newName: 'ParagraphExtension' }],
+  ['@tiptap/extension-text', { oldName: 'Text', newName: 'TextExtension' }],
+])
+
+const baseNodeImportPattern =
+  /^[ \t]*import\s+(type\s+)?(\{[^}]*\}|[A-Za-z0-9_$]+(?:\s*,\s*\{[^}]*\})?)\s+from\s+(['"])(@tiptap\/extension-(?:document|paragraph|text))\3(;?)/gm
+
 const scriptPattern = /<script\b[^>]*>([\s\S]*?)<\/script>/gi
 const skippedDirectories = new Set(['.git', 'build', 'dist', 'node_modules'])
 
@@ -174,10 +183,12 @@ function replacePackageSpecifiers(source) {
       continue
     }
 
+    const nextChar = source[skipTrivia(source, end)]
     const edit =
       identifier === 'import'
-        ? (findSpecifier(source, end, source[skipTrivia(source, end)] === '(') ??
-          findImportedSpecifier(source, end))
+        ? nextChar === '(' || nextChar === "'" || nextChar === '"'
+          ? findSpecifier(source, end, nextChar === '(')
+          : findImportedSpecifier(source, end)
         : identifier === 'export'
           ? findImportedSpecifier(source, end, source.indexOf('\n', end))
           : identifier === 'require'
@@ -197,10 +208,80 @@ function replacePackageSpecifiers(source) {
   )
 }
 
+function replaceBaseNodeImports(source) {
+  return source.replace(
+    baseNodeImportPattern,
+    (fullMatch, typePrefix = '', clauseRaw, quote, pkg, semicolon) => {
+      const mapping = baseNodePackages.get(pkg)
+      if (!mapping) {
+        return fullMatch
+      }
+
+      const indent = fullMatch.match(/^[ \t]*/)?.[0] ?? ''
+      const clause = clauseRaw.trim()
+      const { oldName, newName } = mapping
+
+      if (clause.startsWith('{') && clause.endsWith('}')) {
+        const specifiers = clause
+          .slice(1, -1)
+          .split(',')
+          .map(item => item.trim())
+          .filter(Boolean)
+          .map(spec => {
+            const specMatch = spec.match(
+              /^(type\s+)?([A-Za-z0-9_$]+)(?:\s+as\s+([A-Za-z0-9_$]+))?$/,
+            )
+            if (!specMatch || specMatch[2] !== oldName) {
+              return spec
+            }
+
+            const [, specType = '', , local] = specMatch
+            const targetLocal = local ?? oldName
+            return targetLocal === newName
+              ? `${specType}${newName}`
+              : `${specType}${newName} as ${targetLocal}`
+          })
+
+        return `${indent}import ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}@tiptap/core${quote}${semicolon}`
+      }
+
+      const defaultAndNamed = clause.match(/^([A-Za-z0-9_$]+)(?:\s*,\s*\{([\s\S]*)\})?$/)
+      if (!defaultAndNamed) {
+        return fullMatch
+      }
+
+      const [, defaultLocal, namedInner] = defaultAndNamed
+      const specifiers = [defaultLocal === newName ? newName : `${newName} as ${defaultLocal}`]
+
+      if (namedInner) {
+        for (const spec of namedInner
+          .split(',')
+          .map(item => item.trim())
+          .filter(Boolean)) {
+          const specMatch = spec.match(/^(type\s+)?([A-Za-z0-9_$]+)(?:\s+as\s+([A-Za-z0-9_$]+))?$/)
+          if (specMatch && specMatch[2] === oldName) {
+            const [, specType = '', , local] = specMatch
+            const targetLocal = local ?? oldName
+            specifiers.push(
+              targetLocal === newName
+                ? `${specType}${newName}`
+                : `${specType}${newName} as ${targetLocal}`,
+            )
+          } else {
+            specifiers.push(spec)
+          }
+        }
+      }
+
+      return `${indent}import ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}@tiptap/core${quote}${semicolon}`
+    },
+  )
+}
+
 /** Rewrites known Tiptap package specifiers inside Vue script blocks. */
 export function transformVueSource(source) {
   return source.replace(scriptPattern, (script, content) =>
-    script.replace(content, replacePackageSpecifiers(content)),
+    script.replace(content, replaceBaseNodeImports(replacePackageSpecifiers(content))),
   )
 }
 

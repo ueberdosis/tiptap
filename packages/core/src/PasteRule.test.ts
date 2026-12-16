@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { NodeSelection } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -72,7 +70,7 @@ describe('PasteRule drop handling', () => {
 
     editor = new Editor({
       element: elements.editorElement,
-      extensions: [Document, Paragraph, Text, ItalicFromPaste],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ItalicFromPaste],
       content: '<p>Sous *réserve* de validation</p><p>Fin</p>',
     })
 

@@ -1,8 +1,6 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Typography from '@tiptap/extension-typography'
 import { EditorContent, useEditor } from '@tiptap/react'
 import React from 'react'
@@ -10,7 +8,7 @@ import React from 'react'
 export default () => {
   // Demonstrating automatic RTL detection via textDirection option
   const editorAuto = useEditor({
-    extensions: [Document, Paragraph, Text, Typography],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Typography],
     textDirection: 'rtl',
     content: `
         <p>اقتباس "مرحبا بالعالم" باللغة العربية</p>
@@ -21,9 +19,9 @@ export default () => {
   // Demonstrating explicit RTL configuration
   const editorExplicit = useEditor({
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Typography.configure({
         doubleQuotes: {
           rtl: { open: '\u201D', close: '\u201C' },

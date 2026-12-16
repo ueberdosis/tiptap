@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
@@ -55,7 +53,7 @@ const CodeBlock = Node.create({
 
 const createEditor = (content: string) =>
   new Editor({
-    extensions: [Document, Paragraph, Text, BulletList, ListItem, CodeBlock],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem, CodeBlock],
     content,
   })
 

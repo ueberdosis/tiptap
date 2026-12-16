@@ -1,9 +1,6 @@
 import type { JSONContent } from '@tiptap/core'
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { MarkdownManager } from '@tiptap/markdown'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -19,7 +16,7 @@ describe('OrderedList type attribute', () => {
   describe('markdown round-trip', () => {
     it('parses markdown with lowercase alpha markers as type "a"', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const json = markdownManager.parse('a. Item 1\nb. Item 2')
@@ -33,7 +30,7 @@ describe('OrderedList type attribute', () => {
 
     it('parses markdown with alpha list starting at b', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const json = markdownManager.parse('b. Item 1\nc. Item 2')
@@ -44,7 +41,7 @@ describe('OrderedList type attribute', () => {
 
     it('parses markdown with numeric list starting at 3', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const json = markdownManager.parse('3. Item 1\n4. Item 2')
@@ -55,7 +52,7 @@ describe('OrderedList type attribute', () => {
 
     it('parses markdown with roman list starting at II', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const json = markdownManager.parse('II. Item 1\nIII. Item 2')
@@ -66,7 +63,7 @@ describe('OrderedList type attribute', () => {
 
     it('parses markdown with uppercase alpha markers as type "A"', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const json = markdownManager.parse('A. Item 1\nB. Item 2')
@@ -76,7 +73,7 @@ describe('OrderedList type attribute', () => {
 
     it('parses markdown with lowercase roman markers as type "i"', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const json = markdownManager.parse('i. Item 1\nii. Item 2\niii. Item 3')
@@ -87,7 +84,7 @@ describe('OrderedList type attribute', () => {
 
     it('parses markdown with uppercase roman markers as type "I"', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const json = markdownManager.parse('I. Item 1\nII. Item 2')
@@ -97,7 +94,7 @@ describe('OrderedList type attribute', () => {
 
     it('parses default numeric markdown markers with default type', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const json = markdownManager.parse('1. Item 1\n2. Item 2')
@@ -107,7 +104,7 @@ describe('OrderedList type attribute', () => {
 
     it('keeps the first character of an under-indented continuation line', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       // The continuation line is indented by a single space, fewer columns than the
@@ -125,7 +122,7 @@ describe('OrderedList type attribute', () => {
 
     it('keeps the first character of an under-indented continuation line for wider markers', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const collectText = (node: JSONContent): string =>
@@ -140,7 +137,7 @@ describe('OrderedList type attribute', () => {
 
     it('serializes an ordered list with type="a" to lowercase alpha markers', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const md = markdownManager.serialize({
@@ -168,7 +165,7 @@ describe('OrderedList type attribute', () => {
 
     it('serializes an ordered list with type="I" to uppercase roman markers', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const md = markdownManager.serialize({
@@ -196,7 +193,7 @@ describe('OrderedList type attribute', () => {
 
     it('serializes a default ordered list with numeric markers', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const md = markdownManager.serialize({
@@ -223,7 +220,7 @@ describe('OrderedList type attribute', () => {
 
     it('round-trips markdown with type="a" preserving the type', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const original = 'a. Item A\nb. Item B'
@@ -239,7 +236,7 @@ describe('OrderedList type attribute', () => {
 
     it('round-trips markdown with type="I" preserving the type', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const original = 'I. One\nII. Two'
@@ -255,7 +252,7 @@ describe('OrderedList type attribute', () => {
 
     it('does not parse three-letter alpha markers as a list', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const json = markdownManager.parse('abc. Not a list')
@@ -267,7 +264,7 @@ describe('OrderedList type attribute', () => {
       'does not parse a courtesy title as an ordered list (%s)',
       input => {
         const markdownManager = new MarkdownManager({
-          extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+          extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         })
 
         const json = markdownManager.parse(input)
@@ -279,7 +276,7 @@ describe('OrderedList type attribute', () => {
 
     it('round-trips multi-letter alpha markers beyond 26 items', () => {
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       })
 
       const original = 'aa. Item 27\nab. Item 28'
@@ -298,7 +295,7 @@ describe('OrderedList type attribute', () => {
       // custom ordered-list tokenizer bail out silently, falling back to a
       // path that left the item's content as literal, unparsed text.
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, Bold, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, ListItem, OrderedList],
       })
 
       const noIndent = markdownManager.parse('1. **bold** item')
@@ -314,7 +311,7 @@ describe('OrderedList type attribute', () => {
 
   it('creates an ordered list from typed JSON content', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
       content: {
         type: 'doc',
         content: [
@@ -348,7 +345,7 @@ describe('OrderedList type attribute', () => {
   describe('joinPredicate', () => {
     it('does not merge adjacent orderedLists with different type values when toggling list', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         content: '<ol type="a"><li><p>A</p></li></ol><p></p>',
       })
 
@@ -368,7 +365,7 @@ describe('OrderedList type attribute', () => {
 
     it('does merge adjacent orderedLists when both have default type', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         content: '<ol><li><p>First</p></li></ol><p></p>',
       })
 
@@ -389,7 +386,7 @@ describe('OrderedList type attribute', () => {
   describe('renderHTML', () => {
     it('does not render a type attribute when type is null', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         content: {
           type: 'doc',
           content: [
@@ -414,7 +411,7 @@ describe('OrderedList type attribute', () => {
 
     it('does not render a type attribute when type is "1" (default)', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         content: {
           type: 'doc',
           content: [
@@ -439,7 +436,7 @@ describe('OrderedList type attribute', () => {
 
     it('renders type="a" on the ol element', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         content: {
           type: 'doc',
           content: [
@@ -464,7 +461,7 @@ describe('OrderedList type attribute', () => {
 
     it('renders type="A" on the ol element', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         content: {
           type: 'doc',
           content: [
@@ -489,7 +486,7 @@ describe('OrderedList type attribute', () => {
 
     it('renders type="i" on the ol element', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         content: {
           type: 'doc',
           content: [
@@ -514,7 +511,7 @@ describe('OrderedList type attribute', () => {
 
     it('renders type="I" on the ol element', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         content: {
           type: 'doc',
           content: [
@@ -539,7 +536,7 @@ describe('OrderedList type attribute', () => {
 
     it('renders both start and type when both are set', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         content: {
           type: 'doc',
           content: [
@@ -564,7 +561,7 @@ describe('OrderedList type attribute', () => {
 
     it('renders start attribute only (not default 1) when type is null', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         content: {
           type: 'doc',
           content: [
@@ -591,7 +588,7 @@ describe('OrderedList type attribute', () => {
   describe('HTML paste round-trip', () => {
     const setAndGetJSON = (html: string): JSONContent => {
       const editor = new Editor({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         content: html,
       })
       const json = editor.getJSON()
@@ -650,7 +647,7 @@ describe('OrderedList type attribute', () => {
 
     it('preserves type through full HTML round-trip: setContent -> getHTML', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, ListItem, OrderedList],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, ListItem, OrderedList],
         content: '<ol type="i"><li><p>Item</p></li></ol>',
       })
 

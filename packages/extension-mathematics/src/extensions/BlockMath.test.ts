@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { BulletList, ListItem } from '@tiptap/extension-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { BlockMath } from './BlockMath.js'
@@ -18,7 +15,7 @@ describe('BlockMath', () => {
   describe('input rule', () => {
     it('replaces an empty host paragraph instead of leaving it behind', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, BlockMath],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockMath],
         content: {
           type: 'doc',
           content: [{ type: 'paragraph', content: [{ type: 'text', text: '$$$x^2$$' }] }],
@@ -39,7 +36,7 @@ describe('BlockMath', () => {
 
     it('inserts a sibling block math node inside a list item without breaking the schema', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, BulletList, ListItem, BlockMath],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem, BlockMath],
         content: {
           type: 'doc',
           content: [
@@ -80,7 +77,7 @@ describe('BlockMath', () => {
 
     it('does not fire when the match would not start at the textblock start', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, BlockMath],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockMath],
         content: {
           type: 'doc',
           content: [{ type: 'paragraph', content: [{ type: 'text', text: 'hello $$$x^2$$' }] }],
@@ -104,7 +101,7 @@ describe('BlockMath', () => {
   describe('updateBlockMath', () => {
     function createEditor(latex: string) {
       return new Editor({
-        extensions: [Document, Paragraph, Text, BlockMath],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockMath],
         content: {
           type: 'doc',
           content: [{ type: 'blockMath', attrs: { latex } }],
@@ -121,7 +118,7 @@ describe('BlockMath', () => {
     })
 
     it('updates a block inserted and selected earlier in the chain', () => {
-      editor = new Editor({ extensions: [Document, Paragraph, Text, BlockMath] })
+      editor = new Editor({ extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockMath] })
 
       const updated = editor
         .chain()
@@ -141,7 +138,7 @@ describe('BlockMath', () => {
       blockEditor.destroy()
 
       const inlineEditor = new Editor({
-        extensions: [Document, Paragraph, Text, InlineMath],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, InlineMath],
         content: {
           type: 'doc',
           content: [

@@ -1,7 +1,5 @@
-import { Document } from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { BulletList, ListItem, TaskItem, TaskList } from '@tiptap/extension-list'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { MarkdownManager } from '../../src/MarkdownManager.js'
@@ -25,9 +23,9 @@ const taskItem = (text: string, ...nested: object[]) => ({
 describe('Task list with non-checkbox siblings in nested lists', () => {
   const markdownManager = new MarkdownManager({
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       BulletList,
       ListItem,
       TaskList,

@@ -31,21 +31,19 @@
 <script>
 import Bold from '@tiptap/extension-bold'
 import Collaboration from '@tiptap/extension-collaboration'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Dropcursor } from '@tiptap/extensions'
 import { Editor, EditorContent } from '@tiptap/vue'
 import { yDocToProsemirrorJSON } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 
-const HeadingDocument = Document.extend({
+const HeadingDocument = DocumentExtension.extend({
   content: 'heading',
 })
 
-const TaskListDocument = Document.extend({
+const TaskListDocument = DocumentExtension.extend({
   content: 'taskList',
 })
 
@@ -74,7 +72,7 @@ export default {
         Heading.configure({
           levels: [2],
         }),
-        Text,
+        TextExtension,
         Bold,
         Dropcursor,
         Collaboration.configure({
@@ -88,8 +86,8 @@ export default {
     this.tasks = new Editor({
       extensions: [
         TaskListDocument,
-        Paragraph,
-        Text,
+        ParagraphExtension,
+        TextExtension,
         Bold,
         Dropcursor,
         TaskList,
@@ -110,9 +108,9 @@ export default {
 
     this.description = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Bold,
         Dropcursor,
         Collaboration.configure({

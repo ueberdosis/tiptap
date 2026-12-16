@@ -4,10 +4,10 @@ import {
   createBlockMarkdownSpec,
   createInlineMarkdownSpec,
   Node,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
 } from '@tiptap/core'
-import { Document } from '@tiptap/extension-document'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { MarkdownManager } from '@tiptap/markdown'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -517,7 +517,7 @@ describe('Markdown Utilities', () => {
       })
 
       const markdownManager = new MarkdownManager({
-        extensions: [Document, Paragraph, Text, Youtube],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Youtube],
       })
 
       const src = 'https://youtube.com/watch?v=test&t=42'

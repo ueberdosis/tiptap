@@ -46,3 +46,25 @@ import { EditorContent } from '@tiptap/vue'
 
   assert.equal(transformVueSource(source), expected)
 })
+
+test('migrates removed base node imports inside Vue script blocks', () => {
+  const source = `<script setup lang="ts">
+import './styles.css'
+import { Editor } from '@tiptap/vue-3'
+import Document from '@tiptap/extension-document'
+import { Paragraph as BaseParagraph } from '@tiptap/extension-paragraph'
+import Text from '@tiptap/extension-text'
+import { TextStyle } from '@tiptap/extension-text-style'
+</script>`
+
+  const expected = `<script setup lang="ts">
+import './styles.css'
+import { Editor } from '@tiptap/vue'
+import { DocumentExtension as Document } from '@tiptap/core'
+import { ParagraphExtension as BaseParagraph } from '@tiptap/core'
+import { TextExtension as Text } from '@tiptap/core'
+import { TextStyle } from '@tiptap/extension-text-style'
+</script>`
+
+  assert.equal(transformVueSource(source), expected)
+})

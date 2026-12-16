@@ -2,10 +2,8 @@ import './styles.scss'
 
 import { TiptapTransformer } from '@hocuspocus/transformer'
 import Collaboration from '@tiptap/extension-collaboration'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import UniqueID from '@tiptap/extension-unique-id'
 import { EditorContent, useEditor } from '@tiptap/react'
 import React, { useEffect, useState } from 'react'
@@ -33,10 +31,10 @@ export default () => {
   const [sharedIds, setSharedIds] = useState([])
   const editor = useEditor({
     extensions: [
-      Document,
+      DocumentExtension,
       Heading,
-      Paragraph,
-      Text,
+      ParagraphExtension,
+      TextExtension,
       Collaboration.configure({
         document: doc,
       }),

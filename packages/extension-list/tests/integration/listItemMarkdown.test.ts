@@ -1,15 +1,12 @@
-import { getSchema } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { getSchema, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { MarkdownManager } from '@tiptap/markdown'
 import { Node } from '@tiptap/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { BulletList, ListItem } from '../../src/index.js'
 
-const extensions = [Document, Paragraph, Text, Heading, BulletList, ListItem]
+const extensions = [DocumentExtension, ParagraphExtension, TextExtension, Heading, BulletList, ListItem]
 
 const parse = (markdown: string) => {
   const manager = new MarkdownManager({ extensions })

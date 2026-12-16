@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
@@ -54,7 +52,7 @@ function findTextEnd(editor: Editor, text: string) {
 describe('joinItemForward', () => {
   it('joins adjacent non-isolating wrappers', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Wrapper],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Wrapper],
       content: {
         type: 'doc',
         content: [
@@ -81,7 +79,7 @@ describe('joinItemForward', () => {
 
   it('does not join isolating frames', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Frame],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Frame],
       content: {
         type: 'doc',
         content: [
@@ -111,7 +109,7 @@ describe('joinItemForward', () => {
 describe('joinItemBackward', () => {
   it('does not join isolating frames', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Frame],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Frame],
       content: {
         type: 'doc',
         content: [

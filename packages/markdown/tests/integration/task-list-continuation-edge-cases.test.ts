@@ -1,16 +1,14 @@
 import { CodeBlock } from '@tiptap/extension-code-block'
-import { Document } from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { MarkdownManager } from '../../src/MarkdownManager.js'
 
 const extensions = [
-  Document,
-  Paragraph,
-  Text,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
   CodeBlock,
   TaskList,
   TaskItem.configure({ nested: true }),
@@ -18,7 +16,7 @@ const extensions = [
 
 describe('Task list continuation edge cases', () => {
   it('keeps continuations when a custom tokenizer recognizes the probe word', () => {
-    const WordBlock = Paragraph.extend({
+    const WordBlock = ParagraphExtension.extend({
       name: 'wordBlock',
       markdownTokenizer: {
         name: 'wordBlock',
@@ -44,7 +42,7 @@ describe('Task list continuation edge cases', () => {
   it.each([':::custom', 'before :::custom'])(
     'preserves custom blocks on actual continuation lines: %s',
     line => {
-      const CustomBlock = Paragraph.extend({
+      const CustomBlock = ParagraphExtension.extend({
         name: 'customBlock',
         markdownTokenizer: {
           name: 'customBlock',

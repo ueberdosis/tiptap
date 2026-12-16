@@ -1,12 +1,12 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
+import { DocumentExtension } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import React from 'react'
 
-const CustomDocument = Document.extend({
+const CustomDocument = DocumentExtension.extend({
   content: 'heading block*',
 })
 
@@ -15,7 +15,6 @@ export default () => {
     extensions: [
       CustomDocument,
       StarterKit.configure({
-        document: false,
         trailingNode: {
           node: 'paragraph',
         },

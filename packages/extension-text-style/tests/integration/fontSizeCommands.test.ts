@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Blockquote from '@tiptap/extension-blockquote'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Color, FontSize, TextStyle } from '@tiptap/extension-text-style'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
@@ -14,7 +11,7 @@ describe('FontSize commands', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, TextStyle, FontSize],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, FontSize],
       content: '<p>Example Text</p>',
     })
     editor.commands.selectAll()
@@ -50,7 +47,7 @@ describe('FontSize commands inside a wrapper node', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, Blockquote, TextStyle, Color, FontSize],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Blockquote, TextStyle, Color, FontSize],
       content,
     })
     editor.commands.selectAll()

@@ -1,8 +1,6 @@
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Highlight from '@tiptap/extension-highlight'
 import Link from '@tiptap/extension-link'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Node as PMNode } from '@tiptap/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -29,9 +27,9 @@ describe('getMarkRange', () => {
   }
 
   const schema = getSchemaByResolvedExtensions([
-    Document,
-    Paragraph,
-    Text,
+    DocumentExtension,
+    ParagraphExtension,
+    TextExtension,
     Link.configure({ openOnClick: false }),
   ])
 
@@ -190,9 +188,9 @@ describe('getMarkRange', () => {
 
   it('defaults to attributes of the first mark of the given type', () => {
     const schemaWithHighlight = getSchemaByResolvedExtensions([
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Highlight.configure({ multicolor: true }),
       Link.configure({ openOnClick: false }),
     ])

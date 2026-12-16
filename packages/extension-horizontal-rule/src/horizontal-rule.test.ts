@@ -1,9 +1,6 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { HorizontalRule } from './horizontal-rule.js'
 import Image from '@tiptap/extension-image'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 describe('extension-horizontal-rule', () => {
@@ -24,7 +21,7 @@ describe('extension-horizontal-rule', () => {
   it('should be inserted after block leaf nodes correctly', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, HorizontalRule, Image],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, HorizontalRule, Image],
       content: {
         type: 'doc',
         content: [

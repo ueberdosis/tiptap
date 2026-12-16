@@ -1,13 +1,10 @@
-import { extensions as coreExtensions } from '@tiptap/core'
+import { extensions as coreExtensions, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Audio from '@tiptap/extension-audio'
 import Bold from '@tiptap/extension-bold'
 import CodeBlock from '@tiptap/extension-code-block'
-import Document from '@tiptap/extension-document'
 import Heading from '@tiptap/extension-heading'
 import Link from '@tiptap/extension-link'
-import Paragraph from '@tiptap/extension-paragraph'
 import { generateTocIds, TableOfContents } from '@tiptap/extension-table-of-contents'
-import Text from '@tiptap/extension-text'
 import { TextStyleKit } from '@tiptap/extension-text-style'
 import { Underline } from '@tiptap/extension-underline'
 import { generateUniqueIds, UniqueID } from '@tiptap/extension-unique-id'
@@ -48,7 +45,7 @@ describe('static render json to string (with prosemirror)', () => {
 
     const html = renderToHTMLString({
       content: json,
-      extensions: [Document, Paragraph, Text, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
     })
 
     expect(html).toBe('<p><strong>Example Text</strong></p>')
@@ -79,7 +76,7 @@ describe('static render json to string (with prosemirror)', () => {
 
     const html = renderToHTMLString({
       content: json,
-      extensions: [Document, Paragraph, Text, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
       options: {
         nodeMapping: {
           doc: ({ children }) => {
@@ -115,7 +112,7 @@ describe('static render json to string (with prosemirror)', () => {
 
     const html = renderToHTMLString({
       content: json,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
     })
 
     expect(html).toBe('<p>&lt;img src=x onerror=alert(document.cookie)&gt; Tom &amp; Jerry</p>')
@@ -148,7 +145,7 @@ describe('static render json to string (with prosemirror)', () => {
 
     const html = renderToHTMLString({
       content: json,
-      extensions: [Document, Paragraph, Text, Link],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Link],
     })
 
     expect(html).toContain(
@@ -199,7 +196,7 @@ describe('static render json to string (with prosemirror)', () => {
 
     const html = renderToHTMLString({
       content: json,
-      extensions: [Document, Paragraph, Text, TextStyleKit, Underline],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyleKit, Underline],
     })
 
     expect(html).toBe('<p><span style="color: #ED1F1F"><u>Underlined</u></span></p>')
@@ -230,7 +227,7 @@ describe('static render json to string (with prosemirror)', () => {
 
     const html = renderToHTMLString({
       content: json,
-      extensions: [Document, Paragraph, Text, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
       options: {
         nodeMapping: {
           doc: ({ children, node }) => {
@@ -276,7 +273,7 @@ describe('static render json to string (with prosemirror)', () => {
 
     const html = renderToHTMLString({
       content: json,
-      extensions: [Document, Paragraph, Text, Youtube],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Youtube],
     })
 
     expect(html).to.include('data-youtube-video')
@@ -294,7 +291,7 @@ describe('static render json to string (with prosemirror)', () => {
 
     const html = renderToHTMLString({
       content: json,
-      extensions: [Document, Paragraph, Text, Audio],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Audio],
     })
 
     expect(html).toBe(
@@ -331,7 +328,7 @@ describe('static render json to string (with prosemirror)', () => {
     direction => {
       const html = renderToHTMLString({
         content: headingDoc,
-        extensions: [Document, Paragraph, Text, Heading],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Heading],
         staticEditorOptions: { textDirection: direction },
       })
 
@@ -342,7 +339,7 @@ describe('static render json to string (with prosemirror)', () => {
   it('does not add a dir attribute when staticEditorOptions is unset', () => {
     const html = renderToHTMLString({
       content: headingDoc,
-      extensions: [Document, Paragraph, Text, Heading],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Heading],
     })
 
     expect(html).not.toContain('dir=')
@@ -356,9 +353,9 @@ describe('static render json to string (with prosemirror)', () => {
     const html = renderToHTMLString({
       content: headingDoc,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Heading,
         coreExtensions.TextDirection.configure({ direction: 'ltr' }),
       ],
@@ -392,7 +389,7 @@ describe('static render json to string (with prosemirror)', () => {
 
     const html = renderToHTMLString({
       content: json,
-      extensions: [Document, Paragraph, Text, CodeBlock],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CodeBlock],
     })
 
     expect(html).toBe('<pre><code>hello</code></pre>')
@@ -401,7 +398,7 @@ describe('static render json to string (with prosemirror)', () => {
   it('does not emit id="null" / data-toc-id="null" for TableOfContents nodes without IDs', () => {
     const html = renderToHTMLString({
       content: headingDoc,
-      extensions: [Document, Paragraph, Text, Heading, TableOfContents],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Heading, TableOfContents],
     })
 
     expect(html).not.toContain('id="null"')
@@ -410,9 +407,9 @@ describe('static render json to string (with prosemirror)', () => {
 
   it('renders UniqueID data-id attributes when JSON is pre-processed with generateUniqueIds', () => {
     const extensionsWithUid = [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Heading,
       UniqueID.configure({ types: ['heading'] }),
     ]
@@ -425,9 +422,9 @@ describe('static render json to string (with prosemirror)', () => {
 
   it('renders TableOfContents anchor IDs when JSON is pre-processed with generateTocIds', () => {
     const extensionsWithToc = [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Heading,
       TableOfContents.configure({ anchorTypes: ['heading'] }),
     ]

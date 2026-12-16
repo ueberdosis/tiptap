@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createApp, defineComponent, h, nextTick } from 'vue'
 
@@ -27,7 +25,7 @@ describe('useEditor', () => {
         setup() {
           // oxlint-disable-next-line react-hooks/rules-of-hooks
           const editor = useEditor({
-            extensions: [Document, Paragraph, Text],
+            extensions: [DocumentExtension, ParagraphExtension, TextExtension],
             content: '<p>Hello World</p>',
           })
 

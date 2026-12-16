@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, assert, describe, expect, it } from 'vite-plus/test'
 
 import { RubyText, type RubyTextOptions } from '../../src/ruby-text.js'
@@ -15,7 +12,7 @@ function createEditor(content = '<p></p>', options: Partial<RubyTextOptions> = {
 
   return new Editor({
     element,
-    extensions: [Document, Paragraph, Text, RubyText.configure(options)],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, RubyText.configure(options)],
     content,
   })
 }

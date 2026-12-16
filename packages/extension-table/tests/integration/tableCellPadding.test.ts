@@ -1,6 +1,4 @@
-import { Editor, Extension } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, Extension, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import {
   CELL_PADDING_VALUES,
   Table,
@@ -8,7 +6,6 @@ import {
   TableHeader,
   TableRow,
 } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { NodeSelection } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -17,7 +14,7 @@ import { normalizeCellPadding } from '../../src/cell/cellPadding.js'
 const createEditor = (content: string, element?: HTMLElement) =>
   new Editor({
     element,
-    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
     content,
   })
 
@@ -167,9 +164,9 @@ describe('cell padding', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ resizable: true }),
         TableRow,
         TableCell,
@@ -211,9 +208,9 @@ describe('cell padding', () => {
 
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ View: CustomTableView as never }),
         TableRow,
         TableCell,
@@ -251,9 +248,9 @@ describe('cell padding', () => {
 
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ View: CustomTableView as never }),
         TableRow,
         TableCell,
@@ -289,9 +286,9 @@ describe('cell padding', () => {
 
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({
           View: CustomTableView as never,
           HTMLAttributes: {
@@ -322,9 +319,9 @@ describe('cell padding', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ resizable: true, HTMLAttributes: { style: 'color: red' } }),
         TableRow,
         TableCell,
@@ -346,9 +343,9 @@ describe('cell padding', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({
           resizable: true,
           HTMLAttributes: { style: 'color: red !important; color: blue' },
@@ -375,9 +372,9 @@ describe('cell padding', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         StyledTable.configure({
           resizable: true,
           HTMLAttributes: { style: 'color: red !important; color: blue' },
@@ -412,9 +409,9 @@ describe('cell padding', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ resizable: true, HTMLAttributes: { style: override } }),
         TableRow,
         TableCell,
@@ -443,9 +440,9 @@ describe('cell padding', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({
           resizable: true,
           HTMLAttributes: { style: 'color: red; --tt-table-cell-padding-top: 8px' },
@@ -518,9 +515,9 @@ describe('cell padding', () => {
     // Without `allowTableNodeSelection`, a node selection of a table becomes a cell selection.
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ allowTableNodeSelection: true }),
         TableRow,
         TableCell,

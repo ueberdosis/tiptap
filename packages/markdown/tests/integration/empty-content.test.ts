@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Bold } from '@tiptap/extension-bold'
-import { Document } from '@tiptap/extension-document'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { Markdown } from '@tiptap/markdown'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -15,7 +12,7 @@ describe('empty markdown content', () => {
 
   it('should create a valid document when initial content is an empty string', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Markdown],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Markdown],
       content: '',
       contentType: 'markdown',
     })
@@ -30,7 +27,7 @@ describe('empty markdown content', () => {
 
   it('should allow inserting text after initialization with empty markdown content', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Markdown],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Markdown],
       content: '',
       contentType: 'markdown',
     })
@@ -43,7 +40,7 @@ describe('empty markdown content', () => {
 
   it('should allow inserting text with a paragraph command after initialization with empty markdown content', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Markdown],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Markdown],
       content: '',
       contentType: 'markdown',
     })
@@ -56,7 +53,7 @@ describe('empty markdown content', () => {
 
   it('should allow inserting markdown-formatted content after initialization with empty markdown content', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold, Markdown],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Markdown],
       content: '',
       contentType: 'markdown',
     })
@@ -72,7 +69,7 @@ describe('empty markdown content', () => {
 
   it('should allow inserting markdown-formatted content at a specific position after empty initialization', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold, Markdown],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Markdown],
       content: '',
       contentType: 'markdown',
     })

@@ -1,15 +1,14 @@
-import { Node } from '@tiptap/core'
+import { Node } from '../Node.js'
 
 /**
  * This extension allows you to create text nodes.
  * @see https://www.tiptap.dev/api/nodes/text
  */
-export const Text = Node.create({
+export const TextExtension = Node.create({
   name: 'text',
   group: 'inline',
 
   parseMarkdown: token => {
-    // Convert 'text' token to text node - text nodes are special as they store text directly
     return {
       type: 'text',
       text: token.text || '',
