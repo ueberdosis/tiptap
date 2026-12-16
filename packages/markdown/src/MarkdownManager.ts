@@ -94,23 +94,19 @@ export class MarkdownManager {
     this.registry = new Map()
     this.nodeTypeRegistry = new Map()
 
-    // If extensions were provided, register them now. Sort by Tiptap priority
-    // first (matching how the editor builds its schema) so the registration
-    // index lines up with ProseMirror's mark rank — this is what the
-    // serializer relies on to nest higher-priority marks like link outermost.
-    if (options?.extensions) {
-      this.baseExtensions = options.extensions
-      const explicitNames = new Set(flattenExtensions(options.extensions).map(ext => ext.name))
-      const flattened = resolveExtensions(options.extensions, {
-        includeParagraph: this.includeParagraph,
-      })
-      flattened.forEach(ext => {
-        this.registerExtension(ext)
-        if (!explicitNames.has(ext.name)) {
-          this.defaultInjectedNames.add(ext.name)
-        }
-      })
-    }
+    // Resolve and register extensions (including built-in core base nodes).
+    // Sort by Tiptap priority first (matching how the editor builds its schema)
+    // so the registration index lines up with ProseMirror's mark rank.
+    const explicitNames = new Set(flattenExtensions(this.baseExtensions).map(ext => ext.name))
+    const flattened = resolveExtensions(this.baseExtensions, {
+      includeParagraph: this.includeParagraph,
+    })
+    flattened.forEach(ext => {
+      this.registerExtension(ext)
+      if (!explicitNames.has(ext.name)) {
+        this.defaultInjectedNames.add(ext.name)
+      }
+    })
   }
 
   /** Returns the underlying marked instance. */
@@ -195,20 +191,38 @@ export class MarkdownManager {
 
     const replaceInjectedDefault = this.defaultInjectedNames.delete(name)
 
+    if (replaceInjectedDefault) {
+      const existingParse = this.registry.get(tokenName)
+      if (existingParse) {
+        const filtered = existingParse.filter(entry => entry.nodeName !== name)
+        if (filtered.length > 0) {
+          this.registry.set(tokenName, filtered)
+        } else {
+          this.registry.delete(tokenName)
+        }
+      }
+
+      const existingRender = this.nodeTypeRegistry.get(name)
+      if (existingRender) {
+        const filtered = existingRender.filter(entry => entry.nodeName !== name)
+        if (filtered.length > 0) {
+          this.nodeTypeRegistry.set(name, filtered)
+        } else {
+          this.nodeTypeRegistry.delete(name)
+        }
+      }
+    }
+
     // Add to parse registry using parseName
     if (tokenName && parseMarkdown) {
-      const parseExisting = (this.registry.get(tokenName) || []).filter(
-        entry => !replaceInjectedDefault || entry.nodeName !== name,
-      )
+      const parseExisting = this.registry.get(tokenName) || []
       parseExisting.push(spec)
       this.registry.set(tokenName, parseExisting)
     }
 
     // Add to render registry using renderName (node type)
     if (renderMarkdown) {
-      const renderExisting = (this.nodeTypeRegistry.get(name) || []).filter(
-        entry => !replaceInjectedDefault || entry.nodeName !== name,
-      )
+      const renderExisting = this.nodeTypeRegistry.get(name) || []
       renderExisting.push(spec)
       this.nodeTypeRegistry.set(name, renderExisting)
     }

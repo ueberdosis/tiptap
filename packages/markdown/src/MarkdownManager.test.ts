@@ -1039,5 +1039,38 @@ Some text with [@ id="user" label="User"].
         }),
       ).toBe('[doc]Hello[/doc]')
     })
+
+    it('registers built-in base nodes when constructed with no arguments', () => {
+      const manager = new MarkdownManager()
+      const parsed = manager.parse('Hello world')
+
+      expect(parsed).toEqual({
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Hello world' }],
+          },
+        ],
+      })
+      expect(manager.serialize(parsed)).toBe('Hello world')
+    })
+
+    it('allows a renderer-only paragraph extension registered post-construction to override the injected default', () => {
+      const manager = new MarkdownManager({ extensions: [] })
+      const CustomParagraph = Node.create({
+        name: 'paragraph',
+        renderMarkdown: (node, h) => `<p>${h.renderChildren(node.content || [])}</p>`,
+      })
+
+      manager.registerExtension(CustomParagraph)
+
+      expect(
+        manager.serialize({
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],
+        }),
+      ).toBe('<p>Hello</p>')
+    })
   })
 })

@@ -113,7 +113,6 @@ function migratePackageJson(source: string): string | null {
   let changed = false
   let hasCoreDep = false
   let firstRemovedSection: Record<string, unknown> | null = null
-  let firstRemovedVersion: unknown
 
   for (const section of DEPENDENCY_SECTIONS) {
     const deps = parsed[section]
@@ -130,7 +129,6 @@ function migratePackageJson(source: string): string | null {
       if (pkg in record) {
         if (!firstRemovedSection) {
           firstRemovedSection = record
-          firstRemovedVersion = record[pkg]
         }
         delete record[pkg]
         changed = true
@@ -138,8 +136,8 @@ function migratePackageJson(source: string): string | null {
     }
   }
 
-  if (changed && !hasCoreDep && firstRemovedSection && typeof firstRemovedVersion === 'string') {
-    firstRemovedSection['@tiptap/core'] = firstRemovedVersion
+  if (changed && !hasCoreDep && firstRemovedSection) {
+    firstRemovedSection['@tiptap/core'] = '^4.0.0'
   }
 
   if (!changed) {

@@ -13,8 +13,8 @@ const baseNodePackages = new Map([
   ['@tiptap/extension-text', { oldName: 'Text', newName: 'TextExtension' }],
 ])
 
-const baseNodeImportPattern =
-  /(?<=^|;)[ \t]*import\s+(type\s+)?(\{[^}]*\}|[A-Za-z0-9_$]+(?:\s*,\s*\{[^}]*\})?)\s+from\s+(['"])(@tiptap\/extension-(?:document|paragraph|text))\3(;?)/gm
+const baseNodeImportAtCursor =
+  /import\s+(type\s+)?(\{[^}]*\}|[A-Za-z0-9_$]+(?:\s*,\s*\{[^}]*\})?)\s+from\s+(['"])(@tiptap\/extension-(?:document|paragraph|text))\3(;?)/y
 
 const scriptPattern = /<script\b[^>]*>([\s\S]*?)<\/script>/gi
 const skippedDirectories = new Set(['.git', 'build', 'dist', 'node_modules'])
@@ -208,73 +208,124 @@ function replacePackageSpecifiers(source) {
   )
 }
 
-function replaceBaseNodeImports(source) {
-  return source.replace(
-    baseNodeImportPattern,
-    (fullMatch, typePrefix = '', clauseRaw, quote, pkg, semicolon) => {
-      const mapping = baseNodePackages.get(pkg)
-      if (!mapping) {
-        return fullMatch
-      }
+function rewriteBaseNodeImportMatch(match) {
+  const [fullMatch, typePrefix = '', clauseRaw, quote, pkg, semicolon] = match
+  const mapping = baseNodePackages.get(pkg)
+  if (!mapping) {
+    return null
+  }
 
-      const indent = fullMatch.match(/^[ \t]*/)?.[0] ?? ''
-      const clause = clauseRaw.trim()
-      const { oldName, newName } = mapping
+  const clause = clauseRaw.trim()
+  const { oldName, newName } = mapping
 
-      if (clause.startsWith('{') && clause.endsWith('}')) {
-        const specifiers = clause
-          .slice(1, -1)
-          .split(',')
-          .map(item => item.trim())
-          .filter(Boolean)
-          .map(spec => {
-            const specMatch = spec.match(
-              /^(type\s+)?([A-Za-z0-9_$]+)(?:\s+as\s+([A-Za-z0-9_$]+))?$/,
-            )
-            if (!specMatch || (specMatch[2] !== oldName && specMatch[2] !== 'default')) {
-              return spec
-            }
-
-            const [, specType = '', , local] = specMatch
-            const targetLocal = local ?? oldName
-            return targetLocal === newName
-              ? `${specType}${newName}`
-              : `${specType}${newName} as ${targetLocal}`
-          })
-
-        return `${indent}import ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}@tiptap/core${quote}${semicolon}`
-      }
-
-      const defaultAndNamed = clause.match(/^([A-Za-z0-9_$]+)(?:\s*,\s*\{([\s\S]*)\})?$/)
-      if (!defaultAndNamed) {
-        return fullMatch
-      }
-
-      const [, defaultLocal, namedInner] = defaultAndNamed
-      const specifiers = [defaultLocal === newName ? newName : `${newName} as ${defaultLocal}`]
-
-      if (namedInner) {
-        for (const spec of namedInner
-          .split(',')
-          .map(item => item.trim())
-          .filter(Boolean)) {
-          const specMatch = spec.match(/^(type\s+)?([A-Za-z0-9_$]+)(?:\s+as\s+([A-Za-z0-9_$]+))?$/)
-          if (specMatch && (specMatch[2] === oldName || specMatch[2] === 'default')) {
-            const [, specType = '', , local] = specMatch
-            const targetLocal = local ?? oldName
-            specifiers.push(
-              targetLocal === newName
-                ? `${specType}${newName}`
-                : `${specType}${newName} as ${targetLocal}`,
-            )
-          } else {
-            specifiers.push(spec)
-          }
+  if (clause.startsWith('{') && clause.endsWith('}')) {
+    const specifiers = clause
+      .slice(1, -1)
+      .split(',')
+      .map(item => item.trim())
+      .filter(Boolean)
+      .map(spec => {
+        const specMatch = spec.match(/^(type\s+)?([A-Za-z0-9_$]+)(?:\s+as\s+([A-Za-z0-9_$]+))?$/)
+        if (!specMatch || (specMatch[2] !== oldName && specMatch[2] !== 'default')) {
+          return spec
         }
-      }
 
-      return `${indent}import ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}@tiptap/core${quote}${semicolon}`
-    },
+        const [, specType = '', , local] = specMatch
+        const targetLocal = local ?? oldName
+        return targetLocal === newName
+          ? `${specType}${newName}`
+          : `${specType}${newName} as ${targetLocal}`
+      })
+
+    return `import ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}@tiptap/core${quote}${semicolon}`
+  }
+
+  const defaultAndNamed = clause.match(/^([A-Za-z0-9_$]+)(?:\s*,\s*\{([\s\S]*)\})?$/)
+  if (!defaultAndNamed) {
+    return null
+  }
+
+  const [, defaultLocal, namedInner] = defaultAndNamed
+  const specifiers = [defaultLocal === newName ? newName : `${newName} as ${defaultLocal}`]
+
+  if (namedInner) {
+    for (const spec of namedInner
+      .split(',')
+      .map(item => item.trim())
+      .filter(Boolean)) {
+      const specMatch = spec.match(/^(type\s+)?([A-Za-z0-9_$]+)(?:\s+as\s+([A-Za-z0-9_$]+))?$/)
+      if (specMatch && (specMatch[2] === oldName || specMatch[2] === 'default')) {
+        const [, specType = '', , local] = specMatch
+        const targetLocal = local ?? oldName
+        specifiers.push(
+          targetLocal === newName
+            ? `${specType}${newName}`
+            : `${specType}${newName} as ${targetLocal}`,
+        )
+      } else {
+        specifiers.push(spec)
+      }
+    }
+  }
+
+  const rewritten = `import ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}@tiptap/core${quote}${semicolon}`
+  return rewritten === fullMatch ? null : rewritten
+}
+
+function replaceBaseNodeImports(source) {
+  const edits = []
+
+  for (let index = 0; index < source.length;) {
+    if (source.startsWith('//', index)) {
+      const lineEnd = source.indexOf('\n', index + 2)
+      index = lineEnd === -1 ? source.length : lineEnd + 1
+      continue
+    }
+
+    if (source.startsWith('/*', index)) {
+      const commentEnd = source.indexOf('*/', index + 2)
+      index = commentEnd === -1 ? source.length : commentEnd + 2
+      continue
+    }
+
+    if (source[index] === "'" || source[index] === '"' || source[index] === '`') {
+      index = readStringEnd(source, index) + 1
+      continue
+    }
+
+    if (!isIdentifierStart(source[index])) {
+      index += 1
+      continue
+    }
+
+    const end = readIdentifierEnd(source, index)
+    const identifier = source.slice(index, end)
+    const previous = source.slice(0, index).trimEnd().at(-1)
+
+    if (identifier === 'import' && previous !== '.') {
+      baseNodeImportAtCursor.lastIndex = index
+      const match = baseNodeImportAtCursor.exec(source)
+
+      if (match) {
+        const rewritten = rewriteBaseNodeImportMatch(match)
+        if (rewritten) {
+          edits.push({
+            start: index,
+            end: index + match[0].length,
+            text: rewritten,
+          })
+        }
+        index += match[0].length
+        continue
+      }
+    }
+
+    index = end
+  }
+
+  return edits.reduceRight(
+    (result, edit) => `${result.slice(0, edit.start)}${edit.text}${result.slice(edit.end)}`,
+    source,
   )
 }
 
