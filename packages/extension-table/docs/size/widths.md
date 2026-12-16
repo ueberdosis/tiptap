@@ -48,7 +48,7 @@ These commands change the table with the cursor, also when the user cannot drag 
 | `distributeColumns()`   | Keeps its width                                                           | Get the same width                                                  |
 | `fitTableToContents()`  | Is as wide as its columns, or 100 percent when they do not fit the editor | Are as wide as their content. At 100 percent, long text wraps       |
 
-When no column has a stored width, `distributeColumns()` does nothing. When only some columns have one, it can make the table narrower. In both cases, call `fitTableToContainer()` before it.
+When no column has a stored width, `distributeColumns()` does nothing. Use `fitTableToContainer()` instead, which then makes the columns equal. When only some columns have one, `distributeColumns()` can make the table narrower, so call `fitTableToContainer()` before it.
 
 ## Wide tables
 
