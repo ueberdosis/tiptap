@@ -71,12 +71,16 @@ describe('handleMobileEnter', () => {
 
   function queueSelectionChange(contentDOM: HTMLElement) {
     const view = editor.view as typeof editor.view & {
-      domObserver: { flush: () => void; onSelectionChange: () => void }
+      domObserver: { flush: () => void; onSelectionChange?: () => void }
+      domSel?: { onSelectionChange?: () => void }
     }
 
     view.domObserver.flush()
     // Keep happy-dom's synchronous selectionchange pending until beforeinput.
-    document.removeEventListener('selectionchange', view.domObserver.onSelectionChange)
+    const onSelectionChange = view.domSel?.onSelectionChange ?? view.domObserver.onSelectionChange
+    if (onSelectionChange) {
+      document.removeEventListener('selectionchange', onSelectionChange)
+    }
     document.getSelection()!.collapse(contentDOM.firstChild!, 3)
     view.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13 }))
   }
