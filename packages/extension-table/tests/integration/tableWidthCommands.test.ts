@@ -403,6 +403,32 @@ describe('table width commands', () => {
       expect(editor.can().fitTableToContents()).toBe(false)
     })
 
+    it('cannot fit a table in an editor that was never mounted', () => {
+      editor = new Editor({
+        element: null,
+        extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+        content: table('', cell('a', [50]), cell('b', [50])),
+      })
+      editor.commands.setTextSelection(IN_TABLE)
+
+      expect(editor.can().fitTableToContents()).toBe(false)
+      expect(editor.commands.fitTableToContents()).toBe(false)
+      expect(widths(editor)).toEqual({ width: null, columns: [[50], [50]] })
+    })
+
+    it('cannot fit a table after the editor was unmounted', () => {
+      editor = createEditor(table('', cell('a', [50]), cell('b', [50])))
+      layOut()
+      editor.commands.setTextSelection(IN_TABLE)
+      expect(editor.can().fitTableToContents()).toBe(true)
+
+      editor.unmount()
+
+      expect(editor.can().fitTableToContents()).toBe(false)
+      expect(editor.commands.fitTableToContents()).toBe(false)
+      expect(widths(editor)).toEqual({ width: null, columns: [[50], [50]] })
+    })
+
     it('measures a cell that a cell above spans into in its own column', () => {
       editor = createEditor(
         '<table><tbody><tr><td rowspan="2"><p>a</p></td><td><p>abcdef</p></td></tr>' +
