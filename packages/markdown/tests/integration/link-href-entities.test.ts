@@ -45,4 +45,49 @@ describe('HTML entities in link destinations', () => {
 
     expect(hrefsOf(reparsed)).toEqual(['https://example.com/?a=1&b=2'])
   })
+
+  it.each([
+    'https://example.com/?q=&amp;',
+    'https://example.com/?a=1&#38;b=2',
+    'https://example.com/a)b',
+    'https://example.com/a(b',
+    'https://en.wikipedia.org/wiki/Foo_(bar)',
+    'https://example.com/a\\(b',
+    'https://example.com/<a>',
+    'https://example.com/?a=1&b=2',
+  ])('keeps the href %s of a link mark after a round trip', href => {
+    const json = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'open', marks: [{ type: 'link', attrs: { href } }] }],
+        },
+      ],
+    }
+
+    const reparsed = markdownManager.parse(markdownManager.serialize(json))
+
+    expect(hrefsOf(reparsed)).toEqual([href])
+  })
+
+  it('keeps entity-free hrefs readable when serializing', () => {
+    const json = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: 'open',
+              marks: [{ type: 'link', attrs: { href: 'https://example.com/?a=1&b=2' } }],
+            },
+          ],
+        },
+      ],
+    }
+
+    expect(markdownManager.serialize(json)).toBe('[open](https://example.com/?a=1&b=2)')
+  })
 })
