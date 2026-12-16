@@ -1274,6 +1274,9 @@ importers:
       prosemirror-commands:
         specifier: ^1.6.2
         version: 1.7.2
+      prosemirror-gapcursor:
+        specifier: ^1.4.1
+        version: 1.4.1
       prosemirror-model:
         specifier: ^1.25.12
         version: 1.25.12
@@ -1286,6 +1289,9 @@ importers:
       prosemirror-state:
         specifier: ^1.4.4
         version: 1.4.4
+      prosemirror-tables:
+        specifier: ^1.8.5
+        version: 1.8.5
       prosemirror-view:
         specifier: ^1.42.6
         version: 1.42.6
