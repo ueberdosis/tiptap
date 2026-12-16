@@ -53,7 +53,7 @@ The height includes the padding and borders of the cells, so tell the extension 
 }
 ```
 
-The [complete stylesheet](../guides/style.md#complete-stylesheet) already sets the padding, so leave out those two lines there.
+The [complete stylesheet](../guides/style.md#complete-stylesheet) already sets the padding, so leave out the two padding lines there.
 
 A merged cell that spans several rows is not cut off.
 
@@ -76,7 +76,7 @@ A cell whose content is cut off has the attribute `data-tt-clipped` in the edito
 
 ## Let users drag a row below its content
 
-With the table option [`rowResizable`](./heights.md#let-users-resize-rows), the user can drag a row with an exact height below its content. Any other row stays as tall as its content. To let the user drag those smaller too, turn on `clipToRowHeight` and call this command while the cursor is in the table:
+With `clipToRowHeight` and the table option [`rowResizable`](./heights.md#let-users-resize-rows), the user can drag a row with an exact height below its content. Any other row stays as tall as its content. To let the user drag those smaller too, call this command while the cursor is in the table:
 
 ```ts
 editor.chain().focus().setRowResizeBelowContent(true).run()

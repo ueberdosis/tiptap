@@ -39,7 +39,7 @@ Then set the height twice, because the cells read it from the custom property:
 
 Remove the [margins of paragraphs](../size/clipped-content.md#cut-off-content) too, or a row this low cuts off its first line.
 
-A [height set on a single row](../size/heights.md#set-or-remove-a-height) wins over both. [Clipped content](../size/clipped-content.md#show-that-there-is-more) shows how to mark cells that are cut off.
+A [height set on a single row](../size/heights.md#set-or-remove-a-height) wins over the heights in your stylesheet. [Clipped content](../size/clipped-content.md#show-that-there-is-more) shows how to mark cells that are cut off.
 
 ## Named table styles
 

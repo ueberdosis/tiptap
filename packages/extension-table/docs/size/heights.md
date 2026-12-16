@@ -28,7 +28,7 @@ To remove the height, set the attribute to `null`:
 editor.chain().focus().updateAttributes('tableRow', { rowHeight: null }).run()
 ```
 
-Rows that the user pastes into an existing table lose their heights. A table pasted as a whole keeps them.
+Rows that the user pastes into an existing table lose their heights.
 
 ## Exact or minimum height
 

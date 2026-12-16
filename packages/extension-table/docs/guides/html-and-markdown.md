@@ -31,7 +31,7 @@ To show the HTML outside the editor, see [Saved HTML on another page](./style.md
 The editor reads any HTML with `<table>`, `<tr>`, `<th>` and `<td>`, also when the user pastes it. What it keeps depends on where the HTML has it:
 
 - **Column widths** are kept from `<col width="120">`, but not from a width on a `<td>`, as Word writes it.
-- **Row heights** are kept from the `height` of a `<tr>`.
+- **Row heights** are kept from the `height` of a `<tr>`, except for rows pasted into an existing table.
 - **Colors and alignment** are kept from the `style` of a cell.
 - **Borders and padding** are lost, so the table gets those of your stylesheet.
 

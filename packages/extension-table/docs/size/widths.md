@@ -66,4 +66,4 @@ TableKit.configure({
 
 A new table with ten columns is then at least 1200 pixels wide. A table with a width in percent ignores the option.
 
-To keep the right border of the table fixed, or to make column borders easier to grab, set `lastColumnResizable` or `handleWidth`. Both are in the [options of the table](../api-reference/table.md#options).
+To stop the user from dragging the right border of the table, or to make column borders easier to grab, set `lastColumnResizable` or `handleWidth`. Both are in the [options of the table](../api-reference/table.md#options).

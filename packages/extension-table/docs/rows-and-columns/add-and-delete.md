@@ -54,7 +54,7 @@ editor.chain().focus().deleteTable().run()
 
 When several cells are selected, `deleteRow()` and `deleteColumn()` delete all rows or columns they are in.
 
-When these are all rows or columns of the table, the two commands do nothing. [Build a table toolbar](../guides/toolbar.md#delete-rows-and-columns) shows how to disable the button then.
+When these are all rows or columns of the table, the two commands do nothing. [Build a table toolbar](../guides/toolbar.md#delete-rows-and-columns) shows a button that deletes the table then.
 
 ## Move between cells
 

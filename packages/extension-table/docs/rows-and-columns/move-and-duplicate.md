@@ -79,7 +79,7 @@ function dropRow(draggedRow: HTMLTableRowElement, targetRow: HTMLTableRowElement
 
 To get a `<tr>`, call `closest('tr')` on the cell under the pointer.
 
-To drag a column, pass the cell to this function and the result to `moveColumn()`. The cell's place in its `<tr>` is not enough, because merged cells shift it:
+To drag a column, pass the cell to this function and the result, when it is not `null`, to `moveColumn()`. The cell's place in its `<tr>` is not enough, because merged cells shift it:
 
 ```ts
 import { cellAround, findCell } from '@tiptap/pm/tables'
