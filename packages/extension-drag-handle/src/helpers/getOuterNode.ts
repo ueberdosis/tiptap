@@ -1,4 +1,4 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 
 export const getOuterNodePos = (doc: PMNode, pos: number): number => {
   const resolvedPos = doc.resolve(pos)

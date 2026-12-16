@@ -1,5 +1,5 @@
-import type { SchemaSpec } from '@tiptap/pm/model'
-import { Schema } from '@tiptap/pm/model'
+import type { SchemaSpec } from '@tiptap/core/pm/model'
+import { Schema } from '@tiptap/core/pm/model'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'

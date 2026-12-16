@@ -59,13 +59,11 @@
   },
   "devDependencies": {
     "@tiptap/core": "workspace:^",
-    "@tiptap/pm": "workspace:^",
     "@tiptap/y-tiptap": "workspace:^",
     "yjs": "^13.6.23"
   },
   "peerDependencies": {
-    "@tiptap/core": "^3.0.1",
-    "@tiptap/pm": "^3.0.1",
+    "@tiptap/core": "workspace:*",
     "@tiptap/y-tiptap": "^3.0.0",
     "yjs": "^13.6.23"
   },

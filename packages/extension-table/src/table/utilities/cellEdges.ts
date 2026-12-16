@@ -1,9 +1,9 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Transaction } from '@tiptap/pm/state'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import { AttrStep } from '@tiptap/pm/transform'
-import { TableMap } from '@tiptap/pm/tables'
-import { Decoration, DecorationSet } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { Transaction } from '@tiptap/core/pm/state'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
+import { AttrStep } from '@tiptap/core/pm/transform'
+import { TableMap } from 'prosemirror-tables'
+import { Decoration, DecorationSet } from '@tiptap/core/pm/view'
 
 /**
  * The attribute that lists the sides of a cell on the edge of its table, such as

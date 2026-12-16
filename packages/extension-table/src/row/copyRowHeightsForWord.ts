@@ -1,6 +1,6 @@
-import type { Fragment, Schema } from '@tiptap/pm/model'
-import { DOMSerializer } from '@tiptap/pm/model'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
+import type { Fragment, Schema } from '@tiptap/core/pm/model'
+import { DOMSerializer } from '@tiptap/core/pm/model'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
 
 // ProseMirror has no hook for the HTML it copies, only for the serializer that writes it.
 class WordClipboardSerializer extends DOMSerializer {

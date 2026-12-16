@@ -1,5 +1,5 @@
 import { isProseMirrorNodeSelection } from '@tiptap/core'
-import type { EditorState, NodeSelection, Selection } from '@tiptap/pm/state'
+import type { EditorState, NodeSelection, Selection } from '@tiptap/core/pm/state'
 import type { SyncPluginState } from '@tiptap/y-tiptap'
 import { absolutePositionToRelativePosition, ySyncPluginKey } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'

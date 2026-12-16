@@ -2,7 +2,7 @@
   "name": "@tiptap/codemod-v3-to-v4",
   "version": "0.1.0",
   "private": true,
-  "description": "Migrate Tiptap Vue package imports for v4",
+  "description": "Migrate Tiptap package imports and manifests for v4",
   "type": "module",
   "scripts": {
     "build": "pnpm validate",

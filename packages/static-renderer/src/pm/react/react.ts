@@ -1,6 +1,6 @@
 /* oslint-disable no-plusplus,no-explicit-any */
 import type { DOMOutputSpecArray, Extensions, JSONContent } from '@tiptap/core'
-import type { DOMOutputSpec, Mark, Node as PMNode } from '@tiptap/pm/model'
+import type { DOMOutputSpec, Mark, Node as PMNode } from '@tiptap/core/pm/model'
 import React from 'react'
 
 import { renderJSONContentToReactElement } from '../../json/react/react.js'

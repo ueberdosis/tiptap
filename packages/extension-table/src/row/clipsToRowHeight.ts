@@ -1,4 +1,4 @@
-import type { Schema } from '@tiptap/pm/model'
+import type { Schema } from '@tiptap/core/pm/model'
 
 const cache = new WeakMap<Schema, boolean>()
 

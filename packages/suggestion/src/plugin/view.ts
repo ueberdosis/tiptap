@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
-import type { EditorState, PluginKey } from '@tiptap/pm/state'
-import type { EditorView } from '@tiptap/pm/view'
+import type { EditorState, PluginKey } from '@tiptap/core/pm/state'
+import type { EditorView } from '@tiptap/core/pm/view'
 
 import type {
   PluginState,

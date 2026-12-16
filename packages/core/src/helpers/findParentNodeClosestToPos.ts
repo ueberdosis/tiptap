@@ -1,4 +1,4 @@
-import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
+import type { Node as PMNode, ResolvedPos } from '@tiptap/core/pm/model'
 
 import type { Predicate } from '../types.js'
 

@@ -1,6 +1,6 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Transaction } from '@tiptap/pm/state'
-import { Transform } from '@tiptap/pm/transform'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { Transaction } from '@tiptap/core/pm/state'
+import { Transform } from '@tiptap/core/pm/transform'
 
 /**
  * Returns a new `Transform` based on all steps of the passed transactions.

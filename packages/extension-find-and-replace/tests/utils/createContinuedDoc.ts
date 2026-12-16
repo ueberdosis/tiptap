@@ -5,7 +5,7 @@ import Document from '@tiptap/extension-document'
 import HardBreak from '@tiptap/extension-hard-break'
 import HorizontalRule from '@tiptap/extension-horizontal-rule'
 import Text from '@tiptap/extension-text'
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 
 import { ContinuedParagraph } from './ContinuedParagraph.js'
 

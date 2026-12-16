@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
-import type { MarkType } from '@tiptap/pm/model'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
+import type { MarkType } from '@tiptap/core/pm/model'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
 import { find } from 'linkifyjs'
 
 import type { LinkOptions } from '../link.js'

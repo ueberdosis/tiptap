@@ -4,7 +4,7 @@ import Document from '@tiptap/extension-document'
 import { ListItem } from '@tiptap/extension-list'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { Node as PMNode } from '@tiptap/pm/model'
+import { Node as PMNode } from '@tiptap/core/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { getPreviousBlockSibling } from './getPreviousBlockSibling.js'

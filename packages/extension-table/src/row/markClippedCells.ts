@@ -1,8 +1,8 @@
 // Measuring and marking share the plugin's state, so they stay in one file.
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import type { EditorView } from '@tiptap/pm/view'
-import { Decoration, DecorationSet } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
+import type { EditorView } from '@tiptap/core/pm/view'
+import { Decoration, DecorationSet } from '@tiptap/core/pm/view'
 
 import { findCellContent } from '../utils/cellContent.js'
 import { normalizeRowHeight } from './rowHeight.js'

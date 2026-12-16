@@ -8,17 +8,14 @@ Copyright (C) Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
 The following ProseMirror packages are re-exported by this package:
 
-- prosemirror-changeset
 - prosemirror-commands
 - prosemirror-dropcursor
 - prosemirror-gapcursor
 - prosemirror-history
-- prosemirror-inputrules
 - prosemirror-keymap
 - prosemirror-model
 - prosemirror-schema-list
 - prosemirror-state
-- prosemirror-tables
 - prosemirror-transform
 - prosemirror-view
 

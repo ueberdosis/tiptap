@@ -1,5 +1,5 @@
-import { Fragment } from '@tiptap/pm/model'
-import type { Node as ProseMirrorNode, NodeType } from '@tiptap/pm/model'
+import { Fragment } from '@tiptap/core/pm/model'
+import type { Node as ProseMirrorNode, NodeType } from '@tiptap/core/pm/model'
 
 import { flushPendingContent } from './flushPendingContent.js'
 import type { ListItemConversionState } from './listConversionTypes.js'

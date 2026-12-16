@@ -1,4 +1,4 @@
-import type { Fragment, Node as PMNode } from '@tiptap/pm/model'
+import type { Fragment, Node as PMNode } from '@tiptap/core/pm/model'
 
 /**
  * Checks whether a value is already a ProseMirror node or fragment. Looks for the

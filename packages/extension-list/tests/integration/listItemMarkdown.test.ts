@@ -4,7 +4,7 @@ import Heading from '@tiptap/extension-heading'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { MarkdownManager } from '@tiptap/markdown'
-import { Node } from '@tiptap/pm/model'
+import { Node } from '@tiptap/core/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { BulletList, ListItem } from '../../src/index.js'

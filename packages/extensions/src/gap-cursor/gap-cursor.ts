@@ -1,6 +1,6 @@
 import type { ParentConfig } from '@tiptap/core'
 import { callOrReturn, Extension, getExtensionField } from '@tiptap/core'
-import { gapCursor } from '@tiptap/pm/gapcursor'
+import { gapCursor } from '@tiptap/core/pm/gapcursor'
 
 declare module '@tiptap/core' {
   interface NodeConfig<Options, Storage> {

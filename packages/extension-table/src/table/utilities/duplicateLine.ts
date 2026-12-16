@@ -1,6 +1,6 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Transaction } from '@tiptap/pm/state'
-import { findTable, TableMap } from '@tiptap/pm/tables'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { Transaction } from '@tiptap/core/pm/state'
+import { findTable, TableMap } from 'prosemirror-tables'
 
 import { createLineSelection } from './createLineSelection.js'
 import { acceptsChildTypes } from './acceptsChildTypes.js'

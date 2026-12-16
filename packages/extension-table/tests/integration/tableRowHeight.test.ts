@@ -3,7 +3,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
-import { DOMSerializer } from '@tiptap/pm/model'
+import { DOMSerializer } from '@tiptap/core/pm/model'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const createEditor = (row: string) =>

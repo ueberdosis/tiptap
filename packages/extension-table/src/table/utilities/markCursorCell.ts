@@ -1,6 +1,6 @@
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import { cellAround } from '@tiptap/pm/tables'
-import { Decoration, DecorationSet } from '@tiptap/pm/view'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
+import { cellAround } from 'prosemirror-tables'
+import { Decoration, DecorationSet } from '@tiptap/core/pm/view'
 
 import { isCellSelection } from './isCellSelection.js'
 

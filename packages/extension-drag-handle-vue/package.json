@@ -42,14 +42,14 @@
     "build": "vp pack"
   },
   "devDependencies": {
+    "@tiptap/core": "workspace:^",
     "@tiptap/extension-drag-handle": "workspace:^",
-    "@tiptap/pm": "workspace:^",
     "@tiptap/vue": "workspace:^",
     "vue": "^3.5.44"
   },
   "peerDependencies": {
+    "@tiptap/core": "workspace:*",
     "@tiptap/extension-drag-handle": "workspace:*",
-    "@tiptap/pm": "workspace:*",
     "@tiptap/vue": "workspace:*",
     "vue": "^3.0.0"
   }

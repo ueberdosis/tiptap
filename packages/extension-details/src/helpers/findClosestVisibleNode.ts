@@ -1,5 +1,5 @@
 import type { Editor, Predicate } from '@tiptap/core'
-import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
+import type { Node as PMNode, ResolvedPos } from '@tiptap/core/pm/model'
 
 import { isNodeVisible } from './isNodeVisible.js'
 

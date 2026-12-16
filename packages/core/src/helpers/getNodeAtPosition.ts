@@ -1,5 +1,5 @@
-import type { Node as PMNode, NodeType } from '@tiptap/pm/model'
-import type { EditorState } from '@tiptap/pm/state'
+import type { Node as PMNode, NodeType } from '@tiptap/core/pm/model'
+import type { EditorState } from '@tiptap/core/pm/state'
 
 /**
  * Finds the first node of a given type or name in the current selection.

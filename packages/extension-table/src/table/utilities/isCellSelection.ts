@@ -1,4 +1,4 @@
-import { CellSelection } from '@tiptap/pm/tables'
+import { CellSelection } from 'prosemirror-tables'
 
 export function isCellSelection(value: unknown): value is CellSelection {
   return value instanceof CellSelection

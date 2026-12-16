@@ -1,7 +1,7 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import { columnResizingPluginKey, TableMap } from '@tiptap/pm/tables'
-import type { EditorView } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
+import { columnResizingPluginKey, TableMap } from 'prosemirror-tables'
+import type { EditorView } from '@tiptap/core/pm/view'
 
 import { applyColumnStyles } from './applyColumnStyles.js'
 import { toColumnMinWidths } from './columnMinWidths.js'

@@ -1,4 +1,4 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 
 import type { TextSerializer } from '../types.js'
 import { getTextBetween } from './getTextBetween.js'

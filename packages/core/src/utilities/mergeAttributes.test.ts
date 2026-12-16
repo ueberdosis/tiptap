@@ -1,4 +1,4 @@
-import { DOMSerializer, Schema } from '@tiptap/pm/model'
+import { DOMSerializer, Schema } from '@tiptap/core/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { mergeAttributes } from './mergeAttributes.js'

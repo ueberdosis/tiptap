@@ -46,3 +46,27 @@ import { EditorContent } from '@tiptap/vue'
 
   assert.equal(transformVueSource(source), expected)
 })
+
+test('migrates @tiptap/pm imports inside Vue script blocks', () => {
+  const source = `<template>{{ '@tiptap/pm/state' }}</template>
+<script setup lang="ts">
+import { Plugin } from '@tiptap/pm/state'
+import type { EditorView } from '@tiptap/pm/view'
+import { TableMap } from '@tiptap/pm/tables'
+import { inputRules } from '@tiptap/pm/inputrules'
+import { ChangeSet } from '@tiptap/pm/changeset'
+const model = require('@tiptap/pm/model')
+</script>`
+
+  const expected = `<template>{{ '@tiptap/pm/state' }}</template>
+<script setup lang="ts">
+import { Plugin } from '@tiptap/core/pm/state'
+import type { EditorView } from '@tiptap/core/pm/view'
+import { TableMap } from 'prosemirror-tables'
+import { inputRules } from 'prosemirror-inputrules'
+import { ChangeSet } from 'prosemirror-changeset'
+const model = require('@tiptap/core/pm/model')
+</script>`
+
+  assert.equal(transformVueSource(source), expected)
+})

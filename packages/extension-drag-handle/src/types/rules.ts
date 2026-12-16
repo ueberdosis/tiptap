@@ -1,5 +1,5 @@
-import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
-import type { EditorView } from '@tiptap/pm/view'
+import type { Node as PMNode, ResolvedPos } from '@tiptap/core/pm/model'
+import type { EditorView } from '@tiptap/core/pm/view'
 
 /**
  * Context provided to each rule evaluation function.

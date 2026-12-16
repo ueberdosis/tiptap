@@ -1,6 +1,6 @@
 import type { InputRuleMatch, PasteRuleMatch } from '@tiptap/core'
 import { InputRule, markInputRule, markPasteRule, PasteRule } from '@tiptap/core'
-import type { MarkType } from '@tiptap/pm/model'
+import type { MarkType } from '@tiptap/core/pm/model'
 
 /**
  * Matches a Markdown link with an optional quoted title.

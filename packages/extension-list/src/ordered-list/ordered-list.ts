@@ -1,5 +1,5 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { Plugin } from '@tiptap/pm/state'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import { Plugin } from '@tiptap/core/pm/state'
 
 import { getAttributes, mergeAttributes, Node, wrappingInputRule } from '@tiptap/core'
 

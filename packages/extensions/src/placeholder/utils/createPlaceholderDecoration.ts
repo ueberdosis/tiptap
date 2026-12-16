@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { Decoration } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import { Decoration } from '@tiptap/core/pm/view'
 
 import type { PlaceholderOptions } from '../types.js'
 

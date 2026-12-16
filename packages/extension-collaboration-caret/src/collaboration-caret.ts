@@ -1,6 +1,6 @@
 import { Extension, isValidCSSStyleValue } from '@tiptap/core'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import type { DecorationAttrs } from '@tiptap/pm/view'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
+import type { DecorationAttrs } from '@tiptap/core/pm/view'
 import { defaultSelectionBuilder, yCursorPlugin } from '@tiptap/y-tiptap'
 
 type CollaborationCaretStorage = {

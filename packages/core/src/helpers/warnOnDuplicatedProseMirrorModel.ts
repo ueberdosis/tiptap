@@ -1,6 +1,6 @@
-import type { Schema } from '@tiptap/pm/model'
-import { Fragment } from '@tiptap/pm/model'
-import { ReplaceStep } from '@tiptap/pm/transform'
+import type { Schema } from '@tiptap/core/pm/model'
+import { Fragment } from '@tiptap/core/pm/model'
+import { ReplaceStep } from '@tiptap/core/pm/transform'
 
 import { isProseMirrorReplaceStep } from './isProseMirrorReplaceStep.js'
 

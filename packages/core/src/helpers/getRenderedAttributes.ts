@@ -1,4 +1,4 @@
-import type { Mark, Node as PMNode } from '@tiptap/pm/model'
+import type { Mark, Node as PMNode } from '@tiptap/core/pm/model'
 
 import type { ExtensionAttribute } from '../types.js'
 import { mergeAttributes } from '../utilities/mergeAttributes.js'

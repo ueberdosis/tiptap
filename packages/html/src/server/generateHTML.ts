@@ -1,5 +1,5 @@
 import { type Extensions, type JSONContent, getSchema } from '@tiptap/core'
-import { Node as PMNode } from '@tiptap/pm/model'
+import { Node as PMNode } from '@tiptap/core/pm/model'
 
 import { getHTMLFromFragment } from './getHTMLFromFragment.js'
 

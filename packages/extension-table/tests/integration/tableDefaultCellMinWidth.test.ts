@@ -11,7 +11,7 @@ import {
   updateColumns,
 } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
-import { columnResizingPluginKey } from '@tiptap/pm/tables'
+import { columnResizingPluginKey } from 'prosemirror-tables'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const content =

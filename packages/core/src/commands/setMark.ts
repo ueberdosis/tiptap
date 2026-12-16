@@ -1,5 +1,5 @@
-import type { MarkType, ResolvedPos } from '@tiptap/pm/model'
-import type { EditorState, Transaction } from '@tiptap/pm/state'
+import type { MarkType, ResolvedPos } from '@tiptap/core/pm/model'
+import type { EditorState, Transaction } from '@tiptap/core/pm/state'
 
 import { getMarkAttributes } from '../helpers/getMarkAttributes.js'
 import { getMarkType } from '../helpers/getMarkType.js'

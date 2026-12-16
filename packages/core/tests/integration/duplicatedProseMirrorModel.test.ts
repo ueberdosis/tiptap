@@ -8,14 +8,14 @@ import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // Put @tiptap/core on the CJS build and the rest of ProseMirror on the ESM one
-vi.mock('@tiptap/pm/model', () => {
+vi.mock('@tiptap/core/pm/model', () => {
   const require = createRequire(import.meta.url)
 
   return { ...require('prosemirror-model') }
 })
 
 // Same version, but a different module instance than the one core now uses.
-const otherCopy = await vi.importActual<typeof import('@tiptap/pm/model')>('@tiptap/pm/model')
+const otherCopy = await vi.importActual<typeof import('@tiptap/core/pm/model')>('@tiptap/core/pm/model')
 
 const IMAGE = {
   type: 'image',

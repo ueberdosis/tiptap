@@ -1,5 +1,5 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { CellSelection, findTable, TableMap } from '@tiptap/pm/tables'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import { CellSelection, findTable, TableMap } from 'prosemirror-tables'
 
 import { hasBrokenGrid } from './hasBrokenGrid.js'
 import { lineRange } from './lineRange.js'

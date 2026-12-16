@@ -1,5 +1,5 @@
-import { Schema } from '@tiptap/pm/model'
-import type { SchemaSpec } from '@tiptap/pm/model'
+import { Schema } from '@tiptap/core/pm/model'
+import type { SchemaSpec } from '@tiptap/core/pm/model'
 
 import type { Editor } from '../Editor.js'
 import type { Extensions } from '../types.js'

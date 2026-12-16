@@ -1,6 +1,6 @@
-import { Mark, type ResolvedPos } from '@tiptap/pm/model'
-import type { Transaction } from '@tiptap/pm/state'
-import { ReplaceStep, type Transform } from '@tiptap/pm/transform'
+import { Mark, type ResolvedPos } from '@tiptap/core/pm/model'
+import type { Transaction } from '@tiptap/core/pm/state'
+import { ReplaceStep, type Transform } from '@tiptap/core/pm/transform'
 import type { UniqueIDOptions } from '../unique-id.js'
 
 function findPasteStart(paste: Transaction | undefined) {

@@ -1,4 +1,4 @@
-import type { ViewMutationRecord } from '@tiptap/pm/view'
+import type { ViewMutationRecord } from '@tiptap/core/pm/view'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { createViewMutationTestContext } from '../tests/utils/createViewMutationTestContext.js'

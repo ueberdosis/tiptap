@@ -1,4 +1,4 @@
-import type { SchemaSpec } from '@tiptap/pm/model'
+import type { SchemaSpec } from '@tiptap/core/pm/model'
 import Bold from '@tiptap/extension-bold'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'

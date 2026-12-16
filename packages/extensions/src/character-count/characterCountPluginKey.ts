@@ -1,4 +1,4 @@
-import { PluginKey } from '@tiptap/pm/state'
+import { PluginKey } from '@tiptap/core/pm/state'
 
 import type { CharacterCountOptions } from './character-count.js'
 

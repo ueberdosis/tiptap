@@ -1,5 +1,5 @@
-import type { Node as PMNode, NodeType } from '@tiptap/pm/model'
-import { canJoin, findWrapping } from '@tiptap/pm/transform'
+import type { Node as PMNode, NodeType } from '@tiptap/core/pm/model'
+import { canJoin, findWrapping } from '@tiptap/core/pm/transform'
 
 import type { Editor } from '../Editor.js'
 import type { InputRuleFinder } from '../InputRule.js'

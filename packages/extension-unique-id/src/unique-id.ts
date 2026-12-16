@@ -7,10 +7,10 @@ import {
   getChangedRanges,
   splitExtensions,
 } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { Fragment, Slice } from '@tiptap/pm/model'
-import type { EditorState, Transaction } from '@tiptap/pm/state'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import { Fragment, Slice } from '@tiptap/core/pm/model'
+import type { EditorState, Transaction } from '@tiptap/core/pm/state'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
 import { v4 as uuidv4 } from 'uuid'
 
 import { findDuplicates } from './helpers/findDuplicates.js'

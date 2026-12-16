@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 
 export type GetTableOfContentLevelFunction = (
   headline: { node: PMNode; pos: number },

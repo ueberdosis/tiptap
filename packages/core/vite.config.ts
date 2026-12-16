@@ -1,12 +1,23 @@
 import { defineConfig } from 'vite-plus'
 import { tsupCompatibleExtensions } from '../../pack.config.mjs'
 
+const pmEntries = [
+  'commands',
+  'dropcursor',
+  'gapcursor',
+  'history',
+  'keymap',
+  'model',
+  'schema-list',
+  'state',
+  'transform',
+  'view',
+]
+
 export default defineConfig({
   pack: [
     {
       entry: ['src/index.ts'],
-      // Use a local tsconfig with a wider rootDir so monorepo-only @tiptap/pm path
-      // aliases can resolve without pulling external workspace files outside the program.
       tsconfig: './tsconfig.build.json',
       outDir: 'dist',
       dts: { sourcemap: true },
@@ -15,6 +26,7 @@ export default defineConfig({
       target: 'es2022',
       format: ['esm', 'cjs'],
       outExtensions: tsupCompatibleExtensions,
+      deps: { neverBundle: [/^[^./]/] },
     },
     {
       entry: ['src/jsx-runtime.ts'],
@@ -27,5 +39,16 @@ export default defineConfig({
       format: ['esm', 'cjs'],
       outExtensions: tsupCompatibleExtensions,
     },
+    ...pmEntries.map(name => ({
+      entry: [`src/pm/${name}/index.ts`],
+      tsconfig: '../../tsconfig.build.json',
+      outDir: `dist/pm/${name}`,
+      dts: { sourcemap: true },
+      clean: true,
+      target: 'es2022' as const,
+      format: ['esm', 'cjs'] as ('esm' | 'cjs')[],
+      outExtensions: tsupCompatibleExtensions,
+      deps: { neverBundle: [/^[^./]/] },
+    })),
   ],
 })

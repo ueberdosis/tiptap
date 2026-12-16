@@ -1,4 +1,4 @@
-import { type ReplaceAroundStep } from '@tiptap/pm/transform'
+import { type ReplaceAroundStep } from '@tiptap/core/pm/transform'
 import { isProseMirrorStep } from './isProseMirrorStep.js'
 
 /**

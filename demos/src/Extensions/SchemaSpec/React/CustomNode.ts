@@ -1,6 +1,6 @@
 import { mergeAttributes, Node } from '@tiptap/core'
-import { Plugin } from '@tiptap/pm/state'
-import type { EditorProps } from '@tiptap/pm/view'
+import { Plugin } from '@tiptap/core/pm/state'
+import type { EditorProps } from '@tiptap/core/pm/view'
 
 export const CustomNode = Node.create({
   name: 'customNode',

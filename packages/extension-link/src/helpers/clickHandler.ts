@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import { getAttributes } from '@tiptap/core'
-import type { MarkType } from '@tiptap/pm/model'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
+import type { MarkType } from '@tiptap/core/pm/model'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
 
 type ClickHandlerOptions = {
   type: MarkType

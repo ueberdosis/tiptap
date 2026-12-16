@@ -1,6 +1,6 @@
-import type { Transaction } from '@tiptap/pm/state'
-import { Selection } from '@tiptap/pm/state'
-import { ReplaceAroundStep, ReplaceStep } from '@tiptap/pm/transform'
+import type { Transaction } from '@tiptap/core/pm/state'
+import { Selection } from '@tiptap/core/pm/state'
+import { ReplaceAroundStep, ReplaceStep } from '@tiptap/core/pm/transform'
 
 // source: https://github.com/ProseMirror/prosemirror-state/blob/master/src/selection.js#L466
 export function selectionToInsertionEnd(tr: Transaction, startLen: number, bias: number) {

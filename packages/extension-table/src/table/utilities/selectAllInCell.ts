@@ -1,7 +1,7 @@
-import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
-import type { EditorState, Selection, Transaction } from '@tiptap/pm/state'
-import { TextSelection } from '@tiptap/pm/state'
-import { CellSelection, cellAround, TableMap } from '@tiptap/pm/tables'
+import type { Node as PMNode, ResolvedPos } from '@tiptap/core/pm/model'
+import type { EditorState, Selection, Transaction } from '@tiptap/core/pm/state'
+import { TextSelection } from '@tiptap/core/pm/state'
+import { CellSelection, cellAround, TableMap } from 'prosemirror-tables'
 
 import { isCellSelection } from './isCellSelection.js'
 

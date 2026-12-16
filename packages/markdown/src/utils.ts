@@ -1,6 +1,6 @@
 import { attrsEqual } from '@tiptap/core'
 import type { Content, MarkdownToken } from '@tiptap/core'
-import type { Fragment, Node as PMNode } from '@tiptap/pm/model'
+import type { Fragment, Node as PMNode } from '@tiptap/core/pm/model'
 
 import type { ContentType } from './types.js'
 

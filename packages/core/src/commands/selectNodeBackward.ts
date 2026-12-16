@@ -1,4 +1,4 @@
-import { selectNodeBackward as originalSelectNodeBackward } from '@tiptap/pm/commands'
+import { selectNodeBackward as originalSelectNodeBackward } from '@tiptap/core/pm/commands'
 
 import type { RawCommands } from '../types.js'
 

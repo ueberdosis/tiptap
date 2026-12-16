@@ -1,5 +1,5 @@
 import { Extension } from '@tiptap/core'
-import { history, redo, undo } from '@tiptap/pm/history'
+import { history, redo, undo } from '@tiptap/core/pm/history'
 
 export interface UndoRedoOptions {
   /**

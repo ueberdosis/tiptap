@@ -1,6 +1,6 @@
 import type { InputRuleMatch } from '@tiptap/core'
 import { InputRule, mergeAttributes, Node } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 import katex, { type KatexOptions } from 'katex'
 
 /**

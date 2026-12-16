@@ -1,5 +1,5 @@
-import { EditorState, NodeSelection, TextSelection } from '@tiptap/pm/state'
-import { canSplit } from '@tiptap/pm/transform'
+import { EditorState, NodeSelection, TextSelection } from '@tiptap/core/pm/state'
+import { canSplit } from '@tiptap/core/pm/transform'
 
 import { defaultBlockAt } from '../helpers/defaultBlockAt.js'
 import { getSplittedAttributes } from '../helpers/getSplittedAttributes.js'

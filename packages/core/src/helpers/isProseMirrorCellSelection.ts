@@ -1,4 +1,11 @@
-import type { CellSelection } from '@tiptap/pm/tables'
+import type { Node as ProseMirrorNode, ResolvedPos } from '@tiptap/core/pm/model'
+import type { Selection } from '@tiptap/core/pm/state'
+
+export interface ProseMirrorCellSelection extends Selection {
+  $anchorCell: ResolvedPos
+  $headCell: ResolvedPos
+  forEachCell(f: (node: ProseMirrorNode, pos: number) => void): void
+}
 
 /**
  * Check whether a selection provides the cell-iteration API.
@@ -9,7 +16,9 @@ import type { CellSelection } from '@tiptap/pm/tables'
  * isProseMirrorCellSelection(editor.state.selection)
  * ```
  */
-export function isProseMirrorCellSelection(selection: unknown): selection is CellSelection {
+export function isProseMirrorCellSelection(
+  selection: unknown,
+): selection is ProseMirrorCellSelection {
   if (selection === null || typeof selection !== 'object') {
     return false
   }

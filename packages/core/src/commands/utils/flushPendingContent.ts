@@ -1,5 +1,5 @@
-import { Fragment } from '@tiptap/pm/model'
-import type { NodeType } from '@tiptap/pm/model'
+import { Fragment } from '@tiptap/core/pm/model'
+import type { NodeType } from '@tiptap/core/pm/model'
 
 import { createNode } from './createNode.js'
 import type { ListItemConversionState } from './listConversionTypes.js'

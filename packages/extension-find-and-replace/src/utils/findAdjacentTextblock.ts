@@ -1,4 +1,4 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 
 import { findNearestTextblock } from './findNearestTextblock.js'
 import type { TextblockRange } from './types.js'

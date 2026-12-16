@@ -1,4 +1,4 @@
-import type { DecorationSet } from '@tiptap/pm/view'
+import type { DecorationSet } from '@tiptap/core/pm/view'
 
 import { widgetKeyOf } from './widgetKeyOf.js'
 

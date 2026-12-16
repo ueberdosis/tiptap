@@ -1,4 +1,4 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 
 import { hasBlockBetween } from '../search/has-block-between.js'
 import { findAdjacentTextblock } from './findAdjacentTextblock.js'

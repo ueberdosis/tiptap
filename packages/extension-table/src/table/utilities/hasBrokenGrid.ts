@@ -1,4 +1,4 @@
-import type { TableMap } from '@tiptap/pm/tables'
+import type { TableMap } from 'prosemirror-tables'
 
 /**
  * Whether a table has no usable grid until the editor repairs it, such as rows that cover

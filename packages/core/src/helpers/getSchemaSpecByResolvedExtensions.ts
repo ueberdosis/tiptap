@@ -1,5 +1,5 @@
-import type { MarkSpec, NodeSpec, TagParseRule } from '@tiptap/pm/model'
-import type { SchemaSpec } from '@tiptap/pm/model'
+import type { MarkSpec, NodeSpec, TagParseRule } from '@tiptap/core/pm/model'
+import type { SchemaSpec } from '@tiptap/core/pm/model'
 
 import type { Editor, MarkConfig, NodeConfig } from '../index.js'
 import type { AnyConfig, ExtensionAttribute, Extensions } from '../types.js'

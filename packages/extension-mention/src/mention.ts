@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import { createInlineMarkdownSpec, mergeAttributes, Node } from '@tiptap/core'
-import type { DOMOutputSpec } from '@tiptap/pm/model'
-import { Node as PMNode } from '@tiptap/pm/model'
+import type { DOMOutputSpec } from '@tiptap/core/pm/model'
+import { Node as PMNode } from '@tiptap/core/pm/model'
 import type { SuggestionOptions } from '@tiptap/suggestion'
 import { Suggestion } from '@tiptap/suggestion'
 

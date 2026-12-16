@@ -1,4 +1,4 @@
-import type { EditorView } from '@tiptap/pm/view'
+import type { EditorView } from '@tiptap/core/pm/view'
 
 /**
  * Finds the `<table>` element of the table node at a position, also when a node view wraps

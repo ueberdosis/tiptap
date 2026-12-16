@@ -1,4 +1,4 @@
-import { type RemoveNodeMarkStep } from '@tiptap/pm/transform'
+import { type RemoveNodeMarkStep } from '@tiptap/core/pm/transform'
 import { isProseMirrorStep } from './isProseMirrorStep.js'
 
 /**

@@ -81,14 +81,15 @@
   "scripts": {
     "build": "vp pack"
   },
+  "dependencies": {
+    "prosemirror-tables": "^1.8.5"
+  },
   "devDependencies": {
     "@tiptap/core": "workspace:^",
     "@tiptap/extension-collaboration": "workspace:^",
-    "@tiptap/pm": "workspace:^",
     "yjs": "^13.6.23"
   },
   "peerDependencies": {
-    "@tiptap/core": "workspace:*",
-    "@tiptap/pm": "workspace:*"
+    "@tiptap/core": "workspace:*"
   }
 }

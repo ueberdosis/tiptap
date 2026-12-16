@@ -1,5 +1,5 @@
 import { type Editor, isAndroid, isiOS } from '@tiptap/core'
-import type { EditorView } from '@tiptap/pm/view'
+import type { EditorView } from '@tiptap/core/pm/view'
 
 type MobileEditorView = EditorView & {
   domObserver: { forceFlush: () => void; flush: () => void }

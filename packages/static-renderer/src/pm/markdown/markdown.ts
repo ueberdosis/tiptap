@@ -1,6 +1,6 @@
 import type { Extensions, JSONContent } from '@tiptap/core'
-import type { Mark, Node as PMNode } from '@tiptap/pm/model'
-import { TableMap } from '@tiptap/pm/tables'
+import type { Mark, Node as PMNode } from '@tiptap/core/pm/model'
+import { TableMap } from 'prosemirror-tables'
 
 import type { TiptapStaticRendererOptions } from '../../json/renderer.js'
 import type { StaticEditorOptions } from '../extensionRenderer.js'

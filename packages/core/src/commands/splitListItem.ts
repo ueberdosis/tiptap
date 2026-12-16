@@ -1,7 +1,7 @@
-import type { Node as PMNode, NodeType } from '@tiptap/pm/model'
-import { Fragment, Slice } from '@tiptap/pm/model'
-import { TextSelection } from '@tiptap/pm/state'
-import { canSplit, Transform } from '@tiptap/pm/transform'
+import type { Node as PMNode, NodeType } from '@tiptap/core/pm/model'
+import { Fragment, Slice } from '@tiptap/core/pm/model'
+import { TextSelection } from '@tiptap/core/pm/state'
+import { canSplit, Transform } from '@tiptap/core/pm/transform'
 
 import { getNodeType } from '../helpers/getNodeType.js'
 import { getSplittedAttributes } from '../helpers/getSplittedAttributes.js'

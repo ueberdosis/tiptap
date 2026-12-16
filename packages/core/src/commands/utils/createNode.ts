@@ -1,4 +1,4 @@
-import type { Attrs, Fragment, Node as ProseMirrorNode, NodeType } from '@tiptap/pm/model'
+import type { Attrs, Fragment, Node as ProseMirrorNode, NodeType } from '@tiptap/core/pm/model'
 
 /** Creates a node when its content and required attributes are valid. */
 export function createNode(

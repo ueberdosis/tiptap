@@ -1,5 +1,5 @@
 import { Extension } from '@tiptap/core'
-import { dropCursor } from '@tiptap/pm/dropcursor'
+import { dropCursor } from '@tiptap/core/pm/dropcursor'
 
 export interface DropcursorOptions {
   /**

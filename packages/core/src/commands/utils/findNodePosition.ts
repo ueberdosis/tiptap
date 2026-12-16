@@ -1,4 +1,4 @@
-import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import type { Node as ProseMirrorNode } from '@tiptap/core/pm/model'
 
 /** Finds a descendant node's position relative to its root node. */
 export function findNodePosition(root: ProseMirrorNode, target: ProseMirrorNode): number | null {

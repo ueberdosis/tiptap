@@ -3,7 +3,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
-import { NodeSelection } from '@tiptap/pm/state'
+import { NodeSelection } from '@tiptap/core/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const table = (attributes = '') =>

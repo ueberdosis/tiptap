@@ -2,7 +2,7 @@ import { Editor } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { NodeSelection, TextSelection } from '@tiptap/pm/state'
+import { NodeSelection, TextSelection } from '@tiptap/core/pm/state'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { isProseMirrorNodeSelection } from './isProseMirrorNodeSelection.js'

@@ -10,7 +10,7 @@ import {
   TableRow,
 } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
-import { EditorState, NodeSelection } from '@tiptap/pm/state'
+import { EditorState, NodeSelection } from '@tiptap/core/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { cellEdges } from '../../src/table/utilities/cellEdges.js'

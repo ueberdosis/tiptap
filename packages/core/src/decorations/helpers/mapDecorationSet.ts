@@ -1,6 +1,6 @@
-import type { Mapping } from '@tiptap/pm/transform'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { DecorationSet } from '@tiptap/pm/view'
+import type { Mapping } from '@tiptap/core/pm/transform'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import { DecorationSet } from '@tiptap/core/pm/view'
 
 type RemovedDecorationSpec = { key?: unknown } | undefined
 

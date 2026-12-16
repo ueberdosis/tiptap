@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core'
-import type { Mark, MarkType, Node as PMNode } from '@tiptap/pm/model'
-import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
-import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
+import type { Mark, MarkType, Node as PMNode } from '@tiptap/core/pm/model'
+import { Plugin, PluginKey, TextSelection } from '@tiptap/core/pm/state'
+import { Decoration, DecorationSet, type EditorView } from '@tiptap/core/pm/view'
 
 const rubyTextDecorationPluginKey = new PluginKey('rubyTextDecoration')
 

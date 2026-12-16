@@ -6,6 +6,9 @@ Codemod workflows for migrating Tiptap projects from v3 to v4.
 
 - Renames `@tiptap/vue-3` to `@tiptap/vue`.
 - Renames `@tiptap/extension-drag-handle-vue-3` to `@tiptap/extension-drag-handle-vue`.
+- Rewrites core `@tiptap/pm/*` imports (`commands`, `dropcursor`, `gapcursor`, `history`, `keymap`, `model`, `schema-list`, `state`, `transform`, `view`) to `@tiptap/core/pm/*`.
+- Rewrites `@tiptap/pm/tables`, `@tiptap/pm/inputrules`, and `@tiptap/pm/changeset` imports to `prosemirror-tables`, `prosemirror-inputrules`, and `prosemirror-changeset`.
+- Removes `@tiptap/pm` from `dependencies`, `devDependencies`, `peerDependencies`, and `optionalDependencies` in `package.json`.
 
 ## Local development
 

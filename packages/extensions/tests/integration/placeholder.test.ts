@@ -9,7 +9,7 @@ import {
   Placeholder,
   preparePlaceholderAttribute,
 } from '@tiptap/extensions'
-import { Node as PMNode } from '@tiptap/pm/model'
+import { Node as PMNode } from '@tiptap/core/pm/model'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 /** Lets ProseMirror DOMObserver timers settle before teardown. */

@@ -1,6 +1,6 @@
 import { Extension } from '@tiptap/core'
-import type { Node as PMNode, NodeType } from '@tiptap/pm/model'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
+import type { Node as PMNode, NodeType } from '@tiptap/core/pm/model'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
 
 export const skipTrailingNodeMeta = 'skipTrailingNode'
 

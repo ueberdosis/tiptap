@@ -19,18 +19,18 @@ const getPackageDependencies = () => {
     packagesGlob('/*')
       .map(name => basename(name))
       .forEach(name => {
-        if (name === 'pm') {
-          packagesGlob(`/${name}/*`).forEach(subName => {
+        if (name === 'core') {
+          packagesGlob(`/${name}/src/pm/*`).forEach(subName => {
             const subPkgName = basename(subName)
 
-            if (subPkgName === 'dist' || subPkgName === 'node_modules') {
-              return
-            }
-
             paths.push({
-              find: `@tiptap/${name}/${subPkgName}`,
-              replacement: resolve(packagesPath, name, subPkgName, 'index.ts'),
+              find: `@tiptap/${name}/pm/${subPkgName}`,
+              replacement: resolve(packagesPath, name, 'src', 'pm', subPkgName, 'index.ts'),
             })
+          })
+          paths.push({
+            find: `@tiptap/${name}`,
+            replacement: resolve(packagesPath, name, 'src/index.ts'),
           })
         } else if (
           name === 'extension-text-style' ||

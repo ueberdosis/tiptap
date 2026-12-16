@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { EditorView } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { EditorView } from '@tiptap/core/pm/view'
 
 import type { NormalizedNestedOptions } from '../types/options.js'
 import { findBestDragTarget } from './findBestDragTarget.js'

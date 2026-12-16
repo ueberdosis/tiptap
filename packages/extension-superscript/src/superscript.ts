@@ -1,5 +1,5 @@
 import { Mark, mergeAttributes } from '@tiptap/core'
-import type { StyleParseRule } from '@tiptap/pm/model'
+import type { StyleParseRule } from '@tiptap/core/pm/model'
 
 export interface SuperscriptExtensionOptions {
   /**

@@ -1,6 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-  "ignorePatterns": ["**/*.spec.ts"],
+  "ignorePatterns": ["**/*.spec.ts", "codemods/*/tests/*/**"],
   "ignoreExports": [{ "file": "**/*", "exports": ["default"] }],
-  "dynamicallyLoaded": ["demos/src/**/index.*", "scripts/changeset-changelog.cjs"]
+  "dynamicallyLoaded": [
+    "demos/src/**/index.*",
+    "scripts/changeset-changelog.cjs",
+    "codemods/*/scripts/*"
+  ]
 }

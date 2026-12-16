@@ -1,5 +1,5 @@
-import type { Mark } from '@tiptap/pm/model'
-import { AddNodeMarkStep, RemoveNodeMarkStep } from '@tiptap/pm/transform'
+import type { Mark } from '@tiptap/core/pm/model'
+import { AddNodeMarkStep, RemoveNodeMarkStep } from '@tiptap/core/pm/transform'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { isProseMirrorAddNodeMarkStep } from './isProseMirrorAddNodeMarkStep.js'

@@ -1,5 +1,5 @@
-import type { Mark, MarkType, Node as PMNode, NodeType } from '@tiptap/pm/model'
-import type { SelectionRange } from '@tiptap/pm/state'
+import type { Mark, MarkType, Node as PMNode, NodeType } from '@tiptap/core/pm/model'
+import type { SelectionRange } from '@tiptap/core/pm/state'
 
 import { getMarkType } from '../helpers/getMarkType.js'
 import { getNodeType } from '../helpers/getNodeType.js'

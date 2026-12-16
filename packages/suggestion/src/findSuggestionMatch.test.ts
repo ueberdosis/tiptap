@@ -1,4 +1,4 @@
-import { Schema } from '@tiptap/pm/model'
+import { Schema } from '@tiptap/core/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { findSuggestionMatch } from './findSuggestionMatch.js'

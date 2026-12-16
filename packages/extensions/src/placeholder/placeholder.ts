@@ -1,5 +1,5 @@
 import { Extension } from '@tiptap/core'
-import { Plugin } from '@tiptap/pm/state'
+import { Plugin } from '@tiptap/core/pm/state'
 
 import { DEFAULT_DATA_ATTRIBUTE } from './constants.js'
 import { placeholderSettingsPluginKey } from './placeholderSettingsPluginKey.js'

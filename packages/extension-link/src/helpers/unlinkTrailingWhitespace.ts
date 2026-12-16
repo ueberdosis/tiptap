@@ -1,7 +1,7 @@
 import type { Range } from '@tiptap/core'
 import { getMarksBetween } from '@tiptap/core'
-import type { MarkType } from '@tiptap/pm/model'
-import type { Transaction } from '@tiptap/pm/state'
+import type { MarkType } from '@tiptap/core/pm/model'
+import type { Transaction } from '@tiptap/core/pm/state'
 
 import { UNICODE_WHITESPACE_REGEX_TRAILING } from './whitespace.js'
 

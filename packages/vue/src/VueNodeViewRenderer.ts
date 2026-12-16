@@ -7,8 +7,8 @@ import type {
   NodeViewRendererProps,
 } from '@tiptap/core'
 import { isNodeViewSelected, NodeView } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Decoration, DecorationSource, NodeView as ProseMirrorNodeView } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { Decoration, DecorationSource, NodeView as ProseMirrorNodeView } from '@tiptap/core/pm/view'
 import type { Component, PropType, Ref } from 'vue'
 import { defineComponent, provide, ref } from 'vue'
 
