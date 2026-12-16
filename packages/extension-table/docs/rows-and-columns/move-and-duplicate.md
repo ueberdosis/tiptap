@@ -44,7 +44,7 @@ function moveRowDown() {
 }
 ```
 
-With `select: false`, the cursor stays in its cell, so the user can click again to move the row further. When cells in several rows are selected, at most the first of these rows moves. Rows that share a merged cell move when the cursor is in that cell. To move up, pass `to: top - 1`. For a column, use `left`, `right` and `moveColumn()`.
+With `select: false`, the cursor stays in its cell, so the user can click again to move the row further. The function is made for the cursor in one cell. When cells in several rows are selected, at most the first of these rows moves. To move up, pass `to: top - 1`. For a column, use `left`, `right` and `moveColumn()`.
 
 ## Duplicate
 
