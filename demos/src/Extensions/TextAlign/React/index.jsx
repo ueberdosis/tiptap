@@ -93,10 +93,11 @@ export default () => {
             Toggle Right
           </button>
           <button
-            onClick={() => editor.chain().focus().toggleTextAlign('right').run()}
-            className={isRight ? 'is-active' : ''}
+            onClick={() =>
+              editor.chain().focus().setTextAlign('right').toggleTextAlign('right').run()
+            }
           >
-            Toggle Right
+            Set and toggle right in one chain
           </button>
           <button
             onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
