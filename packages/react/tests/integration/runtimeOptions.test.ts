@@ -5,6 +5,7 @@ import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { EditorContent } from '../../src/EditorContent.js'
+import { EditorView } from '../../src/EditorView.js'
 import { useEditor } from '../../src/useEditor.js'
 
 describe('useEditor runtime options', () => {
@@ -29,7 +30,7 @@ describe('useEditor runtime options', () => {
       { initialProps: { content: '<p>Original</p>', onUpdate: original, className: 'original' } },
     )
     const editor = result.current!
-    render(React.createElement(EditorContent, { editor }))
+    render(React.createElement(EditorView, { editor }, React.createElement(EditorContent)))
     setOptions.mockClear()
     rerender({ content: '<p>Ignored</p>', onUpdate: replacement, className: 'updated' })
     await act(async () => {

@@ -7,6 +7,7 @@ import React from 'react'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { EditorContent } from '../../src/EditorContent.js'
+import { EditorView } from '../../src/EditorView.js'
 
 const hosts: HTMLElement[] = []
 const editors: Editor[] = []
@@ -40,16 +41,21 @@ describe('EditorContent shadow root remounts', () => {
     })
     editors.push(editor)
     const first = createContainer(from === 'shadow')
-    const mounted = render(React.createElement(EditorContent, { editor }), {
-      container: first.container,
-    })
+    const mounted = render(
+      React.createElement(EditorView, { editor }, React.createElement(EditorContent)),
+      {
+        container: first.container,
+      },
+    )
     const firstView = editor.view
     expect(firstView.root).toBe(first.root)
     editor.commands.setTextSelection({ from: 1, to: 6 })
     mounted.unmount()
 
     const second = createContainer(to === 'shadow')
-    render(React.createElement(EditorContent, { editor }), { container: second.container })
+    render(React.createElement(EditorView, { editor }, React.createElement(EditorContent)), {
+      container: second.container,
+    })
     expect(editor.view.dom.getRootNode()).toBe(second.root)
     expect(editor.view.root).toBe(second.root)
     expect(editor.state.selection.from).toBe(1)

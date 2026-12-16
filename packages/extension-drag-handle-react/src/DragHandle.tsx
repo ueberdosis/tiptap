@@ -7,15 +7,15 @@ import {
   normalizeNestedOptions,
 } from '@tiptap/extension-drag-handle'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Editor } from '@tiptap/react'
+import { type Editor, useEditorContext } from '@tiptap/react'
 import { type ReactNode, useEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
 type Optional<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>
 
-export type DragHandleProps = Omit<
-  Optional<DragHandlePluginProps, 'pluginKey'>,
-  'element' | 'nestedOptions'
+export type DragHandleProps = Optional<
+  Omit<Optional<DragHandlePluginProps, 'pluginKey'>, 'element' | 'nestedOptions'>,
+  'editor'
 > & {
   className?: string
   onNodeChange?: (data: { node: PMNode | null; editor: Editor; pos: number }) => void
@@ -69,7 +69,7 @@ export const DragHandle = (props: DragHandleProps) => {
   const {
     className = 'drag-handle',
     children,
-    editor,
+    editor: editorProp,
     pluginKey = dragHandlePluginDefaultKey,
     onNodeChange,
     onElementDragStart,
@@ -78,6 +78,8 @@ export const DragHandle = (props: DragHandleProps) => {
     computePositionConfig = defaultComputePositionConfig,
     nested = false,
   } = props
+  const { editor: contextEditor } = useEditorContext()
+  const editor = editorProp ?? contextEditor
   const elementRef = useRef<HTMLDivElement | null>(null)
 
   if (elementRef.current === null && typeof document !== 'undefined') {
@@ -111,7 +113,7 @@ export const DragHandle = (props: DragHandleProps) => {
       return
     }
 
-    if (editor.isDestroyed) {
+    if (!editor || editor.isDestroyed) {
       return
     }
 
