@@ -1,6 +1,5 @@
 import { reactKeys, reorderSiblings } from '@handlewithcare/react-prosemirror'
 import { Extension } from '@tiptap/core'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -21,27 +20,6 @@ declare module '@tiptap/core' {
   }
 }
 
-const focusGuardResetPluginKey = new PluginKey('reactProseMirrorFocusGuardReset')
-
-function createFocusGuardResetPlugin() {
-  return new Plugin({
-    key: focusGuardResetPluginKey,
-    props: {
-      handleDOMEvents: {
-        // Clear prosemirror-view's post-focus reset guard once the user presses a key
-        // so intentional navigation to position 1 (e.g. Home) is not reverted.
-        keydown(view) {
-          const input = (view as unknown as { input?: { lastFocus?: number } }).input
-          if (input && typeof input.lastFocus === 'number') {
-            input.lastFocus = 0
-          }
-          return false
-        },
-      },
-    },
-  })
-}
-
 /**
  * Tiptap extension that integrates `@handlewithcare/react-prosemirror` key tracking
  * and exposes the `reorderSiblings` command. Automatically registered by `useEditor`.
@@ -56,7 +34,7 @@ export const ReactProseMirror = Extension.create({
   name: 'reactProseMirror',
 
   addProseMirrorPlugins() {
-    return [reactKeys(), createFocusGuardResetPlugin()]
+    return [reactKeys()]
   },
 
   addCommands() {

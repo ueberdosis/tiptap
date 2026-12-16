@@ -1,6 +1,7 @@
 import { ProseMirror, reactKeys, reactKeysPluginKey } from '@handlewithcare/react-prosemirror'
 import type { Editor } from '@tiptap/core'
 import type { EditorState, Transaction } from '@tiptap/pm/state'
+import type { EditorView as ProseMirrorEditorView } from '@tiptap/pm/view'
 import type { ReactNode } from 'react'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react'
 
@@ -85,12 +86,17 @@ function EditorViewInner({
   }, [editor, nodeViewsVersion])
 
   const dispatchTransaction = useCallback(
-    (transaction: Transaction) => {
+    function (this: ProseMirrorEditorView | undefined, transaction: Transaction) {
       if (editor.isDestroyed) {
         return
       }
 
-      editor.getDispatchTransaction().call(editor.view, transaction)
+      // Attach the view early if a plugin dispatches during initial view commit (e.g. ySyncPlugin).
+      if (!editor.isMounted && this?.state) {
+        editor.attachView(this)
+      }
+
+      editor.getDispatchTransaction().call(this ?? editor.view, transaction)
 
       // Custom editorProps.dispatchTransaction may bypass editor.notifyViewSync().
       if (editor.options.editorProps?.dispatchTransaction) {

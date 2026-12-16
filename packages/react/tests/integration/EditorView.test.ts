@@ -1,9 +1,10 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { Editor, Mark, Node } from '@tiptap/core'
+import { Editor, Extension, Mark, Node } from '@tiptap/core'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
+import { Plugin } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
 import React, { createContext, Suspense, startTransition, useContext, useState } from 'react'
 import { hydrateRoot } from 'react-dom/client'
@@ -1029,5 +1030,34 @@ describe('EditorView and EditorContent V4 API', () => {
 
     editorA.destroy()
     editorB.destroy()
+  })
+
+  it('preserves transactions dispatched by a plugin view during initial mount', async () => {
+    const SyncOnMount = Extension.create({
+      name: 'syncOnMount',
+      addProseMirrorPlugins() {
+        return [
+          new Plugin({
+            view(view) {
+              view.dispatch(view.state.tr.insertText('Initial sync', 1))
+              return {}
+            },
+          }),
+        ]
+      },
+    })
+
+    function App() {
+      const editor = useEditor({
+        extensions: [Document, Paragraph, Text, SyncOnMount],
+      })
+
+      return h(EditorView, { editor }, h(EditorContent))
+    }
+
+    const { container } = render(h(App))
+    await act(async () => {})
+
+    expect(container.querySelector('.tiptap')?.textContent).toBe('Initial sync')
   })
 })
