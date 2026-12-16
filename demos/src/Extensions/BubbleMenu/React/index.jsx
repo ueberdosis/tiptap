@@ -1,6 +1,7 @@
 import './styles.scss'
 
 import {
+  EditorView,
   EditorContent,
   findParentNode,
   posToDOMRect,
@@ -133,7 +134,9 @@ export default () => {
           </BubbleMenu>
         </>
       )}
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

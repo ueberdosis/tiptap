@@ -1,6 +1,6 @@
 import './styles.scss'
 
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import React, { useCallback, useEffect, useState } from 'react'
 
@@ -91,7 +91,9 @@ export default () => {
         </div>
       </div>
 
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
 
       <div className="output-group">
         <label>JSON</label>

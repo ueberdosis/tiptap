@@ -1,7 +1,13 @@
 import './styles.scss'
 
 import type { JSONContent } from '@tiptap/react'
-import { EditorProvider, useCurrentEditor, useEditorState } from '@tiptap/react'
+import {
+  EditorContent,
+  EditorView,
+  useEditor,
+  useEditorContext,
+  useEditorState,
+} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { renderToHTMLString, renderToMarkdown, renderToReactElement } from '@tiptap/static-renderer'
 import React, { useState } from 'react'
@@ -49,17 +55,20 @@ const content = `
 export default () => {
   const [tab, setTab] = useState<'react' | 'html' | 'html-element' | 'markdown'>('react')
   const [currentJSON, setJSON] = useState<JSONContent | null>(null)
+  const editor = useEditor({
+    extensions,
+    content,
+    onUpdate: ({ editor: currentEditor }) => {
+      setJSON(currentEditor.getJSON())
+    },
+  })
+
   return (
     <div>
-      <EditorProvider
-        // oxlint-disable-next-lineno-use-before-define -- Just want to show the usage first
-        slotBefore={<MenuBar />}
-        extensions={extensions}
-        content={content}
-        onUpdate={({ editor }) => {
-          setJSON(editor.getJSON())
-        }}
-      ></EditorProvider>
+      <EditorView editor={editor}>
+        <MenuBar />
+        <EditorContent />
+      </EditorView>
 
       <div className="control-group">
         <h1>Rendered as:</h1>
@@ -206,7 +215,7 @@ export default () => {
 }
 
 function MenuBar() {
-  const { editor } = useCurrentEditor()
+  const { editor } = useEditorContext()
 
   const editorState = useEditorState({
     editor: editor!,

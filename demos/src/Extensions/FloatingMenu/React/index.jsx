@@ -1,6 +1,6 @@
 import './styles.scss'
 
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { FloatingMenu } from '@tiptap/react/menus'
 import StarterKit from '@tiptap/starter-kit'
 import React, { useEffect } from 'react'
@@ -65,7 +65,9 @@ export default () => {
           </div>
         </FloatingMenu>
       )}
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

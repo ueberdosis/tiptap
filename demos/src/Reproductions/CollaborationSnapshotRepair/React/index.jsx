@@ -2,7 +2,7 @@ import Collaboration from '@tiptap/extension-collaboration'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import React, { useEffect, useState } from 'react'
 import * as Y from 'yjs'
@@ -66,7 +66,9 @@ export default () => {
           </button>
         </div>
       </div>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
       <div className="output-group">Live shared text: {liveText}</div>
     </>
   )

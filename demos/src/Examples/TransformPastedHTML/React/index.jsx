@@ -1,7 +1,7 @@
 import './styles.scss'
 
 import { Extension } from '@tiptap/core'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import React, { useCallback } from 'react'
 
@@ -128,7 +128,9 @@ export default () => {
         </div>
       )}
 
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </div>
   )
 }

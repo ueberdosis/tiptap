@@ -1,7 +1,7 @@
 import './styles.scss'
 
 import StarterKit from '@tiptap/starter-kit'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import React, { useState } from 'react'
 
 import { HighlightDecorations } from './highlight-decorations.js'
@@ -57,7 +57,9 @@ export default () => {
           <button onClick={() => editor.commands.updateDecorations()}>Re-apply</button>
         </div>
       </div>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

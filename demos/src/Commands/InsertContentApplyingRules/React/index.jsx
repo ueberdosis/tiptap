@@ -1,11 +1,11 @@
 import './styles.scss'
 
-import { EditorProvider, useCurrentEditor } from '@tiptap/react'
+import { EditorContent, EditorView, useEditor, useEditorContext } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import React, { useState } from 'react'
 
 const MenuBar = () => {
-  const { editor } = useCurrentEditor()
+  const { editor } = useEditorContext()
   const [useInputRules, setUseInputRules] = useState(true)
   const [usePasteRules, setUsePasteRules] = useState(false)
 
@@ -168,11 +168,15 @@ const extensions = [StarterKit]
 const content = ''
 
 export default () => {
+  const editor = useEditor({
+    extensions,
+    content,
+  })
+
   return (
-    <EditorProvider
-      slotBefore={<MenuBar />}
-      extensions={extensions}
-      content={content}
-    ></EditorProvider>
+    <EditorView editor={editor}>
+      <MenuBar />
+      <EditorContent />
+    </EditorView>
   )
 }

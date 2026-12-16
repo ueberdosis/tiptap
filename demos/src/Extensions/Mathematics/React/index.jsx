@@ -2,7 +2,7 @@ import 'katex/dist/katex.min.css'
 import './styles.scss'
 
 import Math, { migrateMathStrings } from '@tiptap/extension-mathematics'
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import React, { useCallback } from 'react'
 
@@ -156,7 +156,9 @@ export default () => {
           <button onClick={onRemoveBlockMath}>Remove block math</button>
         </div>
       </div>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

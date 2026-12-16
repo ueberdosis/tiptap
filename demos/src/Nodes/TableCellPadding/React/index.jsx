@@ -5,7 +5,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { EditorContent, EditorView, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
 
 const ROOMY_PADDING = { top: 12, right: 16, bottom: 12, left: 16 }
@@ -79,7 +79,9 @@ const MenuBar = ({ editor }) => {
           </button>
         </div>
       </div>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
       <div className="output-group">{editorState.padding}</div>
     </>
   )

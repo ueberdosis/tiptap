@@ -7,7 +7,7 @@ import Heading from '@tiptap/extension-heading'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import UniqueID from '@tiptap/extension-unique-id'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import React, { useEffect, useState } from 'react'
 
 const doc = TiptapTransformer.toYdoc({
@@ -69,7 +69,9 @@ export default () => {
         Type <code>##</code> and a space at the start of a paragraph. Undo the conversion to restore
         the marker and place the cursor after the space.
       </p>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
       <div className="output-group">
         <strong>IDs in the shared Y.Doc</strong>
         <pre>{JSON.stringify(sharedIds, null, 2)}</pre>
