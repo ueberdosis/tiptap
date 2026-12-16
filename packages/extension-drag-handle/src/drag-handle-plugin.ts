@@ -351,7 +351,7 @@ export const DragHandlePlugin = ({
         element.style.pointerEvents = 'auto'
         element.dataset.dragging = 'false'
 
-        editor.view.dom.parentElement?.appendChild(wrapper)
+        view.dom.parentElement?.appendChild(wrapper)
 
         wrapper.style.pointerEvents = 'none'
         wrapper.style.position = 'absolute'

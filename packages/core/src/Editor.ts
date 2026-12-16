@@ -70,15 +70,19 @@ export class Editor extends EventEmitter<EditorEvents> {
 
   private editorView: EditorView | null = null
 
+  private isExternalView = false
+
   public isFocused = false
 
   private destroyed = false
 
-  private hasMounted = false
+  private hasConfiguredPlugins = false
 
   private hasCreated = false
 
   private editorState!: EditorState
+
+  private viewSyncListeners = new Set<(reason?: 'nodeViews') => void>()
 
   /**
    * The editor is considered initialized after the `create` event has been emitted.
@@ -195,12 +199,50 @@ export class Editor extends EventEmitter<EditorEvents> {
     const view = this.editorView
 
     this.emit('mount', { editor: this })
+    this.notifyViewSync()
+    this.appendStyleTag()
+    this.scheduleInitialize(view)
+  }
 
-    if (this.css && !document.head.contains(this.css)) {
-      document.head.appendChild(this.css)
+  /**
+   * Subscribe to view synchronization events for external views.
+   */
+  public subscribeViewSync(listener: (reason?: 'nodeViews') => void): () => void {
+    this.viewSyncListeners.add(listener)
+
+    return () => {
+      this.viewSyncListeners.delete(listener)
+    }
+  }
+
+  private notifyViewSync(reason?: 'nodeViews'): void {
+    this.viewSyncListeners.forEach(listener => listener(reason))
+  }
+
+  /**
+   * Configure extension plugins on the current editor state if not already applied.
+   */
+  public configurePlugins(): EditorState {
+    if (!this.hasConfiguredPlugins) {
+      this.editorState = this.editorState.reconfigure({
+        plugins: [...this.extensionManager.plugins, ...this.editorState.plugins],
+      })
+      this.hasConfiguredPlugins = true
     }
 
-    window.setTimeout(() => {
+    return this.editorState
+  }
+
+  private appendStyleTag(): void {
+    if (this.css && typeof document !== 'undefined' && !document.head.contains(this.css)) {
+      document.head.appendChild(this.css)
+    }
+  }
+
+  private scheduleInitialize(view: EditorView | null): void {
+    const schedule = typeof window !== 'undefined' ? window.setTimeout : setTimeout
+
+    schedule(() => {
       if (this.isDestroyed || this.editorView !== view) {
         return
       }
@@ -213,7 +255,82 @@ export class Editor extends EventEmitter<EditorEvents> {
         this.emit('create', { editor: this })
       }
       this.isInitialized = !this.isDestroyed && this.editorView === view
+      this.notifyViewSync()
     }, 0)
+  }
+
+  private resetViewState(destroyView: boolean): void {
+    if (!this.editorView) {
+      return
+    }
+
+    this.editorState = this.editorView.state
+
+    if (this.editorView.dom) {
+      const dom = this.editorView.dom as TiptapEditorHTMLElement
+
+      delete dom.editor
+    }
+
+    if (destroyView) {
+      this.editorView.destroy()
+    }
+
+    this.editorView = null
+    this.isExternalView = false
+    this.isInitialized = false
+    this.isFocused = false
+    this.removeCSS()
+    this.emit('unmount', { editor: this })
+
+    if (!this.isDestroyed) {
+      this.notifyViewSync()
+    }
+  }
+
+  /**
+   * Attach an externally managed ProseMirror EditorView (such as React ProseMirror).
+   */
+  public attachView(view: EditorView): void {
+    if (this.isDestroyed) {
+      throw new Error('[tiptap error]: A destroyed editor cannot be mounted.')
+    }
+
+    if (this.editorView === view) {
+      return
+    }
+
+    if (this.editorView) {
+      this.unmount()
+    }
+
+    this.configurePlugins()
+    this.editorView = view
+    this.isExternalView = true
+    this.editorState = view.state
+
+    if (view.dom) {
+      const dom = view.dom as TiptapEditorHTMLElement
+
+      dom.editor = this
+    }
+
+    this.injectCSS()
+    this.appendStyleTag()
+    this.emit('mount', { editor: this })
+    this.notifyViewSync()
+    this.scheduleInitialize(view)
+  }
+
+  /**
+   * Detach an externally managed ProseMirror EditorView without destroying it or the editor.
+   */
+  public detachView(view?: EditorView): void {
+    if (!this.editorView || (view && this.editorView !== view)) {
+      return
+    }
+
+    this.resetViewState(false)
   }
 
   /**
@@ -224,18 +341,16 @@ export class Editor extends EventEmitter<EditorEvents> {
       return
     }
 
-    this.editorState = this.editorView.state
-    const dom = this.editorView.dom as TiptapEditorHTMLElement
+    this.resetViewState(!this.isExternalView)
+  }
 
-    delete dom.editor
-    this.editorView.destroy()
-    this.editorView = null
-    this.isInitialized = false
-    this.isFocused = false
-
-    // Safely remove CSS element with fallback for test environments
+  private removeCSS(): void {
     // Only remove CSS if no other editors exist in the document after unmount
-    if (this.css && !document.querySelectorAll(`.${this.className}`).length) {
+    if (
+      this.css &&
+      typeof document !== 'undefined' &&
+      !document.querySelectorAll(`.${this.className}`).length
+    ) {
       try {
         if (typeof this.css.remove === 'function') {
           this.css.remove()
@@ -243,12 +358,10 @@ export class Editor extends EventEmitter<EditorEvents> {
           this.css.parentNode.removeChild(this.css)
         }
       } catch (error) {
-        // Silently handle any unexpected DOM removal errors in test environments
         console.warn('Failed to remove CSS element:', error)
       }
     }
     this.css = null
-    this.emit('unmount', { editor: this })
   }
 
   /**
@@ -296,6 +409,26 @@ export class Editor extends EventEmitter<EditorEvents> {
     }
   }
 
+  private warnInitialOptions(
+    options: Partial<EditorOptions>,
+    runtimeOptions: Record<string, unknown>,
+  ): void {
+    if (!isDev) {
+      return
+    }
+
+    for (const key of Object.keys(options)) {
+      if (
+        !Object.hasOwn(runtimeOptions, key) &&
+        Reflect.get(options, key) !== Reflect.get(this.options, key)
+      ) {
+        console.warn(
+          `[tiptap warn]: "${key}" is an initial option and cannot be updated with setOptions(). Use setContent() for content changes or create a new editor for other initial options.`,
+        )
+      }
+    }
+  }
+
   /**
    * Update runtime options. Initial options are ignored with a warning.
    *
@@ -304,26 +437,19 @@ export class Editor extends EventEmitter<EditorEvents> {
   public setOptions(options: Partial<EditorOptions> = {}): void {
     const runtimeOptions = getEditorRuntimeOptions(options)
 
-    if (isDev) {
-      for (const key of Object.keys(options)) {
-        if (
-          !Object.hasOwn(runtimeOptions, key) &&
-          Reflect.get(options, key) !== Reflect.get(this.options, key)
-        ) {
-          console.warn(
-            `[tiptap warn]: "${key}" is an initial option and cannot be updated with setOptions(). Use setContent() for content changes or create a new editor for other initial options.`,
-          )
-        }
-      }
-    }
-
+    this.warnInitialOptions(options, runtimeOptions)
     this.options = { ...this.options, ...runtimeOptions }
 
-    if (!this.editorView || !this.state || this.isDestroyed) {
+    if (this.isDestroyed) {
       return
     }
 
-    if (this.options.editorProps) {
+    if (!this.editorView || !this.state) {
+      this.notifyViewSync()
+      return
+    }
+
+    if (!this.isExternalView && this.options.editorProps) {
       this.view.setProps({
         ...this.options.editorProps,
         attributes: this.getEditorViewAttributes(),
@@ -331,6 +457,7 @@ export class Editor extends EventEmitter<EditorEvents> {
     }
 
     this.view.updateState(this.state)
+    this.notifyViewSync()
   }
 
   /**
@@ -388,6 +515,10 @@ export class Editor extends EventEmitter<EditorEvents> {
           if (key === 'state') {
             return this.editorState
           }
+          // React dev inspection and Promise checks probe these keys on props.
+          if (typeof key === 'symbol' || key === '$$typeof' || key === 'then') {
+            return undefined
+          }
           if (key in obj) {
             return Reflect.get(obj, key)
           }
@@ -442,7 +573,9 @@ export class Editor extends EventEmitter<EditorEvents> {
 
     const state = this.state.reconfigure({ plugins })
 
+    this.editorState = state
     this.view.updateState(state)
+    this.notifyViewSync()
 
     return state
   }
@@ -480,7 +613,9 @@ export class Editor extends EventEmitter<EditorEvents> {
       plugins,
     })
 
+    this.editorState = state
     this.view.updateState(state)
+    this.notifyViewSync()
 
     return state
   }
@@ -611,7 +746,7 @@ export class Editor extends EventEmitter<EditorEvents> {
    * Merges the default `role="textbox"` with the attributes from `editorProps`,
    * so the role is kept no matter when the props are applied.
    */
-  private getEditorViewAttributes(): NonNullable<DirectEditorProps['attributes']> {
+  public getEditorViewAttributes(): NonNullable<DirectEditorProps['attributes']> {
     const attributes = this.options.editorProps?.attributes
 
     if (isFunction(attributes)) {
@@ -628,22 +763,35 @@ export class Editor extends EventEmitter<EditorEvents> {
   }
 
   /**
+   * Returns the composed transaction dispatcher including extension middleware.
+   */
+  public getDispatchTransaction(): (tr: Transaction) => void {
+    const { editorProps, enableExtensionDispatchTransaction } = this.options
+    const baseDispatch =
+      (editorProps as DirectEditorProps).dispatchTransaction || this.dispatchTransaction.bind(this)
+
+    return enableExtensionDispatchTransaction
+      ? this.extensionManager.dispatchTransaction(baseDispatch)
+      : baseDispatch
+  }
+
+  /**
+   * Returns the composed transformPastedHTML function from extensions and editorProps.
+   */
+  public getTransformPastedHTML(): (html: string, view?: EditorView) => string {
+    const baseTransformPastedHTML = (this.options.editorProps as DirectEditorProps)
+      .transformPastedHTML
+
+    return this.extensionManager.transformPastedHTML(baseTransformPastedHTML)
+  }
+
+  /**
    * Creates a ProseMirror view.
    */
   private createView(element: NonNullable<EditorOptions['element']>): void {
-    const { editorProps, enableExtensionDispatchTransaction } = this.options
-    // If a user provided a custom `dispatchTransaction` through `editorProps`,
-    // we use that as the base dispatch function.
-    // Otherwise, we use Tiptap's internal `dispatchTransaction` method.
-    const baseDispatch =
-      (editorProps as DirectEditorProps).dispatchTransaction || this.dispatchTransaction.bind(this)
-    const dispatch = enableExtensionDispatchTransaction
-      ? this.extensionManager.dispatchTransaction(baseDispatch)
-      : baseDispatch
-
-    // Compose transformPastedHTML from extensions and user-provided editorProps
-    const baseTransformPastedHTML = (editorProps as DirectEditorProps).transformPastedHTML
-    const transformPastedHTML = this.extensionManager.transformPastedHTML(baseTransformPastedHTML)
+    const { editorProps } = this.options
+    const dispatch = this.getDispatchTransaction()
+    const transformPastedHTML = this.getTransformPastedHTML()
 
     this.editorView = new EditorView(element, {
       ...editorProps,
@@ -653,13 +801,9 @@ export class Editor extends EventEmitter<EditorEvents> {
       state: this.editorState.reconfigure({ plugins: [] }),
     })
 
-    const state = this.hasMounted
-      ? this.editorState
-      : this.editorState.reconfigure({
-          plugins: [...this.extensionManager.plugins, ...this.editorState.plugins],
-        })
+    const state = this.configurePlugins()
 
-    this.hasMounted = true
+    this.isExternalView = false
     this.view.setProps({
       state,
       markViews: this.extensionManager.markViews,
@@ -682,6 +826,11 @@ export class Editor extends EventEmitter<EditorEvents> {
    */
   public createNodeViews(): void {
     if (!this.isMounted) {
+      return
+    }
+
+    if (this.isExternalView) {
+      this.notifyViewSync('nodeViews')
       return
     }
 
@@ -753,7 +902,9 @@ export class Editor extends EventEmitter<EditorEvents> {
       return
     }
 
+    this.editorState = state
     this.view.updateState(state)
+    this.notifyViewSync()
 
     // Emit transaction event with appended transactions info
     this.emit('transaction', {
@@ -886,6 +1037,7 @@ export class Editor extends EventEmitter<EditorEvents> {
 
     this.emit('destroy')
     this.unmount()
+    this.viewSyncListeners.clear()
     this.removeAllListeners()
 
     this.extensionManager.destroy()

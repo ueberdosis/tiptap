@@ -74,6 +74,8 @@ export interface TaskItemOptions {
  */
 export const inputRegex = /^\s*(\[([( |x])?\])\s$/
 
+const BUILTIN_TASK_ITEM_NODE_VIEW = Symbol.for('tiptap.builtinTaskItemNodeView')
+
 /**
  * Hides the checkbox label visually while keeping it in the accessibility tree.
  */
@@ -213,7 +215,12 @@ export const TaskItem = Node.create<TaskItemOptions>({
   },
 
   addNodeView() {
-    return ({ node, HTMLAttributes, getPos, editor }) => {
+    const renderer = ({
+      node,
+      HTMLAttributes,
+      getPos,
+      editor,
+    }: Parameters<ReturnType<NonNullable<typeof this.config.addNodeView>>>[0]) => {
       const listItem = document.createElement('li')
       const checkboxWrapper = document.createElement('label')
       const checkboxStyler = document.createElement('span')
@@ -343,6 +350,10 @@ export const TaskItem = Node.create<TaskItemOptions>({
         },
       }
     }
+
+    ;(renderer as any)[BUILTIN_TASK_ITEM_NODE_VIEW] = true
+
+    return renderer
   },
 
   addInputRules() {
