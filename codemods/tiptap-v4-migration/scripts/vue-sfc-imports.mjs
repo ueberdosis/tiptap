@@ -272,12 +272,14 @@ function rewriteBaseNodeImportMatch(match) {
   return rewritten === fullMatch ? null : rewritten
 }
 
+const CONDITION_KEYWORDS = new Set(['if', 'while', 'for', 'with'])
+
 const REGEX_PRECEDING_KEYWORDS = new Set([
   'return',
   'throw',
   'case',
   'in',
-  'of',
+  'instanceof',
   'typeof',
   'void',
   'delete',
@@ -286,6 +288,27 @@ const REGEX_PRECEDING_KEYWORDS = new Set([
   'new',
   'else',
   'do',
+])
+
+const REGEX_PRECEDING_PUNCTUATION = new Set([
+  '(',
+  '[',
+  '{',
+  '}',
+  ',',
+  ';',
+  ':',
+  '=',
+  '!',
+  '?',
+  '&',
+  '|',
+  '^',
+  '~',
+  '*',
+  '%',
+  '<',
+  '>',
 ])
 
 function readRegexEnd(source, start) {
@@ -324,25 +347,21 @@ function readRegexEnd(source, start) {
   return -1
 }
 
-function canPrecedeRegex(source, slashIndex) {
-  const before = source.slice(0, slashIndex).trimEnd()
-  if (!before) {
-    return true
-  }
-
-  const lastChar = before.at(-1)
-  if (lastChar && '([{:;,=!?&|^~+-*/%<>'.includes(lastChar)) {
-    return true
-  }
-
-  const wordMatch = before.match(/([A-Za-z_$][\w$]*)$/)
-  return Boolean(wordMatch && REGEX_PRECEDING_KEYWORDS.has(wordMatch[1]))
-}
-
 function replaceBaseNodeImports(source) {
   const edits = []
+  const parenStack = []
+  let canStartRegex = true
+  let lastTokenWasConditionKeyword = false
+  let lastTokenWasDot = false
 
   for (let index = 0; index < source.length;) {
+    const ch = source[index]
+
+    if (/\s/.test(ch)) {
+      index += 1
+      continue
+    }
+
     if (source.startsWith('//', index)) {
       const lineEnd = source.indexOf('\n', index + 2)
       index = lineEnd === -1 ? source.length : lineEnd + 1
@@ -355,47 +374,105 @@ function replaceBaseNodeImports(source) {
       continue
     }
 
-    if (source[index] === '/' && canPrecedeRegex(source, index)) {
+    if (ch === '/' && canStartRegex) {
       const regexEnd = readRegexEnd(source, index)
       if (regexEnd !== -1) {
         index = regexEnd + 1
+        canStartRegex = false
+        lastTokenWasConditionKeyword = false
+        lastTokenWasDot = false
         continue
       }
     }
 
-    if (source[index] === "'" || source[index] === '"' || source[index] === '`') {
+    if (ch === "'" || ch === '"' || ch === '`') {
       index = readStringEnd(source, index) + 1
+      canStartRegex = false
+      lastTokenWasConditionKeyword = false
+      lastTokenWasDot = false
       continue
     }
 
-    if (!isIdentifierStart(source[index])) {
+    if (isIdentifierStart(ch)) {
+      const end = readIdentifierEnd(source, index)
+      const identifier = source.slice(index, end)
+      const isProperty = lastTokenWasDot
+
+      if (identifier === 'import' && !isProperty) {
+        baseNodeImportAtCursor.lastIndex = index
+        const match = baseNodeImportAtCursor.exec(source)
+
+        if (match) {
+          const rewritten = rewriteBaseNodeImportMatch(match)
+          if (rewritten) {
+            edits.push({
+              start: index,
+              end: index + match[0].length,
+              text: rewritten,
+            })
+          }
+          index += match[0].length
+          canStartRegex = true
+          lastTokenWasConditionKeyword = false
+          lastTokenWasDot = false
+          continue
+        }
+      }
+
+      canStartRegex = !isProperty && REGEX_PRECEDING_KEYWORDS.has(identifier)
+      lastTokenWasConditionKeyword = !isProperty && CONDITION_KEYWORDS.has(identifier)
+      lastTokenWasDot = false
+      index = end
+      continue
+    }
+
+    if (/\d/.test(ch)) {
+      while (index < source.length && /[\d._a-zA-Z]/.test(source[index])) {
+        index += 1
+      }
+      canStartRegex = false
+      lastTokenWasConditionKeyword = false
+      lastTokenWasDot = false
+      continue
+    }
+
+    if (ch === '(') {
+      parenStack.push(lastTokenWasConditionKeyword)
+      canStartRegex = true
+      lastTokenWasConditionKeyword = false
+      lastTokenWasDot = false
       index += 1
       continue
     }
 
-    const end = readIdentifierEnd(source, index)
-    const identifier = source.slice(index, end)
-    const previous = source.slice(0, index).trimEnd().at(-1)
-
-    if (identifier === 'import' && previous !== '.') {
-      baseNodeImportAtCursor.lastIndex = index
-      const match = baseNodeImportAtCursor.exec(source)
-
-      if (match) {
-        const rewritten = rewriteBaseNodeImportMatch(match)
-        if (rewritten) {
-          edits.push({
-            start: index,
-            end: index + match[0].length,
-            text: rewritten,
-          })
-        }
-        index += match[0].length
-        continue
-      }
+    if (ch === ')') {
+      canStartRegex = parenStack.pop() ?? false
+      lastTokenWasConditionKeyword = false
+      lastTokenWasDot = false
+      index += 1
+      continue
     }
 
-    index = end
+    if ((ch === '+' && source[index + 1] === '+') || (ch === '-' && source[index + 1] === '-')) {
+      canStartRegex = false
+      lastTokenWasConditionKeyword = false
+      lastTokenWasDot = false
+      index += 2
+      continue
+    }
+
+    if (ch === '+' || ch === '-' || ch === '/') {
+      canStartRegex = true
+      lastTokenWasConditionKeyword = false
+      lastTokenWasDot = false
+      index += 1
+      continue
+    }
+
+    canStartRegex = REGEX_PRECEDING_PUNCTUATION.has(ch)
+    lastTokenWasConditionKeyword = false
+    lastTokenWasDot = ch === '.'
+    index += 1
   }
 
   return edits.reduceRight(

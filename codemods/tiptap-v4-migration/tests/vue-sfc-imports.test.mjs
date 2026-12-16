@@ -72,6 +72,8 @@ import { TextStyle } from '@tiptap/extension-text-style'
 test('migrates same-line semicolon-separated and default-as base node imports in Vue script blocks', () => {
   const source = `<script setup lang="ts">
 const apostrophe = /'/;
+const of = 4; const half = of / 2;
+if (flag) /'/.test(value)
 import Document from '@tiptap/extension-document'; import { default as Text } from '@tiptap/extension-text'
 const example = "; import Text from '@tiptap/extension-text'"
 // import Document from '@tiptap/extension-document'
@@ -79,9 +81,23 @@ const example = "; import Text from '@tiptap/extension-text'"
 
   const expected = `<script setup lang="ts">
 const apostrophe = /'/;
+const of = 4; const half = of / 2;
+if (flag) /'/.test(value)
 import { DocumentExtension as Document } from '@tiptap/core'; import { TextExtension as Text } from '@tiptap/core'
 const example = "; import Text from '@tiptap/extension-text'"
 // import Document from '@tiptap/extension-document'
+</script>`
+
+  assert.equal(transformVueSource(source), expected)
+})
+
+test('distinguishes division after variable `of` from regex before same-line import', () => {
+  const source = `<script setup lang="ts">
+const of = 4; const half = of / 2; import Text from '@tiptap/extension-text'
+</script>`
+
+  const expected = `<script setup lang="ts">
+const of = 4; const half = of / 2; import { TextExtension as Text } from '@tiptap/core'
 </script>`
 
   assert.equal(transformVueSource(source), expected)
