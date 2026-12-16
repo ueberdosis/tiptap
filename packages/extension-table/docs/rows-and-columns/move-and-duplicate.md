@@ -24,7 +24,7 @@ editor.chain().focus().moveColumn({ from: 0, to: 2 }).run()
 
 The moved row or column is selected afterwards. Rows that share a merged cell move together, and so do columns.
 
-In a table with a header row, a row you move to index 0 becomes the header row, and the old one becomes an ordinary row that keeps its header cell in a header column.
+In a table with a header row, a row you move to index 0 becomes the header row, and the old one becomes an ordinary row. A header column stays as it is.
 
 ## Move the row with the cursor
 
