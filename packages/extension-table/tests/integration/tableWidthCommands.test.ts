@@ -15,7 +15,15 @@ const createEditor = (content: string, table = Table) => {
 
   return new Editor({
     element,
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content,
   })
 }

@@ -23,12 +23,23 @@ export default () => {
   const [contentError, setContentError] = useState('none')
 
   const writer = useEditor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Heading, Collaboration.configure({ document: ydoc })],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Heading,
+      Collaboration.configure({ document: ydoc }),
+    ],
   })
 
   // The reader's schema has no headings
   const reader = useEditor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Collaboration.configure({ document: ydoc }),
+    ],
     enableContentCheck: true,
     onContentError: ({ error }) => setContentError(error.message),
   })

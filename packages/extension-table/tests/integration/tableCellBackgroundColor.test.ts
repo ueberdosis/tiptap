@@ -4,7 +4,15 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const createEditor = (content: string) =>
   new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content: `<table><tbody>${content}</tbody></table>`,
   })
 

@@ -45,7 +45,10 @@ describe('nodeInputRule', () => {
   })
 
   it('inserts the typed character once when the rule has a capture group (#8513)', () => {
-    editor = new Editor({ extensions: [DocumentExtension, ParagraphExtension, TextExtension, Smiley], content: '<p></p>' })
+    editor = new Editor({
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Smiley],
+      content: '<p></p>',
+    })
 
     type(editor, 'a :) b')
 

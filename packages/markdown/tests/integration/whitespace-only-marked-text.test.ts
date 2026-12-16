@@ -8,7 +8,15 @@ import { describe, expect, it } from 'vite-plus/test'
 import { MarkdownManager } from '../../src/MarkdownManager.js'
 
 describe('Whitespace-only marked text nodes', () => {
-  const extensions = [DocumentExtension, ParagraphExtension, TextExtension, Bold, Italic, Code, Strike]
+  const extensions = [
+    DocumentExtension,
+    ParagraphExtension,
+    TextExtension,
+    Bold,
+    Italic,
+    Code,
+    Strike,
+  ]
   const markdownManager = new MarkdownManager({ extensions })
 
   const paragraph = (content: Array<Record<string, any>>) => ({

@@ -35,7 +35,12 @@ describe('extension-placeholder', () => {
     }
 
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(placeholderOptions)],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Placeholder.configure(placeholderOptions),
+      ],
       content: '<p></p>',
     })
   }
@@ -450,7 +455,12 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('shows placeholder on all empty textblocks initially', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Placeholder.configure(slowPathConfig),
+      ],
       content: '<p></p><p></p><p></p>',
     })
 
@@ -487,7 +497,12 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('removes placeholder only for the edited node when typing into one of several empty paragraphs', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Placeholder.configure(slowPathConfig),
+      ],
       content: '<p></p><p></p><p></p>',
     })
 
@@ -502,7 +517,12 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('preserves decorations on untouched nodes during remote-style edits', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Placeholder.configure(slowPathConfig),
+      ],
       content: '<p></p><p></p><p></p><p></p><p></p>',
     })
 
@@ -518,7 +538,12 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('adds placeholder when a node becomes empty after deleteSelection', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Placeholder.configure(slowPathConfig),
+      ],
       content: '<p>Hello</p>',
     })
 
@@ -533,7 +558,12 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('correctly updates when a top-level node is split (Enter)', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Placeholder.configure(slowPathConfig),
+      ],
       content: '<p>Hello</p>',
     })
 
@@ -547,7 +577,12 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('correctly updates when two top-level nodes are merged (Backspace)', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Placeholder.configure(slowPathConfig),
+      ],
       content: '<p>Hello</p><p></p>',
     })
 
@@ -566,7 +601,12 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
     const nodesBetweenSpy = vi.spyOn(PMNode.prototype, 'nodesBetween')
 
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Placeholder.configure(slowPathConfig),
+      ],
       content: '<p></p>'.repeat(10),
     })
 
@@ -585,7 +625,12 @@ describe('extension-placeholder: incremental updates (slow path)', () => {
 
   it('handles rapid remote edits without losing decorations on untouched nodes', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Placeholder.configure(slowPathConfig)],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Placeholder.configure(slowPathConfig),
+      ],
       content: '<p></p><p></p><p></p><p></p><p></p>',
     })
 

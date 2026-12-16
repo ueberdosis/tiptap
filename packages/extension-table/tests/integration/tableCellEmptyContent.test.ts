@@ -167,7 +167,15 @@ describe('extension table empty cell/header parsing', () => {
     const headingOnlyEditor = new Editor({
       element: el,
       enableCoreExtensions: { paragraph: false },
-      extensions: [DocumentExtension, TextExtension, Heading, TableCell, TableHeader, TableRow, Table],
+      extensions: [
+        DocumentExtension,
+        TextExtension,
+        Heading,
+        TableCell,
+        TableHeader,
+        TableRow,
+        Table,
+      ],
       content: '<h1>x</h1>',
     })
 

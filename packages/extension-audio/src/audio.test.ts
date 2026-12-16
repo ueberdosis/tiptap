@@ -72,7 +72,12 @@ describe('extension-audio', () => {
 
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Audio.configure({ allowBase64: true })],
+      extensions: [
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
+        Audio.configure({ allowBase64: true }),
+      ],
       content: {
         type: 'doc',
         content: [
@@ -200,7 +205,12 @@ describe('extension-audio', () => {
   it('does not create audio node when paste handler is disabled', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Audio.configure({ addPasteHandler: false })],
+      extensions: [
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
+        Audio.configure({ addPasteHandler: false }),
+      ],
     })
 
     const audioUrl = 'https://assets.tiptap.dev/sounds/loop.mp3'
@@ -218,7 +228,12 @@ describe('extension-audio', () => {
   it('renders audio node as inline when inline option is enabled', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Audio.configure({ inline: true })],
+      extensions: [
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
+        Audio.configure({ inline: true }),
+      ],
       content: {
         type: 'doc',
         content: [

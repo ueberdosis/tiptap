@@ -26,7 +26,15 @@ describe('fixTables', () => {
 
   it('does not scan the document in can()', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: broken,
     })
     vi.mocked(fixTables).mockClear()

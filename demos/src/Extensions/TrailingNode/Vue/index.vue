@@ -25,7 +25,16 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TrailingNode, Code, CodeBlock, BulletList, ListItem],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        TrailingNode,
+        Code,
+        CodeBlock,
+        BulletList,
+        ListItem,
+      ],
       content: `
         <p>A paragraph</p>
         <pre><code>There should be a paragraph right after this one, because it is a code-block</code></pre>

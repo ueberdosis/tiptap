@@ -1,4 +1,10 @@
-import { Editor, generateHTML, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Editor,
+  generateHTML,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 

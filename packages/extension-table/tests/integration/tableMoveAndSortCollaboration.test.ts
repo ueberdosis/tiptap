@@ -1,4 +1,10 @@
-import { Editor, Extension, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Editor,
+  Extension,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { Plugin, PluginKey } from '@tiptap/pm/state'

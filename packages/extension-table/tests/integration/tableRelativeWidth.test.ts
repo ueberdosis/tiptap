@@ -195,7 +195,15 @@ describe('relative table width', () => {
 
     editor = new Editor({
       element: document.createElement('div'),
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, PixelTable, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        PixelTable,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: {
         type: 'doc',
         content: [

@@ -10,7 +10,16 @@ import React from 'react'
 
 export default () => {
   const editor = useEditor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, TrailingNode, Code, BulletList, ListItem, CodeBlock],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      TrailingNode,
+      Code,
+      BulletList,
+      ListItem,
+      CodeBlock,
+    ],
     content: `
         <p>A paragraph</p>
         <pre><code>There should be a paragraph right after this one, because it is a code-block</code></pre>

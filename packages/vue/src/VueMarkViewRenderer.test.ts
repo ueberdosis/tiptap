@@ -1,4 +1,11 @@
-import { Editor, Mark, mergeAttributes, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Editor,
+  Mark,
+  mergeAttributes,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { defineComponent } from 'vue'
 

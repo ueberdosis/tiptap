@@ -243,9 +243,13 @@ describe('createNodeFromContent', () => {
     const content = '<non-existing-node-type>Example Text</non-existing-node-type>'
 
     expect(() => {
-      createNodeFromContent(content, getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]), {
-        errorOnInvalidContent: true,
-      })
+      createNodeFromContent(
+        content,
+        getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
+        {
+          errorOnInvalidContent: true,
+        },
+      )
     }).toThrow('[tiptap error]: Invalid HTML content')
   })
 
@@ -261,9 +265,13 @@ describe('createNodeFromContent', () => {
     }
 
     expect(() => {
-      createNodeFromContent(content, getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]), {
-        errorOnInvalidContent: true,
-      })
+      createNodeFromContent(
+        content,
+        getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
+        {
+          errorOnInvalidContent: true,
+        },
+      )
     }).toThrow('[tiptap error]: Invalid JSON content')
   })
 
@@ -284,9 +292,13 @@ describe('createNodeFromContent', () => {
     }
 
     expect(() => {
-      createNodeFromContent(content, getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]), {
-        errorOnInvalidContent: true,
-      })
+      createNodeFromContent(
+        content,
+        getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
+        {
+          errorOnInvalidContent: true,
+        },
+      )
     }).toThrow('[tiptap error]: Invalid JSON content')
   })
 
@@ -307,9 +319,13 @@ describe('createNodeFromContent', () => {
     }
 
     expect(() => {
-      createNodeFromContent(content, getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]), {
-        errorOnInvalidContent: true,
-      })
+      createNodeFromContent(
+        content,
+        getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
+        {
+          errorOnInvalidContent: true,
+        },
+      )
     }).toThrow('[tiptap error]: Invalid JSON content')
   })
 
@@ -339,7 +355,12 @@ describe('createNodeFromContent', () => {
     expect(() => {
       createNodeFromContent(
         content,
-        getSchemaByResolvedExtensions([DocumentExtension, Blockquote, ParagraphExtension, TextExtension]),
+        getSchemaByResolvedExtensions([
+          DocumentExtension,
+          Blockquote,
+          ParagraphExtension,
+          TextExtension,
+        ]),
         {
           errorOnInvalidContent: true,
         },

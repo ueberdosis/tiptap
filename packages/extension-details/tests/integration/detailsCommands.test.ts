@@ -11,7 +11,14 @@ describe('Details commands', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Details, DetailsSummary, DetailsContent],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Details,
+        DetailsSummary,
+        DetailsContent,
+      ],
       content: '<p>Example Text</p>',
     })
     editor.commands.selectAll()

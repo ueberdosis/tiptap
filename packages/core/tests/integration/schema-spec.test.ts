@@ -68,7 +68,10 @@ describe('Editor schemaSpec', () => {
       },
       topNode: 'root',
     })
-    const editor = createEditor({ extensions: [root, ParagraphExtension, TextExtension], schemaSpec: external.spec })
+    const editor = createEditor({
+      extensions: [root, ParagraphExtension, TextExtension],
+      schemaSpec: external.spec,
+    })
 
     expect(editor.schema.topNodeType.name).toBe('root')
     expect(editor.getJSON().type).toBe('root')
@@ -310,7 +313,11 @@ describe('Editor schemaSpec', () => {
     { nodes: { doc: { content: 'text*' }, text: {} }, topNode: 'missing' },
   ])('rejects invalid ProseMirror structure %#', spec => {
     expect(
-      () => new Editor({ extensions: [DocumentExtension, ParagraphExtension, TextExtension], schemaSpec: spec }),
+      () =>
+        new Editor({
+          extensions: [DocumentExtension, ParagraphExtension, TextExtension],
+          schemaSpec: spec,
+        }),
     ).toThrow()
   })
 
@@ -320,7 +327,11 @@ describe('Editor schemaSpec', () => {
     )
 
     expect(
-      () => new Editor({ extensions: [DocumentExtension, ParagraphExtension, TextExtension], schemaSpec: spec }),
+      () =>
+        new Editor({
+          extensions: [DocumentExtension, ParagraphExtension, TextExtension],
+          schemaSpec: spec,
+        }),
     ).toThrow()
   })
 
@@ -336,14 +347,23 @@ describe('Editor schemaSpec', () => {
     expect(
       () =>
         new Editor({
-          extensions: [DocumentExtension, ParagraphExtension, TextExtension, Mark.create({ name: 'extra' })],
+          extensions: [
+            DocumentExtension,
+            ParagraphExtension,
+            TextExtension,
+            Mark.create({ name: 'extra' }),
+          ],
           schemaSpec: schemaSpec(),
         }),
     ).toThrow('extra')
 
     const root = Node.create({ name: 'root', topNode: true })
     expect(
-      () => new Editor({ extensions: [root, ParagraphExtension, TextExtension], schemaSpec: schemaSpec() }),
+      () =>
+        new Editor({
+          extensions: [root, ParagraphExtension, TextExtension],
+          schemaSpec: schemaSpec(),
+        }),
     ).toThrow('doc')
   })
 
@@ -351,7 +371,12 @@ describe('Editor schemaSpec', () => {
     expect(
       () =>
         new Editor({
-          extensions: [DocumentExtension, ParagraphExtension, TextExtension, Mark.create({ name: 'image' })],
+          extensions: [
+            DocumentExtension,
+            ParagraphExtension,
+            TextExtension,
+            Mark.create({ name: 'image' }),
+          ],
           schemaSpec: {
             nodes: {
               doc: { content: 'block+' },

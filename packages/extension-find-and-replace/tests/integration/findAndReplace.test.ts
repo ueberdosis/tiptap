@@ -22,7 +22,13 @@ describe('FindAndReplace', () => {
 
     return new Editor({
       element,
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, FindAndReplace.configure(options)],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Bold,
+        FindAndReplace.configure(options),
+      ],
       content,
     })
   }

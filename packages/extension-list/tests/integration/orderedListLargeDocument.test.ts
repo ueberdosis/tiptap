@@ -7,7 +7,16 @@ import { describe, expect, it } from 'vite-plus/test'
 import { BulletList, ListItem, OrderedList } from '../../src/index.js'
 
 const markdownManager = new MarkdownManager({
-  extensions: [DocumentExtension, ParagraphExtension, TextExtension, Heading, Blockquote, BulletList, OrderedList, ListItem],
+  extensions: [
+    DocumentExtension,
+    ParagraphExtension,
+    TextExtension,
+    Heading,
+    Blockquote,
+    BulletList,
+    OrderedList,
+    ListItem,
+  ],
 })
 
 const buildDocument = (sections: number) =>

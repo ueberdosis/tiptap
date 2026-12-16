@@ -53,7 +53,14 @@ const CodeBlock = Node.create({
 
 const createEditor = (content: string) =>
   new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem, CodeBlock],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      BulletList,
+      ListItem,
+      CodeBlock,
+    ],
     content,
   })
 

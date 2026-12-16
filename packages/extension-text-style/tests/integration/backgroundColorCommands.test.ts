@@ -10,7 +10,13 @@ describe('BackgroundColor commands', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, BackgroundColor],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        TextStyle,
+        BackgroundColor,
+      ],
       content: '<p>Example Text</p>',
     })
     editor.commands.selectAll()

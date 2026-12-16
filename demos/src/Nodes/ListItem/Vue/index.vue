@@ -56,7 +56,14 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, OrderedList, ListItem],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        BulletList,
+        OrderedList,
+        ListItem,
+      ],
       content: `
         <p>
           I like lists. Let’s add one:

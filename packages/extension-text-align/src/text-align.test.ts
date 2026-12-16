@@ -1,4 +1,11 @@
-import { Editor, generateHTML, type JSONContent, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Editor,
+  generateHTML,
+  type JSONContent,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { describe, expect, test } from 'vite-plus/test'
 
 import { TextAlign } from './text-align.js'
@@ -25,7 +32,12 @@ const renderParagraph = (textAlign: string) => {
 
 test('toggles off an alignment set earlier in the chain', () => {
   const editor = new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextAlign.configure({ types: ['paragraph'] })],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      TextAlign.configure({ types: ['paragraph'] }),
+    ],
     content: '<p>Example</p>',
   })
 
@@ -38,7 +50,12 @@ test('toggles off an alignment set earlier in the chain', () => {
 
 test('restores alignment after unsetting it in the same command callback', () => {
   const editor = new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextAlign.configure({ types: ['paragraph'] })],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      TextAlign.configure({ types: ['paragraph'] }),
+    ],
     content: '<p>Example</p>',
   })
 

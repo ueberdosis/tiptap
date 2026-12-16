@@ -79,7 +79,9 @@ describe('getSchemaSpecByResolvedExtensions', () => {
   })
 
   it('preserves the editor context for schema callbacks', () => {
-    const editor = new Editor({ extensions: [DocumentExtension, ParagraphExtension, TextExtension] })
+    const editor = new Editor({
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
+    })
 
     try {
       const ContextParagraph = ParagraphExtension.extend({

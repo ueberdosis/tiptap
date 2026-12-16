@@ -1,4 +1,10 @@
-import { Editor, type EditorOptions, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Editor,
+  type EditorOptions,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import HardBreak from '@tiptap/extension-hard-break'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 

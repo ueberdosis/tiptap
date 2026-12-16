@@ -29,7 +29,12 @@ describe('filterInvalidContent', () => {
 
     editor = new Editor({
       element: el,
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Collaboration.configure({ document: ydoc }),
+      ],
       enableContentCheck: true,
       onContentError: opts.onContentError ?? (() => {}),
     })
@@ -161,7 +166,12 @@ describe('filterInvalidContent', () => {
     expect(() => {
       editor = new Editor({
         element: el as HTMLElement,
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Collaboration.configure({ document: ydoc }),
+        ],
         content: '<p>keepme</p><foobar></foobar>',
         enableContentCheck: true,
         onContentError: ({ editor: contentErrorEditor, disableCollaboration }) => {

@@ -14,7 +14,14 @@ import { Code } from '@tiptap/extension-code'
 
 describe('MarkdownManager Mixed Markdown + HTML', () => {
   let manager: MarkdownManager
-  const basicExtensions = [DocumentExtension, ParagraphExtension, TextExtension, Heading, Italic, HardBreak]
+  const basicExtensions = [
+    DocumentExtension,
+    ParagraphExtension,
+    TextExtension,
+    Heading,
+    Italic,
+    HardBreak,
+  ]
 
   beforeEach(() => {
     manager = new MarkdownManager({ extensions: basicExtensions })

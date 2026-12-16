@@ -48,7 +48,14 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Heading, InvisibleCharacters, HardBreak],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Heading,
+        InvisibleCharacters,
+        HardBreak,
+      ],
       content: `
         <h1>
           This is a heading.

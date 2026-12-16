@@ -5,7 +5,14 @@ import { describe, expect, it } from 'vite-plus/test'
 
 const manager = (indentation?: { style?: 'space' | 'tab'; size?: number }) =>
   new MarkdownManager({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, OrderedList, ListItem],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      BulletList,
+      OrderedList,
+      ListItem,
+    ],
     ...(indentation ? { indentation } : {}),
   } as any)
 

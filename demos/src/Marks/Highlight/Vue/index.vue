@@ -74,7 +74,12 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Highlight.configure({ multicolor: true })],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Highlight.configure({ multicolor: true }),
+      ],
       content: `
         <p>This isn’t highlighted.</s></p>
         <p><mark>But that one is.</mark></p>

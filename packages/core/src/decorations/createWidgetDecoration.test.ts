@@ -1,4 +1,10 @@
-import { Editor, Extension, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Editor,
+  Extension,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { createWidgetDecoration } from './createWidgetDecoration.js'

@@ -8,10 +8,7 @@ import { Paragraph } from './Paragraph.jsx'
 
 export default () => {
   const editor = useEditor({
-    extensions: [
-      StarterKit,
-      Paragraph,
-    ],
+    extensions: [StarterKit, Paragraph],
     content: `
     <p>
       Each line shows the number of characters in the paragraph.

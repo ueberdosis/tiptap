@@ -11,7 +11,14 @@ import { beforeEach, describe, expect, it } from 'vite-plus/test'
 
 describe('MarkdownManager Server-side Parsing', () => {
   let manager: MarkdownManager
-  const basicExtensions = [DocumentExtension, ParagraphExtension, TextExtension, Strike, Code, Heading]
+  const basicExtensions = [
+    DocumentExtension,
+    ParagraphExtension,
+    TextExtension,
+    Strike,
+    Code,
+    Heading,
+  ]
 
   beforeEach(() => {
     manager = new MarkdownManager({ extensions: basicExtensions })

@@ -1,4 +1,10 @@
-import { generateHTML, type JSONContent, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  generateHTML,
+  type JSONContent,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import {
   BackgroundColor,
   Color,

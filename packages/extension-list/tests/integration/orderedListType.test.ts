@@ -295,7 +295,14 @@ describe('OrderedList type attribute', () => {
       // custom ordered-list tokenizer bail out silently, falling back to a
       // path that left the item's content as literal, unparsed text.
       const markdownManager = new MarkdownManager({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, ListItem, OrderedList],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Bold,
+          ListItem,
+          OrderedList,
+        ],
       })
 
       const noIndent = markdownManager.parse('1. **bold** item')

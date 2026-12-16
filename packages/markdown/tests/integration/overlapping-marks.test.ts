@@ -404,7 +404,15 @@ describe('Overlapping marks serialization', () => {
 
   it('serializes partial italic in link text correctly from editor commands', () => {
     const editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Italic, Link, Markdown],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Bold,
+        Italic,
+        Link,
+        Markdown,
+      ],
       content: {
         type: 'doc',
         content: [

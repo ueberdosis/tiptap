@@ -8,7 +8,15 @@ import { TableRow } from '../../row/index.js'
 import { Table } from '../index.js'
 import { writeColumnWidths } from './writeColumnWidths.js'
 
-const schema = getSchema([DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader])
+const schema = getSchema([
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+  Table,
+  TableRow,
+  TableCell,
+  TableHeader,
+])
 const cell = (colspan = 1, rowspan = 1) =>
   schema.nodes.tableCell.createAndFill({ colspan, rowspan })!
 

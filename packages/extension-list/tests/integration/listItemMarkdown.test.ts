@@ -6,7 +6,14 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { BulletList, ListItem } from '../../src/index.js'
 
-const extensions = [DocumentExtension, ParagraphExtension, TextExtension, Heading, BulletList, ListItem]
+const extensions = [
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+  Heading,
+  BulletList,
+  ListItem,
+]
 
 const parse = (markdown: string) => {
   const manager = new MarkdownManager({ extensions })

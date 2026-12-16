@@ -1,4 +1,10 @@
-import { Extension, InputRule, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Extension,
+  InputRule,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'
 import { BulletList, ListItem } from '@tiptap/extension-list'
 import { EditorContent, useEditor } from '@tiptap/react'

@@ -102,7 +102,12 @@ describe('DecorationManager incremental merge', () => {
     const mergeSpy = vi.spyOn(mergeModule, 'mergeDecorationSets')
 
     const editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, highlightExtension('hl', 'foo')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        highlightExtension('hl', 'foo'),
+      ],
       content: '<p>foo bar foo</p>',
     })
 
@@ -119,7 +124,12 @@ describe('DecorationManager incremental merge', () => {
     const mergeSpy = vi.spyOn(mergeModule, 'mergeDecorationSets')
 
     const editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, highlightExtension('hl', 'foo')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        highlightExtension('hl', 'foo'),
+      ],
       content: '<p>foo bar</p><p>foo baz</p>',
     })
 
@@ -217,7 +227,12 @@ describe('DecorationManager incremental merge', () => {
     const mergeSpy = vi.spyOn(mergeModule, 'mergeDecorationSets')
 
     const editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, highlightExtension('hl', 'foo')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        highlightExtension('hl', 'foo'),
+      ],
       content: '<p>foo bar</p>',
     })
 
@@ -371,7 +386,13 @@ describe('DecorationManager attr-only transactions', () => {
     })
 
     const editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, decoExtension, attrAppendExtension],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        decoExtension,
+        attrAppendExtension,
+      ],
       content: '<p>hello</p>',
     })
 
@@ -441,7 +462,14 @@ describe('DecorationManager attr-only transactions', () => {
       ],
     })
     const editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, idAttribute, widgetExtension, repairIds],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        idAttribute,
+        widgetExtension,
+        repairIds,
+      ],
       content: {
         type: 'doc',
         content: [
@@ -655,7 +683,12 @@ describe('DecorationManager boundary decorations', () => {
 
   it('keeps a widget at the start of the next block when editing the previous block', () => {
     const editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, blockStartWidgetExtension('blockStartWidget')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        blockStartWidgetExtension('blockStartWidget'),
+      ],
       content: '<p>foo</p><p>bar</p><p>baz</p>',
     })
 
@@ -679,7 +712,12 @@ describe('DecorationManager boundary decorations', () => {
 
   it('does not leak widget decorations at inner block boundaries across keystrokes', () => {
     const editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, boundaryWidgetExtension('boundaryWidget')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        boundaryWidgetExtension('boundaryWidget'),
+      ],
       content: '<p>foo</p><p>bar</p>',
     })
 
@@ -702,7 +740,12 @@ describe('DecorationManager boundary decorations', () => {
 
   it('preserves node decorations on the next block when editing the previous block', () => {
     const editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, nodeDecorationExtension('nodeDeco')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        nodeDecorationExtension('nodeDeco'),
+      ],
       content: '<p>foo</p><p>bar</p>',
     })
 
@@ -723,7 +766,12 @@ describe('DecorationManager boundary decorations', () => {
 
   it('does not duplicate spanning decorations anchored at a block end across keystrokes', () => {
     const editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, spanningBoundaryExtension('spanningBoundary')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        spanningBoundaryExtension('spanningBoundary'),
+      ],
       content: '<p>foo</p><p>bar</p>',
     })
 

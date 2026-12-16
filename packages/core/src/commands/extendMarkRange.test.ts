@@ -371,7 +371,13 @@ describe('extendMarkRange', () => {
 
     const editor = new Editor({
       content,
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Highlight.configure({ multicolor: true }), Link],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Highlight.configure({ multicolor: true }),
+        Link,
+      ],
     })
 
     // set cursor inside 'Highlighted ' — should extend to cover 'Highlighted link.'

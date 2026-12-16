@@ -1,4 +1,9 @@
-import { extensions as coreExtensions, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  extensions as coreExtensions,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import Audio from '@tiptap/extension-audio'
 import Bold from '@tiptap/extension-bold'
 import CodeBlock from '@tiptap/extension-code-block'

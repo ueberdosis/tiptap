@@ -9,7 +9,14 @@ let editor: Editor | null = null
 
 const createEditor = (content: string) => {
   editor = new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, OrderedList, ListItem],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      BulletList,
+      OrderedList,
+      ListItem,
+    ],
     content,
   })
 

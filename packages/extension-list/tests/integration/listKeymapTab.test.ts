@@ -100,7 +100,16 @@ describe('ListKeymap Tab', () => {
 
   it('sinks a paragraph only once when list types are chained', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem, TaskList, TaskItem, ListKeymap],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        BulletList,
+        ListItem,
+        TaskList,
+        TaskItem,
+        ListKeymap,
+      ],
       content: {
         type: 'doc',
         content: [

@@ -12,7 +12,15 @@ import { describe, expect, it } from 'vite-plus/test'
 import { MarkdownManager } from '../../src/MarkdownManager.js'
 
 describe('Ordered list lazy continuation parsing', () => {
-  const extensions = [DocumentExtension, ParagraphExtension, TextExtension, HardBreak, BulletList, OrderedList, ListItem]
+  const extensions = [
+    DocumentExtension,
+    ParagraphExtension,
+    TextExtension,
+    HardBreak,
+    BulletList,
+    OrderedList,
+    ListItem,
+  ]
 
   it('keeps non-indented lazy continuation lines inside the current list item when breaks are enabled', () => {
     const markdownManager = new MarkdownManager({

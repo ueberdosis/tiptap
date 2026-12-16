@@ -22,7 +22,9 @@ describe('InlineMath', () => {
   })
 
   it('deletes math at an explicit position after it is inserted in the chain', () => {
-    editor = new Editor({ extensions: [DocumentExtension, ParagraphExtension, TextExtension, InlineMath] })
+    editor = new Editor({
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, InlineMath],
+    })
 
     const deleted = editor
       .chain()

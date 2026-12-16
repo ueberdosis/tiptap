@@ -44,7 +44,13 @@ describe('TableOfContents', () => {
     const levels = (content: string) => {
       editor?.destroy()
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Heading, TableOfContents],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Heading,
+          TableOfContents,
+        ],
         content,
       })
       return editor.storage.tableOfContents.content.map(item => item.level)

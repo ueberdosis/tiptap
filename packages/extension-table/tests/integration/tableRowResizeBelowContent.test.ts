@@ -8,7 +8,15 @@ const table = (attributes = '') =>
 
 const createEditor = (content: string) =>
   new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content,
   })
 
@@ -79,7 +87,15 @@ describe('rowResizeBelowContent', () => {
     }
 
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: twoTables(false),
     })
     editor.commands.setTextSelection(3)

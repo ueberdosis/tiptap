@@ -11,7 +11,15 @@ const plain =
 
 const createEditor = (content: string) =>
   new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content,
   })
 
@@ -342,7 +350,15 @@ describe('duplicating rows and columns', () => {
 
   it('refuses a table whose rows have no cells', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: {
         type: 'doc',
         content: [

@@ -1,6 +1,12 @@
 import { createRequire } from 'node:module'
 
-import { Editor, createNodeFromContent, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Editor,
+  createNodeFromContent,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import Image from '@tiptap/extension-image'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -27,7 +33,10 @@ describe('duplicated prosemirror-model', () => {
   })
 
   const createEditor = (content = '<p></p>') =>
-    new Editor({ extensions: [DocumentExtension, ParagraphExtension, TextExtension, Image], content })
+    new Editor({
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Image],
+      content,
+    })
 
   const otherCopyFragment = (text: string) =>
     otherCopy.Fragment.fromArray([

@@ -1,4 +1,10 @@
-import { generateHTML, type JSONContent, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  generateHTML,
+  type JSONContent,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { describe, expect, test } from 'vite-plus/test'
 
 import { Highlight } from './highlight.js'

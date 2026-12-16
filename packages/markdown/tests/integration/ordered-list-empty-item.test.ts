@@ -6,7 +6,14 @@ import { MarkdownManager } from '../../src/MarkdownManager.js'
 
 describe('Empty ordered list items', () => {
   const markdownManager = new MarkdownManager({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, OrderedList, ListItem],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      BulletList,
+      OrderedList,
+      ListItem,
+    ],
   })
 
   it('parses an empty ordered list item into a list item with an empty paragraph', () => {

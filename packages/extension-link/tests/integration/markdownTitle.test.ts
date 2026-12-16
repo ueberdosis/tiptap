@@ -4,7 +4,9 @@ import { MarkdownManager } from '@tiptap/markdown'
 import { describe, expect, it } from 'vite-plus/test'
 
 describe('link title in markdown', () => {
-  const markdownManager = new MarkdownManager({ extensions: [DocumentExtension, ParagraphExtension, TextExtension, Link] })
+  const markdownManager = new MarkdownManager({
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Link],
+  })
 
   it('keeps a link whose title contains quotes and a backslash after a round trip', () => {
     const doc = markdownManager.parse('[docs](https://tiptap.dev "the \\"new\\" docs \\\\*")')

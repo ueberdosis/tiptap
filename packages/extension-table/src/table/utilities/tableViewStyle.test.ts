@@ -7,7 +7,15 @@ import { TableRow } from '../../row/index.js'
 import { Table } from '../index.js'
 import { tableViewStyle } from './tableViewStyle.js'
 
-const schema = getSchema([DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader])
+const schema = getSchema([
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+  Table,
+  TableRow,
+  TableCell,
+  TableHeader,
+])
 
 const tableNode = (attrs: Record<string, unknown>) =>
   schema.nodes.table.create(

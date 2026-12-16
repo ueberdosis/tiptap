@@ -15,7 +15,15 @@ const SECOND_CELL = 7
 
 const createEditor = () =>
   new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content,
   })
 
@@ -95,7 +103,15 @@ describe('table commands in a chain', () => {
       '</tbody></table>'
     const create = () =>
       new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Table,
+          TableRow,
+          TableCell,
+          TableHeader,
+        ],
         content: broken,
       })
     const chained = create()

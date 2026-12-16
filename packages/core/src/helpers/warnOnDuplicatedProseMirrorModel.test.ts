@@ -14,7 +14,10 @@ describe('warnOnDuplicatedProseMirrorModel', () => {
   it('stays quiet when prosemirror-model is loaded once', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-    editor = new Editor({ extensions: [DocumentExtension, ParagraphExtension, TextExtension], content: '<p>hello</p>' })
+    editor = new Editor({
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
+      content: '<p>hello</p>',
+    })
 
     expect(warn).not.toHaveBeenCalled()
   })

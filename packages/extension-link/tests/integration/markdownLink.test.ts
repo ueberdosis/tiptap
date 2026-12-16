@@ -32,7 +32,12 @@ describe('markdown links', () => {
   const createEditor = (options: Partial<ConstructorParameters<typeof Editor>[0]> = {}) => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Link.configure({ markdownLinks: true })],
+      extensions: [
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
+        Link.configure({ markdownLinks: true }),
+      ],
       ...options,
     })
 
@@ -303,7 +308,13 @@ describe('markdown links', () => {
 
     it('does not convert inside code marks', () => {
       createEditor({
-        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Code, Link.configure({ markdownLinks: true })],
+        extensions: [
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
+          Code,
+          Link.configure({ markdownLinks: true }),
+        ],
         content: '<p><code>[Tiptap](https://tiptap.dev</code></p>',
       })
 

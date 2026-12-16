@@ -44,7 +44,12 @@ describe('extension-collaboration memory leak', () => {
 
     editor = new Editor({
       element: el,
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Collaboration.configure({ document: ydoc }),
+      ],
     })
 
     // An edit populates the undo stack, mirroring real usage.
@@ -71,7 +76,12 @@ describe('extension-collaboration memory leak', () => {
 
       const instance = new Editor({
         element,
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Collaboration.configure({ document: ydoc }),
+        ],
       })
       instance.commands.insertContent(`<p>edit ${i}</p>`)
       instance.destroy()

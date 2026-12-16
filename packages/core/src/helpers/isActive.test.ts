@@ -31,7 +31,14 @@ describe('isActive', () => {
 
   it('should check the current mark for correct values', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, FontFamily, Color],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        TextStyle,
+        FontFamily,
+        Color,
+      ],
       content: `
         <p><span style="font-family: Inter">text</span></p>
       `,
@@ -42,7 +49,14 @@ describe('isActive', () => {
 
   it('should check the current mark for false values', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, FontFamily, Color],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        TextStyle,
+        FontFamily,
+        Color,
+      ],
       content: `
         <p><span style="font-family: Inter; color: red">text</span></p>
       `,
@@ -64,7 +78,14 @@ describe('isActive', () => {
 
   it('should check the current mark for correct values (multiple)', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, FontFamily, Color],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        TextStyle,
+        FontFamily,
+        Color,
+      ],
       content: `
         <p><span style="font-family: Inter; color: red">text</span></p>
       `,
@@ -75,7 +96,14 @@ describe('isActive', () => {
 
   it('should check the current mark for false values (multiple)', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, FontFamily, Color],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        TextStyle,
+        FontFamily,
+        Color,
+      ],
       content: `
         <p><span style="font-family: Inter; color: red">text</span></p>
       `,
@@ -86,7 +114,14 @@ describe('isActive', () => {
 
   it('should skip code blocks when checking the current mark', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyle, FontFamily, CodeBlock],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        TextStyle,
+        FontFamily,
+        CodeBlock,
+      ],
       content: `
         <pre>code</pre>
         <p><span style="font-family: Inter; color: red">text</span></p>

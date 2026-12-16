@@ -1,5 +1,12 @@
 // @vitest-environment happy-dom
-import { type Extensions, Editor, Extension, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  type Extensions,
+  Editor,
+  Extension,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { UniqueID } from '../../src/unique-id.js'

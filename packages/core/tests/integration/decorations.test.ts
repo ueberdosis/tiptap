@@ -14,7 +14,12 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 
 function createEditor(extension?: Extension, content = '<p>hello world</p>') {
   return new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, ...(extension ? [extension] : [])],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      ...(extension ? [extension] : []),
+    ],
     content,
   })
 }

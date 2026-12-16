@@ -1,4 +1,10 @@
-import { Editor, Extension, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Editor,
+  Extension,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { render, waitFor } from '@testing-library/react'
 import React from 'react'
@@ -212,7 +218,13 @@ function createEditor(content: string) {
 function createEditorWithUndo(content: string) {
   const contentComponent = makeContentComponent()
   const editor = new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, paragraphWidgets(), UndoRedo],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      paragraphWidgets(),
+      UndoRedo,
+    ],
     content,
   })
 

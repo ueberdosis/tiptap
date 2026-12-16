@@ -11,7 +11,15 @@ import { SmilieReplacer } from './SmilieReplacer.ts'
 
 export default () => {
   const editor = useEditor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Code, Typography, ColorHighlighter, SmilieReplacer],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Code,
+      Typography,
+      ColorHighlighter,
+      SmilieReplacer,
+    ],
     content: `
       <p>
         → With the Typography extension, Tiptap understands »what you mean« and adds correct characters to your text — it’s like a “typography nerd” on your side.

@@ -1,4 +1,10 @@
-import { Editor, Extension, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Editor,
+  Extension,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import {
   CELL_PADDING_VALUES,
   Table,
@@ -14,7 +20,15 @@ import { normalizeCellPadding } from '../../src/cell/cellPadding.js'
 const createEditor = (content: string, element?: HTMLElement) =>
   new Editor({
     element,
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content,
   })
 

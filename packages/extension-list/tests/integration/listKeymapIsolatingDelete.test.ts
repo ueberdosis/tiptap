@@ -82,7 +82,15 @@ describe('ListKeymap Delete across isolating frames (#8321)', () => {
 
   it('moves the following paragraph into the list, then joins it without changing the next frame', () => {
     editor = new Editor({
-      extensions: [Page, ParagraphExtension, TextExtension, Frame, OrderedList, ListItem, ListKeymap],
+      extensions: [
+        Page,
+        ParagraphExtension,
+        TextExtension,
+        Frame,
+        OrderedList,
+        ListItem,
+        ListKeymap,
+      ],
       content: isolatingFramesContent,
     })
 
@@ -118,7 +126,15 @@ describe('ListKeymap Delete across isolating frames (#8321)', () => {
 
   it('still joins two list items inside the same isolating frame', () => {
     editor = new Editor({
-      extensions: [Page, ParagraphExtension, TextExtension, Frame, OrderedList, ListItem, ListKeymap],
+      extensions: [
+        Page,
+        ParagraphExtension,
+        TextExtension,
+        Frame,
+        OrderedList,
+        ListItem,
+        ListKeymap,
+      ],
       content: {
         type: 'doc',
         content: [

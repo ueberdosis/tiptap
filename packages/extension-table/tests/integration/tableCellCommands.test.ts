@@ -1,4 +1,11 @@
-import { Editor, Mark, Node, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Editor,
+  Mark,
+  Node,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { UndoRedo } from '@tiptap/extensions'
 import { GapCursor } from '@tiptap/pm/gapcursor'
@@ -12,7 +19,16 @@ const content =
 
 const createEditor = (html = content) =>
   new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader, UndoRedo],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+      UndoRedo,
+    ],
     content: html,
   })
 
@@ -121,7 +137,15 @@ describe('cell commands', () => {
       })
 
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, CellWithKind, TableHeader],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Table,
+          TableRow,
+          CellWithKind,
+          TableHeader,
+        ],
         content:
           '<table><tbody><tr><td data-kind="note"><p>a</p></td><td data-kind="plain"><p>b</p></td></tr></tbody></table>',
       })
@@ -169,7 +193,15 @@ describe('cell commands', () => {
       })
 
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, CellWithSize, TableHeader],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Table,
+          TableRow,
+          CellWithSize,
+          TableHeader,
+        ],
         content: '<table><tbody><tr><td><p>a</p></td></tr></tbody></table>',
       })
       editor.commands.setTextSelection(3)
@@ -311,7 +343,15 @@ describe('cell commands', () => {
       })
 
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, CellWithKind, TableHeader],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Table,
+          TableRow,
+          CellWithKind,
+          TableHeader,
+        ],
         content: '<table><tbody><tr><td><p>a</p></td></tr></tbody></table>',
       })
       editor.commands.setTextSelection(3)
@@ -503,7 +543,15 @@ describe('cell commands', () => {
       })
 
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, CellWithKind, TableHeader],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Table,
+          TableRow,
+          CellWithKind,
+          TableHeader,
+        ],
         content:
           '<table><tbody><tr><td data-kind="note"><p>a</p></td><td data-kind="plain"><p>b</p></td></tr></tbody></table>',
       })

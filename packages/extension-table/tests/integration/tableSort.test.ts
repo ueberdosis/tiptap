@@ -17,7 +17,15 @@ const table = (...rows: string[]) => `<table><tbody>${rows.join('')}</tbody></ta
 
 const createEditor = (content: string) =>
   new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content,
   })
 
@@ -128,7 +136,16 @@ describe('sortByColumn', () => {
 
   it('keeps the stored marks of a cursor outside the table when sorting through pos', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Bold,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: `<p>before</p>${table(row('b'), row('a'))}`,
     })
     editor.commands.setTextSelection(3)
@@ -619,7 +636,15 @@ describe('sortByColumn', () => {
 
     // Loaded content is not repaired, so the row stays without cells until the sort.
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: {
         type: 'doc',
         content: [{ type: 'table', content: [cellRow('2'), { type: 'tableRow' }, cellRow('1')] }],

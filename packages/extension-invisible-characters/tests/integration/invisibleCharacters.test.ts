@@ -12,7 +12,14 @@ describe('InvisibleCharacters', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [DocumentExtension, ParagraphExtension, Heading, TextExtension, InvisibleCharacters, HardBreak],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        Heading,
+        TextExtension,
+        InvisibleCharacters,
+        HardBreak,
+      ],
       content:
         '<h1>This is a heading.</h1><p>This<br>is<br>a<br>paragraph.</p><p>Another paragraph.</p>',
     })

@@ -15,7 +15,14 @@ describe('Details', () => {
 
   it('adds a default aria-label to the toggle button', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Details, DetailsSummary, DetailsContent],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Details,
+        DetailsSummary,
+        DetailsContent,
+      ],
       content: {
         type: 'doc',
         content: [
@@ -166,7 +173,14 @@ describe('Details', () => {
 
     editor = new Editor({
       element: editorElement,
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Details, DetailsSummary, DetailsContent],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Details,
+        DetailsSummary,
+        DetailsContent,
+      ],
       content: {
         type: 'doc',
         content: [

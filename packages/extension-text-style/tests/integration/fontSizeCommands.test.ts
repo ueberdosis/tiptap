@@ -47,7 +47,15 @@ describe('FontSize commands inside a wrapper node', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Blockquote, TextStyle, Color, FontSize],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Blockquote,
+        TextStyle,
+        Color,
+        FontSize,
+      ],
       content,
     })
     editor.commands.selectAll()

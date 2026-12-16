@@ -133,7 +133,15 @@ describe('extension table cell', () => {
 
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [DocumentExtension, TextExtension, ParagraphExtension, TableCell, TableHeader, TableRow, Table],
+      extensions: [
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
+        TableCell,
+        TableHeader,
+        TableRow,
+        Table,
+      ],
       content,
     })
 
@@ -175,7 +183,15 @@ describe('extension table cell', () => {
 
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [DocumentExtension, TextExtension, ParagraphExtension, TableCell, TableHeader, TableRow, Table],
+      extensions: [
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
+        TableCell,
+        TableHeader,
+        TableRow,
+        Table,
+      ],
       content,
     })
 

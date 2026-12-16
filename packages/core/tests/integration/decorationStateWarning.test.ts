@@ -1,4 +1,10 @@
-import { Editor, Extension, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Editor,
+  Extension,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import type { DecorationSpec } from '@tiptap/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 

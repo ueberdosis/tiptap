@@ -30,7 +30,14 @@ describe('Custom tokenizer lexer state', () => {
       }),
     })
     const manager = new MarkdownManager({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem, Probe],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        BulletList,
+        ListItem,
+        Probe,
+      ],
     })
 
     manager.parse('- probe')

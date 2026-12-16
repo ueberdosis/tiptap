@@ -238,7 +238,14 @@ describe('NodePos', () => {
 
     it('should find inline nodes inside list items', () => {
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem, CustomInlineNode],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          BulletList,
+          ListItem,
+          CustomInlineNode,
+        ],
         content:
           '<ul><li><p>Item <span data-type="custom-inline" id="1"></span></p></li><li><p>Item <span data-type="custom-inline" id="2"></span></p></li></ul>',
       })
@@ -275,7 +282,13 @@ describe('NodePos', () => {
 
     it('should find all node types in mixed content', () => {
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Blockquote, CustomInlineNode],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Blockquote,
+          CustomInlineNode,
+        ],
         content:
           '<p>Normal <span data-type="custom-inline" id="1"></span></p><blockquote><p>Quoted <span data-type="custom-inline" id="2"></span></p></blockquote>',
       })
@@ -583,7 +596,14 @@ describe('NodePos', () => {
 
     it('should return the containing node for positions inside containers, not the child after them', () => {
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, OrderedList, ListItem, Blockquote],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          OrderedList,
+          ListItem,
+          Blockquote,
+        ],
         content: '<ol><li><p>Hello</p></li></ol><blockquote><p>World</p></blockquote>',
       })
 
@@ -612,7 +632,14 @@ describe('NodePos', () => {
 
     it('should resolve positions in nested lists to the containing node', () => {
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, OrderedList, ListItem],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          BulletList,
+          OrderedList,
+          ListItem,
+        ],
         content: '<ul><li><p>a</p><ol><li><p>b</p></li></ol></li></ul>',
       })
 
@@ -623,7 +650,15 @@ describe('NodePos', () => {
 
     it('should resolve positions in tables to the containing node', () => {
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Table,
+          TableRow,
+          TableCell,
+          TableHeader,
+        ],
         content: '<table><tr><td><p>a</p></td><td><p>b</p></td></tr></table>',
       })
 
@@ -673,7 +708,14 @@ describe('NodePos', () => {
 
     it('should return inline atoms nested inside list items', () => {
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem, CustomInlineNode],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          BulletList,
+          ListItem,
+          CustomInlineNode,
+        ],
         content: '<ul><li><p>x<span data-type="custom-inline"></span></p></li></ul>',
       })
 
@@ -698,7 +740,13 @@ describe('NodePos', () => {
 
     it('should handle deeply nested structures', () => {
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Blockquote, CustomInlineNode],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Blockquote,
+          CustomInlineNode,
+        ],
         content:
           '<blockquote><p>Quote with <span data-type="custom-inline" id="deep"></span></p></blockquote>',
       })

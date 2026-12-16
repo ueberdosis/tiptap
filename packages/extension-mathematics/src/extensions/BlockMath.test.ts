@@ -36,7 +36,14 @@ describe('BlockMath', () => {
 
     it('inserts a sibling block math node inside a list item without breaking the schema', () => {
       editor = new Editor({
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem, BlockMath],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          BulletList,
+          ListItem,
+          BlockMath,
+        ],
         content: {
           type: 'doc',
           content: [
@@ -118,7 +125,9 @@ describe('BlockMath', () => {
     })
 
     it('updates a block inserted and selected earlier in the chain', () => {
-      editor = new Editor({ extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockMath] })
+      editor = new Editor({
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockMath],
+      })
 
       const updated = editor
         .chain()

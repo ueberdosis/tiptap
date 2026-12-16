@@ -6,7 +6,14 @@ import { BulletList, ListItem, OrderedList } from '../../src/index.js'
 
 describe('phone numbers starting a line', () => {
   const markdownManager = new MarkdownManager({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, OrderedList, ListItem],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      BulletList,
+      OrderedList,
+      ListItem,
+    ],
   })
 
   const paragraph = (text: string) => ({

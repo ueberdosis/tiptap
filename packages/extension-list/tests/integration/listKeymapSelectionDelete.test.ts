@@ -21,7 +21,14 @@ describe('ListKeymap Delete with a selection across list items (#8543)', () => {
 
   it('deletes the selected text when the selection starts at the end of an item', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem, ListKeymap],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        BulletList,
+        ListItem,
+        ListKeymap,
+      ],
       content: '<ul><li><p>one</p></li><li><p>two</p></li></ul>',
     })
 

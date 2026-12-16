@@ -7,7 +7,14 @@ import React from 'react'
 
 export default () => {
   const editor = useEditor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem, ListKeymap],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      BulletList,
+      ListItem,
+      ListKeymap,
+    ],
     content: `
         <ul>
           <li>A list item</li>

@@ -1,4 +1,10 @@
-import { Editor, Extension, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  Editor,
+  Extension,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { Markdown } from '@tiptap/markdown'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -506,7 +512,12 @@ describe('extension-image', () => {
     const mountResizableImage = () => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Image.configure({ resize: { enabled: true } })],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Image.configure({ resize: { enabled: true } }),
+        ],
         content: {
           type: 'doc',
           content: [{ type: 'image', attrs: { src: imgSrc } }],

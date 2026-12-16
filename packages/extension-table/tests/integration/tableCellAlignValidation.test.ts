@@ -1,8 +1,22 @@
-import { generateHTML, type JSONContent, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
+import {
+  generateHTML,
+  type JSONContent,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { describe, expect, test } from 'vite-plus/test'
 
-const extensions = [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader]
+const extensions = [
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+  Table,
+  TableRow,
+  TableCell,
+  TableHeader,
+]
 
 const renderCell = (type: 'tableCell' | 'tableHeader', align: string) => {
   const content: JSONContent = {

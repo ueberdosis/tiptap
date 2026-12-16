@@ -30,7 +30,14 @@ const InlineAtomWithText = Node.create({
 
 const createEditor = (content: string) =>
   new Editor({
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, InlineAtom, InlineAtomWithText, Code],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      InlineAtom,
+      InlineAtomWithText,
+      Code,
+    ],
     content,
   })
 

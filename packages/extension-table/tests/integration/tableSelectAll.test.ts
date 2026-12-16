@@ -14,7 +14,15 @@ const content =
 const createEditor = (html = content) =>
   new Editor({
     element: document.createElement('div'),
-    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content: html,
   })
 

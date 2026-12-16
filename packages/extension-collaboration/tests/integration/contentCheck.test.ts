@@ -32,7 +32,12 @@ describe('content check with collaboration', () => {
     ydoc.on('update', (update: Uint8Array) => updates.push(update))
     editor = new Editor({
       element: document.createElement('div'),
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Collaboration.configure({ document: ydoc }),
+      ],
       enableContentCheck: true,
       onContentError,
     })
@@ -51,7 +56,12 @@ describe('content check with collaboration', () => {
 
     editor = new Editor({
       element: document.createElement('div'),
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Collaboration.configure({ document: ydoc }),
+      ],
       enableContentCheck: true,
       onContentError: ({ editor: contentErrorEditor, disableCollaboration }) => {
         disableCollaboration()
@@ -70,7 +80,12 @@ describe('content check with collaboration', () => {
 
     editor = new Editor({
       element: document.createElement('div'),
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Collaboration.configure({ document: ydoc })],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Collaboration.configure({ document: ydoc }),
+      ],
       onContentError,
     })
 

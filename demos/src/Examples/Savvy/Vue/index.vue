@@ -24,7 +24,15 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Code, Typography, ColorHighlighter, SmilieReplacer],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Code,
+        Typography,
+        ColorHighlighter,
+        SmilieReplacer,
+      ],
       content: `
         <p>
           → With the Typography extension, Tiptap understands »what you mean« and adds correct characters to your text — it’s like a “typography nerd” on your side.

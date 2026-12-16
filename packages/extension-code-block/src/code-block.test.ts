@@ -46,7 +46,12 @@ describe('CodeBlock ArrowUp exit', () => {
 
   it('does nothing when exitOnArrowUp is disabled', () => {
     editor = new Editor({
-      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CodeBlock.configure({ exitOnArrowUp: false })],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        CodeBlock.configure({ exitOnArrowUp: false }),
+      ],
       content: '<pre><code>hello</code></pre>',
     })
     editor.commands.setTextSelection(1)

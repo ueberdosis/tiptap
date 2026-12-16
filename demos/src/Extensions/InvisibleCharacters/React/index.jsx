@@ -9,7 +9,14 @@ import React from 'react'
 
 export default () => {
   const editor = useEditor({
-    extensions: [DocumentExtension, ParagraphExtension, Heading, TextExtension, InvisibleCharacters, HardBreak],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      Heading,
+      TextExtension,
+      InvisibleCharacters,
+      HardBreak,
+    ],
     content: `
       <h1>
         This is a heading.

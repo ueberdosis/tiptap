@@ -7,7 +7,15 @@ import { describe, expect, it } from 'vite-plus/test'
 describe('column widths read from <colgroup>', () => {
   // Parsed without an Editor View, so a huge span is never rendered
   const parser = DOMParser.fromSchema(
-    getSchema([DocumentExtension, TextExtension, ParagraphExtension, TableCell, TableHeader, TableRow, Table]),
+    getSchema([
+      DocumentExtension,
+      TextExtension,
+      ParagraphExtension,
+      TableCell,
+      TableHeader,
+      TableRow,
+      Table,
+    ]),
   )
 
   const colgroup = '<colgroup><col width="180"><col width="120"><col width="240"></colgroup>'
