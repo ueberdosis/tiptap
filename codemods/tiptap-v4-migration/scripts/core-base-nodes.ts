@@ -19,13 +19,40 @@ const DEPENDENCY_SECTIONS = [
 
 type Language = JS | TS | TSX | JSONLang
 
+function stripComments(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ').trim()
+}
+
+function mapNamedSpecifiers(inner: string, oldName: string, newName: string): string[] {
+  return stripComments(inner)
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean)
+    .map(spec => {
+      const specMatch = spec.match(/^(type\s+)?([A-Za-z0-9_$]+)(?:\s+as\s+([A-Za-z0-9_$]+))?$/)
+      if (!specMatch) {
+        return spec
+      }
+
+      const [, specType = '', imported, local] = specMatch
+      if (imported !== oldName && imported !== 'default') {
+        return spec
+      }
+
+      const targetLocal = local ?? oldName
+      return targetLocal === newName
+        ? `${specType}${newName}`
+        : `${specType}${newName} as ${targetLocal}`
+    })
+}
+
 function rewriteImportStatement(
   statementText: string,
   oldName: string,
   newName: string,
 ): string | null {
   const match = statementText.match(
-    /^import\s+(type\s+)?([\s\S]+?)\s+from\s+(['"])@tiptap\/extension-(?:document|paragraph|text)\3(;?)$/,
+    /^import\s+(?:\/\*[\s\S]*?\*\/\s*)*(type\s+)?([\s\S]+?)\s+from\s+(['"])@tiptap\/extension-(?:document|paragraph|text)\3(;?)$/,
   )
 
   if (!match) {
@@ -33,32 +60,11 @@ function rewriteImportStatement(
   }
 
   const [, typePrefix = '', clauseRaw = '', quote = "'", semicolon = ''] = match
-  const clause = clauseRaw.trim()
+  const clause = stripComments(clauseRaw)
 
   // Named-only import: `import { ... } from '...'` or `import type { ... } from '...'`
   if (clause.startsWith('{') && clause.endsWith('}')) {
-    const inner = clause.slice(1, -1)
-    const specifiers = inner
-      .split(',')
-      .map(item => item.trim())
-      .filter(Boolean)
-      .map(spec => {
-        const specMatch = spec.match(/^(type\s+)?([A-Za-z0-9_$]+)(?:\s+as\s+([A-Za-z0-9_$]+))?$/)
-        if (!specMatch) {
-          return spec
-        }
-
-        const [, specType = '', imported, local] = specMatch
-        if (imported !== oldName && imported !== 'default') {
-          return spec
-        }
-
-        const targetLocal = local ?? oldName
-        return targetLocal === newName
-          ? `${specType}${newName}`
-          : `${specType}${newName} as ${targetLocal}`
-      })
-
+    const specifiers = mapNamedSpecifiers(clause.slice(1, -1), oldName, newName)
     return `import ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}@tiptap/core${quote}${semicolon}`
   }
 
@@ -74,31 +80,29 @@ function rewriteImportStatement(
   ]
 
   if (namedInner) {
-    for (const spec of namedInner
-      .split(',')
-      .map(item => item.trim())
-      .filter(Boolean)) {
-      const specMatch = spec.match(/^(type\s+)?([A-Za-z0-9_$]+)(?:\s+as\s+([A-Za-z0-9_$]+))?$/)
-      if (!specMatch) {
-        specifiers.push(spec)
-        continue
-      }
-
-      const [, specType = '', imported, local] = specMatch
-      if (imported === oldName || imported === 'default') {
-        const targetLocal = local ?? oldName
-        specifiers.push(
-          targetLocal === newName
-            ? `${specType}${newName}`
-            : `${specType}${newName} as ${targetLocal}`,
-        )
-      } else {
-        specifiers.push(spec)
-      }
-    }
+    specifiers.push(...mapNamedSpecifiers(namedInner, oldName, newName))
   }
 
   return `import ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}@tiptap/core${quote}${semicolon}`
+}
+
+function rewriteExportStatement(
+  statementText: string,
+  oldName: string,
+  newName: string,
+): string | null {
+  const match = statementText.match(
+    /^export\s+(?:\/\*[\s\S]*?\*\/\s*)*(type\s+)?\{([\s\S]*)\}\s+from\s+(['"])@tiptap\/extension-(?:document|paragraph|text)\3(;?)$/,
+  )
+
+  if (!match) {
+    return null
+  }
+
+  const [, typePrefix = '', inner = '', quote = "'", semicolon = ''] = match
+  const specifiers = mapNamedSpecifiers(inner, oldName, newName)
+
+  return `export ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}@tiptap/core${quote}${semicolon}`
 }
 
 function migratePackageJson(source: string): string | null {
@@ -165,6 +169,14 @@ const codemod: Codemod<Language> = async root => {
 
   jsRoot.findAll({ rule: { kind: 'import_statement' } }).forEach(node => {
     const text = node.text()
+    const sideEffectMatch = text.match(
+      /^import\s+['"](@tiptap\/extension-(?:document|paragraph|text))['"];?$/,
+    )
+    if (sideEffectMatch) {
+      edits.push(node.replace(''))
+      return
+    }
+
     const sourceMatch = text.match(
       /from\s+['"](@tiptap\/extension-(?:document|paragraph|text))['"]/,
     )
@@ -182,6 +194,54 @@ const codemod: Codemod<Language> = async root => {
     const rewritten = rewriteImportStatement(text, mapping.oldName, mapping.newName)
     if (rewritten && rewritten !== text) {
       edits.push(node.replace(rewritten))
+    } else if (/(?:^import\s+(?:type\s+)?|,\s*)\*\s+as\s+/.test(stripComments(text))) {
+      console.warn(
+        `[tiptap-v4-migration] Namespace import "${text}" cannot be migrated automatically; update it to import ${mapping.newName} from '@tiptap/core'.`,
+      )
+    }
+  })
+
+  jsRoot.findAll({ rule: { kind: 'export_statement' } }).forEach(node => {
+    const text = node.text()
+    const sourceMatch = text.match(
+      /from\s+['"](@tiptap\/extension-(?:document|paragraph|text))['"]/,
+    )
+    const pkgName = sourceMatch?.[1]
+
+    if (!pkgName) {
+      return
+    }
+
+    const mapping = BASE_NODE_PACKAGES.get(pkgName)
+    if (!mapping) {
+      return
+    }
+
+    const rewritten = rewriteExportStatement(text, mapping.oldName, mapping.newName)
+    if (rewritten && rewritten !== text) {
+      edits.push(node.replace(rewritten))
+    } else if (/^export\s+\*/.test(stripComments(text))) {
+      console.warn(
+        `[tiptap-v4-migration] Wildcard re-export "${text}" cannot be migrated automatically; update it to re-export ${mapping.newName} from '@tiptap/core'.`,
+      )
+    }
+  })
+
+  jsRoot.findAll({ rule: { kind: 'call_expression' } }).forEach(node => {
+    const text = node.text()
+    const callMatch = text.match(
+      /^(?:import|require)\s*\(\s*['"](@tiptap\/extension-(?:document|paragraph|text))['"]\s*\)$/,
+    )
+    const pkgName = callMatch?.[1]
+    if (!pkgName) {
+      return
+    }
+
+    const mapping = BASE_NODE_PACKAGES.get(pkgName)
+    if (mapping) {
+      console.warn(
+        `[tiptap-v4-migration] Dynamic/require import "${text}" cannot be migrated automatically; update it to use ${mapping.newName} from '@tiptap/core'.`,
+      )
     }
   })
 

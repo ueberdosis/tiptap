@@ -102,3 +102,49 @@ const of = 4; const half = of / 2; import { TextExtension as Text } from '@tipta
 
   assert.equal(transformVueSource(source), expected)
 })
+
+test('handles complex JS/TS grammar cases cleanly via AST', () => {
+  const source = `<script setup lang="ts">
+import /* base node */ Text from '@tiptap/extension-text'
+import { Paragraph /* base node */ } from '@tiptap/extension-paragraph'
+import '@tiptap/extension-document'
+const half = { valueOf: () => 8 } / 2;
+const nested = \`outer \${\`import Text from '@tiptap/extension-text'\`}\`
+for (const ch of /'/.source) {}
+async function run(xs: string[]) { for await (const x of xs) /'/.test(x) }
+import Document from '@tiptap/extension-document'
+</script>`
+
+  const expected = `<script setup lang="ts">
+import { TextExtension as Text } from '@tiptap/core'
+import { ParagraphExtension as Paragraph } from '@tiptap/core'
+const half = { valueOf: () => 8 } / 2;
+const nested = \`outer \${\`import Text from '@tiptap/extension-text'\`}\`
+for (const ch of /'/.source) {}
+async function run(xs: string[]) { for await (const x of xs) /'/.test(x) }
+import { DocumentExtension as Document } from '@tiptap/core'
+</script>`
+
+  assert.equal(transformVueSource(source), expected)
+})
+
+test('preserves $ replacement patterns, handles re-exports, and cleans CRLF/indented side-effect imports', () => {
+  const source =
+    `<script setup lang="ts">\r\n` +
+    `  import '@tiptap/extension-document'\r\n` +
+    `import Text from '@tiptap/extension-text'\r\n` +
+    `export { Document, default as DefaultDoc } from '@tiptap/extension-document'\r\n` +
+    `const a = str.replace(/x/, "$&")\r\n` +
+    `const b = "$$"\r\n` +
+    `</script>`
+
+  const expected =
+    `<script setup lang="ts">\r\n` +
+    `import { TextExtension as Text } from '@tiptap/core'\r\n` +
+    `export { DocumentExtension as Document, DocumentExtension as DefaultDoc } from '@tiptap/core'\r\n` +
+    `const a = str.replace(/x/, "$&")\r\n` +
+    `const b = "$$"\r\n` +
+    `</script>`
+
+  assert.equal(transformVueSource(source), expected)
+})
