@@ -29,7 +29,7 @@ if (isInTable(editor.state)) {
 
 For the column, take `left` instead of `top` and call `selectColumn({ index: left })`. Both are counted from 0.
 
-When a merged cell in the row spans more rows, they are selected too, and `deleteRow()` then deletes all of them.
+When a merged cell in the row spans more rows, they are selected too, and [`deleteRow()`](../rows-and-columns/add-and-delete.md#delete) then applies to all of them.
 
 To select in a table the cursor is not in, pass `pos` too, as [Drag handle](../rows-and-columns/move-and-duplicate.md#drag-handle) explains.
 

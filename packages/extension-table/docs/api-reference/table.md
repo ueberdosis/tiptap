@@ -17,7 +17,7 @@ import StarterKit from '@tiptap/starter-kit'
 const extensions = [StarterKit, Table, TableRow, TableHeader, TableCell]
 ```
 
-The types named on this page come from the same package. So do `TableOptions`, for the options, and `TableMoveOptions`, for `moveRow()` and `moveColumn()`.
+The types named on this page come from the same package, except `EditorView`, which comes from `@tiptap/pm/view`. The package also exports `TableOptions`, for the options, and `TableMoveOptions`, for `moveRow()` and `moveColumn()`.
 
 ## Options
 
