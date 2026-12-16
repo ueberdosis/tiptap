@@ -144,8 +144,10 @@ function findImportedSpecifier(source, start, limit = source.length) {
 
 function formatNamedImport(specifiers, sourcePath, quote, semicolon, isTypeOnly) {
   const typePrefix = isTypeOnly ? 'type ' : ''
+  const joined = specifiers.join(', ')
+  const closingSpace = joined.endsWith('\n') ? '' : ' '
 
-  return `import ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}${sourcePath}${quote}${semicolon}`
+  return `import ${typePrefix}{ ${joined}${closingSpace}} from ${quote}${sourcePath}${quote}${semicolon}`
 }
 
 function readNamedSpecifiers(source, openBrace) {
@@ -251,6 +253,12 @@ function parseNamedSpecifier(specifier) {
   }
 }
 
+function retainSpecifier(specifier) {
+  const withoutBlockComments = specifier.replace(/\/\*[\s\S]*?\*\//g, '')
+
+  return /\/\/[^\n]*$/.test(withoutBlockComments) ? `${specifier}\n` : specifier
+}
+
 function splitUndoRedoSpecifiers(rawSpecifiers) {
   const remaining = []
   const core = []
@@ -269,7 +277,7 @@ function splitUndoRedoSpecifiers(rawSpecifiers) {
     } else if (importedName === 'UndoRedoOptions') {
       core.push(cleaned)
     } else {
-      remaining.push(specifier)
+      remaining.push(retainSpecifier(specifier))
     }
   }
 
