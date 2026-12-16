@@ -5,6 +5,7 @@ import { AllSelection, Selection, TextSelection, NodeSelection } from 'prosemirr
 import { findAbsolutePositionAfterStructuralChange } from './findAbsolutePositionAfterStructuralChange.js'
 import { isMisresolvedAfterStructuralChange } from './isMisresolvedAfterStructuralChange.js'
 import { relativePositionToAbsolutePosition } from './relativePositionToAbsolutePosition.js'
+import { restoreRelativeBookmark } from './restoreRelativeBookmark.js'
 import type { ProsemirrorBinding } from '../binding/ProsemirrorBinding.js'
 
 const recoverSelectionEndpoint = (
@@ -32,6 +33,8 @@ export const restoreRelativeSelection = (
   binding: ProsemirrorBinding,
   oldDoc?: PModel.Node,
 ) => {
+  if (relSel?.bookmark && restoreRelativeBookmark(tr, relSel.bookmark, binding)) return
+
   if (relSel !== null && relSel.anchor !== null && relSel.head !== null) {
     if (relSel.type === 'all') {
       tr.setSelection(new AllSelection(tr.doc))
@@ -81,12 +84,8 @@ export const restoreRelativeSelection = (
         // A collapsed caret has one endpoint: check it once.
         head = collapsed ? anchor : recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head)
       }
-      if (anchor === null) {
-        anchor = head
-      }
-      if (head === null) {
-        head = anchor
-      }
+      anchor ??= head
+      head ??= anchor
       if (anchor !== null && head !== null) {
         tr.setSelection(TextSelection.between(tr.doc.resolve(anchor), tr.doc.resolve(head)))
       }
