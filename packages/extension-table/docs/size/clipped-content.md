@@ -82,7 +82,7 @@ With `clipToRowHeight` and the table option [`rowResizable`](./heights.md#let-us
 editor.chain().focus().setRowResizeBelowContent(true).run()
 ```
 
-`setRowResizeBelowContent(false)` turns this off for the table. All its rows with an exact height then get a minimum height of the same size, so their content shows again.
+`setRowResizeBelowContent(false)` turns this off again. All rows of the table with an exact height then get a minimum height of the same size, so their content shows again.
 
 ## Style paragraphs in a cell
 

@@ -22,7 +22,7 @@ To move between cells from code, see [Move between cells](../rows-and-columns/ad
 
 ## Select all
 
-Each press of Mod-A selects more: first the content of the cell, then every cell of the table, then the whole document. In an empty cell, the first press selects every cell of the table.
+Each press of Mod-A selects more: first the content of the cell, then every cell of the table, then the table around it if there is one, then the whole document. In an empty cell, the first press selects every cell of the table.
 
 ## Turn a shortcut off
 

@@ -72,12 +72,12 @@ const editor = new Editor({
   extensions: [StarterKit, TableKit],
   editorProps: {
     transformPastedHTML(html) {
+      const pasted = new DOMParser().parseFromString(html, 'text/html')
+
       // Content copied from a Tiptap editor has this attribute and keeps its colors.
-      if (html.includes('data-pm-slice')) {
+      if (pasted.querySelector('[data-pm-slice]')) {
         return html
       }
-
-      const pasted = new DOMParser().parseFromString(html, 'text/html')
 
       pasted.querySelectorAll<HTMLElement>('td, th').forEach(cell => {
         cell.style.removeProperty('background')
@@ -86,7 +86,7 @@ const editor = new Editor({
 
       // Excel keeps cell styles in a stylesheet, not on the cell.
       pasted.querySelectorAll('style').forEach(sheet => {
-        sheet.textContent = sheet.textContent!.replace(/background(-color)?\s*:[^;}]*;?/g, '')
+        sheet.textContent = sheet.textContent!.replace(/background(-color)?\s*:[^;}]*;?/gi, '')
       })
 
       return pasted.documentElement.outerHTML

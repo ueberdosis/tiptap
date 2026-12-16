@@ -61,7 +61,7 @@ The [starter stylesheet](../install.md#complete-example) does not draw the handl
   pointer-events: none;
 }
 
-.tiptap.row-resize-cursor {
+.tiptap.row-resize-cursor:not(.resize-cursor) {
   cursor: row-resize;
 }
 ```
@@ -75,3 +75,5 @@ When the user copies a table to Word, rows with an exact height arrive with a mi
 ```ts
 TableKit.configure({ tableRow: { wordClipboard: true } })
 ```
+
+The option does not work together with a `clipboardSerializer` of your own, because an editor uses only one.

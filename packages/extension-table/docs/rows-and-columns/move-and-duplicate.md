@@ -24,7 +24,7 @@ editor.chain().focus().moveColumn({ from: 0, to: 2 }).run()
 
 The moved row or column is selected afterwards. Rows that share a merged cell move together, and so do columns.
 
-In a table with a header row, a row you move to index 0 becomes the header row, and the old one becomes an ordinary row.
+In a table with a header row, a row you move to index 0 becomes the header row, and the old one becomes an ordinary row that keeps its header cell in a header column.
 
 ## Move the row with the cursor
 
@@ -44,7 +44,7 @@ function moveRowDown() {
 }
 ```
 
-With `select: false`, the cursor stays in its cell, so the user can click again to move the row further. When cells in several rows are selected, only the first of these rows moves, and none when the last row of the table is among them. To move up, pass `to: top - 1`. For a column, use `left`, `right` and `moveColumn()`.
+With `select: false`, the cursor stays in its cell, so the user can click again to move the row further. When cells in several rows are selected, at most the first of these rows moves. Rows that share a merged cell move when the cursor is in that cell. To move up, pass `to: top - 1`. For a column, use `left`, `right` and `moveColumn()`.
 
 ## Duplicate
 
