@@ -14,7 +14,6 @@ const baseNodePackages = new Map([
   ['@tiptap/extension-text', { oldName: 'Text', newName: 'TextExtension' }],
 ])
 
-const scriptPattern = /(<script\b([^>]*)>)([\s\S]*?)(<\/script\s*>)/gi
 const skippedDirectories = new Set(['.git', 'build', 'dist', 'node_modules'])
 
 function getScriptKind(attrs) {
@@ -251,10 +250,53 @@ function transformScriptContent(content, scriptKind, filePath) {
 
 /** Rewrites known Tiptap v4 package imports inside Vue script blocks using TypeScript's AST parser. */
 export function transformVueSource(source, filePath) {
-  return source.replace(scriptPattern, (script, openTag, attrs, content, closeTag) => {
+  const lower = source.toLowerCase()
+  const parts = []
+  let cursor = 0
+
+  while (cursor < source.length) {
+    const openStart = lower.indexOf('<script', cursor)
+    if (openStart === -1) {
+      parts.push(source.slice(cursor))
+      break
+    }
+
+    const afterTag = lower[openStart + 7]
+    if (afterTag && !/[\s/>]/.test(afterTag)) {
+      parts.push(source.slice(cursor, openStart + 7))
+      cursor = openStart + 7
+      continue
+    }
+
+    const openEnd = source.indexOf('>', openStart + 7)
+    if (openEnd === -1) {
+      parts.push(source.slice(cursor))
+      break
+    }
+
+    const closeStart = lower.indexOf('</script', openEnd + 1)
+    if (closeStart === -1) {
+      parts.push(source.slice(cursor))
+      break
+    }
+
+    const closeEnd = source.indexOf('>', closeStart + 8)
+    if (closeEnd === -1) {
+      parts.push(source.slice(cursor))
+      break
+    }
+
+    const attrs = source.slice(openStart + 7, openEnd)
+    const content = source.slice(openEnd + 1, closeStart)
     const transformed = transformScriptContent(content, getScriptKind(attrs), filePath)
-    return transformed === content ? script : `${openTag}${transformed}${closeTag}`
-  })
+
+    parts.push(source.slice(cursor, openEnd + 1))
+    parts.push(transformed)
+    parts.push(source.slice(closeStart, closeEnd + 1))
+    cursor = closeEnd + 1
+  }
+
+  return parts.join('')
 }
 
 async function findVueFiles(directory) {
