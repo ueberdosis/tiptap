@@ -272,6 +272,73 @@ function rewriteBaseNodeImportMatch(match) {
   return rewritten === fullMatch ? null : rewritten
 }
 
+const REGEX_PRECEDING_KEYWORDS = new Set([
+  'return',
+  'throw',
+  'case',
+  'in',
+  'of',
+  'typeof',
+  'void',
+  'delete',
+  'yield',
+  'await',
+  'new',
+  'else',
+  'do',
+])
+
+function readRegexEnd(source, start) {
+  let inCharClass = false
+
+  for (let index = start + 1; index < source.length; index += 1) {
+    const ch = source[index]
+    if (ch === '\\') {
+      index += 1
+      continue
+    }
+
+    if (ch === '[') {
+      inCharClass = true
+      continue
+    }
+
+    if (ch === ']') {
+      inCharClass = false
+      continue
+    }
+
+    if (ch === '\n' || ch === '\r') {
+      return -1
+    }
+
+    if (ch === '/' && !inCharClass) {
+      let flagsEnd = index
+      while (flagsEnd + 1 < source.length && /[a-z]/i.test(source[flagsEnd + 1])) {
+        flagsEnd += 1
+      }
+      return flagsEnd
+    }
+  }
+
+  return -1
+}
+
+function canPrecedeRegex(source, slashIndex) {
+  const before = source.slice(0, slashIndex).trimEnd()
+  if (!before) {
+    return true
+  }
+
+  const lastChar = before.at(-1)
+  if (lastChar && '([{:;,=!?&|^~+-*/%<>'.includes(lastChar)) {
+    return true
+  }
+
+  const wordMatch = before.match(/([A-Za-z_$][\w$]*)$/)
+  return Boolean(wordMatch && REGEX_PRECEDING_KEYWORDS.has(wordMatch[1]))
+}
+
 function replaceBaseNodeImports(source) {
   const edits = []
 
@@ -286,6 +353,14 @@ function replaceBaseNodeImports(source) {
       const commentEnd = source.indexOf('*/', index + 2)
       index = commentEnd === -1 ? source.length : commentEnd + 2
       continue
+    }
+
+    if (source[index] === '/' && canPrecedeRegex(source, index)) {
+      const regexEnd = readRegexEnd(source, index)
+      if (regexEnd !== -1) {
+        index = regexEnd + 1
+        continue
+      }
     }
 
     if (source[index] === "'" || source[index] === '"' || source[index] === '`') {

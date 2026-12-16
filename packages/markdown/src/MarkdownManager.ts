@@ -57,7 +57,7 @@ export class MarkdownManager {
   private indentSize: number
   private baseExtensions: AnyExtension[] = []
   private extensions: AnyExtension[] = []
-  private defaultInjectedNames: Set<string> = new Set()
+  private defaultInjectedTokenNames: Map<string, string> = new Map()
   private includeParagraph: boolean
   /** Set of extension names whose `code` spec property is truthy (nodes and marks). */
   private codeTypes: Set<string> = new Set()
@@ -104,7 +104,13 @@ export class MarkdownManager {
     flattened.forEach(ext => {
       this.registerExtension(ext)
       if (!explicitNames.has(ext.name)) {
-        this.defaultInjectedNames.add(ext.name)
+        const injectedTokenName =
+          (getExtensionField(ext, 'markdownTokenName', {
+            name: ext.name,
+            options: ext.options,
+            storage: ext.storage,
+          }) as ExtendableConfig['markdownTokenName']) || ext.name
+        this.defaultInjectedTokenNames.set(ext.name, injectedTokenName)
       }
     })
   }
@@ -189,16 +195,19 @@ export class MarkdownManager {
       tokenizer,
     }
 
-    const replaceInjectedDefault = this.defaultInjectedNames.delete(name)
+    const injectedTokenName = this.defaultInjectedTokenNames.get(name)
+    if (injectedTokenName !== undefined) {
+      this.defaultInjectedTokenNames.delete(name)
 
-    if (replaceInjectedDefault) {
-      const existingParse = this.registry.get(tokenName)
-      if (existingParse) {
-        const filtered = existingParse.filter(entry => entry.nodeName !== name)
-        if (filtered.length > 0) {
-          this.registry.set(tokenName, filtered)
-        } else {
-          this.registry.delete(tokenName)
+      for (const targetTokenName of new Set([injectedTokenName, tokenName])) {
+        const existingParse = this.registry.get(targetTokenName)
+        if (existingParse) {
+          const filtered = existingParse.filter(entry => entry.nodeName !== name)
+          if (filtered.length > 0) {
+            this.registry.set(targetTokenName, filtered)
+          } else {
+            this.registry.delete(targetTokenName)
+          }
         }
       }
 

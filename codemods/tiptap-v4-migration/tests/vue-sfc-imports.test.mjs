@@ -71,12 +71,14 @@ import { TextStyle } from '@tiptap/extension-text-style'
 
 test('migrates same-line semicolon-separated and default-as base node imports in Vue script blocks', () => {
   const source = `<script setup lang="ts">
+const apostrophe = /'/;
 import Document from '@tiptap/extension-document'; import { default as Text } from '@tiptap/extension-text'
 const example = "; import Text from '@tiptap/extension-text'"
 // import Document from '@tiptap/extension-document'
 </script>`
 
   const expected = `<script setup lang="ts">
+const apostrophe = /'/;
 import { DocumentExtension as Document } from '@tiptap/core'; import { TextExtension as Text } from '@tiptap/core'
 const example = "; import Text from '@tiptap/extension-text'"
 // import Document from '@tiptap/extension-document'

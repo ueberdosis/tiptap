@@ -1072,5 +1072,23 @@ Some text with [@ id="user" label="User"].
         }),
       ).toBe('<p>Hello</p>')
     })
+
+    it('clears the original injected token when a post-construction override uses a custom markdownTokenName', () => {
+      const manager = new MarkdownManager({ extensions: [] })
+      const CustomParagraph = Node.create({
+        name: 'paragraph',
+        markdownTokenName: 'custom_paragraph',
+        renderMarkdown: (node, h) => `[p]${h.renderChildren(node.content || [])}[/p]`,
+      })
+
+      manager.registerExtension(CustomParagraph)
+
+      expect(
+        manager.serialize({
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],
+        }),
+      ).toBe('[p]Hello[/p]')
+    })
   })
 })
