@@ -1,5 +1,6 @@
 ---
 description: Merge selected table cells into one, and split a merged cell again.
+keywords: [colspan, rowspan]
 ---
 
 # Merge and split cells

@@ -1,5 +1,6 @@
 ---
 description: Align the text of table cells, place it at the top, middle or bottom, and give cells a background color.
+keywords: [shading]
 ---
 
 # Cell attributes
