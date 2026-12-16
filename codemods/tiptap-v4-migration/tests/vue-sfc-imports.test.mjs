@@ -53,7 +53,7 @@ import { UndoRedo, type UndoRedoOptions } from '@tiptap/extensions/undo-redo'
 import { Dropcursor, UndoRedo as MyUndoRedo } from "@tiptap/extensions";
 import { UndoRedo as UndoRedoExtension } from '@tiptap/extensions'
 import { /* history */ UndoRedo } from '@tiptap/extensions'
-import { UndoRedo as $history } from '@tiptap/extensions'
+import { /* a, b */ UndoRedo /* } */ as $history } from '@tiptap/extensions'
 import type { DropcursorOptions, UndoRedoOptions as Opts } from '@tiptap/extensions'
 import { Gapcursor } from '@tiptap/extensions'
 </script>`

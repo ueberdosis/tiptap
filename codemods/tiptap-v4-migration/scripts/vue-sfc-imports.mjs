@@ -148,6 +148,43 @@ function formatNamedImport(specifiers, sourcePath, quote, semicolon, isTypeOnly)
   return `import ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}${sourcePath}${quote}${semicolon}`
 }
 
+function readNamedSpecifiers(source, openBrace) {
+  const rawSpecifiers = []
+  let index = skipTrivia(source, openBrace + 1)
+  let partStart = index
+
+  while (index < source.length) {
+    const next = skipTrivia(source, index)
+
+    if (next !== index) {
+      index = next
+      continue
+    }
+
+    const character = source[index]
+
+    if (character === ',' || character === '}') {
+      const part = source.slice(partStart, index).trim()
+
+      if (part) {
+        rawSpecifiers.push(part)
+      }
+
+      if (character === '}') {
+        return { closeBrace: index, rawSpecifiers }
+      }
+
+      index = skipTrivia(source, index + 1)
+      partStart = index
+      continue
+    }
+
+    index += 1
+  }
+
+  return null
+}
+
 function readImportClause(source, afterImport) {
   let index = skipTrivia(source, afterImport)
   let isTypeOnly = false
@@ -165,21 +202,9 @@ function readImportClause(source, afterImport) {
     return null
   }
 
-  const closeBrace = source.indexOf('}', index + 1)
+  const parsed = readNamedSpecifiers(source, index)
 
-  if (closeBrace === -1) {
-    return null
-  }
-
-  return {
-    isTypeOnly,
-    closeBrace,
-    rawSpecifiers: source
-      .slice(index + 1, closeBrace)
-      .split(',')
-      .map(part => part.trim())
-      .filter(Boolean),
-  }
+  return parsed ? { isTypeOnly, ...parsed } : null
 }
 
 function readFromSource(source, afterBrace) {
