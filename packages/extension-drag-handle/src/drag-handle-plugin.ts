@@ -98,6 +98,7 @@ export const DragHandlePlugin = ({
   dragImageProperties,
 }: DragHandlePluginProps) => {
   const wrapper = document.createElement('div')
+  let owner: EditorView | null = null
   let locked = false
   let currentNode: PMNode | null = null
   let currentNodePos = -1
@@ -218,7 +219,7 @@ export const DragHandlePlugin = ({
   }
 
   function onDrop(e: DragEvent) {
-    if (!e.target || !editor.view.dom.contains(e.target as HTMLElement)) {
+    if (!editor.isMounted || !e.target || !editor.view.dom.contains(e.target as HTMLElement)) {
       return
     }
 
@@ -347,6 +348,7 @@ export const DragHandlePlugin = ({
       },
 
       view: view => {
+        owner = view
         element.draggable = true
         element.style.pointerEvents = 'auto'
         element.dataset.dragging = 'false'
@@ -367,7 +369,7 @@ export const DragHandlePlugin = ({
 
         return {
           update(_, oldState) {
-            if (!element) {
+            if (owner !== view) {
               return
             }
 
@@ -420,13 +422,15 @@ export const DragHandlePlugin = ({
             repositionDragHandle(domNode as Element)
           },
 
-          // TODO: Kills even on hot reload
           destroy() {
-            cleanup()
-
-            if (element) {
-              removeNode(wrapper)
+            // A replacement view can take over the handle before this view is destroyed.
+            if (owner !== view) {
+              return
             }
+
+            owner = null
+            cleanup()
+            removeNode(wrapper)
           },
         }
       },

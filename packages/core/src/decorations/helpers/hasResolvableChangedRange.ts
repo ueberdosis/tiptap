@@ -1,6 +1,6 @@
 import type { Step } from '@tiptap/pm/transform'
 
-import { isAttrStep } from './isAttrStep.js'
+import { isAttrStep } from '../../helpers/isAttrStep.js'
 
 /**
  * Check if a step has a resolvable changed range.

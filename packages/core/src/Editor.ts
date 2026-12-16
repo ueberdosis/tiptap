@@ -189,7 +189,7 @@ export class Editor extends EventEmitter<EditorEvents> {
       throw new Error('[tiptap error]: A destroyed editor cannot be mounted.')
     }
 
-    if (this.isMounted && this.options.element === el) {
+    if (this.isMounted && !this.isExternalView && this.options.element === el) {
       return
     }
 
@@ -205,7 +205,17 @@ export class Editor extends EventEmitter<EditorEvents> {
   }
 
   /**
-   * Subscribe to view synchronization events for external views.
+   * Subscribe to changes that an external view needs to render.
+   * @param listener Refresh the view props and state. Rebuild node views on `'nodeViews'`.
+   * @returns A function that removes the listener.
+   * @example
+   * const unsubscribe = editor.subscribeViewSync(reason => {
+   *   if (reason === 'nodeViews') {
+   *     view.setProps({ nodeViews: editor.extensionManager.nodeViews })
+   *   } else if (view.state !== editor.state) {
+   *     view.updateState(editor.state)
+   *   }
+   * })
    */
   public subscribeViewSync(listener: (reason?: 'nodeViews') => void): () => void {
     this.viewSyncListeners.add(listener)
@@ -220,7 +230,9 @@ export class Editor extends EventEmitter<EditorEvents> {
   }
 
   /**
-   * Configure extension plugins on the current editor state if not already applied.
+   * Configure extension plugins once before creating an external view.
+   * @returns The state to pass to the view. Keep its plugins when adding your own.
+   * @example const state = editor.configurePlugins()
    */
   public configurePlugins(): EditorState {
     if (!this.hasConfiguredPlugins) {
@@ -289,7 +301,21 @@ export class Editor extends EventEmitter<EditorEvents> {
   }
 
   /**
-   * Attach an externally managed ProseMirror EditorView (such as React ProseMirror).
+   * Attach a view created and managed by your integration.
+   * Supply the configured state, dispatch callback and view props when creating the view.
+   * Use `subscribeViewSync` to keep them in sync.
+   * @param view A view that retains all plugins from `configurePlugins()`.
+   * @throws If the editor is destroyed or the view lacks configured plugins.
+   * @example
+   * const view = new EditorView(document.body, {
+   *   state: editor.configurePlugins(),
+   *   dispatchTransaction: editor.getDispatchTransaction(),
+   *   attributes: editor.getEditorViewAttributes(),
+   *   transformPastedHTML: editor.getTransformPastedHTML(),
+   *   nodeViews: editor.extensionManager.nodeViews,
+   *   markViews: editor.extensionManager.markViews,
+   * })
+   * editor.attachView(view)
    */
   public attachView(view: EditorView): void {
     if (this.isDestroyed) {
@@ -300,11 +326,17 @@ export class Editor extends EventEmitter<EditorEvents> {
       return
     }
 
+    const plugins = new Set(view.state.plugins)
+    if (this.configurePlugins().plugins.some(plugin => !plugins.has(plugin))) {
+      throw new Error(
+        '[tiptap error]: Create the external view with the state from editor.configurePlugins().',
+      )
+    }
+
     if (this.editorView) {
       this.unmount()
     }
 
-    this.configurePlugins()
     this.editorView = view
     this.isExternalView = true
     this.editorState = view.state
@@ -323,7 +355,11 @@ export class Editor extends EventEmitter<EditorEvents> {
   }
 
   /**
-   * Detach an externally managed ProseMirror EditorView without destroying it or the editor.
+   * Detach the view without destroying it. Its owner is responsible for cleanup.
+   * @param view Only detach if this view is still attached.
+   * @example
+   * editor.detachView(view)
+   * view.destroy()
    */
   public detachView(view?: EditorView): void {
     if (!this.editorView || (view && this.editorView !== view)) {
@@ -742,9 +778,8 @@ export class Editor extends EventEmitter<EditorEvents> {
   }
 
   /**
-   * Returns the attributes for the editor element.
-   * Merges the default `role="textbox"` with the attributes from `editorProps`,
-   * so the role is kept no matter when the props are applied.
+   * @returns The view attributes or attribute function with the default textbox role.
+   * @example view.setProps({ attributes: editor.getEditorViewAttributes() })
    */
   public getEditorViewAttributes(): NonNullable<DirectEditorProps['attributes']> {
     const attributes = this.options.editorProps?.attributes
@@ -763,7 +798,8 @@ export class Editor extends EventEmitter<EditorEvents> {
   }
 
   /**
-   * Returns the composed transaction dispatcher including extension middleware.
+   * @returns The transaction dispatcher with extension middleware when enabled.
+   * @example view.setProps({ dispatchTransaction: editor.getDispatchTransaction() })
    */
   public getDispatchTransaction(): (tr: Transaction) => void {
     const { editorProps, enableExtensionDispatchTransaction } = this.options
@@ -776,7 +812,8 @@ export class Editor extends EventEmitter<EditorEvents> {
   }
 
   /**
-   * Returns the composed transformPastedHTML function from extensions and editorProps.
+   * @returns The paste handler that applies the HTML transforms from extensions and editor props.
+   * @example view.setProps({ transformPastedHTML: editor.getTransformPastedHTML() })
    */
   public getTransformPastedHTML(): (html: string, view?: EditorView) => string {
     const baseTransformPastedHTML = (this.options.editorProps as DirectEditorProps)

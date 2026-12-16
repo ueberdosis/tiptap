@@ -21,6 +21,37 @@ afterEach(() => {
 })
 
 describe('Editor external view lifecycle', () => {
+  it('rejects a view without the configured plugins before replacing the current view', () => {
+    const host = document.createElement('div')
+    const editor = new Editor({ element: host, extensions: [Doc, Paragraph, Text] })
+    const original = editor.view
+    const external = new EditorView(null, { state: EditorState.create({ schema: editor.schema }) })
+
+    expect(() => editor.attachView(external)).toThrow('configurePlugins')
+    expect(editor.view).toBe(original)
+    expect(original.isDestroyed).toBe(false)
+
+    external.destroy()
+    editor.destroy()
+  })
+
+  it('remounts the configured plugins at the original host after attaching an external view', () => {
+    const host = document.createElement('div')
+    const editor = new Editor({ element: host, extensions: [Doc, Paragraph, Text] })
+    const state = editor.configurePlugins()
+    const external = new EditorView(null, { state })
+
+    editor.attachView(external)
+    editor.mount(host)
+
+    expect(editor.view.dom.parentElement).toBe(host)
+    expect(editor.state.plugins).toEqual(state.plugins)
+    expect(external.isDestroyed).toBe(false)
+
+    external.destroy()
+    editor.destroy()
+  })
+
   it('attaches and detaches an external view without destroying it and notifies viewSync', () => {
     const editor = new Editor({
       element: null,
