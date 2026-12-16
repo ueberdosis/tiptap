@@ -51,8 +51,9 @@ function rewriteImportStatement(
   oldName: string,
   newName: string,
 ): string | null {
-  const match = statementText.match(
-    /^import\s+(?:\/\*[\s\S]*?\*\/\s*)*(type\s+)?([\s\S]+?)\s+from\s+(['"])@tiptap\/extension-(?:document|paragraph|text)\3(;?)$/,
+  const cleaned = stripComments(statementText)
+  const match = cleaned.match(
+    /^import\s+(type\s+)?([\s\S]+?)\s+from\s+(['"])@tiptap\/extension-(?:document|paragraph|text)\3(;?)$/,
   )
 
   if (!match) {
@@ -91,8 +92,9 @@ function rewriteExportStatement(
   oldName: string,
   newName: string,
 ): string | null {
-  const match = statementText.match(
-    /^export\s+(?:\/\*[\s\S]*?\*\/\s*)*(type\s+)?\{([\s\S]*)\}\s+from\s+(['"])@tiptap\/extension-(?:document|paragraph|text)\3(;?)$/,
+  const cleaned = stripComments(statementText)
+  const match = cleaned.match(
+    /^export\s+(type\s+)?\{([\s\S]*)\}\s+from\s+(['"])@tiptap\/extension-(?:document|paragraph|text)\3(;?)$/,
   )
 
   if (!match) {

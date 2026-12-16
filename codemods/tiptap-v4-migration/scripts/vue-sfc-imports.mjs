@@ -14,7 +14,7 @@ const baseNodePackages = new Map([
   ['@tiptap/extension-text', { oldName: 'Text', newName: 'TextExtension' }],
 ])
 
-const scriptPattern = /(<script\b([^>]*)>)([\s\S]*?)(<\/script>)/gi
+const scriptPattern = /(<script\b([^>]*)>)([\s\S]*?)(<\/script\s*>)/gi
 const skippedDirectories = new Set(['.git', 'build', 'dist', 'node_modules'])
 
 function getScriptKind(attrs) {
