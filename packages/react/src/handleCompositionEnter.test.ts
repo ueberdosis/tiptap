@@ -4,12 +4,13 @@ import Bold from '@tiptap/extension-bold'
 import CodeBlock from '@tiptap/extension-code-block'
 import Document from '@tiptap/extension-document'
 import HardBreak from '@tiptap/extension-hard-break'
+import Link from '@tiptap/extension-link'
 import Heading from '@tiptap/extension-heading'
 import { BulletList, ListItem } from '@tiptap/extension-list'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
-import { Plugin } from '@tiptap/pm/state'
+import { Plugin, TextSelection } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -82,6 +83,16 @@ const remove = (from: number, to: number) => (editor: Editor) =>
 const replace = (from: number, to: number, text: string) => (editor: Editor) =>
   editor.view.dispatch(editor.state.tr.insertText(text, from, to))
 
+const split = (position: number) => (editor: Editor) =>
+  editor.view.dispatch(editor.state.tr.split(position))
+
+// Collaboration applies remote changes this way and then restores the selection
+const replaceDocument = ({ view, state }: Editor) => {
+  const tr = state.tr.replace(0, state.doc.content.size, state.doc.slice(0))
+
+  view.dispatch(tr.setSelection(TextSelection.create(tr.doc, state.selection.from)))
+}
+
 const nextTask = () => new Promise(resolve => setTimeout(resolve))
 
 describe('Android Enter inside a composition', () => {
@@ -107,7 +118,7 @@ describe('Android Enter inside a composition', () => {
   }
 
   function dispatchComposition(type: string, data: string, dom: HTMLElement = editor.view.dom) {
-    const event = new CompositionEvent(type)
+    const event = new CompositionEvent(type, { bubbles: true })
 
     // happy-dom ignores `data` in the constructor
     Object.defineProperty(event, 'data', { value: data })
@@ -115,7 +126,11 @@ describe('Android Enter inside a composition', () => {
   }
 
   function dispatchBeforeInput(data: string, word: string) {
-    const event = new InputEvent('beforeinput', { inputType: 'insertCompositionText', data })
+    const event = new InputEvent('beforeinput', {
+      inputType: 'insertCompositionText',
+      data,
+      bubbles: true,
+    })
     const caret = editor.state.selection.from
     const start = editor.view.domAtPos(caret - word.length, 1)
     const end = editor.view.domAtPos(caret, -1)
@@ -166,6 +181,23 @@ describe('Android Enter inside a composition', () => {
     splitNatively(selection, word, text)
     dom.dispatchEvent(new InputEvent('input', { inputType: 'insertCompositionText', data: text }))
     flushDOMChanges(editor.view)
+  }
+
+  // Types once the composition starts, with ProseMirror's read of the change still scheduled
+  function typeWithScheduledRead(text: string) {
+    const { dom, domObserver } = editor.view as typeof editor.view & {
+      domObserver: { flushSoon: () => void }
+    }
+
+    const type = () => {
+      const node = document.createTextNode(text)
+
+      domObserver.flushSoon()
+      dom.querySelector(CONTENT)?.replaceChildren(node)
+      getSelection()?.collapse(node, text.length)
+    }
+
+    dom.addEventListener('compositionstart', type, { once: true })
   }
 
   function startComposition(word: string) {
@@ -236,6 +268,7 @@ describe('Android Enter inside a composition', () => {
     editor?.destroy()
     document.body.replaceChildren()
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
   })
 
   describe('without other changes', () => {
@@ -393,6 +426,7 @@ describe('Android Enter inside a composition', () => {
       ['with a longer word', '<p>I can rest</p>', 6, 'can', "can't", 10],
       ['at the end of a paragraph', '<p>I taht</p>', 7, 'taht', 'that', 9],
       ['with a longer word at the end', '<p>I can</p>', 6, 'can', "can't", 10],
+      ['with swapped letters', '<p>I teh rest</p>', 6, 'teh', 'the', 8],
     ])('writes the correction %s', async (_label, content, position, word, correction, caret) => {
       const [before, after] = content.split(word)
 
@@ -400,6 +434,66 @@ describe('Android Enter inside a composition', () => {
       await pressEnter(word, { correction })
 
       expectEditor(`${before}${correction}</p><p>${after}`, caret)
+    })
+
+    it.each([
+      [
+        'changes the first letter',
+        'h<strong>ello</strong>',
+        'hello',
+        'Hello',
+        'H<strong>ello</strong>',
+      ],
+      [
+        'changes a formatted letter',
+        '<strong>hell</strong>o',
+        'hello',
+        'Hello',
+        '<strong>Hell</strong>o',
+      ],
+      [
+        'adds a letter inside the word',
+        '<strong>ad</strong>ress',
+        'adress',
+        'address',
+        '<strong>add</strong>ress',
+      ],
+      [
+        'adds a letter at the start',
+        '<strong>n</strong>other',
+        'nother',
+        'another',
+        '<strong>an</strong>other',
+      ],
+      ['changes a surrogate pair', 'a<strong>𐐨</strong>p', 'a𐐨p', 'a𐐩p', 'a<strong>𐐩</strong>p'],
+      ['adds a surrogate pair', 'x<strong>𐐨</strong>', 'x𐐨', 'x𐐩𐐨', 'x𐐩<strong>𐐨</strong>'],
+    ])(
+      'keeps the formatting of the other letters when the keyboard %s',
+      async (_label, content, word, correction, expected) => {
+        createEditor(`<p>I ${content} rest</p>`, 3 + word.length)
+        await pressEnter(word, { correction })
+
+        expectEditor(`<p>I ${expected}</p><p> rest</p>`, editor.state.doc.child(0).nodeSize + 1)
+      },
+    )
+
+    it('leaves letters added at the end of a word outside a link', async () => {
+      const link =
+        '<a target="_blank" rel="noopener noreferrer nofollow" href="https://tiptap.dev">'
+
+      createEditor(`<p>I ${link}can</a> rest</p>`, 6, ReactParagraph, [
+        Link.configure({ autolink: false }),
+      ])
+      await pressEnter('can', { correction: "can't" })
+
+      expectEditor(`<p>I ${link}can</a>'t</p><p> rest</p>`, 10)
+    })
+
+    it('gives a correction of an empty word the formatting at the caret', async () => {
+      createEditor('<p>I <strong>rest</strong></p>', 3)
+      await pressEnter('', { correction: 'a' })
+
+      expectEditor('<p>I a</p><p><strong>rest</strong></p>', 6)
     })
 
     it('undoes the correction and the split in one step', async () => {
@@ -431,6 +525,14 @@ describe('Android Enter inside a composition', () => {
       ['formats the composed word', bold(1, 6), '<p><strong>Hello</strong></p><p> rest</p>'],
       ['rewrites the composed word', replace(1, 6, 'Hi'), '<p>Hi</p><p> rest</p>'],
       ['adds text to the composed word', insert(6, 'X'), '<p>HelloX</p><p> rest</p>'],
+      ['deletes the composed word', remove(1, 6), '<p></p><p> rest</p>'],
+      [
+        'adds a hard break at the caret',
+        current => current.commands.setHardBreak(),
+        '<p>Hello<br></p><p> rest</p>',
+      ],
+      ['splits the text after the caret', split(9), '<p>Hello</p><p> re</p><p>st</p>'],
+      ['replaces the whole document', replaceDocument, '<p>Hello</p><p> rest</p>'],
     ])('keeps a change that %s', async (_label, change, expected) => {
       createEditor('<p>Hello rest</p>', 6)
       await pressEnter('Hello', { [moment]: change })
@@ -483,11 +585,46 @@ describe('Android Enter inside a composition', () => {
       expectEditor('<p><strong>a</strong>b<strong>c</strong></p><p> x abc</p>', 6)
     })
 
-    it('keeps the text after the caret when another paragraph changes', async () => {
-      createEditor('<p>Other</p><p>Second line of text here</p>', 19)
-      await pressEnter('line', { [moment]: insert(6, '!') })
+    it.each([
+      ['changes', insert(6, '!'), '<p>Other!</p>', 22],
+      ['splits', split(4), '<p>Oth</p><p>er</p>', 23],
+    ])(
+      'keeps the text after the caret when another paragraph %s',
+      async (_label, change, other, caret) => {
+        createEditor('<p>Other</p><p>Second line of text here</p>', 19)
+        await pressEnter('line', { [moment]: change })
 
-      expectEditor('<p>Other!</p><p>Second line</p><p> of text here</p>', 22)
+        expectEditor(`${other}<p>Second line</p><p> of text here</p>`, caret)
+      },
+    )
+
+    it('splits at the start of a paragraph when another paragraph splits', async () => {
+      createEditor('<p>Other</p><p>Hello</p>', 8)
+      await pressEnter('', { [moment]: split(4) })
+
+      expectEditor('<p>Oth</p><p>er</p><p></p><p>Hello</p>', 12)
+    })
+
+    it('does not split twice at the end of a paragraph', async () => {
+      createEditor('<p>Hello</p>', 6)
+      await pressEnter('Hello', { [moment]: (current: Editor) => current.commands.splitBlock() })
+
+      expectEditor('<p>Hello</p><p></p>', 8)
+    })
+
+    it('leaves a split that is already in the document alone', async () => {
+      createEditor('<p>Second line of text here</p>', 12)
+      await pressEnter('line', { [moment]: (current: Editor) => current.commands.splitBlock() })
+
+      expectEditor('<p>Second line</p><p> of text here</p>', 14)
+    })
+
+    it('does not split twice when the first letter of a paragraph is not read yet', async () => {
+      createEditor('<p></p>', 1)
+      typeWithScheduledRead('I')
+      await pressEnter('I', { [moment]: (current: Editor) => current.commands.splitBlock() })
+
+      expectEditor('<p>I</p><p></p>', 4)
     })
 
     it('splits at the caret when another change moves it', async () => {
@@ -527,6 +664,37 @@ describe('Android Enter inside a composition', () => {
       await nextTask()
 
       expectEditor('<p>Hello</p><p> rest</p>', 8)
+    })
+
+    it.each([
+      ['compositionupdate', false],
+      ['beforeinput', true],
+    ])(
+      'keeps the browser from splitting when a later listener of the last event, %s, focuses the editor',
+      async (type, updatesFirst) => {
+        createEditor('<p>Hello rest</p>', 6)
+        editor.view.dom.addEventListener(type, () => editor.view.focus())
+        await pressEnter('Hello', { updatesFirst })
+
+        expectEditor('<p>Hello</p><p> rest</p>', 8)
+      },
+    )
+
+    it('removes its window listener when the editor is destroyed', () => {
+      const addListener = vi.spyOn(window, 'addEventListener')
+      const removeListener = vi.spyOn(window, 'removeEventListener')
+
+      createEditor('<p>Hello</p>', 6)
+
+      const [, listener] =
+        addListener.mock.calls.find(
+          ([type, , options]) => type === 'beforeinput' && options === true,
+        ) ?? []
+
+      editor.destroy()
+
+      expect(listener).toBeTypeOf('function')
+      expect(removeListener).toHaveBeenCalledWith('beforeinput', listener, true)
     })
 
     it('does not split an editor that becomes read-only', async () => {

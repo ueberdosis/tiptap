@@ -12,10 +12,18 @@ export function createMobileEnterPlugin(editor: Editor): Plugin {
 
   return new Plugin({
     key: mobileEnterPluginKey,
-    view: () => {
+    view: view => {
+      const { defaultView } = view.dom.ownerDocument
+
+      // Capture on the window to read the caret before the editor's listeners
+      defaultView?.addEventListener('beforeinput', compositionEnter.saveCaret, true)
       compositionEnter.hideSelection()
 
-      return { update: compositionEnter.hideSelection }
+      return {
+        update: compositionEnter.hideSelection,
+        destroy: () =>
+          defaultView?.removeEventListener('beforeinput', compositionEnter.saveCaret, true),
+      }
     },
     props: {
       handleDOMEvents: {
