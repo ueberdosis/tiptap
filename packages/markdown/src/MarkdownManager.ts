@@ -14,6 +14,7 @@ import {
   callOrReturn,
   decodeHtmlEntities,
   encodeHtmlEntities,
+  flattenExtensions,
   generateJSON,
   getExtensionField,
   getSchema,
@@ -56,6 +57,7 @@ export class MarkdownManager {
   private indentSize: number
   private baseExtensions: AnyExtension[] = []
   private extensions: AnyExtension[] = []
+  private defaultInjectedNames: Set<string> = new Set()
   private includeParagraph: boolean
   /** Set of extension names whose `code` spec property is truthy (nodes and marks). */
   private codeTypes: Set<string> = new Set()
@@ -98,10 +100,16 @@ export class MarkdownManager {
     // serializer relies on to nest higher-priority marks like link outermost.
     if (options?.extensions) {
       this.baseExtensions = options.extensions
+      const explicitNames = new Set(flattenExtensions(options.extensions).map(ext => ext.name))
       const flattened = resolveExtensions(options.extensions, {
         includeParagraph: this.includeParagraph,
       })
-      flattened.forEach(ext => this.registerExtension(ext))
+      flattened.forEach(ext => {
+        this.registerExtension(ext)
+        if (!explicitNames.has(ext.name)) {
+          this.defaultInjectedNames.add(ext.name)
+        }
+      })
     }
   }
 
@@ -185,16 +193,22 @@ export class MarkdownManager {
       tokenizer,
     }
 
+    const replaceInjectedDefault = this.defaultInjectedNames.delete(name)
+
     // Add to parse registry using parseName
     if (tokenName && parseMarkdown) {
-      const parseExisting = this.registry.get(tokenName) || []
+      const parseExisting = (this.registry.get(tokenName) || []).filter(
+        entry => !replaceInjectedDefault || entry.nodeName !== name,
+      )
       parseExisting.push(spec)
       this.registry.set(tokenName, parseExisting)
     }
 
     // Add to render registry using renderName (node type)
     if (renderMarkdown) {
-      const renderExisting = this.nodeTypeRegistry.get(name) || []
+      const renderExisting = (this.nodeTypeRegistry.get(name) || []).filter(
+        entry => !replaceInjectedDefault || entry.nodeName !== name,
+      )
       renderExisting.push(spec)
       this.nodeTypeRegistry.set(name, renderExisting)
     }

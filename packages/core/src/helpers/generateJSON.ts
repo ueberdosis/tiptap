@@ -11,6 +11,10 @@ import type { ResolveExtensionsOptions } from './resolveExtensions.js'
  * @param extensions The extensions to use for the schema
  * @param options Extension resolution options
  * @returns The generated JSONContent
+ * @example
+ * const json = generateJSON('Hello', [DocumentExtension.extend({ content: 'inline*' })], {
+ *   includeParagraph: false,
+ * })
  */
 export function generateJSON(
   html: string,

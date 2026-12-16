@@ -137,4 +137,22 @@ describe('resolveExtensions base node fallbacks', () => {
 
     expect(editor.getHTML()).toBe('<p class="core-paragraph">Styled</p>')
   })
+
+  it('omits DocumentExtension fallback when schemaSpec declares a custom topNode', () => {
+    const Root = Node.create({ name: 'root' })
+    const editor = createEditor({
+      extensions: [Root, ParagraphExtension, TextExtension],
+      schemaSpec: {
+        topNode: 'root',
+        nodes: {
+          root: { content: 'block+' },
+          paragraph: { group: 'block', content: 'inline*' },
+          text: { group: 'inline' },
+        },
+      },
+    })
+
+    expect(editor.schema.topNodeType.name).toBe('root')
+    expect(editor.schema.nodes.doc).toBeUndefined()
+  })
 })

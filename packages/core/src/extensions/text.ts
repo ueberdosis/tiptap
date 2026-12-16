@@ -3,6 +3,8 @@ import { Node } from '../Node.js'
 /**
  * This extension allows you to create text nodes.
  * @see https://www.tiptap.dev/api/nodes/text
+ * @example
+ * const CustomText = TextExtension.extend({ renderMarkdown: node => node.text || '' })
  */
 export const TextExtension = Node.create({
   name: 'text',

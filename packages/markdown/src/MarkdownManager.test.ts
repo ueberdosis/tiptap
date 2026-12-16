@@ -1016,10 +1016,28 @@ Some text with [@ id="user" label="User"].
     it('omits Paragraph when includeParagraph is false', () => {
       const manager = new MarkdownManager({ extensions: [], includeParagraph: false })
 
-      expect(manager.serialize({
-        type: 'doc',
-        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello world' }] }],
-      })).toBe('')
+      expect(
+        manager.serialize({
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello world' }] }],
+        }),
+      ).toBe('')
+    })
+
+    it('allows post-construction registerExtension to override injected base node renderers', () => {
+      const manager = new MarkdownManager({ extensions: [] })
+      const CustomDoc = DocumentExtension.extend({
+        renderMarkdown: (node, h) => `[doc]${h.renderChildren(node.content || [])}[/doc]`,
+      })
+
+      manager.registerExtension(CustomDoc)
+
+      expect(
+        manager.serialize({
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],
+        }),
+      ).toBe('[doc]Hello[/doc]')
     })
   })
 })

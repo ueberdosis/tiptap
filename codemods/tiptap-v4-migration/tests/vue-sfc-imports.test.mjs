@@ -68,3 +68,15 @@ import { TextStyle } from '@tiptap/extension-text-style'
 
   assert.equal(transformVueSource(source), expected)
 })
+
+test('migrates same-line semicolon-separated and default-as base node imports in Vue script blocks', () => {
+  const source = `<script setup lang="ts">
+import Document from '@tiptap/extension-document'; import { default as Text } from '@tiptap/extension-text'
+</script>`
+
+  const expected = `<script setup lang="ts">
+import { DocumentExtension as Document } from '@tiptap/core'; import { TextExtension as Text } from '@tiptap/core'
+</script>`
+
+  assert.equal(transformVueSource(source), expected)
+})

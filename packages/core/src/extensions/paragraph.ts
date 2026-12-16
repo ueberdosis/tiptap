@@ -28,6 +28,8 @@ const NBSP_CHAR = '\u00A0'
 /**
  * This extension allows you to create paragraphs.
  * @see https://www.tiptap.dev/api/nodes/paragraph
+ * @example
+ * const CustomParagraph = ParagraphExtension.configure({ HTMLAttributes: { class: 'my-paragraph' } })
  */
 export const ParagraphExtension = Node.create<ParagraphOptions>({
   name: 'paragraph',

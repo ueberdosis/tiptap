@@ -14,7 +14,7 @@ const baseNodePackages = new Map([
 ])
 
 const baseNodeImportPattern =
-  /^[ \t]*import\s+(type\s+)?(\{[^}]*\}|[A-Za-z0-9_$]+(?:\s*,\s*\{[^}]*\})?)\s+from\s+(['"])(@tiptap\/extension-(?:document|paragraph|text))\3(;?)/gm
+  /(?<=^|;)[ \t]*import\s+(type\s+)?(\{[^}]*\}|[A-Za-z0-9_$]+(?:\s*,\s*\{[^}]*\})?)\s+from\s+(['"])(@tiptap\/extension-(?:document|paragraph|text))\3(;?)/gm
 
 const scriptPattern = /<script\b[^>]*>([\s\S]*?)<\/script>/gi
 const skippedDirectories = new Set(['.git', 'build', 'dist', 'node_modules'])
@@ -231,7 +231,7 @@ function replaceBaseNodeImports(source) {
             const specMatch = spec.match(
               /^(type\s+)?([A-Za-z0-9_$]+)(?:\s+as\s+([A-Za-z0-9_$]+))?$/,
             )
-            if (!specMatch || specMatch[2] !== oldName) {
+            if (!specMatch || (specMatch[2] !== oldName && specMatch[2] !== 'default')) {
               return spec
             }
 
@@ -259,7 +259,7 @@ function replaceBaseNodeImports(source) {
           .map(item => item.trim())
           .filter(Boolean)) {
           const specMatch = spec.match(/^(type\s+)?([A-Za-z0-9_$]+)(?:\s+as\s+([A-Za-z0-9_$]+))?$/)
-          if (specMatch && specMatch[2] === oldName) {
+          if (specMatch && (specMatch[2] === oldName || specMatch[2] === 'default')) {
             const [, specType = '', , local] = specMatch
             const targetLocal = local ?? oldName
             specifiers.push(

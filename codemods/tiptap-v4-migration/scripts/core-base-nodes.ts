@@ -49,7 +49,7 @@ function rewriteImportStatement(
         }
 
         const [, specType = '', imported, local] = specMatch
-        if (imported !== oldName) {
+        if (imported !== oldName && imported !== 'default') {
           return spec
         }
 
@@ -85,7 +85,7 @@ function rewriteImportStatement(
       }
 
       const [, specType = '', imported, local] = specMatch
-      if (imported === oldName) {
+      if (imported === oldName || imported === 'default') {
         const targetLocal = local ?? oldName
         specifiers.push(
           targetLocal === newName
@@ -111,6 +111,9 @@ function migratePackageJson(source: string): string | null {
   }
 
   let changed = false
+  let hasCoreDep = false
+  let firstRemovedSection: Record<string, unknown> | null = null
+  let firstRemovedVersion: unknown
 
   for (const section of DEPENDENCY_SECTIONS) {
     const deps = parsed[section]
@@ -119,12 +122,24 @@ function migratePackageJson(source: string): string | null {
     }
 
     const record = deps as Record<string, unknown>
+    if ('@tiptap/core' in record) {
+      hasCoreDep = true
+    }
+
     for (const pkg of BASE_NODE_PACKAGES.keys()) {
       if (pkg in record) {
+        if (!firstRemovedSection) {
+          firstRemovedSection = record
+          firstRemovedVersion = record[pkg]
+        }
         delete record[pkg]
         changed = true
       }
     }
+  }
+
+  if (changed && !hasCoreDep && firstRemovedSection && typeof firstRemovedVersion === 'string') {
+    firstRemovedSection['@tiptap/core'] = firstRemovedVersion
   }
 
   if (!changed) {

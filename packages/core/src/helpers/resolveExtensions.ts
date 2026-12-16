@@ -13,15 +13,24 @@ export interface ResolveExtensionsOptions {
    * @default true
    */
   includeParagraph?: boolean
+  /**
+   * External top node name from `schemaSpec.topNode`. When set to a node other than `'doc'`,
+   * the default `DocumentExtension` fallback is omitted.
+   */
+  topNode?: string
 }
 
 /**
  * Returns a flattened and sorted extension list with built-in base nodes
- * (`Document`, `Text`, and optionally `Paragraph`) added as fallbacks when missing.
+ * (`DocumentExtension`, `TextExtension`, and optionally `ParagraphExtension`) added as fallbacks when missing.
  * Also checks for duplicated extensions and warns the user.
  * @param extensions An array of Tiptap extensions
  * @param options Resolution options
  * @returns A flattened and sorted array of Tiptap extensions
+ * @example
+ * const resolved = resolveExtensions([DocumentExtension.extend({ content: 'inline*' })], {
+ *   includeParagraph: false,
+ * })
  */
 export function resolveExtensions(
   extensions: Extensions,
@@ -42,7 +51,7 @@ export function resolveExtensions(
     extension => extension.type === 'node' && extension.name === 'paragraph',
   )
 
-  if (!hasTopNode) {
+  if (!hasTopNode && (!options?.topNode || options.topNode === 'doc')) {
     fallbacks.push(DocumentExtension)
   }
 
