@@ -20,7 +20,7 @@ The package exports the nodes too, for example to extend one of them:
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 ```
 
-Each of them also has an entry point of its own: `@tiptap/extension-table/kit`, `/table`, `/row`, `/cell` and `/header`.
+The kit and each node also have an entry point of their own: `@tiptap/extension-table/kit`, `/table`, `/row`, `/cell` and `/header`.
 
 ## Options
 

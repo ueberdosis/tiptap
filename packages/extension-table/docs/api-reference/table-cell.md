@@ -73,5 +73,5 @@ Buttons for lists and headings then do nothing in a cell. `'paragraph+'` means o
 > [!WARNING]
 > **Lists and headings break such a table.** Remove them from the cells of stored documents before you add the limit.
 >
-> - When you load HTML with a list or a heading in a cell, or the user pastes a list there, the table splits into pieces.
+> - When you load HTML with a list or a heading in a cell, or the user pastes a list with several items there, the table splits into pieces.
 > - When someone opens a shared document of the Collaboration extension, cells that hold a list or a heading are deleted for everyone.

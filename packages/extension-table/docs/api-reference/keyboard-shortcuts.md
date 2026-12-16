@@ -6,15 +6,15 @@ description: Every keyboard shortcut of the table extension, what it does, and h
 
 These keys work while the cursor is in a table. Mod is Cmd on macOS and Ctrl on other systems.
 
-| Shortcut                  | What it does                                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Tab                       | Moves to the next cell and selects its content. In the last cell, adds a row and moves there                 |
-| Shift-Tab                 | Moves to the previous cell and selects its content                                                           |
-| Arrow keys                | Move the cursor. At the edge of a cell, they move it to the next cell in that direction, or out of the table |
-| Shift and an arrow key    | Selects the cell and the next one, when the cursor is at the edge of the cell                                |
-| Mod-A                     | Selects more with each press. See [Select all](#select-all)                                                  |
-| Backspace, Delete         | Empties the selected cells, or deletes the table when every cell is selected                                 |
-| Mod-Backspace, Mod-Delete | The same as Backspace and Delete                                                                             |
+| Shortcut                  | What it does                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| Tab                       | Moves to the next cell and selects its content. In the last cell, adds a row and moves there |
+| Shift-Tab                 | Moves to the previous cell and selects its content                                           |
+| Arrow keys                | Move the cursor, also from cell to cell and out of the table                                 |
+| Shift and an arrow key    | Selects the cell and the next one, when the cursor is at the edge of the cell                |
+| Mod-A                     | Selects more with each press. See [Select all](#select-all)                                  |
+| Backspace, Delete         | Empties the selected cells, or deletes the table when every cell is selected                 |
+| Mod-Backspace, Mod-Delete | The same as Backspace and Delete                                                             |
 
 Tab does not leave the table. The user leaves it with the arrow keys, up from the first row or down from the last.
 
@@ -44,6 +44,6 @@ const CustomTable = Table.extend({
 const extensions = [StarterKit, TableKit.configure({ table: false }), CustomTable]
 ```
 
-With Tab and Shift-Tab turned off in the same way, the two keys move the focus out of the editor.
+With Tab and Shift-Tab turned off in the same way, the two keys move the focus out of the editor, except in a list.
 
 The keys are named `Tab`, `Shift-Tab`, `Mod-a`, `Backspace`, `Mod-Backspace`, `Delete` and `Mod-Delete`.

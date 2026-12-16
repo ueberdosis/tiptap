@@ -46,7 +46,7 @@ cd tables
 npm install @tiptap/core @tiptap/pm @tiptap/starter-kit @tiptap/extension-table
 ```
 
-Replace the `<body>` of `index.html`, and everything in `src/main.ts` and `src/style.css`. The CSS is the starter stylesheet:
+Replace the `<body>` of `index.html`, and everything in `src/main.ts` and `src/style.css`, with these three blocks in this order. The last one is the starter stylesheet:
 
 ```html title="index.html"
 <body>
