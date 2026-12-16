@@ -7,7 +7,11 @@ import type {
 } from '@tiptap/core'
 import { getRenderedAttributes, NodeView } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/core/pm/model'
-import type { Decoration, DecorationSource, NodeView as ProseMirrorNodeView } from '@tiptap/core/pm/view'
+import type {
+  Decoration,
+  DecorationSource,
+  NodeView as ProseMirrorNodeView,
+} from '@tiptap/core/pm/view'
 import type { ComponentType, NamedExoticComponent } from 'react'
 import { createElement, createRef, memo } from 'react'
 

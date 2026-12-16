@@ -13,7 +13,7 @@ import { inputRules } from 'prosemirror-inputrules'
 import { ChangeSet } from 'prosemirror-changeset'
 
 export const state = require('@tiptap/core/pm/state')
-export const tables = require("prosemirror-tables")
+export const tables = require('prosemirror-tables')
 export {
   ChangeSet,
   dropCursor,

@@ -13,7 +13,7 @@ import { inputRules } from '@tiptap/pm/inputrules'
 import { ChangeSet } from '@tiptap/pm/changeset'
 
 export const state = require('@tiptap/pm/state')
-export const tables = require("@tiptap/pm/tables")
+export const tables = require('@tiptap/pm/tables')
 export {
   ChangeSet,
   dropCursor,

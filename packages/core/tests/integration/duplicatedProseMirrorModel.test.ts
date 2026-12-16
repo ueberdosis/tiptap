@@ -15,7 +15,8 @@ vi.mock('@tiptap/core/pm/model', () => {
 })
 
 // Same version, but a different module instance than the one core now uses.
-const otherCopy = await vi.importActual<typeof import('@tiptap/core/pm/model')>('@tiptap/core/pm/model')
+const otherCopy =
+  await vi.importActual<typeof import('@tiptap/core/pm/model')>('@tiptap/core/pm/model')
 
 const IMAGE = {
   type: 'image',
