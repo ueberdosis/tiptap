@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react'
 
 import { EditorContext } from './Context.js'
+import { createNativeMarkViewComponent } from './createNativeMarkViewComponent.js'
 import { EditorViewContext } from './EditorViewContext.js'
 import { extractExtensionViews } from './extractExtensionViews.js'
 
@@ -89,7 +90,7 @@ function EditorViewInner({
         return
       }
 
-      editor.getDispatchTransaction()(transaction)
+      editor.getDispatchTransaction().call(editor.view, transaction)
 
       // Custom editorProps.dispatchTransaction may bypass editor.notifyViewSync().
       if (editor.options.editorProps?.dispatchTransaction) {
@@ -133,13 +134,19 @@ function EditorViewInner({
     return { ...nodeViews, ...customNodeViews }
   }, [nodeViews, editorProps])
 
-  const mergedMarkViews = useMemo(() => {
+  const mergedMarkViewComponents = useMemo(() => {
     const customMarkViews = editorProps?.markViews
     if (!customMarkViews) {
-      return markViews
+      return markViewComponents
     }
-    return { ...markViews, ...customMarkViews }
-  }, [markViews, editorProps])
+    const wrappedCustomMarkViews = Object.fromEntries(
+      Object.entries(customMarkViews).map(([name, constructor]) => [
+        name,
+        createNativeMarkViewComponent(constructor, name),
+      ]),
+    )
+    return { ...markViewComponents, ...wrappedCustomMarkViews }
+  }, [markViewComponents, editorProps])
 
   const editorContextValue = useMemo(() => ({ editor }), [editor])
   const viewContextValue = useMemo(
@@ -158,9 +165,9 @@ function EditorViewInner({
       attributes={attributes}
       transformPastedHTML={transformPastedHTML}
       nodeViews={mergedNodeViews}
-      markViews={mergedMarkViews}
+      markViews={markViews}
       nodeViewComponents={nodeViewComponents}
-      markViewComponents={markViewComponents}
+      markViewComponents={mergedMarkViewComponents}
       state={editor.state}
       dispatchTransaction={dispatchTransaction}
     >

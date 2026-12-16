@@ -6,10 +6,10 @@ import Text from '@tiptap/extension-text'
 import React from 'react'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
-import { EditorContent } from './EditorContent.js'
-import { EditorView } from './EditorView.js'
-import { MarkViewContent, ReactMarkViewRenderer } from './ReactMarkViewRenderer.js'
-import { useEditor } from './useEditor.js'
+import { EditorContent } from '../../src/EditorContent.js'
+import { EditorView } from '../../src/EditorView.js'
+import { MarkViewContent, ReactMarkViewRenderer } from '../../src/ReactMarkViewRenderer.js'
+import { useEditor } from '../../src/useEditor.js'
 
 const h = React.createElement
 

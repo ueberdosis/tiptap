@@ -17,6 +17,7 @@ import type {
 } from '@tiptap/core'
 import { getRenderedAttributes, NodeView } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Selection } from '@tiptap/pm/state'
 import type { Decoration, DecorationSource, NodeView as ProseMirrorNodeView } from '@tiptap/pm/view'
 import type { ComponentType, CSSProperties, ElementType, MutableRefObject } from 'react'
 import React, {
@@ -67,9 +68,8 @@ export type TaggedReactNodeViewRenderer<T = HTMLElement> = NodeViewRenderer & {
 }
 
 class TiptapNodeViewBridge extends NodeView<any, Editor, ReactNodeViewRendererOptions> {
-  private readonly _dom: HTMLElement
-  private readonly _contentDOM: HTMLElement | null
-  private readonly isDraggingRef?: MutableRefObject<boolean>
+  private _dom: HTMLElement
+  private _contentDOM: HTMLElement | null
 
   constructor(
     component: any,
@@ -77,12 +77,10 @@ class TiptapNodeViewBridge extends NodeView<any, Editor, ReactNodeViewRendererOp
     dom: HTMLElement,
     contentDOM: HTMLElement | null,
     options?: Partial<ReactNodeViewRendererOptions>,
-    isDraggingRef?: MutableRefObject<boolean>,
   ) {
     super(component, props, options)
     this._dom = dom
     this._contentDOM = contentDOM
-    this.isDraggingRef = isDraggingRef
   }
 
   get dom(): HTMLElement {
@@ -93,15 +91,23 @@ class TiptapNodeViewBridge extends NodeView<any, Editor, ReactNodeViewRendererOp
     return this._contentDOM
   }
 
-  // Forward drag state to the shared ref so document mouseup/drop/dragend listeners reset it.
-  override get isDragging(): boolean {
-    return this.isDraggingRef?.current ?? false
-  }
-
-  override set isDragging(value: boolean) {
-    if (this.isDraggingRef) {
-      this.isDraggingRef.current = value
-    }
+  sync(input: NodeViewBridgeInput, dom: HTMLElement, contentDOM: HTMLElement | null): void {
+    this._dom = dom
+    this._contentDOM = contentDOM
+    this.component = input.component
+    this.editor = input.editor
+    this.extension = input.extension
+    this.node = input.node
+    this.decorations = input.decorations as DecorationWithType[]
+    this.innerDecorations = input.innerDecorations
+    this.view = input.editor.view
+    this.HTMLAttributes = input.htmlAttributes
+    this.getPos = input.getPos
+    this.options = {
+      stopEvent: null,
+      ignoreMutation: null,
+      ...input.options,
+    } as ReactNodeViewRendererOptions
   }
 }
 
@@ -143,7 +149,6 @@ function createBridge(
   input: NodeViewBridgeInput,
   dom: HTMLElement,
   contentDOM: HTMLElement | null,
-  isDraggingRef?: MutableRefObject<boolean>,
 ): TiptapNodeViewBridge {
   return new TiptapNodeViewBridge(
     input.component,
@@ -160,7 +165,6 @@ function createBridge(
     dom,
     contentDOM,
     input.options,
-    isDraggingRef,
   )
 }
 
@@ -206,41 +210,46 @@ function useNodeViewEvents(
   bridgeInput: Omit<NodeViewBridgeInput, 'editor'>,
   innerRef: MutableRefObject<HTMLElement | null>,
 ) {
-  const isDraggingRef = useRef(false)
+  // Reuse one bridge per mounted view so NodeView's drag listeners update the same instance.
+  const bridgeRef = useRef<TiptapNodeViewBridge | null>(null)
+
+  const getSyncedBridge = (dom: HTMLElement, contentDOM: HTMLElement | null) => {
+    if (!editor) {
+      return null
+    }
+
+    const fullInput = { ...bridgeInput, editor }
+    if (!bridgeRef.current) {
+      bridgeRef.current = createBridge(fullInput, dom, contentDOM)
+    } else {
+      bridgeRef.current.sync(fullInput, dom, contentDOM)
+    }
+
+    return bridgeRef.current
+  }
 
   useStopEvent(function handleStopEvent(_view, event) {
-    if (!editor || !(this.dom instanceof HTMLElement)) {
+    if (!(this.dom instanceof HTMLElement)) {
       return false
     }
-    const bridge = createBridge(
-      { ...bridgeInput, editor },
-      this.dom,
-      this.contentDOM ?? null,
-      isDraggingRef,
-    )
-    return bridge.stopEvent(event) ?? false
+    return getSyncedBridge(this.dom, this.contentDOM ?? null)?.stopEvent(event) ?? false
   })
 
   useIgnoreMutation(function handleIgnoreMutation(_view, mutation) {
-    if (!editor || !(this.dom instanceof HTMLElement)) {
+    if (!(this.dom instanceof HTMLElement)) {
       return false
     }
-    const bridge = createBridge({ ...bridgeInput, editor }, this.dom, this.contentDOM ?? null)
-    return bridge.ignoreMutation(mutation) ?? false
+    return getSyncedBridge(this.dom, this.contentDOM ?? null)?.ignoreMutation(mutation) ?? false
   })
 
   const onDragStart = useProseMirrorEditorEventCallback((_view, event: DragEvent) => {
-    if (!editor) {
-      return
-    }
     const dom = innerRef.current as (HTMLElement & { pmViewDesc?: any }) | null
     if (!dom) {
       return
     }
     const viewDesc = dom.pmViewDesc
     const targetDom = viewDesc?.dom instanceof HTMLElement ? viewDesc.dom : dom
-    const bridge = createBridge({ ...bridgeInput, editor }, targetDom, viewDesc?.contentDOM ?? null)
-    bridge.onDragStart(event)
+    getSyncedBridge(targetDom, viewDesc?.contentDOM ?? null)?.onDragStart(event)
   })
 
   return { onDragStart }
@@ -272,6 +281,19 @@ function useNodeViewActions(
   return { updateAttributes, deleteNode }
 }
 
+const selectionAncestorCache = new WeakMap<Selection, ReadonlySet<number>>()
+
+function getCachedTextSelectionAncestorPositions(selection: Selection): ReadonlySet<number> {
+  let positions = selectionAncestorCache.get(selection)
+
+  if (!positions) {
+    positions = new Set(getTextSelectionAncestorPositions(selection))
+    selectionAncestorCache.set(selection, positions)
+  }
+
+  return positions
+}
+
 function useNodeViewSelectionState(
   node: PMNode,
   safeGetPos: () => number | undefined,
@@ -285,7 +307,7 @@ function useNodeViewSelectionState(
     }
     const pos = safeGetPos()
     return (
-      typeof pos === 'number' && getTextSelectionAncestorPositions(state.selection).includes(pos)
+      typeof pos === 'number' && getCachedTextSelectionAncestorPositions(state.selection).has(pos)
     )
   })
 
@@ -299,7 +321,7 @@ function useNodeViewSelectionState(
   }, [safeGetPos, trackedPos])
   const selected = nodeSelected || (options?.selectedOnTextSelection === true && selectionInside)
 
-  return { selected, selectionInside, exposedGetPos }
+  return { selected, selectionInside, exposedGetPos, trackedPos }
 }
 
 function useNodeViewHTMLAttributes(editor: Editor | null, extensionName: string, node: PMNode) {
@@ -404,7 +426,7 @@ export function createReactNodeViewComponent<T = HTMLElement>(
       const finalRef = useMergedDOMRefs(ref, innerRef)
       const safeGetPos = useSafeGetPos(getPos)
 
-      const { selected, selectionInside, exposedGetPos } = useNodeViewSelectionState(
+      const { selected, selectionInside, exposedGetPos, trackedPos } = useNodeViewSelectionState(
         node,
         safeGetPos,
         options,
@@ -433,10 +455,10 @@ export function createReactNodeViewComponent<T = HTMLElement>(
         options?.contentDOMElementTag,
       )
 
-      const { extraClassName, extraStyle, htmlProps } = useMemo(
-        () => resolveOuterAttrs(options?.attrs, node, htmlAttributes),
-        [htmlAttributes, node],
-      )
+      const { extraClassName, extraStyle, htmlProps } = useMemo(() => {
+        void trackedPos
+        return resolveOuterAttrs(options?.attrs, node, htmlAttributes)
+      }, [htmlAttributes, node, trackedPos])
 
       if (!editor) {
         return null

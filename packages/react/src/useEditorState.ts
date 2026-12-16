@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
 import { circularDeepEqual } from 'fast-equals'
-import { useDebugValue, useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useDebugValue, useEffect, useLayoutEffect, useState } from 'react'
 import { useSyncExternalStoreWithSelector } from 'use-sync-external-store/shim/with-selector.js'
 
 import { useEditorContext } from './Context.js'
@@ -34,52 +34,56 @@ export type UseEditorStateOptions<
 class EditorStateManager<TEditor extends Editor | null = Editor | null> {
   private transactionNumber = 0
 
-  private lastTransactionNumber = 0
+  private committedEditor: Editor | null
 
-  private lastSnapshot: EditorStateSnapshot<TEditor>
+  private snapshots = new WeakMap<Editor, EditorStateSnapshot<TEditor>>()
 
-  private editor: TEditor
+  private nullSnapshot: EditorStateSnapshot<TEditor>
 
   private subscribers = new Set<() => void>()
 
   constructor(initialEditor: TEditor) {
-    this.editor = initialEditor
-    this.lastSnapshot = { editor: initialEditor, transactionNumber: 0 }
+    this.committedEditor = initialEditor
+    this.nullSnapshot = { editor: null as TEditor, transactionNumber: 0 }
+
+    if (initialEditor) {
+      this.snapshots.set(initialEditor, { editor: initialEditor, transactionNumber: 0 })
+    }
 
     this.getSnapshot = this.getSnapshot.bind(this)
-    this.getServerSnapshot = this.getServerSnapshot.bind(this)
     this.watch = this.watch.bind(this)
     this.subscribe = this.subscribe.bind(this)
   }
 
-  /**
-   * Keep the target editor in sync during render without notifying subscribers,
-   * so selectors never see a stale or destroyed editor instance.
-   */
-  syncEditor(nextEditor: Editor | null): void {
-    this.editor = nextEditor as TEditor
-  }
-
-  getSnapshot(): EditorStateSnapshot<TEditor> {
-    if (
-      this.transactionNumber === this.lastTransactionNumber &&
-      this.lastSnapshot.editor === this.editor
-    ) {
-      return this.lastSnapshot
+  getSnapshot(editor: TEditor): EditorStateSnapshot<TEditor> {
+    if (!editor) {
+      return this.nullSnapshot
     }
 
-    if (this.lastSnapshot.editor !== this.editor) {
-      this.transactionNumber += 1
+    let snapshot = this.snapshots.get(editor)
+
+    if (!snapshot) {
+      snapshot = { editor, transactionNumber: 0 }
+      this.snapshots.set(editor, snapshot)
     }
 
-    this.lastTransactionNumber = this.transactionNumber
-    this.lastSnapshot = { editor: this.editor, transactionNumber: this.transactionNumber }
-
-    return this.lastSnapshot
+    return snapshot
   }
 
-  getServerSnapshot(): EditorStateSnapshot<TEditor> {
-    return this.getSnapshot()
+  private bumpSnapshot(editor: Editor | null) {
+    this.transactionNumber += 1
+
+    if (editor) {
+      this.snapshots.set(editor, {
+        editor: editor as TEditor,
+        transactionNumber: this.transactionNumber,
+      })
+    } else {
+      this.nullSnapshot = {
+        editor: null as TEditor,
+        transactionNumber: this.transactionNumber,
+      }
+    }
   }
 
   subscribe(callback: () => void): () => void {
@@ -91,16 +95,16 @@ class EditorStateManager<TEditor extends Editor | null = Editor | null> {
   }
 
   watch(nextEditor: Editor | null): undefined | (() => void) {
-    const editorChanged = this.editor !== nextEditor
+    const editorChanged = this.committedEditor !== nextEditor
 
-    this.editor = nextEditor as TEditor
+    this.committedEditor = nextEditor
 
     if (editorChanged) {
-      this.transactionNumber += 1
+      this.bumpSnapshot(nextEditor)
       this.subscribers.forEach(callback => callback())
     }
 
-    if (this.editor) {
+    if (nextEditor) {
       // Changes can emit both `transaction` and `update`, so notify only once
       let lastTransaction: unknown
       const fn = (props?: { transaction?: unknown }) => {
@@ -109,18 +113,16 @@ class EditorStateManager<TEditor extends Editor | null = Editor | null> {
         }
         lastTransaction = props?.transaction
 
-        this.transactionNumber += 1
+        this.bumpSnapshot(nextEditor)
         this.subscribers.forEach(callback => callback())
       }
 
-      const currentEditor = this.editor
-
-      currentEditor.on('transaction', fn)
-      currentEditor.on('update', fn)
+      nextEditor.on('transaction', fn)
+      nextEditor.on('update', fn)
 
       return () => {
-        currentEditor.off('transaction', fn)
-        currentEditor.off('update', fn)
+        nextEditor.off('transaction', fn)
+        nextEditor.off('update', fn)
       }
     }
 
@@ -130,6 +132,8 @@ class EditorStateManager<TEditor extends Editor | null = Editor | null> {
 
 /**
  * Subscribe to a slice of editor state and re-render only when the selected value changes.
+ * @param options Selector configuration and optional explicit `editor` instance.
+ * @returns The memoized result returned by `options.selector`.
  * @example
  * ```tsx
  * const isBold = useEditorState({
@@ -143,6 +147,14 @@ export function useEditorState<TSelectorResult>(
 
 /**
  * Subscribe to a slice of editor state and re-render only when the selected value changes.
+ * @param options Selector configuration and optional explicit `editor` instance.
+ * @returns The memoized result returned by `options.selector`.
+ * @example
+ * ```tsx
+ * const isBold = useEditorState({
+ *   selector: ({ editor }) => editor?.isActive('bold') ?? false,
+ * })
+ * ```
  */
 export function useEditorState<TSelectorResult>(
   options: UseEditorStateOptions<TSelectorResult, Editor | null>,
@@ -157,12 +169,15 @@ export function useEditorState<TSelectorResult>(
   const resolvedEditor = options.editor === undefined ? contextEditor : options.editor
   const [editorStateManager] = useState(() => new EditorStateManager(resolvedEditor))
 
-  editorStateManager.syncEditor(resolvedEditor)
+  const getSnapshot = useCallback(
+    () => editorStateManager.getSnapshot(resolvedEditor),
+    [editorStateManager, resolvedEditor],
+  )
 
   const selectedState = useSyncExternalStoreWithSelector(
     editorStateManager.subscribe,
-    editorStateManager.getSnapshot,
-    editorStateManager.getServerSnapshot,
+    getSnapshot,
+    getSnapshot,
     options.selector as UseEditorStateOptions<TSelectorResult, Editor | null>['selector'],
     options.equalityFn ?? circularDeepEqual,
   )

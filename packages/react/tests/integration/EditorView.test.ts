@@ -1,11 +1,12 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { Editor, Node } from '@tiptap/core'
+import { Editor, Mark, Node } from '@tiptap/core'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import StarterKit from '@tiptap/starter-kit'
-import React, { createContext, useContext, useState } from 'react'
+import React, { createContext, Suspense, startTransition, useContext, useState } from 'react'
+import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -689,5 +690,344 @@ describe('EditorView and EditorContent V4 API', () => {
     expect(onReadOnlyChecked).toHaveBeenCalledTimes(1)
     expect(checkbox.checked).toBe(true)
     expect(container.querySelector('li')?.getAttribute('data-checked')).toBe('true')
+  })
+
+  it('resets read-only TaskItem checked state after a text update', async () => {
+    const onReadOnlyChecked = vi.fn(() => true)
+    let editorRef: Editor | null = null
+
+    function App() {
+      const editor = useEditor({
+        editable: false,
+        extensions: [
+          Document,
+          Paragraph,
+          Text,
+          TaskList,
+          TaskItem.configure({ onReadOnlyChecked }),
+        ],
+        content:
+          '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>Before</p></li></ul>',
+      })
+      editorRef = editor
+
+      return h(EditorView, { editor }, h(EditorContent))
+    }
+
+    const { container } = render(h(App))
+    await act(async () => {})
+
+    const checkbox = container.querySelector('input[type="checkbox"]') as HTMLInputElement
+    fireEvent.click(checkbox)
+    expect(checkbox.checked).toBe(true)
+
+    act(() => {
+      editorRef!.view.dispatch(editorRef!.state.tr.insertText(' updated', 9))
+    })
+
+    expect(checkbox.checked).toBe(false)
+    expect(container.querySelector('li')?.getAttribute('data-checked')).toBe('false')
+  })
+
+  it('binds editor.view as this for custom dispatchTransaction when enableExtensionDispatchTransaction is false', async () => {
+    const receivers: unknown[] = []
+
+    function App() {
+      const editor = useEditor({
+        extensions: [StarterKit],
+        content: '<p>Hello</p>',
+        enableExtensionDispatchTransaction: false,
+        editorProps: {
+          dispatchTransaction(transaction) {
+            receivers.push(this)
+            this.updateState(this.state.apply(transaction))
+          },
+        },
+      })
+
+      return h(EditorView, { editor }, h(EditorContent))
+    }
+
+    const { container } = render(h(App))
+    await act(async () => {})
+
+    const editorEl = container.querySelector('.tiptap') as HTMLElement & { editor?: Editor }
+    const editor = editorEl.editor!
+
+    act(() => {
+      editor.view.dispatch(editor.state.tr.insertText(' world', 6))
+    })
+
+    expect(receivers).toEqual([editor.view])
+    expect(editor.getText()).toBe('Hello world')
+  })
+
+  it('calls native addMarkView factory per mark span so factory state is not shared', async () => {
+    let factoryCalls = 0
+
+    const IsolatedMark = Mark.create({
+      name: 'isolatedMark',
+      parseHTML: () => [{ tag: 'span[data-isolated]' }],
+      renderHTML: () => ['span', { 'data-isolated': '' }, 0],
+      addMarkView() {
+        factoryCalls += 1
+        const instanceId = factoryCalls
+
+        return () => {
+          const dom = document.createElement('span')
+          dom.setAttribute('data-mark-instance', String(instanceId))
+          return { dom, contentDOM: dom }
+        }
+      },
+    })
+
+    function App() {
+      const editor = useEditor({
+        extensions: [Document, Paragraph, Text, IsolatedMark],
+        content: '<p><span data-isolated>One</span> middle <span data-isolated>Two</span></p>',
+      })
+
+      return h(EditorView, { editor }, h(EditorContent))
+    }
+
+    const { container } = render(h(App))
+    await act(async () => {})
+
+    const spans = Array.from(container.querySelectorAll('[data-mark-instance]'))
+    expect(spans).toHaveLength(2)
+    expect(spans[0].getAttribute('data-mark-instance')).not.toBe(
+      spans[1].getAttribute('data-mark-instance'),
+    )
+  })
+
+  it('refreshes outer wrapper attrs when a tracked node view moves', async () => {
+    let editorRef: Editor | null = null
+
+    function TrackedBox({ getPos }: ReactNodeViewProps) {
+      return h(NodeViewWrapper, { 'data-testid': 'tracked-box' }, String(getPos()))
+    }
+
+    const TrackedNode = Node.create({
+      name: 'trackedBox',
+      group: 'block',
+      atom: true,
+      parseHTML: () => [{ tag: 'div[data-tracked-box]' }],
+      renderHTML: () => ['div', { 'data-tracked-box': '' }],
+      addNodeView() {
+        return ReactNodeViewRenderer(TrackedBox, {
+          trackNodeViewPosition: true,
+          attrs: ({ node }) => {
+            let foundPos = -1
+            editorRef?.state.doc.descendants((candidate, pos) => {
+              if (candidate === node) {
+                foundPos = pos
+                return false
+              }
+            })
+            return { 'data-pos': String(foundPos) }
+          },
+        })
+      },
+    })
+
+    function App() {
+      const editor = useEditor({
+        extensions: [Document, Paragraph, Text, TrackedNode],
+        content: '<div data-tracked-box></div>',
+      })
+      editorRef = editor
+
+      return h(EditorView, { editor }, h(EditorContent))
+    }
+
+    const { container } = render(h(App))
+    await act(async () => {})
+
+    const wrapper = container.querySelector('.node-trackedBox')
+    expect(wrapper?.getAttribute('data-pos')).toBe('0')
+
+    act(() => {
+      editorRef!.commands.insertContentAt(0, '<p>Above</p>')
+    })
+
+    expect(container.querySelector('.node-trackedBox')?.getAttribute('data-pos')).toBe('7')
+  })
+
+  it('hydrates BubbleMenu and FloatingMenu before EditorContent without recoverable errors', async () => {
+    const recoverableErrors: unknown[] = []
+    const jsonContent = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hydrated' }] }],
+    }
+
+    function HydrationApp({ editor }: { editor: Editor }) {
+      return h(
+        EditorView,
+        { editor },
+        h(BubbleMenu, { pluginKey: 'hydrateBubble' }, h('button', { type: 'button' }, 'Bold')),
+        h(FloatingMenu, { pluginKey: 'hydrateFloating' }, h('button', { type: 'button' }, 'H1')),
+        h(EditorContent),
+      )
+    }
+
+    const serverEditor = new Editor({
+      element: null,
+      extensions: [StarterKit],
+      content: jsonContent,
+    })
+    const serverHtml = renderToString(h(HydrationApp, { editor: serverEditor }))
+    serverEditor.destroy()
+
+    const container = document.createElement('div')
+    container.innerHTML = serverHtml
+    document.body.appendChild(container)
+
+    const clientEditor = new Editor({
+      element: null,
+      extensions: [StarterKit],
+      content: jsonContent,
+    })
+
+    let root: ReturnType<typeof hydrateRoot> | null = null
+    await act(async () => {
+      root = hydrateRoot(container, h(HydrationApp, { editor: clientEditor }), {
+        onRecoverableError: error => recoverableErrors.push(error),
+      })
+    })
+
+    expect(recoverableErrors).toEqual([])
+    const pluginKeys = clientEditor.state.plugins.map(plugin => (plugin as any).key as string)
+    expect(pluginKeys.some(key => key.startsWith('hydrateBubble$'))).toBe(true)
+    expect(pluginKeys.some(key => key.startsWith('hydrateFloating$'))).toBe(true)
+
+    await act(async () => {
+      root?.unmount()
+    })
+    clientEditor.destroy()
+  })
+
+  it('updates BubbleMenu options without triggering a React flushSync warning', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    function App({ placement }: { placement: 'top' | 'bottom' }) {
+      const editor = useEditor({
+        extensions: [StarterKit],
+        content: '<p>Menu options</p>',
+      })
+
+      return h(
+        EditorView,
+        { editor },
+        h(
+          BubbleMenu,
+          { pluginKey: 'placementBubble', options: { placement } },
+          h('button', { type: 'button' }, 'Bold'),
+        ),
+        h(EditorContent),
+      )
+    }
+
+    const { rerender } = render(h(App, { placement: 'top' }))
+    await act(async () => {})
+
+    rerender(h(App, { placement: 'bottom' }))
+    await act(async () => {})
+
+    const flushSyncWarnings = errorSpy.mock.calls.filter(args =>
+      args.some(arg => typeof arg === 'string' && arg.includes('flushSync')),
+    )
+    expect(flushSyncWarnings).toEqual([])
+    errorSpy.mockRestore()
+  })
+
+  it('does not throw during SSR when window is undefined and content is an HTML string', () => {
+    const originalWindow = globalThis.window
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubGlobal('window', undefined)
+
+    try {
+      function ServerApp({ immediatelyRender }: { immediatelyRender?: boolean }) {
+        const editor = useEditor({
+          extensions: [StarterKit],
+          content: '<p>HTML SSR</p>',
+          immediatelyRender,
+        })
+
+        return h(EditorView, { editor }, h(EditorContent))
+      }
+
+      expect(() => renderToString(h(ServerApp, {}))).not.toThrow()
+      expect(() => renderToString(h(ServerApp, { immediatelyRender: true }))).not.toThrow()
+    } finally {
+      vi.stubGlobal('window', originalWindow)
+      warnSpy.mockRestore()
+    }
+  })
+
+  it('keeps reading the committed editor in useEditorState if a switch render suspends', async () => {
+    const editorA = new Editor({
+      element: null,
+      extensions: [StarterKit],
+      content: '<p>Alpha</p>',
+    })
+    const editorB = new Editor({
+      element: null,
+      extensions: [StarterKit],
+      content: '<p>Alpha</p>',
+    })
+
+    let resolveSuspension: (() => void) | null = null
+    let suspendNext = false
+    const pendingPromise = new Promise<void>(resolve => {
+      resolveSuspension = resolve
+    })
+
+    function SuspendingChild({ editor }: { editor: Editor }) {
+      if (suspendNext && editor === editorB) {
+        throw pendingPromise
+      }
+      return null
+    }
+
+    function Reader({ editor }: { editor: Editor }) {
+      const text = useEditorState({
+        editor,
+        selector: ({ editor: active }) => active.getText(),
+      })
+
+      return h('div', { 'data-testid': 'reader-text' }, text, h(SuspendingChild, { editor }))
+    }
+
+    function App({ editor }: { editor: Editor }) {
+      return h(Suspense, { fallback: h('div', null, 'Loading') }, h(Reader, { editor }))
+    }
+
+    const { getByTestId, rerender } = render(h(App, { editor: editorA }))
+    await act(async () => {})
+    expect(getByTestId('reader-text').textContent).toBe('Alpha')
+
+    // Start a transition to editorB that suspends before committing.
+    suspendNext = true
+    act(() => {
+      startTransition(() => {
+        rerender(h(App, { editor: editorB }))
+      })
+    })
+
+    // Mutate committed editorA; reader must read editorA rather than discarded editorB.
+    act(() => {
+      editorA.commands.setContent('<p>Alpha updated</p>')
+    })
+
+    expect(getByTestId('reader-text').textContent).toBe('Alpha updated')
+
+    suspendNext = false
+    resolveSuspension?.()
+    await act(async () => {
+      await pendingPromise
+    })
+
+    editorA.destroy()
+    editorB.destroy()
   })
 })

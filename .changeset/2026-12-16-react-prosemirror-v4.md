@@ -13,11 +13,12 @@ Migrate `@tiptap/react` to `@handlewithcare/react-prosemirror` with a unified V4
 - Removed legacy provider and internal exports: `EditorProvider`, `EditorConsumer`, `Tiptap`, `useTiptap`, `useTiptapState`, `useCurrentEditor`, `ReactNodeView`, `ReactMarkView`, `PureEditorContent`, `EditorContentProps.innerRef`, and `ReactNodeViewRendererOptions.update`.
 - Made `editor` optional in `useEditorState`, `BubbleMenu`, `FloatingMenu`, and `DragHandle` when rendered inside `<EditorView>`.
 - Added `useEditorEffect`, `useEditorEventCallback`, and the `reorderSiblings` command.
-- Updated `useEditor` to support SSR on initial render without requiring `immediatelyRender: false`.
+- Updated `@tiptap/react` peer dependencies to require React 18 or 19 (`^18.0.0 || ^19.0.0`) and a matching `react-reconciler` version (`>=0.27.0 <=0.33.0`).
+- Supported server-side rendering in `<EditorView>` and `<EditorContent>` when passed an `Editor` instance, while `useEditor` continues to defer creation on the server when `window` is unavailable.
 
 ### Migration notes
 
-1. Install `react-reconciler` (`>=0.26.1 <=0.33.0`) if your package manager does not install peer dependencies automatically.
+1. Upgrade to React 18 or 19 and install a `react-reconciler` version that matches your React version (they are not interchangeable — for example, React 18.0 uses `0.27.0`, React 18.1 uses `0.28.0`, React 18.2+ uses `0.29.0`, and React 19.x uses `0.32.0` / `0.33.0`).
 2. Wrap `<EditorContent />` (and any toolbars, menus, or drag handles) inside `<EditorView editor={editor}>`:
 
 ```tsx

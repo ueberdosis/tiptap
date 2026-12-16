@@ -8,7 +8,7 @@ import {
 } from '@tiptap/extension-drag-handle'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { type Editor, useEditorContext } from '@tiptap/react'
-import { type ReactNode, useEffect, useMemo, useRef } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 type Optional<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>
@@ -81,10 +81,20 @@ export const DragHandle = (props: DragHandleProps) => {
   const { editor: contextEditor } = useEditorContext()
   const editor = editorProp ?? contextEditor
   const elementRef = useRef<HTMLDivElement | null>(null)
+  // Keep SSR and initial hydration portal-free, then render the portal after mount.
+  const [isMounted, setIsMounted] = useState(false)
 
-  if (elementRef.current === null && typeof document !== 'undefined') {
-    elementRef.current = document.createElement('div')
+  const getOrCreateElement = () => {
+    if (!elementRef.current && typeof document !== 'undefined') {
+      elementRef.current = document.createElement('div')
+    }
+    return elementRef.current
   }
+
+  useEffect(() => {
+    getOrCreateElement()
+    setIsMounted(true)
+  }, [])
 
   // Keep callbacks in a ref so an unstable identity can't re-register the plugin.
   const callbacks = {
@@ -100,7 +110,7 @@ export const DragHandle = (props: DragHandleProps) => {
   const nestedOptions = useMemo(() => normalizeNestedOptions(nested), [JSON.stringify(nested)])
 
   useEffect(() => {
-    const element = elementRef.current
+    const element = getOrCreateElement()
     if (!element) {
       return
     }
@@ -117,7 +127,7 @@ export const DragHandle = (props: DragHandleProps) => {
       return
     }
 
-    const element = elementRef.current
+    const element = getOrCreateElement()
     if (!element) {
       return
     }
@@ -152,10 +162,9 @@ export const DragHandle = (props: DragHandleProps) => {
     }
   }, [editor, pluginKey, computePositionConfig, nestedOptions])
 
-  const element = elementRef.current
-  if (!element) {
+  if (!isMounted || !elementRef.current) {
     return null
   }
 
-  return createPortal(children, element)
+  return createPortal(children, elementRef.current)
 }

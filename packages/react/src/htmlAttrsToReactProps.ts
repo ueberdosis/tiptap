@@ -4,6 +4,7 @@ const BOOLEAN_ATTRS: Record<string, string> = {
   autofocus: 'autoFocus',
   disabled: 'disabled',
   draggable: 'draggable',
+  formnovalidate: 'formNoValidate',
   hidden: 'hidden',
   multiple: 'multiple',
   readonly: 'readOnly',
@@ -19,7 +20,6 @@ const STRING_ATTRS: Record<string, string> = {
   formaction: 'formAction',
   formenctype: 'formEnctype',
   formmethod: 'formMethod',
-  formnovalidate: 'formNoValidate',
   formtarget: 'formTarget',
   inputmode: 'inputMode',
   itemprop: 'itemProp',
@@ -32,10 +32,44 @@ const STRING_ATTRS: Record<string, string> = {
   step: 'step',
 }
 
+function splitStyleDeclarations(style: string): string[] {
+  const declarations: string[] = []
+  let start = 0
+  let quote: '"' | "'" | null = null
+  let parenDepth = 0
+
+  for (let index = 0; index < style.length; index += 1) {
+    const char = style[index]
+
+    if (quote) {
+      if (char === '\\') {
+        index += 1
+      } else if (char === quote) {
+        quote = null
+      }
+      continue
+    }
+
+    if (char === '"' || char === "'") {
+      quote = char
+    } else if (char === '(') {
+      parenDepth += 1
+    } else if (char === ')' && parenDepth > 0) {
+      parenDepth -= 1
+    } else if (char === ';' && parenDepth === 0) {
+      declarations.push(style.slice(start, index))
+      start = index + 1
+    }
+  }
+
+  declarations.push(style.slice(start))
+  return declarations
+}
+
 function parseStyleString(style: string): CSSProperties {
   const result: Record<string, string> = {}
 
-  for (const declaration of style.split(';')) {
+  for (const declaration of splitStyleDeclarations(style)) {
     const colonIndex = declaration.indexOf(':')
     if (colonIndex === -1) {
       continue
@@ -58,17 +92,19 @@ function parseStyleString(style: string): CSSProperties {
 }
 
 function parseBooleanString(value: string): boolean | undefined {
-  if (value === '' || value === 'true') {
+  const normalized = value.toLowerCase()
+
+  if (normalized === '' || normalized === 'true') {
     return true
   }
-  return value === 'false' ? false : undefined
+  return normalized === 'false' ? false : undefined
 }
 
 const SPECIAL_ATTR_HANDLERS: Record<string, (value: string) => [string, unknown] | null> = {
   style: value => ['style', parseStyleString(value)],
   contenteditable: value => [
     'contentEditable',
-    value === 'plaintext-only' ? 'plaintext-only' : parseBooleanString(value),
+    value.toLowerCase() === 'plaintext-only' ? 'plaintext-only' : parseBooleanString(value),
   ],
   spellcheck: value => ['spellCheck', parseBooleanString(value)],
   tabindex: value => {
@@ -79,17 +115,16 @@ const SPECIAL_ATTR_HANDLERS: Record<string, (value: string) => [string, unknown]
 
 function convertHtmlAttr(attrName: string, attrValue: string): [string, unknown] | null {
   const lower = attrName.toLowerCase()
-  const specialHandler = SPECIAL_ATTR_HANDLERS[lower]
 
-  if (specialHandler) {
-    return specialHandler(attrValue)
+  if (Object.hasOwn(SPECIAL_ATTR_HANDLERS, lower)) {
+    return SPECIAL_ATTR_HANDLERS[lower](attrValue)
   }
 
-  if (lower in BOOLEAN_ATTRS) {
-    return [BOOLEAN_ATTRS[lower], attrValue !== 'false']
+  if (Object.hasOwn(BOOLEAN_ATTRS, lower)) {
+    return [BOOLEAN_ATTRS[lower], attrValue.toLowerCase() !== 'false']
   }
 
-  if (lower in STRING_ATTRS) {
+  if (Object.hasOwn(STRING_ATTRS, lower)) {
     return [STRING_ATTRS[lower], attrValue]
   }
 

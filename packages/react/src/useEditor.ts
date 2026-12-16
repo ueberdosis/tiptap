@@ -11,6 +11,8 @@ import { useSyncExternalStore } from 'use-sync-external-store/shim/index.js'
 import { ReactProseMirror } from './ReactProseMirrorExtension.js'
 import { useEditorState } from './useEditorState.js'
 
+const isDev = typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production'
+
 /**
  * The options for the `useEditor` hook.
  */
@@ -67,7 +69,26 @@ class EditorInstanceManager {
   }
 
   private getInitialEditor() {
-    const immediatelyRender = this.options.current.immediatelyRender ?? true
+    const isSSR = typeof window === 'undefined'
+    const isNext = !isSSR && Boolean((window as unknown as { next?: unknown }).next)
+    const explicit = this.options.current.immediatelyRender
+    let immediatelyRender = explicit ?? true
+
+    if (isSSR) {
+      if (immediatelyRender && isDev) {
+        console.warn(
+          'SSR detected. `immediatelyRender` has been set to false to avoid hydration mismatches',
+        )
+      }
+      immediatelyRender = false
+    } else if (isNext && explicit === undefined) {
+      immediatelyRender = false
+      if (isDev) {
+        console.warn(
+          'Next.js detected. `immediatelyRender` defaults to false to avoid hydration mismatches. Pass `immediatelyRender: true` explicitly if you are rendering the editor only on the client.',
+        )
+      }
+    }
 
     return immediatelyRender ? this.createEditor() : null
   }

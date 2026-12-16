@@ -11,8 +11,18 @@ import { EditorViewContext } from './EditorViewContext.js'
  * ProseMirror state and decorations.
  *
  * Must be used inside an `<EditorView>` component.
- * @param effect Callback receiving the mounted Tiptap `Editor` instance
- * @param dependencies Optional dependency array
+ * @param effect Callback receiving the mounted Tiptap `Editor` instance and optional cleanup.
+ * @param dependencies Optional dependency array controlling when the effect re-runs.
+ * @returns Nothing.
+ * @example
+ * ```tsx
+ * function SelectionLogger() {
+ *   useEditorEffect(editor => {
+ *     console.log(editor.state.selection.from)
+ *   }, [])
+ *   return null
+ * }
+ * ```
  */
 export function useEditorEffect(
   effect: (editor: Editor) => void | (() => void),

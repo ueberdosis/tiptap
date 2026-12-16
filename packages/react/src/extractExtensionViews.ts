@@ -23,6 +23,7 @@ import type { MarkType, NodeType } from '@tiptap/pm/model'
 import type { MarkViewConstructor, NodeViewConstructor } from '@tiptap/pm/view'
 import type { ComponentType } from 'react'
 
+import { createNativeMarkViewComponent } from './createNativeMarkViewComponent.js'
 import {
   createReactMarkViewComponent,
   REACT_MARK_VIEW_SYMBOL,
@@ -153,8 +154,8 @@ function extractMarkViews(
     }
 
     const extensionAttributes = allAttributes.filter(attribute => attribute.type === extension.name)
-    markViews[extension.name] = (mark, view, inline) =>
-      markViewResult({
+    const constructor: MarkViewConstructor = (mark, view, inline) =>
+      addMarkView!()({
         mark,
         view,
         inline,
@@ -165,6 +166,8 @@ function extractMarkViews(
           updateMarkViewAttributes(mark, editor, attrs)
         },
       })
+
+    markViewComponents[extension.name] = createNativeMarkViewComponent(constructor, extension.name)
   }
 
   return { markViewComponents, markViews }

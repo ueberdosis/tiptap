@@ -10,7 +10,17 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
  * as its first argument.
  *
  * Must be used inside an `<EditorView>` component.
- * @param callback Event handler receiving the `Editor` and any event arguments
+ * @param callback Event handler receiving the `Editor` and any event arguments.
+ * @returns A memoized callback forwarding arguments to `callback` with the active `Editor`.
+ * @example
+ * ```tsx
+ * function BoldButton() {
+ *   const onClick = useEditorEventCallback(editor => {
+ *     editor.chain().focus().toggleBold().run()
+ *   })
+ *   return <button type="button" onClick={onClick}>Bold</button>
+ * }
+ * ```
  */
 export function useEditorEventCallback<TArgs extends any[], TResult>(
   callback: (editor: Editor, ...args: TArgs) => TResult,

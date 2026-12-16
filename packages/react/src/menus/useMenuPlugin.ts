@@ -59,18 +59,28 @@ export function useMenuPlugin<TPluginProps extends { pluginKey: PluginKey | stri
   forwardedRef,
   createPlugin,
 }: UseMenuPluginOptions<TPluginProps>): HTMLDivElement | null {
-  const menuEl = useRef<HTMLDivElement | null>(null)
+  const menuElRef = useRef<HTMLDivElement | null>(null)
+  // Create the portal container after mount so SSR and initial hydration stay portal-free.
+  const [menuEl, setMenuEl] = useState<HTMLDivElement | null>(null)
 
-  if (menuEl.current === null && typeof document !== 'undefined') {
-    menuEl.current = document.createElement('div')
-  }
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return
+    }
+
+    if (!menuElRef.current) {
+      menuElRef.current = document.createElement('div')
+    }
+
+    setMenuEl(menuElRef.current)
+  }, [])
 
   const resolvedPluginKey = useRef<PluginKey | string>(
     getAutoPluginKey(pluginKey, defaultKeyPrefix),
   ).current
 
-  useMenuElementProps(menuEl.current, restProps)
-  assignForwardedRef(forwardedRef, menuEl.current)
+  useMenuElementProps(menuEl, restProps)
+  assignForwardedRef(forwardedRef, menuEl)
 
   const { editor: currentEditor } = useEditorContext()
   const pluginEditor = editor || currentEditor
@@ -90,7 +100,7 @@ export function useMenuPlugin<TPluginProps extends { pluginKey: PluginKey | stri
   const lastDispatchedPropsRef = useRef<TPluginProps | null>(null)
 
   useEffect(() => {
-    const element = menuEl.current
+    const element = menuEl
 
     if (!element || pluginEditor?.isDestroyed) {
       return
@@ -125,7 +135,7 @@ export function useMenuPlugin<TPluginProps extends { pluginKey: PluginKey | stri
       pluginEditor.unregisterPlugin(createdPluginKey)
       scheduleElementRemoval(element)
     }
-  }, [componentName, pluginEditor])
+  }, [componentName, menuEl, pluginEditor])
 
   useEffect(() => {
     if (!pluginInitialized || !pluginEditor || pluginEditor.isDestroyed) {
@@ -139,12 +149,12 @@ export function useMenuPlugin<TPluginProps extends { pluginKey: PluginKey | stri
 
     lastDispatchedPropsRef.current = pluginPropsRef.current
     pluginEditor.view.dispatch(
-      pluginEditor.state.tr.setMeta(resolvedPluginKey, {
+      pluginEditor.state.tr.setMeta('async', true).setMeta(resolvedPluginKey, {
         type: 'updateOptions',
         options: pluginPropsRef.current,
       }),
     )
   })
 
-  return menuEl.current
+  return menuEl
 }

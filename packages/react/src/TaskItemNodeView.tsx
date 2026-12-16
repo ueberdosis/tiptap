@@ -59,12 +59,14 @@ function useTaskItemCheckbox(
 ) {
   const attrChecked = Boolean(node.attrs.checked)
   const isEditable = editor?.isEditable ?? false
-  const [readOnlyChecked, setReadOnlyChecked] = useState<boolean | null>(null)
-  const checked = !isEditable && readOnlyChecked !== null ? readOnlyChecked : attrChecked
+  const [readOnlyState, setReadOnlyState] = useState<{ node: PMNode; checked: boolean } | null>(
+    null,
+  )
+  const checked = !isEditable && readOnlyState?.node === node ? readOnlyState.checked : attrChecked
 
   useEffect(() => {
-    setReadOnlyChecked(null)
-  }, [attrChecked, isEditable])
+    setReadOnlyState(null)
+  }, [isEditable])
 
   const onChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -76,7 +78,7 @@ function useTaskItemCheckbox(
 
       if (!editor.isEditable) {
         if (extension.options?.onReadOnlyChecked?.(node, nextChecked)) {
-          setReadOnlyChecked(nextChecked)
+          setReadOnlyState({ node, checked: nextChecked })
         }
         return
       }
