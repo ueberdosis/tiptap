@@ -24,10 +24,10 @@ TableKit.configure({
 })
 ```
 
-| Option            | Type                  | Default | Description                                                                                                                            |
-| ----------------- | --------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `HTMLAttributes`  | `Record<string, any>` | `{}`    | HTML attributes for each `<th>`, such as `{ class: 'my-header' }`                                                                      |
-| `clipToRowHeight` | `boolean`             | `false` | [Cuts off content](../size/clipped-content.md#cut-off-content) that does not fit a row with an exact height. Set it on `tableCell` too |
+| Option            | Type                  | Default | Description                                                                                                                                                                    |
+| ----------------- | --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `HTMLAttributes`  | `Record<string, any>` | `{}`    | HTML attributes for each `<th>`, such as `{ class: 'my-header' }`                                                                                                              |
+| `clipToRowHeight` | `boolean`             | `false` | [Cuts off content](../size/clipped-content.md#cut-off-content) that does not fit a row with an exact height, except in cells that span several rows. Set it on `tableCell` too |
 
 ## Attributes
 

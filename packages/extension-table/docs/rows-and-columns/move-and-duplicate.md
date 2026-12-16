@@ -44,7 +44,7 @@ function moveRowDown() {
 }
 ```
 
-With `select: false`, the cursor stays in its cell, so the user can click again to move the row further. When cells in several rows are selected, only the first of these rows moves. To move up, pass `to: top - 1`. For a column, use `left`, `right` and `moveColumn()`.
+With `select: false`, the cursor stays in its cell, so the user can click again to move the row further. When cells in several rows are selected, only the first of these rows moves, and none when the last row of the table is among them. To move up, pass `to: top - 1`. For a column, use `left`, `right` and `moveColumn()`.
 
 ## Duplicate
 

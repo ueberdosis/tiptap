@@ -66,7 +66,7 @@ The [starter stylesheet](../install.md#complete-example) does not draw the handl
 }
 ```
 
-A dragged row gets a minimum height, and a row with an exact height keeps its rule. A double-click on the border removes the height.
+A dragged row gets a minimum height, and a row with an exact height keeps its rule. Where users can [drag a row below its content](./clipped-content.md#let-users-drag-a-row-below-its-content), a row dragged that far gets an exact height. A double-click on the border removes the height.
 
 ## Copy exact rows to Word
 
