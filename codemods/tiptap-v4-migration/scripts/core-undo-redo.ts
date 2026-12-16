@@ -20,10 +20,14 @@ function formatImport(
   return `import ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}${source}${quote}${semicolon}`
 }
 
-function formatUndoRedoSpecifier(specifier: SgNode<Language>, text: string): string {
+function hasTypeKeyword(node: SgNode<Language>): boolean {
+  return node.children().some(child => child.kind() === 'type')
+}
+
+function formatUndoRedoSpecifier(specifier: SgNode<Language>): string {
   const aliasNode = specifier.field('alias')
   const localName = aliasNode ? aliasNode.text() : 'UndoRedo'
-  const inlineType = /^type\s+/.test(text) ? 'type ' : ''
+  const inlineType = hasTypeKeyword(specifier) ? 'type ' : ''
 
   return localName === 'UndoRedoExtension'
     ? `${inlineType}UndoRedoExtension`
@@ -35,7 +39,7 @@ function toCoreSpecifier(specifier: SgNode<Language>): string | null {
   const importedName = nameNode ? nameNode.text() : ''
 
   if (importedName === 'UndoRedo') {
-    return formatUndoRedoSpecifier(specifier, specifier.text())
+    return formatUndoRedoSpecifier(specifier)
   }
 
   return importedName === 'UndoRedoOptions' ? specifier.text() : null
@@ -76,13 +80,13 @@ function partitionSpecifiers(namedImports: SgNode<Language>): {
 }
 
 function buildReplacement(
-  statementText: string,
+  statement: SgNode<Language>,
   source: { quote: string; path: string },
   core: string[],
   remaining: string[],
 ): string {
-  const isTypeOnly = /^import\s+type\b/.test(statementText)
-  const semicolon = statementText.trimEnd().endsWith(';') ? ';' : ''
+  const isTypeOnly = hasTypeKeyword(statement)
+  const semicolon = statement.text().trimEnd().endsWith(';') ? ';' : ''
   const coreLine = formatImport(core, '@tiptap/core', source.quote, semicolon, isTypeOnly)
 
   if (remaining.length === 0) {
@@ -108,7 +112,7 @@ function migrateImportStatement(statement: SgNode<Language>): Edit | null {
     return null
   }
 
-  return statement.replace(buildReplacement(statement.text(), source, core, remaining))
+  return statement.replace(buildReplacement(statement, source, core, remaining))
 }
 
 const codemod: Codemod<Language> = async root => {

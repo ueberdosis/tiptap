@@ -213,13 +213,25 @@ function readFromSource(source, afterBrace) {
   return undoRedoSources.has(path) ? { quote, path, stringEnd } : null
 }
 
+function parseNamedSpecifier(specifier) {
+  const cleaned = specifier.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ').trim()
+  const match =
+    /^(type\s+)?([$A-Za-z_][$A-Za-z0-9_]*)(?:\s+as\s+([$A-Za-z_][$A-Za-z0-9_]*))?$/.exec(cleaned)
+
+  return {
+    cleaned,
+    inlineType: match?.[1] ?? '',
+    importedName: match?.[2],
+    alias: match?.[3],
+  }
+}
+
 function splitUndoRedoSpecifiers(rawSpecifiers) {
   const remaining = []
   const core = []
 
   for (const specifier of rawSpecifiers) {
-    const match = /^(type\s+)?(\w+)(?:\s+as\s+(\w+))?$/.exec(specifier)
-    const [, inlineType = '', importedName, alias] = match ?? []
+    const { cleaned, inlineType, importedName, alias } = parseNamedSpecifier(specifier)
 
     if (importedName === 'UndoRedo') {
       const localName = alias ?? 'UndoRedo'
@@ -230,7 +242,7 @@ function splitUndoRedoSpecifiers(rawSpecifiers) {
 
       core.push(formatted)
     } else if (importedName === 'UndoRedoOptions') {
-      core.push(specifier)
+      core.push(cleaned)
     } else {
       remaining.push(specifier)
     }

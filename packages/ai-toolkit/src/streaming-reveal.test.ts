@@ -423,11 +423,7 @@ describe('AiInsertReveal', () => {
     const editor = await new Promise<Editor>(resolve => {
       new Editor({
         element: document.createElement('div'),
-        extensions: [
-          StarterKit,
-          Collaboration.configure({ document: ydoc }),
-          AiInsertReveal,
-        ],
+        extensions: [StarterKit, Collaboration.configure({ document: ydoc }), AiInsertReveal],
         onCreate: ({ editor: created }) => {
           created.commands.setContent('<p>Hello</p>')
           resolve(created)

@@ -7,7 +7,14 @@ import {
   type UndoRedoOptions as CustomOptions,
 } from '@tiptap/extensions'
 import type { DropcursorOptions, UndoRedoOptions as TypeOnlyOptions } from '@tiptap/extensions'
+import type { /* options */ UndoRedoOptions as CommentedTypeOptions } from '@tiptap/extensions'
 import { Gapcursor } from '@tiptap/extensions'
 
 export { CustomUndoRedo, Dropcursor, Gapcursor, MixedUndo, UndoRedo, UndoRedoExtension }
-export type { CustomOptions, DropcursorOptions, TypeOnlyOptions, UndoRedoOptions }
+export type {
+  CommentedTypeOptions,
+  CustomOptions,
+  DropcursorOptions,
+  TypeOnlyOptions,
+  UndoRedoOptions,
+}
