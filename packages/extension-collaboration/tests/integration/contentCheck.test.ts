@@ -48,6 +48,25 @@ describe('content check with collaboration', () => {
     expect(updates).toHaveLength(0)
   })
 
+  it('stays editable after undoing the first edit', () => {
+    const ydoc = new Y.Doc()
+    const onContentError = vi.fn()
+
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [Document, Paragraph, Text, Collaboration.configure({ document: ydoc })],
+      enableContentCheck: true,
+      onContentError,
+    })
+    editor.commands.insertContent('Hello')
+    editor.commands.undo()
+
+    expect(editor.getText()).toBe('')
+    expect(ydoc.getXmlFragment('default').length).toBe(0)
+    expect(editor.isEditable).toBe(true)
+    expect(onContentError).not.toHaveBeenCalled()
+  })
+
   it('stops syncing when the app disables collaboration', () => {
     const { ydoc } = createSharedDocument()
     const destroy = vi.spyOn(ydoc, 'destroy')

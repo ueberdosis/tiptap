@@ -47,7 +47,6 @@ export class ProsemirrorBinding {
   private readonly onInvalidContent?: (error: Error) => void
   private _invalidContentError: Error | null = null
   private projectionError: Error | null = null
-  private hasSharedContent = false
   private pendingTextMerges: Y.XmlText[] = []
 
   constructor(
@@ -188,9 +187,8 @@ export class ProsemirrorBinding {
     const content = PModel.Fragment.from(fragmentContent)
     const { topNodeType } = this.view.state.schema
 
-    this.hasSharedContent ||= this.type.length > 0
-    // Only a fragment that never had content uses the editor's placeholder document
-    const isPlaceholder = content.childCount === 0 && !this.hasSharedContent
+    // An empty fragment has nothing to lose, so the editor shows its placeholder document
+    const isPlaceholder = this.type.length === 0
 
     if (this.reportInvalidContent && !isPlaceholder && !topNodeType.validContent(content)) {
       this.reportInvalidContent(new RangeError('Shared content does not fit the document schema'))
@@ -450,7 +448,6 @@ export class ProsemirrorBinding {
       if (!changes || !preservePrependedTextblock(this.type, doc, changes, this)) {
         updateYFragment(this.doc, this.type, doc, this)
       }
-      this.hasSharedContent ||= this.type.length > 0
 
       this.beforeTransactionSelection = getRelativeSelection(this, this.view.state)
     }, ySyncPluginKey)
