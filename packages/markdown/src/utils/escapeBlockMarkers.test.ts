@@ -16,6 +16,14 @@ describe('escapeBlockMarkers', () => {
     ['---', '\\---'],
     ['  ---', '  \\---'],
     ['   ---  ', '   \\---  '],
+    ['#', '\\#'],
+    ['######', '\\######'],
+    ['-', '\\-'],
+    ['+', '\\+'],
+    ['>', '\\>'],
+    ['1.', '1\\.'],
+    ['1)', '1\\)'],
+    ['123.', '123\\.'],
   ])('escapes %s', (text, expected) => {
     expect(escapeBlockMarkers(text)).toBe(expected)
   })
@@ -26,10 +34,15 @@ describe('escapeBlockMarkers', () => {
     '1.no space after the dot',
     '#not a heading',
     '123',
-    '123.',
+    '#######',
+    '1234567890.',
     'a - b',
     '--',
     '  --',
+    '    ---',
+    '    - not a list item',
+    '    # not a heading',
+    '\t---',
   ])('leaves %s alone', text => {
     expect(escapeBlockMarkers(text)).toBe(text)
   })
@@ -58,9 +71,28 @@ describe('startsLine', () => {
     const space: JSONContent = { type: 'text', text: ' ' }
 
     expect(
-      startsLine([{ node: text }, { node: hardBreak }, { node: space }, { node: text }], 3, paragraph),
+      startsLine(
+        [{ node: text }, { node: hardBreak }, { node: space }, { node: text }],
+        3,
+        paragraph,
+      ),
     ).toBe(true)
     expect(startsLine([{ node: text }, { node: space }, { node: text }], 2, paragraph)).toBe(false)
+  })
+
+  it('is false when preceding whitespace indents the line to code', () => {
+    const fourSpaces: JSONContent = { type: 'text', text: '    ' }
+    const threeSpaces: JSONContent = { type: 'text', text: '   ' }
+
+    expect(startsLine([{ node: fourSpaces }, { node: text }], 1, paragraph)).toBe(false)
+    expect(startsLine([{ node: threeSpaces }, { node: text }], 1, paragraph)).toBe(true)
+  })
+
+  it('is false when the node adds up to code indentation', () => {
+    const twoSpaces: JSONContent = { type: 'text', text: '  ' }
+    const indented: JSONContent = { type: 'text', text: '  ---' }
+
+    expect(startsLine([{ node: twoSpaces }, { node: indented }], 1, paragraph)).toBe(false)
   })
 
   it('is true for the first node of a heading', () => {

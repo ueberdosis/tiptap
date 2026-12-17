@@ -42,6 +42,40 @@ describe('block markers at the start of a line', () => {
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })
 
+  it('does not escape a thematic break inside indented code', () => {
+    const doc = paragraph(text('    ---'))
+
+    expect(manager.serialize(doc)).toBe('    ---')
+  })
+
+  it('does not escape a marker when indentation reaches code width across pieces', () => {
+    const doc = paragraph(text('  '), text('  ---'))
+
+    expect(manager.serialize(doc)).toBe('    ---')
+  })
+
+  it('keeps a three space indented rule escaped', () => {
+    const doc = paragraph(text('   ---'))
+
+    expect(manager.serialize(doc)).toBe('   \\---')
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+  })
+
+  it('does not escape a tab indented marker', () => {
+    const doc = paragraph(text('\t---'))
+
+    expect(manager.serialize(doc)).toBe('\t---')
+  })
+
+  it.each(['#', '######', '-', '+', '>', '1.', '1)', '123.'])(
+    'keeps the trailing marker %s as text',
+    value => {
+      const doc = paragraph(text(value))
+
+      expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+    },
+  )
+
   it('leaves a marker inside a code span alone', () => {
     const doc: JSONContent = {
       type: 'doc',
