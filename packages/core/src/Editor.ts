@@ -344,7 +344,19 @@ export class Editor extends EventEmitter<EditorEvents> {
 
     if (this.hasPendingStateBeforeAttach) {
       this.hasPendingStateBeforeAttach = false
-      view.updateState(this.editorState)
+
+      if (view.state !== this.editorState) {
+        const editorPlugins = new Set(this.editorState.plugins)
+        const extraPlugins = view.state.plugins.filter(plugin => !editorPlugins.has(plugin))
+        const nextState = extraPlugins.length
+          ? this.editorState.reconfigure({
+              plugins: [...this.editorState.plugins, ...extraPlugins],
+            })
+          : this.editorState
+
+        this.editorState = nextState
+        view.updateState(nextState)
+      }
     } else {
       this.editorState = view.state
     }
@@ -618,6 +630,9 @@ export class Editor extends EventEmitter<EditorEvents> {
     const state = this.state.reconfigure({ plugins })
 
     this.editorState = state
+    if (!this.editorView) {
+      this.hasPendingStateBeforeAttach = true
+    }
     this.view.updateState(state)
     this.notifyViewSync()
 
@@ -658,6 +673,9 @@ export class Editor extends EventEmitter<EditorEvents> {
     })
 
     this.editorState = state
+    if (!this.editorView) {
+      this.hasPendingStateBeforeAttach = true
+    }
     this.view.updateState(state)
     this.notifyViewSync()
 
@@ -849,6 +867,7 @@ export class Editor extends EventEmitter<EditorEvents> {
     const state = this.configurePlugins()
 
     this.isExternalView = false
+    this.hasPendingStateBeforeAttach = false
     this.view.setProps({
       state,
       markViews: this.extensionManager.markViews,

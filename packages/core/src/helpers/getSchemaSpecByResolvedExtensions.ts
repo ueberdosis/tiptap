@@ -49,56 +49,49 @@ function buildAttributeSpec(
   return [extensionAttribute.name, spec]
 }
 
+function isDOMAttrObject(value: unknown): value is Record<string, unknown> {
+  return (
+    value !== null && typeof value === 'object' && !Array.isArray(value) && !('nodeType' in value)
+  )
+}
+
+function normalizeSpecAttrs(attrs: Record<string, unknown>): Record<string, unknown> {
+  let normalized: Record<string, unknown> | null = null
+
+  for (const [key, value] of Object.entries(attrs)) {
+    if (typeof value !== 'boolean') {
+      continue
+    }
+    normalized ??= { ...attrs }
+    normalized[key] = String(value)
+  }
+
+  return normalized ?? attrs
+}
+
 function normalizeDOMOutputSpec(spec: DOMOutputSpec): DOMOutputSpec {
   if (!Array.isArray(spec) || spec.length < 2) {
     return spec
   }
 
-  const second = spec[1]
-  const hasAttrs =
-    second !== null &&
-    typeof second === 'object' &&
-    !Array.isArray(second) &&
-    !('nodeType' in second)
-
-  let attrs = second
-  let changed = false
-
-  if (hasAttrs) {
-    const record = second as Record<string, unknown>
-    for (const [key, value] of Object.entries(record)) {
-      if (typeof value === 'boolean') {
-        if (!changed) {
-          attrs = { ...record }
-          changed = true
-        }
-        ;(attrs as Record<string, unknown>)[key] = String(value)
-      }
-    }
-  }
-
+  const hasAttrs = isDOMAttrObject(spec[1])
+  const attrs = hasAttrs ? normalizeSpecAttrs(spec[1]) : spec[1]
   const startIndex = hasAttrs ? 2 : 1
-  const normalizedChildren: unknown[] = []
-  let childrenChanged = false
 
-  for (let index = startIndex; index < spec.length; index += 1) {
-    const child = spec[index]
-    const normalizedChild = Array.isArray(child)
-      ? normalizeDOMOutputSpec(child as DOMOutputSpec)
-      : child
-    if (normalizedChild !== child) {
-      childrenChanged = true
+  let changed = attrs !== spec[1]
+  const children = spec.slice(startIndex).map(child => {
+    const normalized = Array.isArray(child) ? normalizeDOMOutputSpec(child as DOMOutputSpec) : child
+    if (normalized !== child) {
+      changed = true
     }
-    normalizedChildren.push(normalizedChild)
-  }
+    return normalized
+  })
 
-  if (!changed && !childrenChanged) {
+  if (!changed) {
     return spec
   }
 
-  return (
-    hasAttrs ? [spec[0], attrs, ...normalizedChildren] : [spec[0], ...normalizedChildren]
-  ) as DOMOutputSpec
+  return (hasAttrs ? [spec[0], attrs, ...children] : [spec[0], ...children]) as DOMOutputSpec
 }
 
 /**
