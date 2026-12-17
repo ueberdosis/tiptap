@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { createFocusGuardResetPlugin } from './createFocusGuardResetPlugin.js'
 
 describe('createFocusGuardResetPlugin', () => {
-  it('syncs pending post-focus selection and clears lastFocus on keydown', () => {
+  it('clears lastFocus on keydown without touching domSel', () => {
     const plugin = createFocusGuardResetPlugin()
     const sync = vi.fn()
     const read = vi.fn(() => true)
     const view = {
-      input: { lastFocus: Date.now(), mouseDown: null },
+      input: { lastFocus: Date.now() },
       domSel: { active: true, synced: false, read, sync },
     }
 
@@ -18,22 +18,21 @@ describe('createFocusGuardResetPlugin', () => {
     )
 
     expect(handled).toBe(false)
-    expect(read).toHaveBeenCalledTimes(1)
-    expect(sync).toHaveBeenCalledWith(true)
+    expect(read).not.toHaveBeenCalled()
+    expect(sync).not.toHaveBeenCalled()
     expect(view.input.lastFocus).toBe(0)
   })
 
-  it('does not force-sync while a mouse selection is active', () => {
+  it('ignores views without a pending lastFocus timestamp', () => {
     const plugin = createFocusGuardResetPlugin()
-    const sync = vi.fn()
-    const view = {
-      input: { lastFocus: Date.now(), mouseDown: {} },
-      domSel: { active: true, synced: false, read: vi.fn(), sync },
-    }
+    const view = { input: { lastFocus: 0 } }
 
-    plugin.props.handleDOMEvents?.keydown?.(view as any, new KeyboardEvent('keydown'))
+    const handled = plugin.props.handleDOMEvents?.keydown?.(
+      view as any,
+      new KeyboardEvent('keydown'),
+    )
 
-    expect(sync).not.toHaveBeenCalled()
+    expect(handled).toBe(false)
     expect(view.input.lastFocus).toBe(0)
   })
 })
