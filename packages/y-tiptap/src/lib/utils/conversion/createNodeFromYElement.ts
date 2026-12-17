@@ -58,6 +58,19 @@ const getYChange = (
   return undefined
 }
 
+const getNodeAttributes = (
+  el: Y.XmlElement,
+  contentSnapshot?: Y.Snapshot,
+  snapshot?: Y.Snapshot,
+  prevSnapshot?: Y.Snapshot,
+  computeYChange?: ComputeYChange,
+) => {
+  const attrs: Record<string, unknown> = el.getAttributes(contentSnapshot)
+  const ychange = snapshot ? getYChange(el, snapshot, prevSnapshot, computeYChange) : undefined
+  if (ychange !== undefined) attrs.ychange = ychange
+  return attrs
+}
+
 const setProjectedNode = (meta: BindingMetadata, el: Y.XmlElement, node: PModel.Node) => {
   meta.mapping.set(el, node)
   let projectedNodes = projectedMappings.get(meta.mapping)
@@ -130,10 +143,7 @@ export const createNodeFromYElement = (
   }
   getSnapshotChildren(el, snapshot, prevSnapshot, contentSnapshot).forEach(createChildren)
   try {
-    const attrs: Record<string, unknown> = el.getAttributes(contentSnapshot)
-    const ychange = snapshot ? getYChange(el, snapshot, prevSnapshot, computeYChange) : undefined
-    if (ychange !== undefined) attrs.ychange = ychange
-
+    const attrs = getNodeAttributes(el, contentSnapshot, snapshot, prevSnapshot, computeYChange)
     let node = schema.node(el.nodeName, attrs, children)
     if (isLive && meta.reportInvalidContent) checkAttributes(attrs, node)
 
