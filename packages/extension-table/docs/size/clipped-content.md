@@ -1,5 +1,6 @@
 ---
 description: Cut off content in table rows with an exact height, and show the user that there is more.
+keywords: [overflow]
 ---
 
 # Clipped content

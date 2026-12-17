@@ -1,5 +1,6 @@
 ---
 description: Let users drag column borders, give a table a width in percent, and make columns equal or as wide as their content.
+keywords: [autofit, resizable]
 ---
 
 # Table and column widths

@@ -1,5 +1,6 @@
 ---
 description: Move table rows and columns from a button or a drag handle, and insert copies of them.
+keywords: [reorder]
 ---
 
 # Move and duplicate rows and columns
