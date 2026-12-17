@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
 
 const LEADING_MARKER = /^(\s*)(#{1,6}|[-+*]|\d{1,9}[.)]|>)(?=[ \t])/
+const THEMATIC_BREAK = /^(\s*)(-{3,})[ \t]*$/
 
 /**
  * Escape a markdown block marker at the start of a line so the text stays text.
@@ -19,8 +20,12 @@ export function escapeBlockMarkers(text: string): string {
     return `${indent}${escaped}${text.slice(match.length)}`
   }
 
-  if (/^-{3,}\s*$/.test(text)) {
-    return `\\${text}`
+  // The leading indentation of up to three spaces is allowed for a thematic
+  // break too, so the backslash goes before the first hyphen.
+  const rule = THEMATIC_BREAK.exec(text)
+
+  if (rule) {
+    return `${rule[1]}\\${rule[2]}${text.slice(rule[1].length + rule[2].length)}`
   }
 
   return text
@@ -39,7 +44,25 @@ export function startsLine(
     return false
   }
 
-  const previous = pieces[index - 1]?.node
+  for (let i = index - 1; i >= 0; i--) {
+    const previous = pieces[i]?.node
 
-  return !previous || previous.type === 'hardBreak'
+    if (!previous) {
+      return true
+    }
+
+    if (previous.type === 'hardBreak') {
+      return true
+    }
+
+    // expelMarkWhitespace() splits the space before a marker into its own piece,
+    // so a whitespace-only node does not mean the line has already started.
+    if (previous.type === 'text' && !previous.text?.trim()) {
+      continue
+    }
+
+    return false
+  }
+
+  return true
 }

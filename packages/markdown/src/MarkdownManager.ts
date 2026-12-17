@@ -1204,15 +1204,22 @@ export class MarkdownManager {
    * prevent them from being misinterpreted as formatting delimiters.
    */
   private encodeTextForMarkdown(text: string, node: JSONContent, parentNode?: JSONContent): string {
-    const isInsideCode =
-      (parentNode?.type != null && this.codeTypes.has(parentNode.type)) ||
-      (node.marks || []).some(m => this.codeTypes.has(typeof m === 'string' ? m : m.type))
-
-    if (isInsideCode) {
+    if (this.isInsideCode(node, parentNode)) {
       return text
     }
 
     return this.escapeMarkdownSyntax(encodeHtmlEntities(text))
+  }
+
+  /**
+   * Whether the node is inside a code context (code mark or code-block parent),
+   * where markdown syntax is literal and must not be escaped.
+   */
+  private isInsideCode(node: JSONContent, parentNode?: JSONContent): boolean {
+    return (
+      (parentNode?.type != null && this.codeTypes.has(parentNode.type)) ||
+      (node.marks || []).some(m => this.codeTypes.has(typeof m === 'string' ? m : m.type))
+    )
   }
 
   /**
@@ -1345,7 +1352,9 @@ export class MarkdownManager {
 
       if (node.type === 'text') {
         let textContent = this.encodeTextForMarkdown(node.text || '', node, parentNode)
-        if (startsLine(pieces, i, parentNode)) {
+        // A backslash stays literal inside a code span, so escaping a marker
+        // there would add a character the text never had.
+        if (!this.isInsideCode(node, parentNode) && startsLine(pieces, i, parentNode)) {
           textContent = escapeBlockMarkers(textContent)
         }
         const currentMarks = new Map((node.marks || []).map(mark => [mark.type, mark]))

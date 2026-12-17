@@ -1,4 +1,6 @@
 import type { JSONContent } from '@tiptap/core'
+import { Bold } from '@tiptap/extension-bold'
+import { Code } from '@tiptap/extension-code'
 import { Document } from '@tiptap/extension-document'
 import { HardBreak } from '@tiptap/extension-hard-break'
 import { Heading } from '@tiptap/extension-heading'
@@ -8,7 +10,7 @@ import { MarkdownManager } from '@tiptap/markdown'
 import { describe, expect, it } from 'vite-plus/test'
 
 const manager = new MarkdownManager({
-  extensions: [Document, Paragraph, Text, Heading, HardBreak],
+  extensions: [Document, Paragraph, Text, Heading, HardBreak, Bold, Code],
 })
 
 const paragraph = (...content: JSONContent[]): JSONContent => ({
@@ -30,6 +32,50 @@ describe('block markers at the start of a line', () => {
 
   it('keeps a horizontal rule as text', () => {
     const doc = paragraph(text('---'))
+
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+  })
+
+  it('keeps an indented horizontal rule as text', () => {
+    const doc = paragraph(text('  ---'))
+
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+  })
+
+  it('leaves a marker inside a code span alone', () => {
+    const doc: JSONContent = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Shopping:' },
+            { type: 'hardBreak' },
+            { type: 'text', text: '- milk', marks: [{ type: 'code' }] },
+          ],
+        },
+      ],
+    }
+
+    // A backslash is literal inside a code span, so the marker stays as it is.
+    expect(manager.serialize(doc)).toBe('Shopping:  \n`- milk`')
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+  })
+
+  it('keeps a marker as text when a space precedes it after a hard break', () => {
+    const doc: JSONContent = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Shopping:', marks: [{ type: 'bold' }] },
+            { type: 'hardBreak' },
+            { type: 'text', text: ' - milk' },
+          ],
+        },
+      ],
+    }
 
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })

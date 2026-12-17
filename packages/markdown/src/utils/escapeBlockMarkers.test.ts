@@ -14,6 +14,8 @@ describe('escapeBlockMarkers', () => {
     ['1) January is the deadline', '1\\) January is the deadline'],
     ['  - indented marker', '  \\- indented marker'],
     ['---', '\\---'],
+    ['  ---', '  \\---'],
+    ['   ---  ', '   \\---  '],
   ])('escapes %s', (text, expected) => {
     expect(escapeBlockMarkers(text)).toBe(expected)
   })
@@ -27,6 +29,7 @@ describe('escapeBlockMarkers', () => {
     '123.',
     'a - b',
     '--',
+    '  --',
   ])('leaves %s alone', text => {
     expect(escapeBlockMarkers(text)).toBe(text)
   })
@@ -49,6 +52,15 @@ describe('startsLine', () => {
 
   it('is false in the middle of a line', () => {
     expect(startsLine([{ node: text }, { node: text }], 1, paragraph)).toBe(false)
+  })
+
+  it('looks past the whitespace expelMarkWhitespace() splits off', () => {
+    const space: JSONContent = { type: 'text', text: ' ' }
+
+    expect(
+      startsLine([{ node: text }, { node: hardBreak }, { node: space }, { node: text }], 3, paragraph),
+    ).toBe(true)
+    expect(startsLine([{ node: text }, { node: space }, { node: text }], 2, paragraph)).toBe(false)
   })
 
   it('is true for the first node of a heading', () => {
