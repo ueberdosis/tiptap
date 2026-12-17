@@ -34,7 +34,7 @@ export function useEditorEffect(
 
   useProseMirrorEditorEffect(
     view => {
-      if (editor && !editor.isDestroyed && editor.isMounted && editor.view === view) {
+      if (isMounted && editor && !editor.isDestroyed && editor.isMounted && editor.view === view) {
         return effect(editor)
       }
     },

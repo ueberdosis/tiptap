@@ -32,31 +32,45 @@ const STRING_ATTRS: Record<string, string> = {
   step: 'step',
 }
 
+function advanceStyleState(
+  char: string,
+  state: { quote: '"' | "'" | null; parenDepth: number },
+): boolean {
+  if (state.quote) {
+    if (char === state.quote) {
+      state.quote = null
+    }
+    return false
+  }
+
+  if (char === '"' || char === "'") {
+    state.quote = char
+    return false
+  }
+
+  if (char === '(') {
+    state.parenDepth += 1
+  } else if (char === ')' && state.parenDepth > 0) {
+    state.parenDepth -= 1
+  }
+
+  return char === ';' && state.parenDepth === 0
+}
+
 function splitStyleDeclarations(style: string): string[] {
   const declarations: string[] = []
+  const state: { quote: '"' | "'" | null; parenDepth: number } = { quote: null, parenDepth: 0 }
   let start = 0
-  let quote: '"' | "'" | null = null
-  let parenDepth = 0
 
   for (let index = 0; index < style.length; index += 1) {
     const char = style[index]
 
-    if (quote) {
-      if (char === '\\') {
-        index += 1
-      } else if (char === quote) {
-        quote = null
-      }
+    if (state.quote && char === '\\') {
+      index += 1
       continue
     }
 
-    if (char === '"' || char === "'") {
-      quote = char
-    } else if (char === '(') {
-      parenDepth += 1
-    } else if (char === ')' && parenDepth > 0) {
-      parenDepth -= 1
-    } else if (char === ';' && parenDepth === 0) {
+    if (advanceStyleState(char, state)) {
       declarations.push(style.slice(start, index))
       start = index + 1
     }

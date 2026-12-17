@@ -7,6 +7,7 @@ import React, { forwardRef, memo, useCallback, useEffect, useMemo, useState } fr
 
 import { useEditorContext } from './Context.js'
 import { htmlAttrsToReactProps } from './htmlAttrsToReactProps.js'
+import { useEditorState } from './useEditorState.js'
 
 export const BUILTIN_TASK_ITEM_NODE_VIEW = Symbol.for('tiptap.builtinTaskItemNodeView')
 
@@ -58,7 +59,10 @@ function useTaskItemCheckbox(
   getPos: () => number,
 ) {
   const attrChecked = Boolean(node.attrs.checked)
-  const isEditable = editor?.isEditable ?? false
+  const isEditable = useEditorState({
+    editor,
+    selector: ({ editor: current }) => current?.isEditable ?? false,
+  })
   const [readOnlyState, setReadOnlyState] = useState<{ node: PMNode; checked: boolean } | null>(
     null,
   )

@@ -1,6 +1,5 @@
 import type { NodeViewComponentProps } from '@handlewithcare/react-prosemirror'
 import {
-  useEditorEventCallback as useProseMirrorEditorEventCallback,
   useEditorStateSelector,
   useIgnoreMutation,
   useIsNodeSelected,
@@ -33,6 +32,7 @@ import { useEditorContext } from './Context.js'
 import { htmlAttrsToReactProps } from './htmlAttrsToReactProps.js'
 import { getTextSelectionAncestorPositions } from './lib/utils/getTextSelectionAncestorPositions.js'
 import type { ReactNodeViewProps } from './types.js'
+import { useEditorEventCallback } from './useEditorEventCallback.js'
 import { ReactNodeViewContext } from './useReactNodeView.js'
 
 export const REACT_NODE_VIEW_SYMBOL = Symbol.for('tiptap.reactNodeView')
@@ -242,7 +242,7 @@ function useNodeViewEvents(
     return getSyncedBridge(this.dom, this.contentDOM ?? null)?.ignoreMutation(mutation) ?? false
   })
 
-  const onDragStart = useProseMirrorEditorEventCallback((_view, event: DragEvent) => {
+  const onDragStart = useEditorEventCallback((_activeEditor, event: DragEvent) => {
     const dom = innerRef.current as (HTMLElement & { pmViewDesc?: any }) | null
     if (!dom) {
       return
@@ -268,13 +268,13 @@ function useNodeViewActions(
     return createBridge({ ...bridgeInput, editor }, dom, null)
   }
 
-  const updateAttributes = useProseMirrorEditorEventCallback(
-    (_view, attributes: Record<string, any> = {}) => {
+  const updateAttributes = useEditorEventCallback(
+    (_activeEditor, attributes: Record<string, any> = {}) => {
       createActionBridge()?.updateAttributes(attributes)
     },
   )
 
-  const deleteNode = useProseMirrorEditorEventCallback(() => {
+  const deleteNode = useEditorEventCallback(() => {
     createActionBridge()?.deleteNode()
   })
 

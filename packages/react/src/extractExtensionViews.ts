@@ -154,8 +154,10 @@ function extractMarkViews(
     }
 
     const extensionAttributes = allAttributes.filter(attribute => attribute.type === extension.name)
-    const constructor: MarkViewConstructor = (mark, view, inline) =>
-      addMarkView!()({
+    const constructor: MarkViewConstructor = (mark, view, inline) => {
+      const renderer = addMarkView?.() ?? markViewResult
+
+      return renderer({
         mark,
         view,
         inline,
@@ -166,6 +168,7 @@ function extractMarkViews(
           updateMarkViewAttributes(mark, editor, attrs)
         },
       })
+    }
 
     markViewComponents[extension.name] = createNativeMarkViewComponent(constructor, extension.name)
   }

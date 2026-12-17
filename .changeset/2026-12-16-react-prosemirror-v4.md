@@ -18,7 +18,7 @@ Migrate `@tiptap/react` to `@handlewithcare/react-prosemirror` with a unified V4
 
 ### Migration notes
 
-1. Upgrade to React 18 or 19 and install a `react-reconciler` version that matches your React version (they are not interchangeable — for example, React 18.0 uses `0.27.0`, React 18.1 uses `0.28.0`, React 18.2+ uses `0.29.0`, and React 19.x uses `0.32.0` / `0.33.0`).
+1. Upgrade to React 18 or 19 and install the `react-reconciler` version that matches your React version. Versions are not interchangeable. For example, React 18.0 uses `0.27.0`, React 18.1 uses `0.28.0`, React 18.2+ uses `0.29.0`, and React 19.x uses `0.32.0` or `0.33.0`.
 2. Wrap `<EditorContent />` (and any toolbars, menus, or drag handles) inside `<EditorView editor={editor}>`:
 
 ```tsx
@@ -32,5 +32,5 @@ return (
 )
 ```
 
-3. Replace `EditorProvider` and `Tiptap` with `useEditor` + `<EditorView>` + `<EditorContent />`, and replace `useCurrentEditor()` / `useTiptap()` with `useEditorContext()`.
+3. Replace `EditorProvider` and `Tiptap` with `useEditor`, `<EditorView>`, and `<EditorContent />`, and replace `useCurrentEditor()` and `useTiptap()` with `useEditorContext()`.
 4. Replace `EditorContent`'s `innerRef` prop with standard `ref`, and remove any `update` option passed to `ReactNodeViewRenderer` (React now handles NodeView updates declaratively).

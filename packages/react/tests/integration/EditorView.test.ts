@@ -1060,4 +1060,66 @@ describe('EditorView and EditorContent V4 API', () => {
 
     expect(container.querySelector('.tiptap')?.textContent).toBe('Initial sync')
   })
+
+  it('runs useEditorEffect once with empty deps when placed after EditorContent', async () => {
+    const runs = vi.fn()
+
+    function TrailingEffect() {
+      useEditorEffect(editor => {
+        runs(editor.getText())
+      }, [])
+
+      return null
+    }
+
+    function App() {
+      const editor = useEditor({
+        extensions: [StarterKit],
+        content: '<p>Trailing</p>',
+      })
+
+      return h(EditorView, { editor }, h(EditorContent), h(TrailingEffect))
+    }
+
+    render(h(App))
+    await act(async () => {})
+
+    expect(runs).toHaveBeenCalledTimes(1)
+    expect(runs).toHaveBeenCalledWith('Trailing')
+  })
+
+  it('clears TaskItem read-only checked state when editor.setEditable(true) is called', async () => {
+    let editorRef: Editor | null = null
+
+    function App() {
+      const editor = useEditor({
+        editable: false,
+        extensions: [
+          Document,
+          Paragraph,
+          Text,
+          TaskList,
+          TaskItem.configure({ onReadOnlyChecked: () => true }),
+        ],
+        content:
+          '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>Switch</p></li></ul>',
+      })
+      editorRef = editor
+
+      return h(EditorView, { editor }, h(EditorContent))
+    }
+
+    const { container } = render(h(App))
+    await act(async () => {})
+
+    const checkbox = container.querySelector('input[type="checkbox"]') as HTMLInputElement
+    fireEvent.click(checkbox)
+    expect(checkbox.checked).toBe(true)
+
+    act(() => {
+      editorRef!.setEditable(true)
+    })
+
+    expect(checkbox.checked).toBe(false)
+  })
 })

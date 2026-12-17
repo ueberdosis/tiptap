@@ -54,9 +54,9 @@
     "@tiptap/extension-drag-handle": "workspace:*",
     "@tiptap/pm": "workspace:*",
     "@tiptap/react": "workspace:*",
-    "@types/react": "^16.8 || ^17 || ^18 || ^19",
-    "react": "^16.8 || ^17 || ^18 || ^19",
-    "react-dom": "^16.8 || ^17 || ^18 || ^19"
+    "@types/react": "^18.0.0 || ^19.0.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
   },
   "peerDependenciesMeta": {
     "@types/react": {

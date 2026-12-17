@@ -30,23 +30,11 @@ function areShallowEqual(a: Record<string, unknown>, b: Record<string, unknown>)
 }
 
 function assignForwardedRef(ref: ForwardedRef<HTMLDivElement>, element: HTMLDivElement | null) {
-  if (!element) {
-    return
-  }
-
   if (typeof ref === 'function') {
     ref(element)
   } else if (ref) {
     ref.current = element
   }
-}
-
-function scheduleElementRemoval(element: HTMLDivElement) {
-  window.requestAnimationFrame(() => {
-    if (element.parentNode) {
-      element.parentNode.removeChild(element)
-    }
-  })
 }
 
 export function useMenuPlugin<TPluginProps extends { pluginKey: PluginKey | string }>({
@@ -60,6 +48,7 @@ export function useMenuPlugin<TPluginProps extends { pluginKey: PluginKey | stri
   createPlugin,
 }: UseMenuPluginOptions<TPluginProps>): HTMLDivElement | null {
   const menuElRef = useRef<HTMLDivElement | null>(null)
+  const removalFrameRef = useRef<number | null>(null)
   // Create the portal container after mount so SSR and initial hydration stay portal-free.
   const [menuEl, setMenuEl] = useState<HTMLDivElement | null>(null)
 
@@ -75,12 +64,19 @@ export function useMenuPlugin<TPluginProps extends { pluginKey: PluginKey | stri
     setMenuEl(menuElRef.current)
   }, [])
 
-  const resolvedPluginKey = useRef<PluginKey | string>(
+  const [resolvedPluginKey] = useState<PluginKey | string>(() =>
     getAutoPluginKey(pluginKey, defaultKeyPrefix),
-  ).current
+  )
 
   useMenuElementProps(menuEl, restProps)
-  assignForwardedRef(forwardedRef, menuEl)
+
+  useEffect(() => {
+    assignForwardedRef(forwardedRef, menuEl)
+
+    return () => {
+      assignForwardedRef(forwardedRef, null)
+    }
+  }, [forwardedRef, menuEl])
 
   const { editor: currentEditor } = useEditorContext()
   const pluginEditor = editor || currentEditor
@@ -113,6 +109,11 @@ export function useMenuPlugin<TPluginProps extends { pluginKey: PluginKey | stri
       return
     }
 
+    if (removalFrameRef.current !== null) {
+      window.cancelAnimationFrame(removalFrameRef.current)
+      removalFrameRef.current = null
+    }
+
     element.style.visibility = 'hidden'
     element.style.position = 'absolute'
 
@@ -133,7 +134,12 @@ export function useMenuPlugin<TPluginProps extends { pluginKey: PluginKey | stri
       setPluginInitialized(false)
       lastDispatchedPropsRef.current = null
       pluginEditor.unregisterPlugin(createdPluginKey)
-      scheduleElementRemoval(element)
+      removalFrameRef.current = window.requestAnimationFrame(() => {
+        removalFrameRef.current = null
+        if (element.parentNode) {
+          element.parentNode.removeChild(element)
+        }
+      })
     }
   }, [componentName, menuEl, pluginEditor])
 
