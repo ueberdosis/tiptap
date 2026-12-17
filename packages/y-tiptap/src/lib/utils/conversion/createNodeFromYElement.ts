@@ -6,6 +6,7 @@ import { isVisible } from '../binding/isVisible.js'
 import { deleteMapping } from '../binding/deleteMapping.js'
 import { projectedMappings } from '../binding/projectedMappings.js'
 
+import { checkAttributes } from './checkAttributes.js'
 import { getContentSnapshot } from './getContentSnapshot.js'
 import { createTextNodesFromYText } from './createTextNodesFromYText.js'
 import { deleteYType } from './deleteYType.js'
@@ -134,6 +135,8 @@ export const createNodeFromYElement = (
     if (ychange !== undefined) attrs.ychange = ychange
 
     let node = schema.node(el.nodeName, attrs, children)
+    if (isLive && meta.reportInvalidContent) checkAttributes(attrs, node)
+
     if (cachedSingleNode?.eq(node)) {
       node = cachedSingleNode
     }

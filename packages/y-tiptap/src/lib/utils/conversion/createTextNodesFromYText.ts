@@ -23,10 +23,12 @@ export const createTextNodesFromYText = (
     isRemoved && contentSnapshot !== undefined
       ? getRemovedTextDeltas(text, contentSnapshot, computeYChange)
       : text.toDelta(snapshot, prevSnapshot, computeYChange)
+  const checkContent =
+    !!meta.reportInvalidContent && snapshot === undefined && prevSnapshot === undefined
   try {
     return deltas.map(delta => {
       if (typeof delta.insert !== 'string') throw new Error('Cannot project a Yjs text embed')
-      return schema.text(delta.insert, attributesToMarks(delta.attributes, schema))
+      return schema.text(delta.insert, attributesToMarks(delta.attributes, schema, checkContent))
     })
   } catch (error) {
     if (meta.reportInvalidContent) {
