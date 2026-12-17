@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite-plus'
-import { tsupCompatibleExtensions } from '../../pack.config.mjs'
+import { buildTask, tsupCompatibleExtensions } from '../../pack.config.mjs'
 
 const entries = [
   'src/json/html-string/index.ts',
@@ -12,9 +12,10 @@ const entries = [
 ]
 
 export default defineConfig({
+  run: { tasks: { build: buildTask } },
   pack: entries.map(entry => ({
     entry: [entry],
-    tsconfig: '../../tsconfig.build.json',
+    tsconfig: './tsconfig.build.json',
     outDir: `dist${entry.replace('src', '').split('/').slice(0, -1).join('/')}`,
     dts: { sourcemap: true },
     sourcemap: true,

@@ -38,9 +38,6 @@
       "require": "./dist/index.cjs"
     }
   },
-  "scripts": {
-    "build": "vp pack"
-  },
   "devDependencies": {
     "@tiptap/extension-list": "workspace:^"
   },

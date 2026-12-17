@@ -145,9 +145,6 @@
       "require": "./dist/view/index.cjs"
     }
   },
-  "scripts": {
-    "build": "vp pack"
-  },
   "dependencies": {
     "prosemirror-changeset": "^2.4.4",
     "prosemirror-commands": "^1.7.2",

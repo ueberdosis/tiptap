@@ -38,9 +38,6 @@
       "require": "./dist/index.cjs"
     }
   },
-  "scripts": {
-    "build": "vp pack"
-  },
   "dependencies": {
     "uuid": "^14.0.0"
   },

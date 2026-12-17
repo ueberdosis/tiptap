@@ -39,9 +39,6 @@
       "require": "./dist/index.cjs"
     }
   },
-  "scripts": {
-    "build": "vp pack"
-  },
   "devDependencies": {
     "@floating-ui/dom": "^1.6.12",
     "@tiptap/core": "workspace:^",

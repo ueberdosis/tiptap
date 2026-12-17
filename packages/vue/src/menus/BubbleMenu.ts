@@ -4,6 +4,10 @@ import { PluginKey } from '@tiptap/pm/state'
 import type { PropType } from 'vue'
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
+interface BubbleMenuShouldShow {
+  (props: Parameters<NonNullable<BubbleMenuPluginProps['shouldShow']>>[0]): boolean
+}
+
 export const BubbleMenu = defineComponent({
   name: 'BubbleMenu',
 
@@ -41,7 +45,7 @@ export const BubbleMenu = defineComponent({
     },
 
     shouldShow: {
-      type: Function as PropType<Exclude<Required<BubbleMenuPluginProps>['shouldShow'], null>>,
+      type: Function as PropType<BubbleMenuShouldShow>,
       default: null,
     },
 
