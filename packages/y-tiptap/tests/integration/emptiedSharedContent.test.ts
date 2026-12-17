@@ -144,3 +144,23 @@ describe('emptied shared content with onInvalidContent', () => {
     expect(fragment.length).toBe(0)
   })
 })
+
+describe('emptied shared content without onInvalidContent', () => {
+  it('writes the placeholder back on the next transaction', () => {
+    const document = new Y.Doc()
+    const fragment = document.getXmlFragment('prosemirror')
+    const view = new EditorView(null, {
+      state: EditorState.create({ schema, plugins: [ySyncPlugin(fragment), yUndoPlugin()] }),
+    })
+
+    view.dispatch(view.state.tr.insertText('Hello', 1))
+    undo(view.state)
+    expect(fragment.length).toBe(0)
+
+    view.dispatch(view.state.tr.setMeta('test', true))
+    expect(fragment.toString()).toBe('<paragraph></paragraph>')
+
+    view.destroy()
+    document.destroy()
+  })
+})
