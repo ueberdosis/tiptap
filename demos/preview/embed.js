@@ -30,37 +30,57 @@ export const pageMessages = handlers => event => {
   }
 }
 
-// Frame heights the demo is measured at. Smaller than any demo with content of its own.
-const PROBE_HEIGHTS = [0, 120]
+// Taller than the docs show a demo, so a full-height sidebar next to short content counts too
+const TALL_FRAME = 1000
 
 // The bottom, so the margins of the first and last element count; 24px for the last one's
 const demoHeight = (root, win) => Math.ceil(root.getBoundingClientRect().bottom + win.scrollY + 24)
 
 /**
- * Measures the demo in small frames, since `100vh` in a demo follows the frame it is in. A demo
- * that grows with the small frame has no height of its own: it fills the frame it gets.
- * The frame is back at its height before the browser paints.
+ * Keeps what the reader scrolled. In the tall frame more content fits, so the browser moves the
+ * page and the scroll areas in it. Returns a function that puts them back. It leaves an area that
+ * did not move alone, since `scrollTo` would stop a smooth scroll.
+ */
+const keepScroll = doc => {
+  const scrolled = [...doc.querySelectorAll('*')]
+    .filter(element => element.scrollTop !== 0 || element.scrollLeft !== 0)
+    .map(element => ({ element, top: element.scrollTop, left: element.scrollLeft }))
+
+  return () =>
+    scrolled
+      .filter(({ element, top, left }) => element.scrollTop !== top || element.scrollLeft !== left)
+      .forEach(({ element, top, left }) => element.scrollTo({ top, left, behavior: 'instant' }))
+}
+
+/**
+ * Measures the demo in a frame without height and in a tall one, since `100vh` in a demo follows
+ * the frame it is in. A demo that grows to the bottom of the tall frame has no height of its own:
+ * it fills the frame it gets. One that grows less, such as an image that gets wider without a
+ * scrollbar, has its own height.
+ * The frame is back at its height and scroll position before the browser paints.
  */
 const measure = (frame, root) => {
   const win = frame.contentWindow
   const inlineHeight = frame.style.height
+  const restoreScroll = keepScroll(win.document)
   let heights = []
 
   try {
-    heights = PROBE_HEIGHTS.map(probe => {
-      frame.style.height = `${probe}px`
+    heights = [0, TALL_FRAME].map(frameHeight => {
+      frame.style.height = `${frameHeight}px`
 
       return demoHeight(root, win)
     })
   } finally {
     frame.style.height = inlineHeight
+    restoreScroll()
   }
 
-  const [smallest, small] = heights
+  const [smallest, height] = heights
 
-  return small > smallest
+  return height > smallest && height >= TALL_FRAME
     ? { height: win.innerHeight, fillsFrame: true }
-    : { height: smallest, fillsFrame: false }
+    : { height, fillsFrame: false }
 }
 
 /**
@@ -107,6 +127,9 @@ export const watchSize = (frame, onSize) => {
     (hasWaited || root.querySelector('.ProseMirror, .tiptap'))
 
   const report = () => {
+    clearTimeout(timeout)
+    timeout = null
+
     if (!canMeasure()) {
       return
     }
@@ -124,6 +147,13 @@ export const watchSize = (frame, onSize) => {
     timeout = setTimeout(report, 150)
   }
 
+  // Measuring would stop a smooth scroll, so a pending one waits for its end
+  const postpone = () => {
+    if (timeout) {
+      settle()
+    }
+  }
+
   const observer = new win.ResizeObserver(settle)
   // Content can grow inside a demo that is already as tall as its frame, which resizes nothing
   const mutations = new win.MutationObserver(settle)
@@ -133,6 +163,7 @@ export const watchSize = (frame, onSize) => {
   }, 3000)
 
   hideMeasuring(win)
+  win.addEventListener('scroll', postpone, { capture: true, passive: true })
   // The page's minimum height would leave empty space to scroll below a short demo
   win.document.body.style.minHeight = '0'
 
@@ -143,6 +174,7 @@ export const watchSize = (frame, onSize) => {
   return () => {
     observer.disconnect()
     mutations.disconnect()
+    win.removeEventListener('scroll', postpone, { capture: true })
     clearTimeout(timeout)
     clearTimeout(fallback)
   }
