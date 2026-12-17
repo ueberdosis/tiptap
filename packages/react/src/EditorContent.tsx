@@ -47,7 +47,9 @@ export interface EditorContentProps extends HTMLProps<HTMLDivElement> {
 
 export function createContentComponent(): ContentComponent {
   const subscribers = new Set<() => void>()
+  const portals = new Map<string, React.ReactPortal>()
   let renderers: Record<string, React.ReactPortal> = {}
+  let hasPendingChanges = false
   let isNotificationQueued = false
 
   const notifySubscribers = () => {
@@ -63,6 +65,16 @@ export function createContentComponent(): ContentComponent {
     })
   }
 
+  // Copy the portals once per read, not once per node view change
+  const getRenderers = () => {
+    if (hasPendingChanges) {
+      renderers = Object.fromEntries(portals)
+      hasPendingChanges = false
+    }
+
+    return renderers
+  }
+
   return {
     /**
      * Subscribe to the editor instance's changes.
@@ -73,31 +85,25 @@ export function createContentComponent(): ContentComponent {
         subscribers.delete(callback)
       }
     },
-    getSnapshot() {
-      return renderers
-    },
-    getServerSnapshot() {
-      return renderers
-    },
+    getSnapshot: getRenderers,
+    getServerSnapshot: getRenderers,
     /**
      * Adds a new NodeView Renderer to the editor.
      */
     setRenderer(id: string, renderer: ReactRenderer) {
-      renderers = {
-        ...renderers,
-        [id]: ReactDOM.createPortal(renderer.reactElement, renderer.element, id),
-      }
-
+      portals.set(id, ReactDOM.createPortal(renderer.reactElement, renderer.element, id))
+      hasPendingChanges = true
       notifySubscribers()
     },
     /**
      * Removes a NodeView Renderer from the editor.
      */
     removeRenderer(id: string) {
-      const nextRenderers = { ...renderers }
+      if (!portals.delete(id)) {
+        return
+      }
 
-      delete nextRenderers[id]
-      renderers = nextRenderers
+      hasPendingChanges = true
       notifySubscribers()
     },
   }
@@ -125,22 +131,16 @@ export class PureEditorContent extends React.Component<
   init() {
     const editor = this.props.editor as EditorWithContentComponent | null
 
-    if (editor && !editor.isDestroyed && editor.view.dom?.parentNode) {
+    if (editor && !editor.isDestroyed) {
       if (editor.contentComponent) {
         return
       }
 
       const element = this.editorContentRef.current
 
-      element.append(...editor.view.dom.parentNode.childNodes)
-
-      editor.setOptions({
-        element,
-      })
-
+      editor.unmount()
       editor.contentComponent = createContentComponent()
-
-      editor.createNodeViews()
+      editor.mount(element)
 
       editor.registerPlugin(
         new Plugin({
@@ -170,31 +170,9 @@ export class PureEditorContent extends React.Component<
 
     if (!editor.isDestroyed) {
       editor.unregisterPlugin(mobileEnterPluginKey)
-      editor.view.setProps({
-        nodeViews: {},
-      })
     }
-
+    editor.unmount()
     editor.contentComponent = null
-
-    // try to reset the editor element
-    // may fail if this editor's view.dom was never initialized/mounted yet
-    try {
-      if (!editor.view.dom?.parentNode) {
-        return
-      }
-
-      // TODO using the new editor.mount method might allow us to remove this
-      const newElement = document.createElement('div')
-
-      newElement.append(...editor.view.dom.parentNode.childNodes)
-
-      editor.setOptions({
-        element: newElement,
-      })
-    } catch {
-      // do nothing, nothing to reset
-    }
   }
 
   render() {

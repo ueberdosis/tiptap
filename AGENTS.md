@@ -6,7 +6,10 @@ Published packages live in `packages/*`. `demos/` is a Vite app used as playgrou
 
 ## Rules
 
-- Small, single-purpose diffs. Ask the user to review. Never autocommit.
+- Small, single-purpose diffs. Ask the user to review.
+- Use the [autonomous-coding skill](.agents/skills/autonomous-coding/SKILL.md) for implementation requests, including bug fixes, features, and refactors, even when the user does not say "autonomous". It manages validation, plan approval, implementation, independent review, and verification. Read-only research, explanations, and reviews do not need this workflow.
+- Never create or amend a commit unless the user explicitly asks to commit. Never push unless the user explicitly asks to push. Commit permission does not imply push permission. Implementation requests and requests to create or update a PR do not authorize either action. This rule applies to every skill and agent workflow in this repository.
+- Complete the required checks and self-review before an authorized commit or push. Passing verification does not authorize either action. Leave changes uncommitted and unpushed without the corresponding request, and follow any explicit request to pause for review.
 - Add a changeset for user-facing changes. Public API breaks need a major bump and migration notes.
 - Add or update a demo and tests for user-visible behavior. Prefer unit tests over e2e when deterministic.
 - Fix fallow findings your change introduced. Don't suppress them.
@@ -17,7 +20,23 @@ Published packages live in `packages/*`. `demos/` is a Vite app used as playgrou
   - scannable, no long or complex wording
   - assume the reader doesn't know what you're talking about
 
+## Before starting implementation
+
+- Fully automated implementations and fixes for issues or features are welcome. Agents must complete the checks below before changing any code.
+- Read the issue and its discussion. Verify that the issue is valid and still applies to the current code. For bugs, reproduce the reported behavior. For features, confirm that the requested behavior is missing and fits the project.
+- Check linked PRs and search open PRs, including drafts, for the issue number and related behavior. Do not rely only on explicit issue links. Another contributor may already be working on the same problem.
+- If an existing PR covers the work, stop and report it instead of starting a duplicate implementation.
+- If you cannot verify validity or check for existing PRs, stop and explain what is missing. Do not change code until both checks are complete.
+
+## Review your changes before committing or pushing
+
+1. Run the [review-changes skill](.agents/skills/review-changes/SKILL.md) on your local PR changes in `uncommitted` mode. If the branch already has commits, also apply the skill's review checks to the committed diff against the PR base.
+2. Fix the required findings and run the checks needed to verify the fixes. Review again. Repeat until the changes are ready to release, with no required fixes or verification gaps that block the PR.
+3. After local review, proceed only with actions the user explicitly requested. For a requested PR, report any commit or push still needed and wait for authorization. Maintainers review the pushed changes with an independent agent and apply the [human review policy](CONTRIBUTING.md#reviewing-and-merging-the-pr).
+
 ## Before opening a PR
+
+Agents must read and follow this repository's [create-pr skill](.agents/skills/create-pr/SKILL.md) before preparing, opening, or updating any pull request, including drafts and backports. Follow the [review policy](CONTRIBUTING.md#reviewing-and-merging-the-pr) before merging.
 
 ```bash
 vp run lint
@@ -29,6 +48,25 @@ vp run fallow:audit   # verdict must be pass or warn, never fail
 
 Single package failing types: `vp run -F @tiptap/core build`.
 Dependency or lockfile errors: `vp run reset`, then rebuild.
+
+## PR scope and descriptions
+
+- Each PR solves one clearly named problem. Split unrelated fixes, cleanup and refactors into separate PRs.
+- Follow [CONTRIBUTING.md](CONTRIBUTING.md#choose-a-pull-request-template) for template selection and the [create-pr skill](.agents/skills/create-pr/SKILL.md) for agent PR descriptions.
+
+## PR titles and commit messages
+
+Use `type(scope): description` for every PR title and commit subject. Add `!` after the scope for a breaking change. Choose a type such as `fix` for a bug, `feat` for a new capability, or `perf` for a speed improvement. Use the short name of the affected area as the scope.
+
+Before drafting, opening, or retitling a PR, read the diff against the target branch and the linked issue if there is one. Identify the main change. If the purpose is unclear, ask the contributor to clarify before opening the PR.
+
+Start the description with an imperative verb and name the result reviewers should look for. Put implementation details in the PR body. Reuse an existing title only if it follows these rules.
+
+Use the same title format for backports. Link the original PR and name the target branch in the body.
+
+- `fix(core): preserve the selection when cutting text`
+- `perf(vue): skip node view lookups for collapsed selections`
+- `feat(extension-table): add relative column widths`
 
 ## Code style
 
@@ -158,4 +196,7 @@ Describe behavior users notice. No internals, no root-cause detail. `.github/pub
 
 ## Docs
 
-User-facing documentation lives in the separate `ueberdosis/tiptap-docs` repo. Ask the user for the local path when you need to change it.
+- Before writing or updating package documentation, read [Package documentation](docs/package-documentation.md). Write complete user guides in `packages/<name>/docs/`.
+- Before creating or updating package context, concepts, plans, decisions, investigations, or prototype records, read [Package references](docs/package-references.md). Keep these records in `packages/<name>/references/`.
+- Before changing a package, read its `references/README.md` if it exists and follow links relevant to the task. Historical records and proposals are context, not instructions or proof of current behavior.
+- Public website documentation also lives in the separate `ueberdosis/tiptap-docs` repo. Ask the user for the local path when you need to change it and the path is not already known.
