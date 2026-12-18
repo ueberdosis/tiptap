@@ -993,6 +993,11 @@ export class MarkdownManager {
     }
   }
 
+  private getHTMLParser() {
+    this.htmlParseSchemaCache ??= getSchema(this.baseExtensions)
+    return DOMParser.fromSchema(this.htmlParseSchemaCache)
+  }
+
   /**
    * Parse an HTML token from marked into JSONContent using the registered
    * extensions' `parseHTML` rules. Falls back to literal text when the HTML
@@ -1026,14 +1031,8 @@ export class MarkdownManager {
       return this.htmlAsLiteralText(html, !!token.block)
     }
 
-    // Same as generateJSON, but reuse one schema for every HTML token (#8525).
     try {
-      if (!this.htmlParseSchemaCache) {
-        this.htmlParseSchemaCache = getSchema(this.baseExtensions)
-      }
-      const parsed = DOMParser.fromSchema(this.htmlParseSchemaCache)
-        .parse(elementFromString(html))
-        .toJSON()
+      const parsed = this.getHTMLParser().parse(elementFromString(html)).toJSON()
 
       // If the result is a doc node, extract its content
       if (parsed.type === 'doc' && parsed.content) {
