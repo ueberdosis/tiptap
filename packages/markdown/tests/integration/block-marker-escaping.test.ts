@@ -1,4 +1,4 @@
-import type { JSONContent } from '@tiptap/core'
+import { type JSONContent, Mark } from '@tiptap/core'
 import { Bold } from '@tiptap/extension-bold'
 import { Code } from '@tiptap/extension-code'
 import { Document } from '@tiptap/extension-document'
@@ -144,10 +144,13 @@ describe('block markers at the start of a line', () => {
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })
 
-  it('recognizes a newline at the end of a marked piece', () => {
-    const doc = paragraph({ ...text('Bold\n'), marks: [{ type: 'bold' }] }, text('- milk'))
+  it.each([
+    ['bold', '**Bold**'],
+    ['code', '`Bold`'],
+  ])('recognizes a newline expelled from %s', (type, expected) => {
+    const doc = paragraph({ ...text('Bold\n'), marks: [{ type }] }, text('- milk'))
 
-    expect(manager.serialize(doc)).toBe('**Bold**\n\\- milk')
+    expect(manager.serialize(doc)).toBe(`${expected}\n\\- milk`)
   })
 
   it('leaves multiline inline code and indented code unescaped', () => {
@@ -167,6 +170,34 @@ describe('block markers at the start of a line', () => {
 
     expect(manager.serialize(doc)).toBe(manager.serialize(combined))
     expect(manager.parse(manager.serialize(doc))).toEqual(combined)
+  })
+
+  it.each([
+    Mark.create({
+      name: 'plain',
+      renderMarkdown: (node, h) => h.renderChildren(node.content ?? []),
+    }),
+    Mark.create({ name: 'unhandled' }),
+  ])('escapes markers split across a $name mark', mark => {
+    const parser = new MarkdownManager({ extensions: [Document, Paragraph, Text, HardBreak, mark] })
+    const marked = (value: string) => ({ ...text(value), marks: [{ type: mark.name }] })
+    const doc = paragraph(text('1'), marked('. x'), { type: 'hardBreak' }, text('--'), marked('-'))
+
+    expect(parser.serialize(doc)).toBe('1\\. x  \n\\---')
+    expect(parser.parse(parser.serialize(doc))).toEqual(
+      paragraph(text('1. x'), { type: 'hardBreak' }, text('---')),
+    )
+  })
+
+  it('keeps a visible mark between marker fragments', () => {
+    const doc = paragraph(text('1'), { ...text('. x'), marks: [{ type: 'bold' }] })
+
+    expect(manager.serialize(doc)).toBe('1**. x**')
+  })
+
+  it('does not count a nonbreaking space as indentation', () => {
+    const doc = paragraph(text('\u00a0'), text('- milk'))
+    expect(manager.serialize(doc)).toBe('\u00a0- milk')
   })
 
   it('keeps split markers after a break separate from code', () => {
