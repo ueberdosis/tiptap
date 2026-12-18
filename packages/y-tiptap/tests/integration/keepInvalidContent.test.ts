@@ -242,7 +242,7 @@ describe('keeping content that does not fit the schema', () => {
     expect(onInvalidContent).toHaveBeenCalledOnce()
   })
 
-  it('pauses editing when all shared content is deleted', () => {
+  it('stays editable and writes nothing when all shared content is deleted', () => {
     const { document, fragment, onInvalidContent, updates, view } = createView(
       doc(paragraph('Body')),
       narrowSchema,
@@ -252,13 +252,13 @@ describe('keeping content that does not fit the schema', () => {
     const updateCount = updates.length
     view.dispatch(view.state.tr.setMeta('test', true))
 
-    expect(view.editable).toBe(false)
-    expect(onInvalidContent).toHaveBeenCalledOnce()
+    expect(view.editable).toBe(true)
+    expect(onInvalidContent).not.toHaveBeenCalled()
     expect(fragment.length).toBe(0)
     expect(updates).toHaveLength(updateCount)
   })
 
-  it('pauses editing when content typed in this editor is deleted', () => {
+  it('stays editable and writes nothing when content typed in this editor is deleted', () => {
     const document = new Y.Doc()
     const fragment = document.getXmlFragment('prosemirror')
     const onInvalidContent = vi.fn()
@@ -276,8 +276,8 @@ describe('keeping content that does not fit the schema', () => {
     document.transact(() => fragment.delete(0, fragment.length))
     view.dispatch(view.state.tr.setMeta('test', true))
 
-    expect(view.editable).toBe(false)
-    expect(onInvalidContent).toHaveBeenCalledOnce()
+    expect(view.editable).toBe(true)
+    expect(onInvalidContent).not.toHaveBeenCalled()
     expect(fragment.length).toBe(0)
   })
 
