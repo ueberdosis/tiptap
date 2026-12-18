@@ -1,15 +1,18 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Highlight from '@tiptap/extension-highlight'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
 
 export default () => {
   const editor = useEditor({
-    extensions: [Document, Paragraph, Text, Highlight.configure({ multicolor: true })],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Highlight.configure({ multicolor: true }),
+    ],
     content: `
         <p>This isn’t highlighted.</s></p>
         <p><mark>But that one is.</mark></p>

@@ -1,9 +1,7 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TableKit } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
@@ -56,7 +54,7 @@ const MenuBar = ({ editor }) => {
 
 export default () => {
   const editor = useEditor({
-    extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Gapcursor, TableKit],
     content: `
         <p>Put the cursor in this line and insert a table, with or without a header row. In the table, press Tab to go to the next cell. In the last cell, Tab adds a row.</p>
       `,

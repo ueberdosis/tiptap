@@ -1,6 +1,3 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import Bold from '@tiptap/extension-bold'
 import {
   Decoration,
@@ -8,6 +5,9 @@ import {
   Editor,
   Extension,
   liveWidgetKeys,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
 } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorState } from '@tiptap/pm/state'
@@ -102,7 +102,12 @@ describe('DecorationManager incremental merge', () => {
     const mergeSpy = vi.spyOn(mergeModule, 'mergeDecorationSets')
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, highlightExtension('hl', 'foo')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        highlightExtension('hl', 'foo'),
+      ],
       content: '<p>foo bar foo</p>',
     })
 
@@ -119,7 +124,12 @@ describe('DecorationManager incremental merge', () => {
     const mergeSpy = vi.spyOn(mergeModule, 'mergeDecorationSets')
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, highlightExtension('hl', 'foo')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        highlightExtension('hl', 'foo'),
+      ],
       content: '<p>foo bar</p><p>foo baz</p>',
     })
 
@@ -139,9 +149,9 @@ describe('DecorationManager incremental merge', () => {
 
     const editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Extension.create({
           name: 'manual',
           addDecorations() {
@@ -185,9 +195,9 @@ describe('DecorationManager incremental merge', () => {
   it('multi-extension: merged set keeps non-recomputed extension decorations', () => {
     const editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         manualExtension('manual'),
         highlightExtension('hl', 'foo'),
       ],
@@ -217,7 +227,12 @@ describe('DecorationManager incremental merge', () => {
     const mergeSpy = vi.spyOn(mergeModule, 'mergeDecorationSets')
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, highlightExtension('hl', 'foo')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        highlightExtension('hl', 'foo'),
+      ],
       content: '<p>foo bar</p>',
     })
 
@@ -257,7 +272,7 @@ describe('DecorationManager view prop', () => {
     const views: unknown[] = []
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, viewProbeExtension(views)],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, viewProbeExtension(views)],
       content: '<p>hello</p>',
     })
 
@@ -272,7 +287,7 @@ describe('DecorationManager view prop', () => {
     const views: unknown[] = []
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, viewProbeExtension(views)],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, viewProbeExtension(views)],
       content: '<p>hello</p>',
     })
 
@@ -306,7 +321,7 @@ describe('liveWidgetKeys lifecycle', () => {
 
   it('returns an empty set after destroy instead of throwing', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, widgetExtension()],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, widgetExtension()],
       content: '<p>hello</p>',
     })
 
@@ -318,7 +333,7 @@ describe('liveWidgetKeys lifecycle', () => {
 
   it('keeps widget keys after unmount without a prior state read', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, widgetExtension()],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, widgetExtension()],
       content: '<p>hello</p>',
     })
 
@@ -371,7 +386,13 @@ describe('DecorationManager attr-only transactions', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, decoExtension, attrAppendExtension],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        decoExtension,
+        attrAppendExtension,
+      ],
       content: '<p>hello</p>',
     })
 
@@ -441,7 +462,14 @@ describe('DecorationManager attr-only transactions', () => {
       ],
     })
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, idAttribute, widgetExtension, repairIds],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        idAttribute,
+        widgetExtension,
+        repairIds,
+      ],
       content: {
         type: 'doc',
         content: [
@@ -477,7 +505,7 @@ describe('DecorationManager attr-only transactions', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold, decoExtension],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, decoExtension],
       content: '<p>hello</p>',
     })
 
@@ -514,7 +542,7 @@ describe('DecorationManager editor.state staleness warning', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, decoExtension],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, decoExtension],
       content: '<p>hello</p>',
     })
 
@@ -548,7 +576,7 @@ describe('DecorationManager editor.state staleness warning', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, decoExtension],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, decoExtension],
       content: '<p>hello</p>',
     })
 
@@ -655,7 +683,12 @@ describe('DecorationManager boundary decorations', () => {
 
   it('keeps a widget at the start of the next block when editing the previous block', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, blockStartWidgetExtension('blockStartWidget')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        blockStartWidgetExtension('blockStartWidget'),
+      ],
       content: '<p>foo</p><p>bar</p><p>baz</p>',
     })
 
@@ -679,7 +712,12 @@ describe('DecorationManager boundary decorations', () => {
 
   it('does not leak widget decorations at inner block boundaries across keystrokes', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, boundaryWidgetExtension('boundaryWidget')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        boundaryWidgetExtension('boundaryWidget'),
+      ],
       content: '<p>foo</p><p>bar</p>',
     })
 
@@ -702,7 +740,12 @@ describe('DecorationManager boundary decorations', () => {
 
   it('preserves node decorations on the next block when editing the previous block', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, nodeDecorationExtension('nodeDeco')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        nodeDecorationExtension('nodeDeco'),
+      ],
       content: '<p>foo</p><p>bar</p>',
     })
 
@@ -723,7 +766,12 @@ describe('DecorationManager boundary decorations', () => {
 
   it('does not duplicate spanning decorations anchored at a block end across keystrokes', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, spanningBoundaryExtension('spanningBoundary')],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        spanningBoundaryExtension('spanningBoundary'),
+      ],
       content: '<p>foo</p><p>bar</p>',
     })
 
@@ -770,7 +818,7 @@ describe('DecorationManager remounts', () => {
     const element = document.createElement('div')
     const editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, duplicateKeyExtension()],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, duplicateKeyExtension()],
       content: '<p>hello</p>',
     })
 
@@ -793,7 +841,7 @@ describe('DecorationManager remounts', () => {
     const element = document.createElement('div')
     const editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, duplicateKeyExtension()],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, duplicateKeyExtension()],
       content: '<p>hello</p>',
     })
 

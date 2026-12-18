@@ -1,15 +1,13 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import HardBreak from '@tiptap/extension-hard-break'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { EditorContent, useEditor } from '@tiptap/react'
 import React from 'react'
 
 export default () => {
   const editor = useEditor({
-    extensions: [Document, Paragraph, Text, HardBreak],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, HardBreak],
     content: `
         <p>
           This<br>

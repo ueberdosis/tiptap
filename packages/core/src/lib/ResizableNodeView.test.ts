@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
@@ -93,7 +91,7 @@ describe('ResizableNodeView', () => {
 
   it('should use inline-flex display for inline nodes', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, InlineImage],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, InlineImage],
       content: '<p><img data-type="inline" src="test.png" /></p>',
     })
 
@@ -107,7 +105,7 @@ describe('ResizableNodeView', () => {
 
   it('should use flex display for block nodes', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockImage],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockImage],
       content: '<img data-type="block" src="test.png" />',
     })
 
@@ -121,7 +119,7 @@ describe('ResizableNodeView', () => {
 
   it('stops creating custom resize handles after the node view is destroyed', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockImage],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BlockImage],
       content: '<p>Text</p>',
     })
     const createCustomHandle = vi.fn(() => document.createElement('span'))

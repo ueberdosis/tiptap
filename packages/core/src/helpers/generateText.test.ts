@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 import type { NodeConfig } from '../Node.js'
@@ -55,9 +53,9 @@ describe(generateText.name, () => {
       })
 
     const text = generateText(json, [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       contentfulInlineNode('custom-node-default-renderer'),
       contentfulInlineNode('custom-node-custom-renderer', {
         renderText({ node }) {

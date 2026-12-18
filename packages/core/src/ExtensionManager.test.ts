@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { Editor } from './Editor.js'
@@ -15,7 +13,7 @@ describe('dispatchTransaction', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, CustomExtension],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CustomExtension],
     })
 
     editor.commands.insertContent('foo')
@@ -45,7 +43,7 @@ describe('dispatchTransaction', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Extension1, Extension2],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Extension1, Extension2],
     })
 
     editor.commands.insertContent('foo')
@@ -64,7 +62,7 @@ describe('dispatchTransaction', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Extension1],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Extension1],
     })
 
     editor.commands.insertContent('foo')
@@ -88,7 +86,7 @@ describe('dispatchTransaction', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Extension1],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Extension1],
       editorProps: {
         dispatchTransaction: userDispatch,
       } as any,
@@ -109,7 +107,7 @@ describe('dispatchTransaction', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, CustomExtension],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CustomExtension],
       enableExtensionDispatchTransaction: false,
     })
 
@@ -133,9 +131,9 @@ describe('pluginOrder', () => {
 
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Extension.create({
           priority: 1000,
           addKeyboardShortcuts() {
@@ -183,9 +181,9 @@ describe('transformPastedHTML', () => {
 
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'low-priority',
             priority: 50,
@@ -225,9 +223,9 @@ describe('transformPastedHTML', () => {
 
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'first',
             transformPastedHTML(html) {
@@ -257,9 +255,9 @@ describe('transformPastedHTML', () => {
     it('should chain transforms correctly', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'first-transform',
             priority: 100,
@@ -287,9 +285,9 @@ describe('transformPastedHTML', () => {
     it('should pass transformed HTML through entire chain', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'add-prefix',
             priority: 100,
@@ -331,9 +329,9 @@ describe('transformPastedHTML', () => {
           },
         },
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'extension-transform',
             transformPastedHTML(html) {
@@ -353,9 +351,9 @@ describe('transformPastedHTML', () => {
     it('should work when baseTransform is undefined', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'extension-transform',
             transformPastedHTML(html) {
@@ -377,9 +375,9 @@ describe('transformPastedHTML', () => {
     it('should skip extensions without transformPastedHTML', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'no-transform',
             // No transformPastedHTML defined
@@ -407,9 +405,9 @@ describe('transformPastedHTML', () => {
     it('should return original HTML when no transforms are defined', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'extension-1',
           }),
@@ -433,9 +431,9 @@ describe('transformPastedHTML', () => {
 
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'test-extension',
             addOptions() {
@@ -475,9 +473,9 @@ describe('transformPastedHTML', () => {
     it('should allow accessing editor state in transformPastedHTML', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'state-aware',
             transformPastedHTML(html) {
@@ -500,9 +498,9 @@ describe('transformPastedHTML', () => {
     it('should handle empty HTML string', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'transform',
             transformPastedHTML(html) {
@@ -522,9 +520,9 @@ describe('transformPastedHTML', () => {
     it('should handle HTML with special characters', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'preserve-special',
             transformPastedHTML(html) {
@@ -544,9 +542,9 @@ describe('transformPastedHTML', () => {
     it('should handle very long HTML strings', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'transform',
             transformPastedHTML(html) {
@@ -568,9 +566,9 @@ describe('transformPastedHTML', () => {
     it('should handle malformed HTML gracefully', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'transform',
             transformPastedHTML(html) {
@@ -600,7 +598,7 @@ describe('transformPastedHTML', () => {
             return html
           },
         },
-        extensions: [Document, Paragraph, Text],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       })
 
       editor.view.props.transformPastedHTML?.('<p>test</p>', editor.view)
@@ -617,7 +615,7 @@ describe('transformPastedHTML', () => {
             return view ? html : `${html}<!-- no view -->`
           },
         },
-        extensions: [Document, Paragraph, Text],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       })
 
       const result = editor.view.props.transformPastedHTML?.('<p>test</p>')
@@ -632,9 +630,9 @@ describe('transformPastedHTML', () => {
     it('should remove inline styles and dangerous attributes', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'security',
             priority: 100,
@@ -657,9 +655,9 @@ describe('transformPastedHTML', () => {
     it('should normalize whitespace from word processors', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'normalize-whitespace',
             transformPastedHTML(html) {
@@ -684,9 +682,9 @@ describe('transformPastedHTML', () => {
     it('should chain multiple practical transforms', () => {
       const editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Extension.create({
             name: 'remove-styles',
             priority: 100,
@@ -723,7 +721,7 @@ describe('transformPastedHTML', () => {
 
   describe('performance', () => {
     it('should handle many extensions efficiently', () => {
-      const extensions = [Document, Paragraph, Text]
+      const extensions = [DocumentExtension, ParagraphExtension, TextExtension]
 
       // Add 50 extensions with transforms
       for (let i = 0; i < 50; i += 1) {
@@ -772,7 +770,7 @@ describe('parent/child cleanup on destroy', () => {
 
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text, childExtension],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, childExtension],
     })
 
     editor.destroy()
@@ -799,7 +797,7 @@ describe('parent/child cleanup on destroy', () => {
 
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text, configuredA, childB],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, configuredA, childB],
     })
 
     const { extensions } = editor.extensionManager
@@ -841,7 +839,7 @@ describe('parent/child cleanup on destroy', () => {
 
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text, grandchild],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, grandchild],
     })
 
     editor.destroy()

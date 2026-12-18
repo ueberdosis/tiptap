@@ -1,18 +1,16 @@
 import type { JSONContent } from '@tiptap/core'
-import { getSchema } from '@tiptap/core'
+import { getSchema, DocumentExtension, TextExtension } from '@tiptap/core'
 import Blockquote from '@tiptap/extension-blockquote'
-import Document from '@tiptap/extension-document'
 import HardBreak from '@tiptap/extension-hard-break'
 import HorizontalRule from '@tiptap/extension-horizontal-rule'
-import Text from '@tiptap/extension-text'
 import type { Node as PMNode } from '@tiptap/pm/model'
 
 import { ContinuedParagraph } from './ContinuedParagraph.js'
 
 const schema = getSchema([
-  Document,
+  DocumentExtension,
   ContinuedParagraph,
-  Text,
+  TextExtension,
   HardBreak,
   Blockquote,
   HorizontalRule,

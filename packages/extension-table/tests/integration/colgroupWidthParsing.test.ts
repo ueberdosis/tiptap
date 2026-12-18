@@ -1,8 +1,5 @@
-import { getSchema } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { getSchema, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import type { Node } from '@tiptap/pm/model'
 import { DOMParser } from '@tiptap/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
@@ -10,7 +7,15 @@ import { describe, expect, it } from 'vite-plus/test'
 describe('column widths read from <colgroup>', () => {
   // Parsed without an Editor View, so a huge span is never rendered
   const parser = DOMParser.fromSchema(
-    getSchema([Document, Text, Paragraph, TableCell, TableHeader, TableRow, Table]),
+    getSchema([
+      DocumentExtension,
+      TextExtension,
+      ParagraphExtension,
+      TableCell,
+      TableHeader,
+      TableRow,
+      Table,
+    ]),
   )
 
   const colgroup = '<colgroup><col width="180"><col width="120"><col width="240"></colgroup>'

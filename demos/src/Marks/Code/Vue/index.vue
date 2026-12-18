@@ -25,9 +25,7 @@
 
 <script>
 import Code from '@tiptap/extension-code'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -43,7 +41,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, Code],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Code],
       content: `
         <p>This isn’t code.</p>
         <p><code>This is code.</code></p>

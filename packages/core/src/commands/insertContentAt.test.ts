@@ -1,7 +1,5 @@
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
@@ -16,7 +14,7 @@ describe('insertContentAt', () => {
   describe('from position adjustment', () => {
     it('should not adjust the from position for inline content with marks at parentOffset 0', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, Bold],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
         content: '<p>first</p><p>second</p>',
       })
 
@@ -41,7 +39,7 @@ describe('insertContentAt', () => {
 
     it('should adjust the from position for block content at parentOffset 0', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, Bold],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
         content: '<p>first</p><p>second</p>',
       })
 
@@ -68,7 +66,7 @@ describe('insertContentAt', () => {
   describe('content correctness', () => {
     it('inserts marked inline content at the start of a paragraph', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, Bold],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
         content: '<p>existing text</p>',
       })
 
@@ -94,7 +92,7 @@ describe('insertContentAt', () => {
 
     it('inserts block content before a non-empty paragraph', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, Bold],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
         content: '<p>existing text</p>',
       })
 
@@ -121,7 +119,7 @@ describe('insertContentAt', () => {
 
     it('inserts plain text at the start of a paragraph', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension],
         content: '<p>existing text</p>',
       })
 

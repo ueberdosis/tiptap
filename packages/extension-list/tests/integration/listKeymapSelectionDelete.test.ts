@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { BulletList, ListItem, ListKeymap } from '../../src/index.js'
@@ -24,7 +21,14 @@ describe('ListKeymap Delete with a selection across list items (#8543)', () => {
 
   it('deletes the selected text when the selection starts at the end of an item', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BulletList, ListItem, ListKeymap],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        BulletList,
+        ListItem,
+        ListKeymap,
+      ],
       content: '<ul><li><p>one</p></li><li><p>two</p></li></ul>',
     })
 

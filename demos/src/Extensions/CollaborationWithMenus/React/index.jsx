@@ -2,10 +2,8 @@ import './styles.scss'
 
 import Bold from '@tiptap/extension-bold'
 import Collaboration from '@tiptap/extension-collaboration'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Placeholder } from '@tiptap/extensions'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { BubbleMenu, FloatingMenu } from '@tiptap/react/menus'
@@ -21,9 +19,9 @@ const provider = new WebrtcProvider('tiptap-collaboration-extension', ydoc)
 export default () => {
   const editor = useEditor({
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Heading,
       Bold,
       Collaboration.configure({

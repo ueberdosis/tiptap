@@ -16,11 +16,13 @@ import {
   Editable,
   FocusEvents,
   Keymap,
+  ParagraphExtension,
   Paste,
   Tabindex,
   TextDirection,
 } from './extensions/index.js'
 import { createDocument } from './helpers/createDocument.js'
+import { flattenExtensions } from './helpers/flattenExtensions.js'
 import { getAttributes } from './helpers/getAttributes.js'
 import { getHTMLFromFragment } from './helpers/getHTMLFromFragment.js'
 import { getText } from './helpers/getText.js'
@@ -519,9 +521,27 @@ export class Editor extends EventEmitter<EditorEvents> {
           return true
         })
       : []
-    const allExtensions = [...coreExtensions, ...this.options.extensions].filter(extension => {
+    const isParagraphEnabled =
+      this.options.enableCoreExtensions !== false &&
+      (typeof this.options.enableCoreExtensions !== 'object' ||
+        this.options.enableCoreExtensions.paragraph !== false)
+    const userExtensions = this.options.extensions.filter(extension => {
       return ['extension', 'node', 'mark'].includes(extension?.type)
     })
+
+    if (isParagraphEnabled && this.options.coreExtensionOptions?.paragraph) {
+      const hasUserParagraph = flattenExtensions(userExtensions).some(
+        extension => extension.type === 'node' && extension.name === 'paragraph',
+      )
+
+      if (!hasUserParagraph) {
+        coreExtensions.push(
+          ParagraphExtension.configure(this.options.coreExtensionOptions.paragraph),
+        )
+      }
+    }
+
+    const allExtensions = [...coreExtensions, ...userExtensions]
 
     this.extensionManager = new ExtensionManager(allExtensions, this)
   }

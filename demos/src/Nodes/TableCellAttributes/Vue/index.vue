@@ -75,10 +75,8 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TableKit } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 import { Editor, EditorContent } from '@tiptap/vue'
 
@@ -95,7 +93,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Gapcursor, TableKit],
       content: `
         <p>Click a cell or drag across several, then align their text or give them a background color. Top, Middle and Bottom move the text within the height of its row.</p>
         <table>

@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import { Document } from '@tiptap/extension-document'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { Transaction } from '@tiptap/pm/state'
 
@@ -16,7 +13,7 @@ describe('HardBreak', () => {
 
   it('scrolls the selection into view when adding a hard break', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, HardBreak],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, HardBreak],
       content: '<p>hello</p>',
     })
 
@@ -38,7 +35,7 @@ describe('HardBreak', () => {
 
   it('scrolls the selection into view when pressing Shift+Enter', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, HardBreak],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, HardBreak],
       content: '<p>hello</p>',
     })
 
@@ -66,7 +63,7 @@ describe('HardBreak', () => {
 
   it('inserts a hardbreak into a document', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, HardBreak],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, HardBreak],
       content: '<p>hello</p>',
     })
 

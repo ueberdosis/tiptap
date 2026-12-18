@@ -1,14 +1,12 @@
 import type { JSONContent } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { generateTocIds } from './generate-toc-ids.js'
 import { TableOfContents } from './tableOfContents.js'
 
-const baseExtensions = [Document, Paragraph, Text, Heading]
+const baseExtensions = [DocumentExtension, ParagraphExtension, TextExtension, Heading]
 
 const docWithHeadings = (...texts: string[]): JSONContent => ({
   type: 'doc',

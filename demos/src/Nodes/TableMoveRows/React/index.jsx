@@ -1,9 +1,7 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TableKit } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 import { isInTable, selectedRect } from '@tiptap/pm/tables'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
@@ -150,7 +148,7 @@ const MenuBar = ({ editor }) => {
 
 export default () => {
   const editor = useEditor({
-    extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Gapcursor, TableKit],
     content: `
         <p>Click a cell, then move its row or column, or duplicate it. The cursor stays in the cell, so you can click again to move it further.</p>
         <table>

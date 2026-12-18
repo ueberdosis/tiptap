@@ -1,16 +1,14 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Image from '@tiptap/extension-image'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Dropcursor } from '@tiptap/extensions'
 import { EditorContent, useEditor } from '@tiptap/react'
 import React from 'react'
 
 export default () => {
   const editor = useEditor({
-    extensions: [Document, Paragraph, Text, Image, Dropcursor],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Image, Dropcursor],
     content: `
       <p>This is a basic example of implementing images. Drag to re-order.</p>
       <img src="https://placehold.co/600x400" />

@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@tiptap/core": "^4.0.0"
+  }
+}

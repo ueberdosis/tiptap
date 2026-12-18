@@ -1,15 +1,22 @@
 import Blockquote from '@tiptap/extension-blockquote'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { MarkdownManager } from '@tiptap/markdown'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { BulletList, ListItem, OrderedList } from '../../src/index.js'
 
 const markdownManager = new MarkdownManager({
-  extensions: [Document, Paragraph, Text, Heading, Blockquote, BulletList, OrderedList, ListItem],
+  extensions: [
+    DocumentExtension,
+    ParagraphExtension,
+    TextExtension,
+    Heading,
+    Blockquote,
+    BulletList,
+    OrderedList,
+    ListItem,
+  ],
 })
 
 const buildDocument = (sections: number) =>

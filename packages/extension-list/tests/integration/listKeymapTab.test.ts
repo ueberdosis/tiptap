@@ -1,9 +1,6 @@
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Blockquote from '@tiptap/extension-blockquote'
-import Document from '@tiptap/extension-document'
 import HorizontalRule from '@tiptap/extension-horizontal-rule'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { GapCursor } from '@tiptap/pm/gapcursor'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -65,9 +62,9 @@ describe('ListKeymap Tab', () => {
   it('does nothing at a gap cursor position', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         BulletList,
         ListItem,
         Blockquote,
@@ -103,7 +100,16 @@ describe('ListKeymap Tab', () => {
 
   it('sinks a paragraph only once when list types are chained', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BulletList, ListItem, TaskList, TaskItem, ListKeymap],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        BulletList,
+        ListItem,
+        TaskList,
+        TaskItem,
+        ListKeymap,
+      ],
       content: {
         type: 'doc',
         content: [

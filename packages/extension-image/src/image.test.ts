@@ -1,7 +1,10 @@
-import { Editor, Extension } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import {
+  Editor,
+  Extension,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { Markdown } from '@tiptap/markdown'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -37,9 +40,9 @@ describe('extension-image', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Image.configure({
           HTMLAttributes: {
             class: 'my-classname',
@@ -64,9 +67,9 @@ describe('extension-image', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Image.configure({
           HTMLAttributes: {
             class: 'my-classname',
@@ -94,9 +97,9 @@ describe('extension-image', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Image.configure({
           HTMLAttributes: {
             class: 'my-classname',
@@ -125,9 +128,9 @@ describe('extension-image', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Image.configure({
           HTMLAttributes: {
             class: 'my-classname',
@@ -160,9 +163,9 @@ describe('extension-image', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Markdown,
         Image.configure({
           HTMLAttributes: {
@@ -187,9 +190,9 @@ describe('extension-image', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Markdown,
         Image.configure({
           HTMLAttributes: {
@@ -243,9 +246,9 @@ describe('extension-image', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           Image.configure({
             resize: { enabled: true },
           }),
@@ -280,9 +283,9 @@ describe('extension-image', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           Image.configure({
             resize: { enabled: true },
           }),
@@ -317,9 +320,9 @@ describe('extension-image', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           Image.configure({
             resize: { enabled: true },
           }),
@@ -355,9 +358,9 @@ describe('extension-image', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           Image.configure({
             resize: { enabled: true },
           }),
@@ -389,9 +392,9 @@ describe('extension-image', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           Image.configure({
             resize: { enabled: true },
           }),
@@ -425,9 +428,9 @@ describe('extension-image', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           Image.configure({
             resize: { enabled: true },
           }),
@@ -461,9 +464,9 @@ describe('extension-image', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           Image.configure({
             resize: { enabled: true },
           }),
@@ -509,7 +512,12 @@ describe('extension-image', () => {
     const mountResizableImage = () => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Paragraph, Text, Image.configure({ resize: { enabled: true } })],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Image.configure({ resize: { enabled: true } }),
+        ],
         content: {
           type: 'doc',
           content: [{ type: 'image', attrs: { src: imgSrc } }],
@@ -557,7 +565,7 @@ describe('extension-image', () => {
   describe('markdown', () => {
     it('keeps an image whose title contains quotes and a backslash after a round trip', () => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, Image, Markdown],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Image, Markdown],
         content: '![logo](https://tiptap.dev/logo.png "the \\"new\\" logo \\\\*")',
         contentType: 'markdown',
       })

@@ -1,9 +1,7 @@
 import Bold from '@tiptap/extension-bold'
 import Code from '@tiptap/extension-code'
 import CodeBlock from '@tiptap/extension-code-block'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { UndoRedo } from '@tiptap/extensions'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -18,7 +16,7 @@ describe('can', () => {
 
   it('not undo', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo],
     })
 
     const canUndo = editor.can().undo()
@@ -28,7 +26,7 @@ describe('can', () => {
 
   it('undo', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo],
     })
 
     editor.commands.setContent('foo')
@@ -40,7 +38,7 @@ describe('can', () => {
 
   it('not chain undo', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo],
     })
 
     const canUndo = editor.can().chain().undo().run()
@@ -50,7 +48,7 @@ describe('can', () => {
 
   it('chain undo', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo],
     })
 
     editor.commands.setContent('foo')
@@ -62,7 +60,7 @@ describe('can', () => {
 
   it('returns false for non-applicable marks when cursor is positioned in node that disallows marks', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo, CodeBlock, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo, CodeBlock, Bold],
     })
 
     // Set up a code block and position cursor inside it (no selection)
@@ -80,7 +78,7 @@ describe('can', () => {
 
   it('returns false for non-applicable marks when selection contains node in conflict', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo, CodeBlock, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo, CodeBlock, Bold],
     })
 
     editor
@@ -98,7 +96,7 @@ describe('can', () => {
 
   it('returns false for non-applicable marks when selection contains marks in conflict', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo, Code, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo, Code, Bold],
     })
 
     editor.chain().setContent('<code>test</code>').setTextSelection({ from: 2, to: 3 }).run()
@@ -110,7 +108,7 @@ describe('can', () => {
 
   it('returns false for non-applicable marks when stored marks in conflict', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo, Code, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo, Code, Bold],
     })
 
     editor.chain().setContent('<code>test</code>').run()
@@ -122,7 +120,7 @@ describe('can', () => {
 
   it('returns false for non-applicable marks when selecting multiple nodes in conflict', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo, Code, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo, Code, Bold],
     })
 
     editor.chain().setContent('<code>test</code><code>123</code>').selectAll().run()
@@ -134,7 +132,7 @@ describe('can', () => {
 
   it('returns true for applicable marks when selection does not contain nodes in conflict', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo, CodeBlock, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo, CodeBlock, Bold],
     })
 
     editor
@@ -153,7 +151,7 @@ describe('can', () => {
 
   it('returns true for applicable marks when stored marks are not in conflict', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo, Code, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo, Code, Bold],
     })
 
     editor.chain().setContent('<code>test</code>').toggleCode().run()
@@ -165,7 +163,7 @@ describe('can', () => {
 
   it('returns true for applicable marks when selection does not contain marks in conflict', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo, Code, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo, Code, Bold],
     })
 
     editor
@@ -182,7 +180,7 @@ describe('can', () => {
 
   it('returns true for applicable marks if at least one node in selection has no marks in conflict', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo, Code, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo, Code, Bold],
     })
 
     editor.chain().setContent('<code>test</code><i>123</i>').selectAll().run()
@@ -194,7 +192,7 @@ describe('can', () => {
 
   it('builds and passes down an undefined dispatch for nested "can" chain', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, UndoRedo],
     })
 
     let capturedOuterDispatch: ((args?: any) => any) | undefined

@@ -1,8 +1,6 @@
 import Collaboration from '@tiptap/extension-collaboration'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import type { Editor } from '@tiptap/react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { useState } from 'react'
@@ -25,12 +23,23 @@ export default () => {
   const [contentError, setContentError] = useState('none')
 
   const writer = useEditor({
-    extensions: [Document, Paragraph, Text, Heading, Collaboration.configure({ document: ydoc })],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Heading,
+      Collaboration.configure({ document: ydoc }),
+    ],
   })
 
   // The reader's schema has no headings
   const reader = useEditor({
-    extensions: [Document, Paragraph, Text, Collaboration.configure({ document: ydoc })],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Collaboration.configure({ document: ydoc }),
+    ],
     enableContentCheck: true,
     onContentError: ({ error }) => setContentError(error.message),
   })

@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { generateHTML, generateJSON } from '../../src/server/index.js'
@@ -13,7 +11,7 @@ describe('server exports with jsdom/happy-dom environment (issue #6951)', () => 
 
   it('generateJSON should work even when global window is defined', () => {
     const html = '<p>Hello, world!</p>'
-    const extensions = [Document, Paragraph, Text]
+    const extensions = [DocumentExtension, ParagraphExtension, TextExtension]
 
     const json = generateJSON(html, extensions)
 
@@ -48,7 +46,7 @@ describe('server exports with jsdom/happy-dom environment (issue #6951)', () => 
         },
       ],
     }
-    const extensions = [Document, Paragraph, Text]
+    const extensions = [DocumentExtension, ParagraphExtension, TextExtension]
 
     // This should NOT throw "generateHTML can only be used in a Node environment"
     const html = generateHTML(json, extensions)

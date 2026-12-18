@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Table, TableCell, TableHeader, TableRow, TableView } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const BorderedTable = Table.extend({
@@ -28,9 +25,9 @@ const createEditor = (table = BorderedTable) =>
   new Editor({
     element: document.createElement('div'),
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       table.configure({ resizable: true, HTMLAttributes: { class: 'custom-table' } }),
       TableRow,
       TableCell,
@@ -205,9 +202,9 @@ describe('TableView updates', () => {
     editor = new Editor({
       element: document.createElement('div'),
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         NodeStyleTable.configure({ HTMLAttributes: { style: 'background: yellow' } }),
         TableRow,
         TableCell,

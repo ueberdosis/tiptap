@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { PluginKey } from '@tiptap/pm/state'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
@@ -10,7 +7,7 @@ import { FloatingMenuView } from './floating-menu-plugin.js'
 
 function createEditor(content = '<p>Hello world</p>') {
   return new Editor({
-    extensions: [Document, Paragraph, Text],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension],
     content,
   })
 }
@@ -144,9 +141,9 @@ describe('FloatingMenuView cross-contamination', () => {
 
     const editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         FloatingMenu.configure({
           element: menuElement,
           pluginKey: customPluginKey,

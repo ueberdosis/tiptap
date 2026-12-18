@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { generateJSON } from './generateJSON.js'
@@ -9,7 +7,7 @@ describe('generateJSON', () => {
   it('generate JSON from HTML without an editor instance', () => {
     const html = '<p>Example Text</p>'
 
-    const json = generateJSON(html, [Document, Paragraph, Text])
+    const json = generateJSON(html, [DocumentExtension, ParagraphExtension, TextExtension])
 
     expect(JSON.stringify(json)).toBe(
       JSON.stringify({

@@ -1,14 +1,25 @@
-import { Editor, Extension } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import {
+  Editor,
+  Extension,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { DOMSerializer } from '@tiptap/pm/model'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const createEditor = (row: string) =>
   new Editor({
-    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content: `<table><tbody>${row}</tbody></table>`,
   })
 
@@ -209,9 +220,9 @@ describe('table row height', () => {
     editor = new Editor({
       element: document.createElement('div'),
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table,
         TableRow.configure({ wordClipboard: true }),
         TableCell,
@@ -242,7 +253,15 @@ describe('table row height', () => {
   it('leaves the clipboard alone without the wordClipboard option', () => {
     editor = new Editor({
       element: document.createElement('div'),
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr data-tt-height-rule="exact" style="height: 40px"><td><p>a</p></td></tr>' +
@@ -262,9 +281,9 @@ describe('table row height', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table,
         TableRow.configure({ wordClipboard: true }),
         TableCell,
@@ -311,9 +330,9 @@ describe('table row height', () => {
 
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table,
         TableRow,
         TableCell,

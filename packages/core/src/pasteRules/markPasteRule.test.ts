@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
@@ -68,7 +66,7 @@ describe('markPasteRule', () => {
   it('keeps typing inside an inclusive mark when pasted text ends in that mark', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Paragraph, Text, InclusiveMark],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, InclusiveMark],
     })
 
     editor.view.pasteText('==test==')
@@ -80,7 +78,7 @@ describe('markPasteRule', () => {
   it('keeps typing outside a non-inclusive mark when pasted text ends in that mark', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Paragraph, Text, ExclusiveMark],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, ExclusiveMark],
     })
 
     editor.view.pasteText('==test==')

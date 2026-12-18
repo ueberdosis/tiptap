@@ -1,14 +1,12 @@
 import { Bold } from '@tiptap/extension-bold'
-import { Document } from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Italic } from '@tiptap/extension-italic'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { MarkdownManager } from '../../src/MarkdownManager.js'
 
 describe('Inline marks containing only punctuation', () => {
-  const extensions = [Document, Paragraph, Text, Bold, Italic]
+  const extensions = [DocumentExtension, ParagraphExtension, TextExtension, Bold, Italic]
   const markdownManager = new MarkdownManager({ extensions })
 
   describe('Bold marks with punctuation - whitespace-separated (CommonMark compliant)', () => {

@@ -1,13 +1,11 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { EditorContent, useEditor } from '@tiptap/react'
 import React from 'react'
 
-const CustomDocument = Document.extend({
+const CustomDocument = DocumentExtension.extend({
   content: 'taskList',
 })
 
@@ -17,7 +15,7 @@ const CustomTaskItem = TaskItem.extend({
 
 export default () => {
   const editor = useEditor({
-    extensions: [CustomDocument, Paragraph, Text, TaskList, CustomTaskItem],
+    extensions: [CustomDocument, ParagraphExtension, TextExtension, TaskList, CustomTaskItem],
     content: `
       <ul data-type="taskList">
         <li data-type="taskItem" data-checked="true">flour</li>

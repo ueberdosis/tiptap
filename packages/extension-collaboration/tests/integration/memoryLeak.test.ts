@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import * as Y from 'yjs'
 
@@ -47,7 +44,12 @@ describe('extension-collaboration memory leak', () => {
 
     editor = new Editor({
       element: el,
-      extensions: [Document, Paragraph, Text, Collaboration.configure({ document: ydoc })],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Collaboration.configure({ document: ydoc }),
+      ],
     })
 
     // An edit populates the undo stack, mirroring real usage.
@@ -74,7 +76,12 @@ describe('extension-collaboration memory leak', () => {
 
       const instance = new Editor({
         element,
-        extensions: [Document, Paragraph, Text, Collaboration.configure({ document: ydoc })],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Collaboration.configure({ document: ydoc }),
+        ],
       })
       instance.commands.insertContent(`<p>edit ${i}</p>`)
       instance.destroy()

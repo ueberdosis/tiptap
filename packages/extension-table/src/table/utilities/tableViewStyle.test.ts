@@ -1,7 +1,4 @@
-import { getSchema } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { getSchema, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { TableCell } from '../../cell/index.js'
@@ -10,7 +7,15 @@ import { TableRow } from '../../row/index.js'
 import { Table } from '../index.js'
 import { tableViewStyle } from './tableViewStyle.js'
 
-const schema = getSchema([Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader])
+const schema = getSchema([
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+  Table,
+  TableRow,
+  TableCell,
+  TableHeader,
+])
 
 const tableNode = (attrs: Record<string, unknown>) =>
   schema.nodes.table.create(

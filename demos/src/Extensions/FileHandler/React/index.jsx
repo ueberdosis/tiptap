@@ -1,21 +1,19 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import FileHandler from '@tiptap/extension-file-handler'
 import Heading from '@tiptap/extension-heading'
 import Image from '@tiptap/extension-image'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { EditorContent, useEditor } from '@tiptap/react'
 import React from 'react'
 
 export default () => {
   const editor = useEditor({
     extensions: [
-      Document,
+      DocumentExtension,
       Heading,
-      Paragraph,
-      Text,
+      ParagraphExtension,
+      TextExtension,
       Image,
       FileHandler.configure({
         allowedMimeTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],

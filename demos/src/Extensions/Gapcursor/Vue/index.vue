@@ -3,10 +3,8 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Image from '@tiptap/extension-image'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 import { Editor, EditorContent } from '@tiptap/vue'
 
@@ -23,7 +21,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, Image, Gapcursor],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Image, Gapcursor],
       content: `
         <p>Try to move the cursor after the image with your arrow keys! You should see a horizontal blinking cursor below the image. This is the gapcursor.</p>
         <img src="https://placehold.co/800x400" />

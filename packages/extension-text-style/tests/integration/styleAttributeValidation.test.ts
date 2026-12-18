@@ -1,7 +1,10 @@
-import { generateHTML, type JSONContent } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import {
+  generateHTML,
+  type JSONContent,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import {
   BackgroundColor,
   Color,
@@ -13,9 +16,9 @@ import {
 import { describe, expect, test } from 'vite-plus/test'
 
 const extensions = [
-  Document,
-  Paragraph,
-  Text,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
   TextStyle,
   BackgroundColor,
   Color,

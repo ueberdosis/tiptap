@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TableKit } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
 const collectCellPositions = (editor: Editor): number[] => {
@@ -33,7 +30,7 @@ describe('deleteSelection with CellSelection', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, TableKit],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TableKit],
       content:
         '<table><tbody><tr><td>A1</td><td>B1</td><td>C1</td></tr><tr><td>A2</td><td>B2</td><td>C2</td></tr></tbody></table>',
     })

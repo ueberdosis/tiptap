@@ -1,207 +1,302 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 
 const packageSpecifiers = new Map([
   ['@tiptap/vue-3', '@tiptap/vue'],
   ['@tiptap/extension-drag-handle-vue-3', '@tiptap/extension-drag-handle-vue'],
 ])
 
-const scriptPattern = /<script\b[^>]*>([\s\S]*?)<\/script>/gi
+const baseNodePackages = new Map([
+  ['@tiptap/extension-document', { oldName: 'Document', newName: 'DocumentExtension' }],
+  ['@tiptap/extension-paragraph', { oldName: 'Paragraph', newName: 'ParagraphExtension' }],
+  ['@tiptap/extension-text', { oldName: 'Text', newName: 'TextExtension' }],
+])
+
 const skippedDirectories = new Set(['.git', 'build', 'dist', 'node_modules'])
 
-function skipTrivia(source, start) {
-  let index = start
-
-  while (index < source.length) {
-    if (/\s/.test(source[index])) {
-      index += 1
-      continue
-    }
-
-    if (source.startsWith('//', index)) {
-      const lineEnd = source.indexOf('\n', index + 2)
-      index = lineEnd === -1 ? source.length : lineEnd + 1
-      continue
-    }
-
-    if (source.startsWith('/*', index)) {
-      const commentEnd = source.indexOf('*/', index + 2)
-      index = commentEnd === -1 ? source.length : commentEnd + 2
-      continue
-    }
-
-    break
-  }
-
-  return index
+function getScriptKind(attrs) {
+  const langMatch = attrs.match(/\blang\s*=\s*['"]?([a-zA-Z0-9_-]+)['"]?/i)
+  const lang = langMatch?.[1]?.toLowerCase()
+  if (lang === 'tsx') return ts.ScriptKind.TSX
+  if (lang === 'jsx') return ts.ScriptKind.JSX
+  if (lang === 'ts') return ts.ScriptKind.TS
+  return ts.ScriptKind.JS
 }
 
-function readStringEnd(source, start) {
-  const quote = source[start]
+function getQuote(rawLiteral) {
+  return rawLiteral.startsWith('"') ? '"' : "'"
+}
 
-  for (let index = start + 1; index < source.length; index += 1) {
-    if (source[index] === '\\') {
-      index += 1
-      continue
-    }
+function mapNamedSpecifiers(elements, oldName, newName) {
+  const specifiers = []
 
-    if (source[index] === quote) {
-      return index
+  for (const element of elements) {
+    const specType = element.isTypeOnly ? 'type ' : ''
+    const imported = element.propertyName ? element.propertyName.text : element.name.text
+    const local = element.name.text
+
+    if (imported === oldName || imported === 'default') {
+      specifiers.push(
+        local === newName ? `${specType}${newName}` : `${specType}${newName} as ${local}`,
+      )
+    } else if (element.propertyName) {
+      specifiers.push(`${specType}${imported} as ${local}`)
+    } else {
+      specifiers.push(`${specType}${local}`)
     }
   }
 
-  return source.length
+  return specifiers
 }
 
-function readIdentifierEnd(source, start) {
-  let index = start
+function rewriteBaseNodeImport(node, sourceFile, mapping, filePath) {
+  const rawModule = node.moduleSpecifier.getText(sourceFile)
+  const quote = getQuote(rawModule)
+  const fullText = node.getText(sourceFile)
+  const semicolon = fullText.endsWith(';') ? ';' : ''
+  const clause = node.importClause
 
-  while (index < source.length && /[\w$]/.test(source[index])) {
-    index += 1
+  // Bare side-effect import: `import '@tiptap/extension-text'` -> remove
+  if (!clause) {
+    return ''
   }
 
-  return index
-}
-
-function isIdentifierStart(character) {
-  return /[A-Za-z_$]/.test(character)
-}
-
-function getSpecifierEdit(source, start) {
-  const quote = source[start]
-
-  if (quote !== "'" && quote !== '"') {
+  // Namespace import: `import * as Nodes from '@tiptap/extension-text'` -> cannot rewrite safely
+  if (clause.namedBindings && ts.isNamespaceImport(clause.namedBindings)) {
+    const location = filePath ? `${filePath}: ` : ''
+    console.warn(
+      `[tiptap-v4-migration] ${location}Namespace import "${fullText}" cannot be migrated automatically; update it to import ${mapping.newName} from '@tiptap/core'.`,
+    )
     return null
   }
 
-  const end = readStringEnd(source, start)
-  const specifier = source.slice(start + 1, end)
-  const replacement = packageSpecifiers.get(specifier)
+  const { oldName, newName } = mapping
+  const typePrefix = clause.isTypeOnly ? 'type ' : ''
+  const specifiers = []
 
-  if (!replacement || end === source.length) {
+  if (clause.name) {
+    const defaultLocal = clause.name.text
+    specifiers.push(defaultLocal === newName ? newName : `${newName} as ${defaultLocal}`)
+  }
+
+  if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+    specifiers.push(...mapNamedSpecifiers(clause.namedBindings.elements, oldName, newName))
+  }
+
+  return `import ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}@tiptap/core${quote}${semicolon}`
+}
+
+function rewriteBaseNodeExport(node, sourceFile, mapping, filePath) {
+  const rawModule = node.moduleSpecifier.getText(sourceFile)
+  const quote = getQuote(rawModule)
+  const fullText = node.getText(sourceFile)
+  const semicolon = fullText.endsWith(';') ? ';' : ''
+
+  if (!node.exportClause || !ts.isNamedExports(node.exportClause)) {
+    const location = filePath ? `${filePath}: ` : ''
+    console.warn(
+      `[tiptap-v4-migration] ${location}Wildcard re-export "${fullText}" cannot be migrated automatically; update it to re-export ${mapping.newName} from '@tiptap/core'.`,
+    )
     return null
   }
 
-  return {
-    end: end + 1,
-    start,
-    text: `${quote}${replacement}${quote}`,
-  }
+  const typePrefix = node.isTypeOnly ? 'type ' : ''
+  const specifiers = mapNamedSpecifiers(
+    node.exportClause.elements,
+    mapping.oldName,
+    mapping.newName,
+  )
+
+  return `export ${typePrefix}{ ${specifiers.join(', ')} } from ${quote}@tiptap/core${quote}${semicolon}`
 }
 
-function findSpecifier(source, start, requiresCall) {
-  let index = skipTrivia(source, start)
-
-  if (requiresCall) {
-    if (source[index] !== '(') {
-      return null
-    }
-
-    index = skipTrivia(source, index + 1)
+function expandSideEffectRemovalRange(content, start, end) {
+  let lineStart = start
+  while (lineStart > 0 && (content[lineStart - 1] === ' ' || content[lineStart - 1] === '\t')) {
+    lineStart -= 1
   }
 
-  return getSpecifierEdit(source, index)
-}
-
-function findImportedSpecifier(source, start, limit = source.length) {
-  const end = limit === -1 ? source.length : limit
-
-  for (let index = start; index < end; index += 1) {
-    if (source.startsWith('//', index)) {
-      const lineEnd = source.indexOf('\n', index + 2)
-      index = lineEnd === -1 ? source.length : lineEnd
-      continue
-    }
-
-    if (source.startsWith('/*', index)) {
-      const commentEnd = source.indexOf('*/', index + 2)
-      index = commentEnd === -1 ? source.length : commentEnd + 1
-      continue
-    }
-
-    if (source[index] === "'" || source[index] === '"' || source[index] === '`') {
-      index = readStringEnd(source, index)
-      continue
-    }
-
-    if (isIdentifierStart(source[index])) {
-      const end = readIdentifierEnd(source, index)
-
-      if (source.slice(index, end) === 'from') {
-        return findSpecifier(source, end, false)
-      }
-
-      index = end - 1
-    }
+  const atLineStart = lineStart === 0 || content[lineStart - 1] === '\n'
+  if (!atLineStart) {
+    return { start, end }
   }
 
-  return null
+  let lineEnd = end
+  while (lineEnd < content.length && (content[lineEnd] === ' ' || content[lineEnd] === '\t')) {
+    lineEnd += 1
+  }
+
+  if (content.startsWith('\r\n', lineEnd)) {
+    return { start: lineStart, end: lineEnd + 2 }
+  }
+
+  if (content[lineEnd] === '\n') {
+    return { start: lineStart, end: lineEnd + 1 }
+  }
+
+  return { start: lineStart, end: lineEnd }
 }
 
-function replacePackageSpecifiers(source) {
+function transformScriptContent(content, scriptKind, filePath) {
+  const sourceFile = ts.createSourceFile(
+    'script.ts',
+    content,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKind,
+  )
   const edits = []
 
-  for (let index = 0; index < source.length;) {
-    if (source.startsWith('//', index)) {
-      const lineEnd = source.indexOf('\n', index + 2)
-      index = lineEnd === -1 ? source.length : lineEnd + 1
-      continue
-    }
-
-    if (source.startsWith('/*', index)) {
-      const commentEnd = source.indexOf('*/', index + 2)
-      index = commentEnd === -1 ? source.length : commentEnd + 2
-      continue
-    }
-
-    if (source[index] === "'" || source[index] === '"' || source[index] === '`') {
-      index = readStringEnd(source, index) + 1
-      continue
-    }
-
-    if (!isIdentifierStart(source[index])) {
-      index += 1
-      continue
-    }
-
-    const end = readIdentifierEnd(source, index)
-    const identifier = source.slice(index, end)
-    const previous = source.slice(0, index).trimEnd().at(-1)
-
-    if (previous === '.') {
-      index = end
-      continue
-    }
-
-    const edit =
-      identifier === 'import'
-        ? (findSpecifier(source, end, source[skipTrivia(source, end)] === '(') ??
-          findImportedSpecifier(source, end))
-        : identifier === 'export'
-          ? findImportedSpecifier(source, end, source.indexOf('\n', end))
-          : identifier === 'require'
-            ? findSpecifier(source, end, true)
-            : null
-
-    if (edit) {
-      edits.push(edit)
-    }
-
-    index = end
+  function addStringReplacement(stringNode, replacement) {
+    const raw = stringNode.getText(sourceFile)
+    const quote = getQuote(raw)
+    edits.push({
+      start: stringNode.getStart(sourceFile),
+      end: stringNode.getEnd(),
+      text: `${quote}${replacement}${quote}`,
+    })
   }
 
+  function visit(node) {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+      const pkg = node.moduleSpecifier.text
+      const baseMapping = baseNodePackages.get(pkg)
+
+      if (baseMapping) {
+        const rewritten = rewriteBaseNodeImport(node, sourceFile, baseMapping, filePath)
+        if (rewritten !== null) {
+          const range =
+            rewritten === ''
+              ? expandSideEffectRemovalRange(content, node.getStart(sourceFile), node.getEnd())
+              : { start: node.getStart(sourceFile), end: node.getEnd() }
+          edits.push({ start: range.start, end: range.end, text: rewritten })
+        }
+        return
+      }
+
+      const vueReplacement = packageSpecifiers.get(pkg)
+      if (vueReplacement) {
+        addStringReplacement(node.moduleSpecifier, vueReplacement)
+      }
+      return
+    }
+
+    if (
+      ts.isExportDeclaration(node) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      const pkg = node.moduleSpecifier.text
+      const baseMapping = baseNodePackages.get(pkg)
+
+      if (baseMapping) {
+        const rewritten = rewriteBaseNodeExport(node, sourceFile, baseMapping, filePath)
+        if (rewritten !== null) {
+          edits.push({
+            start: node.getStart(sourceFile),
+            end: node.getEnd(),
+            text: rewritten,
+          })
+        }
+        return
+      }
+
+      const vueReplacement = packageSpecifiers.get(pkg)
+      if (vueReplacement) {
+        addStringReplacement(node.moduleSpecifier, vueReplacement)
+      }
+      return
+    }
+
+    if (ts.isCallExpression(node) && node.arguments.length >= 1) {
+      const firstArg = node.arguments[0]
+      if (ts.isStringLiteral(firstArg)) {
+        const isDynamicImport = node.expression.kind === ts.SyntaxKind.ImportKeyword
+        const isRequire = ts.isIdentifier(node.expression) && node.expression.text === 'require'
+
+        if (isDynamicImport || isRequire) {
+          const pkg = firstArg.text
+          const vueReplacement = packageSpecifiers.get(pkg)
+          if (vueReplacement) {
+            addStringReplacement(firstArg, vueReplacement)
+          } else if (baseNodePackages.has(pkg)) {
+            const mapping = baseNodePackages.get(pkg)
+            const location = filePath ? `${filePath}: ` : ''
+            console.warn(
+              `[tiptap-v4-migration] ${location}Dynamic/require import "${node.getText(sourceFile)}" cannot be migrated automatically; update it to use ${mapping.newName} from '@tiptap/core'.`,
+            )
+          }
+        }
+      }
+    }
+
+    ts.forEachChild(node, visit)
+  }
+
+  visit(sourceFile)
+
+  if (edits.length === 0) {
+    return content
+  }
+
+  edits.sort((a, b) => a.start - b.start)
   return edits.reduceRight(
     (result, edit) => `${result.slice(0, edit.start)}${edit.text}${result.slice(edit.end)}`,
-    source,
+    content,
   )
 }
 
-/** Rewrites known Tiptap package specifiers inside Vue script blocks. */
-export function transformVueSource(source) {
-  return source.replace(scriptPattern, (script, content) =>
-    script.replace(content, replacePackageSpecifiers(content)),
-  )
+/** Rewrites known Tiptap v4 package imports inside Vue script blocks using TypeScript's AST parser. */
+export function transformVueSource(source, filePath) {
+  const lower = source.toLowerCase()
+  const parts = []
+  let cursor = 0
+
+  while (cursor < source.length) {
+    const openStart = lower.indexOf('<script', cursor)
+    if (openStart === -1) {
+      parts.push(source.slice(cursor))
+      break
+    }
+
+    const afterTag = lower[openStart + 7]
+    if (afterTag && !/[\s/>]/.test(afterTag)) {
+      parts.push(source.slice(cursor, openStart + 7))
+      cursor = openStart + 7
+      continue
+    }
+
+    const openEnd = source.indexOf('>', openStart + 7)
+    if (openEnd === -1) {
+      parts.push(source.slice(cursor))
+      break
+    }
+
+    const closeStart = lower.indexOf('</script', openEnd + 1)
+    if (closeStart === -1) {
+      parts.push(source.slice(cursor))
+      break
+    }
+
+    const closeEnd = source.indexOf('>', closeStart + 8)
+    if (closeEnd === -1) {
+      parts.push(source.slice(cursor))
+      break
+    }
+
+    const attrs = source.slice(openStart + 7, openEnd)
+    const content = source.slice(openEnd + 1, closeStart)
+    const transformed = transformScriptContent(content, getScriptKind(attrs), filePath)
+
+    parts.push(source.slice(cursor, openEnd + 1))
+    parts.push(transformed)
+    parts.push(source.slice(closeStart, closeEnd + 1))
+    cursor = closeEnd + 1
+  }
+
+  return parts.join('')
 }
 
 async function findVueFiles(directory) {
@@ -230,7 +325,7 @@ async function migrateVueFiles(directory) {
 
   for (const file of files) {
     const source = await readFile(file, 'utf8')
-    const transformedSource = transformVueSource(source)
+    const transformedSource = transformVueSource(source, file)
 
     if (transformedSource !== source) {
       await writeFile(file, transformedSource)

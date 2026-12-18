@@ -3,17 +3,22 @@
  */
 
 import { Code } from '@tiptap/extension-code'
-import { Document } from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Heading } from '@tiptap/extension-heading'
-import { Paragraph } from '@tiptap/extension-paragraph'
 import { Strike } from '@tiptap/extension-strike'
-import { Text } from '@tiptap/extension-text'
 import { MarkdownManager } from '@tiptap/markdown'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 
 describe('MarkdownManager Server-side Parsing', () => {
   let manager: MarkdownManager
-  const basicExtensions = [Document, Paragraph, Text, Strike, Code, Heading]
+  const basicExtensions = [
+    DocumentExtension,
+    ParagraphExtension,
+    TextExtension,
+    Strike,
+    Code,
+    Heading,
+  ]
 
   beforeEach(() => {
     manager = new MarkdownManager({ extensions: basicExtensions })

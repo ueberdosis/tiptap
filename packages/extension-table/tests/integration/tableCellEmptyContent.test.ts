@@ -1,9 +1,6 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 /** Regression tests for empty `<td>`/`<th>` insertion — https://github.com/ueberdosis/tiptap/issues/6237 */
@@ -24,9 +21,9 @@ describe('extension table empty cell/header parsing', () => {
     new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         TableCell,
         TableHeader,
         TableRow,
@@ -169,7 +166,16 @@ describe('extension table empty cell/header parsing', () => {
     // A valid schema whose only block is Heading (no Paragraph).
     const headingOnlyEditor = new Editor({
       element: el,
-      extensions: [Document, Text, Heading, TableCell, TableHeader, TableRow, Table],
+      enableCoreExtensions: { paragraph: false },
+      extensions: [
+        DocumentExtension,
+        TextExtension,
+        Heading,
+        TableCell,
+        TableHeader,
+        TableRow,
+        Table,
+      ],
       content: '<h1>x</h1>',
     })
 

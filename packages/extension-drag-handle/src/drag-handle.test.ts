@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import { DragHandle } from './drag-handle.js'
@@ -17,9 +14,9 @@ describe('DragHandle', () => {
     editor = new Editor({
       element: document.body,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         DragHandle.configure({
           render: () => dragHandleElement,
         }),

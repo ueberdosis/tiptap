@@ -5,16 +5,21 @@ import {
   Extension,
   liveWidgetKeys,
   Node,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
 } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import type { Decoration as PMDecoration } from '@tiptap/pm/view'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 function createEditor(extension?: Extension, content = '<p>hello world</p>') {
   return new Editor({
-    extensions: [Document, Paragraph, Text, ...(extension ? [extension] : [])],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      ...(extension ? [extension] : []),
+    ],
     content,
   })
 }
@@ -163,7 +168,7 @@ describe('changedRanges updates', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, a, b],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, a, b],
       content: '<p>xx</p>',
     })
 
@@ -197,7 +202,7 @@ describe('changedRanges updates', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Container, deco],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Container, deco],
       content: '<div data-container><p>aaa</p><p>bbb</p></div><p>ccc</p>',
     })
 
@@ -390,7 +395,7 @@ describe('changedRanges updates', () => {
   })
 
   it('rebuilds the affected block when a node attribute changes', () => {
-    const AttributedParagraph = Paragraph.extend({
+    const AttributedParagraph = ParagraphExtension.extend({
       addAttributes() {
         return {
           decorated: {
@@ -417,7 +422,7 @@ describe('changedRanges updates', () => {
       addDecorations: () => ({ update: 'changedRanges', create, createInRange }),
     })
     const editor = new Editor({
-      extensions: [Document, AttributedParagraph, Text, extension],
+      extensions: [DocumentExtension, AttributedParagraph, TextExtension, extension],
       content: '<p>hello</p><p>world</p>',
     })
 
@@ -432,7 +437,7 @@ describe('changedRanges updates', () => {
   })
 
   it('falls back to a full rebuild when a document attribute changes', () => {
-    const AttributedDocument = Document.extend({
+    const AttributedDocument = DocumentExtension.extend({
       addAttributes() {
         return {
           revision: {
@@ -456,7 +461,7 @@ describe('changedRanges updates', () => {
       addDecorations: () => ({ update: 'changedRanges', create, createInRange }),
     })
     const editor = new Editor({
-      extensions: [AttributedDocument, Paragraph, Text, extension],
+      extensions: [AttributedDocument, ParagraphExtension, TextExtension, extension],
       content: '<p>hello</p>',
     })
 
@@ -470,7 +475,7 @@ describe('changedRanges updates', () => {
   })
 
   it('falls back to a full rebuild when a transaction mixes local and document changes', () => {
-    const AttributedDocument = Document.extend({
+    const AttributedDocument = DocumentExtension.extend({
       addAttributes() {
         return {
           revision: {
@@ -490,7 +495,7 @@ describe('changedRanges updates', () => {
       addDecorations: () => ({ update: 'changedRanges', create, createInRange }),
     })
     const editor = new Editor({
-      extensions: [AttributedDocument, Paragraph, Text, extension],
+      extensions: [AttributedDocument, ParagraphExtension, TextExtension, extension],
       content: '<p>hello</p>',
     })
     const transaction = editor.state.tr.insertText('!', 2).setDocAttribute('revision', 1)

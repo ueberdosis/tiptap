@@ -27,10 +27,8 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Strike from '@tiptap/extension-strike'
-import Text from '@tiptap/extension-text'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -46,7 +44,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, Strike],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Strike],
       content: `
           <p>This isn’t striked through.</s></p>
           <p><s>But that’s striked through.</s></p>

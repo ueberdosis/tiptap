@@ -1,10 +1,7 @@
 import { act, render } from '@testing-library/react'
-import { Editor, Node } from '@tiptap/core'
+import { Editor, Node, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import type { NodeViewRendererProps } from '@tiptap/core'
 import type { NodeView as ProseMirrorNodeView } from '@tiptap/pm/view'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import React, { useEffect, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -111,7 +108,7 @@ const ReactParagraphComponent = () => {
   return React.createElement(NodeViewWrapper, null, React.createElement(NodeViewContent))
 }
 
-const ReactParagraph = Paragraph.extend({
+const ReactParagraph = ParagraphExtension.extend({
   addNodeView() {
     return ReactNodeViewRenderer(ReactParagraphComponent)
   },
@@ -192,9 +189,9 @@ const Widget = Node.create({
 const createEditorWithContainers = ({ selectedOnTextSelection = false } = {}) => {
   return new Editor({
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       selectedOnTextSelection ? ContainerWithTextSelection : Container,
       selectedOnTextSelection ? ItemWithTextSelection : Item,
     ],
@@ -206,14 +203,14 @@ const createEditorWithContainers = ({ selectedOnTextSelection = false } = {}) =>
 
 const createEditorWithReactParagraph = () => {
   return new Editor({
-    extensions: [Document, ReactParagraph, Text],
+    extensions: [DocumentExtension, ReactParagraph, TextExtension],
     content: '<p>Hello</p>',
   })
 }
 
 const createEditorWithWidget = () => {
   return new Editor({
-    extensions: [Document, Paragraph, Text, Widget],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Widget],
     content: '<p>abc</p><div data-type="widget"></div>',
   })
 }
@@ -265,7 +262,7 @@ describe('ReactNodeViewRenderer', () => {
 
   it('returns a valid fallback node view before EditorContent initializes', () => {
     let fallbackNodeView: ProseMirrorNodeView | undefined
-    const FallbackParagraph = Paragraph.extend({
+    const FallbackParagraph = ParagraphExtension.extend({
       addNodeView() {
         const renderNodeView = ReactNodeViewRenderer(ReactParagraphComponent)
 
@@ -280,7 +277,7 @@ describe('ReactNodeViewRenderer', () => {
 
     expect(() => {
       editor = new Editor({
-        extensions: [Document, FallbackParagraph, Text],
+        extensions: [DocumentExtension, FallbackParagraph, TextExtension],
         content: '<p>Hello</p>',
       })
     }).not.toThrow()

@@ -1,9 +1,7 @@
 import { Bold } from '@tiptap/extension-bold'
-import { Document } from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Image } from '@tiptap/extension-image'
 import { Link } from '@tiptap/extension-link'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { MarkdownManager } from '../../src/MarkdownManager.js'
@@ -15,7 +13,7 @@ const collectTypes = (node: any): string[] => [
 
 describe('Literal "!" before a link', () => {
   const markdownManager = new MarkdownManager({
-    extensions: [Document, Paragraph, Text, Bold, Link, Image],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Link, Image],
   })
 
   it('escapes "!" so a following link is not reparsed as an image', () => {

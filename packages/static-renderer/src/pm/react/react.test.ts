@@ -1,9 +1,7 @@
 import { prettyDOM, render } from '@testing-library/react'
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Mark, Node as PMNode } from '@tiptap/pm/model'
 import { mapAttrsToHTMLAttributes, renderToReactElement } from './react.js'
 import React from 'react'
@@ -59,7 +57,7 @@ describe('static render json to react elements (with prosemirror)', () => {
     const view = render(
       renderToReactElement({
         content: json,
-        extensions: [Document, Paragraph, Text, Bold],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
       }),
     )
     const html = prettyDOM(view.container, undefined, { highlight: false })
@@ -99,7 +97,7 @@ describe('static render json to react elements (with prosemirror)', () => {
     const view = render(
       renderToReactElement({
         content: json,
-        extensions: [Document, Paragraph, Text, Bold],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
         options: {
           nodeMapping: {
             doc: ({ children }) => {
@@ -153,7 +151,7 @@ describe('static render json to react elements (with prosemirror)', () => {
     const view = render(
       renderToReactElement({
         content: json,
-        extensions: [Document, Paragraph, Text, Bold],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
         options: {
           nodeMapping: {
             doc: ({ children, node }) => {
@@ -200,7 +198,7 @@ describe('static render json to react elements (with prosemirror)', () => {
     const view = render(
       renderToReactElement({
         content: json,
-        extensions: [Document, Paragraph, Text, Heading],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Heading],
         staticEditorOptions: { textDirection: 'rtl' },
       }),
     )

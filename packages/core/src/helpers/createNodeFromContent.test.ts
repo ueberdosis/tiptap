@@ -1,7 +1,5 @@
 import Blockquote from '@tiptap/extension-blockquote'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { createNodeFromContent } from './createNodeFromContent.js'
@@ -13,7 +11,7 @@ describe('createNodeFromContent', () => {
 
     const fragment = createNodeFromContent(
       content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
+      getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
     )
 
     expect(fragment.toJSON()).toEqual([
@@ -34,7 +32,7 @@ describe('createNodeFromContent', () => {
 
     const fragment = createNodeFromContent(
       content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
+      getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
       {
         errorOnInvalidContent: true,
       },
@@ -66,7 +64,7 @@ describe('createNodeFromContent', () => {
 
     const fragment = createNodeFromContent(
       content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
+      getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
     )
 
     expect(fragment.toJSON()).toEqual({
@@ -93,7 +91,7 @@ describe('createNodeFromContent', () => {
 
     const fragment = createNodeFromContent(
       content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
+      getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
       {
         errorOnInvalidContent: true,
       },
@@ -134,7 +132,7 @@ describe('createNodeFromContent', () => {
 
     const fragment = createNodeFromContent(
       content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
+      getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
     )
 
     expect(fragment.toJSON()).toEqual([
@@ -183,7 +181,7 @@ describe('createNodeFromContent', () => {
 
     const fragment = createNodeFromContent(
       content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
+      getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
       {
         errorOnInvalidContent: true,
       },
@@ -224,7 +222,7 @@ describe('createNodeFromContent', () => {
 
     const fragment = createNodeFromContent(
       content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
+      getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
     )
 
     expect(fragment.toJSON()).toEqual(null)
@@ -235,7 +233,7 @@ describe('createNodeFromContent', () => {
 
     const fragment = createNodeFromContent(
       content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
+      getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
     )
 
     expect(fragment.toJSON()).toEqual([{ type: 'text', text: 'Example Text' }])
@@ -245,9 +243,13 @@ describe('createNodeFromContent', () => {
     const content = '<non-existing-node-type>Example Text</non-existing-node-type>'
 
     expect(() => {
-      createNodeFromContent(content, getSchemaByResolvedExtensions([Document, Paragraph, Text]), {
-        errorOnInvalidContent: true,
-      })
+      createNodeFromContent(
+        content,
+        getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
+        {
+          errorOnInvalidContent: true,
+        },
+      )
     }).toThrow('[tiptap error]: Invalid HTML content')
   })
 
@@ -263,9 +265,13 @@ describe('createNodeFromContent', () => {
     }
 
     expect(() => {
-      createNodeFromContent(content, getSchemaByResolvedExtensions([Document, Paragraph, Text]), {
-        errorOnInvalidContent: true,
-      })
+      createNodeFromContent(
+        content,
+        getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
+        {
+          errorOnInvalidContent: true,
+        },
+      )
     }).toThrow('[tiptap error]: Invalid JSON content')
   })
 
@@ -286,9 +292,13 @@ describe('createNodeFromContent', () => {
     }
 
     expect(() => {
-      createNodeFromContent(content, getSchemaByResolvedExtensions([Document, Paragraph, Text]), {
-        errorOnInvalidContent: true,
-      })
+      createNodeFromContent(
+        content,
+        getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
+        {
+          errorOnInvalidContent: true,
+        },
+      )
     }).toThrow('[tiptap error]: Invalid JSON content')
   })
 
@@ -309,9 +319,13 @@ describe('createNodeFromContent', () => {
     }
 
     expect(() => {
-      createNodeFromContent(content, getSchemaByResolvedExtensions([Document, Paragraph, Text]), {
-        errorOnInvalidContent: true,
-      })
+      createNodeFromContent(
+        content,
+        getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
+        {
+          errorOnInvalidContent: true,
+        },
+      )
     }).toThrow('[tiptap error]: Invalid JSON content')
   })
 
@@ -341,7 +355,12 @@ describe('createNodeFromContent', () => {
     expect(() => {
       createNodeFromContent(
         content,
-        getSchemaByResolvedExtensions([Document, Blockquote, Paragraph, Text]),
+        getSchemaByResolvedExtensions([
+          DocumentExtension,
+          Blockquote,
+          ParagraphExtension,
+          TextExtension,
+        ]),
         {
           errorOnInvalidContent: true,
         },
@@ -359,7 +378,7 @@ describe('createNodeFromContent', () => {
   ])('returns empty content for JSON content with %s', (_label, content) => {
     const fragment = createNodeFromContent(
       content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
+      getSchemaByResolvedExtensions([DocumentExtension, ParagraphExtension, TextExtension]),
     )
 
     expect(fragment.toJSON()).toBeNull()

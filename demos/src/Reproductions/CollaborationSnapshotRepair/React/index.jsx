@@ -1,7 +1,5 @@
 import Collaboration from '@tiptap/extension-collaboration'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import React, { useEffect, useState } from 'react'
@@ -27,9 +25,9 @@ export default () => {
   const [liveText, setLiveText] = useState(history.text.toString())
   const editor = useEditor({
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Collaboration.configure({ document: history.document }),
     ],
   })

@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { skipTrailingNodeMeta, TrailingNode } from './trailing-node.js'
@@ -37,7 +34,7 @@ describe('extension-trailing-node', () => {
 
   const createEditor = () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Heading, TrailingNode],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Heading, TrailingNode],
       content: '<h1>Title</h1><p>End</p>',
     })
   }

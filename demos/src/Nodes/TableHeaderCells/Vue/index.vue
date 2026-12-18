@@ -27,10 +27,8 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TableKit } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 import { Editor, EditorContent } from '@tiptap/vue'
 
@@ -47,7 +45,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Gapcursor, TableKit],
       content: `
         <p>Click a cell, then turn the first row, the first column or only that cell into header cells. Click the same button again to turn them back into normal cells.</p>
         <table>

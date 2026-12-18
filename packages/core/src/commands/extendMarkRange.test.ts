@@ -1,8 +1,6 @@
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Highlight from '@tiptap/extension-highlight'
 import Link from '@tiptap/extension-link'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
@@ -42,7 +40,7 @@ describe('extendMarkRange', () => {
 
     const editor = new Editor({
       content,
-      extensions: [Document, Paragraph, Text, Link],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Link],
     })
 
     // debug
@@ -109,7 +107,7 @@ describe('extendMarkRange', () => {
 
     const editor = new Editor({
       content,
-      extensions: [Document, Paragraph, Text, Link],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Link],
     })
 
     // debug
@@ -182,7 +180,7 @@ describe('extendMarkRange', () => {
 
     const editor = new Editor({
       content,
-      extensions: [Document, Paragraph, Text, Link],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Link],
     })
 
     // debug
@@ -249,7 +247,7 @@ describe('extendMarkRange', () => {
 
     const editor = new Editor({
       content,
-      extensions: [Document, Paragraph, Text, Link],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Link],
     })
 
     // debug
@@ -322,7 +320,7 @@ describe('extendMarkRange', () => {
 
     const editor = new Editor({
       content,
-      extensions: [Document, Paragraph, Text, Link],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Link],
     })
 
     // set cursor in middle of first link mark
@@ -373,7 +371,13 @@ describe('extendMarkRange', () => {
 
     const editor = new Editor({
       content,
-      extensions: [Document, Paragraph, Text, Highlight.configure({ multicolor: true }), Link],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Highlight.configure({ multicolor: true }),
+        Link,
+      ],
     })
 
     // set cursor inside 'Highlighted ' — should extend to cover 'Highlighted link.'
@@ -434,7 +438,7 @@ describe('extendMarkRange', () => {
 
     const editor = new Editor({
       content,
-      extensions: [Document, Paragraph, Text, Link],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Link],
     })
 
     // set cursor in middle of first mark

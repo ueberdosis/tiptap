@@ -1,6 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import {
   rowResizingPluginKey,
   Table,
@@ -8,7 +6,6 @@ import {
   TableHeader,
   TableRow,
 } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -44,9 +41,9 @@ const doc = (...rows: object[]) => ({ type: 'doc', content: [table(...rows)] })
 const createEditor = (content: object, clipToRowHeight = true, styleExact = false) =>
   new Editor({
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       UndoRedo,
       Table.configure({
         HTMLAttributes: styleExact ? { class: 'style-exact' } : {},

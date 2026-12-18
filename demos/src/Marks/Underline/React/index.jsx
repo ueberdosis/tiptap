@@ -1,15 +1,13 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Underline from '@tiptap/extension-underline'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
 
 export default () => {
   const editor = useEditor({
-    extensions: [Document, Paragraph, Text, Underline],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Underline],
     content: `
         <p>There is no underline here.</p>
         <p><u>This is underlined though.</u></p>

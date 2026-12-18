@@ -4,9 +4,7 @@
 
 <script>
 import Collaboration from '@tiptap/extension-collaboration'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
 import { Editor, EditorContent } from '@tiptap/vue'
 import { WebrtcProvider } from 'y-webrtc'
@@ -31,9 +29,9 @@ export default {
 
     this.editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Collaboration.configure({
           document: ydoc,
         }),

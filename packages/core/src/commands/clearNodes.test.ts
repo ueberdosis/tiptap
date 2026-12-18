@@ -1,17 +1,22 @@
 import { Editor } from '../Editor.js'
 import BulletList from '@tiptap/extension-bullet-list'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { ListItem } from '@tiptap/extension-list'
 import OrderedList from '@tiptap/extension-ordered-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 let editor: Editor | null = null
 
 const createEditor = (content: string) => {
   editor = new Editor({
-    extensions: [Document, Paragraph, Text, BulletList, OrderedList, ListItem],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      BulletList,
+      OrderedList,
+      ListItem,
+    ],
     content,
   })
 

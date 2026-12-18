@@ -5,9 +5,7 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -23,7 +21,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: `
         <p>The Text extension is required, at least if you want to have text in your text editor and that’s very likely.</p>
       `,

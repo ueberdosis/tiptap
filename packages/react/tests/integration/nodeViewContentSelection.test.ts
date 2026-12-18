@@ -1,8 +1,5 @@
 import { act, cleanup, render } from '@testing-library/react'
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import React from 'react'
 import { afterEach, describe, expect, it, type MockInstance, vi } from 'vite-plus/test'
 
@@ -29,7 +26,7 @@ function ParagraphView() {
   )
 }
 
-const ReactParagraph = Paragraph.extend({
+const ReactParagraph = ParagraphExtension.extend({
   addNodeView() {
     return ReactNodeViewRenderer(ParagraphView)
   },
@@ -88,7 +85,7 @@ describe('React node view content moves', () => {
 
   it('reads the DOM selection on mount only in the node view that holds the editor selection', async () => {
     editor = new Editor({
-      extensions: [Document, ReactParagraph, Text],
+      extensions: [DocumentExtension, ReactParagraph, TextExtension],
       content: '<p>one</p><p>two</p><p>three</p>',
     })
 
@@ -100,7 +97,7 @@ describe('React node view content moves', () => {
 
   it('keeps a selection made in a read-only editor without focus when its node is split', async () => {
     editor = new Editor({
-      extensions: [Document, ReactParagraph, Text],
+      extensions: [DocumentExtension, ReactParagraph, TextExtension],
       content: '<p>one</p><p>two</p><p>three</p>',
       editable: false,
     })

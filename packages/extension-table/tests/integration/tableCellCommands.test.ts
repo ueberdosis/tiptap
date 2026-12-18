@@ -1,8 +1,12 @@
-import { Editor, Mark, Node } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import {
+  Editor,
+  Mark,
+  Node,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
 import { GapCursor } from '@tiptap/pm/gapcursor'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -15,7 +19,16 @@ const content =
 
 const createEditor = (html = content) =>
   new Editor({
-    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader, UndoRedo],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+      UndoRedo,
+    ],
     content: html,
   })
 
@@ -124,7 +137,15 @@ describe('cell commands', () => {
       })
 
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, Table, TableRow, CellWithKind, TableHeader],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Table,
+          TableRow,
+          CellWithKind,
+          TableHeader,
+        ],
         content:
           '<table><tbody><tr><td data-kind="note"><p>a</p></td><td data-kind="plain"><p>b</p></td></tr></tbody></table>',
       })
@@ -172,7 +193,15 @@ describe('cell commands', () => {
       })
 
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, Table, TableRow, CellWithSize, TableHeader],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Table,
+          TableRow,
+          CellWithSize,
+          TableHeader,
+        ],
         content: '<table><tbody><tr><td><p>a</p></td></tr></tbody></table>',
       })
       editor.commands.setTextSelection(3)
@@ -204,9 +233,9 @@ describe('cell commands', () => {
     it('returns false for a cell with a mark when the value does not change', () => {
       editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Table,
           TableRow.extend({ marks: '_' }),
           TableCell,
@@ -262,9 +291,9 @@ describe('cell commands', () => {
     it('acts on the cell next to a gap cursor between cells', () => {
       editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Table,
           TableRow.extend({ allowGapCursor: true }),
           TableCell,
@@ -314,7 +343,15 @@ describe('cell commands', () => {
       })
 
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, Table, TableRow, CellWithKind, TableHeader],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Table,
+          TableRow,
+          CellWithKind,
+          TableHeader,
+        ],
         content: '<table><tbody><tr><td><p>a</p></td></tr></tbody></table>',
       })
       editor.commands.setTextSelection(3)
@@ -378,9 +415,9 @@ describe('cell commands', () => {
 
       editor = new Editor({
         extensions: [
-          Document,
-          Paragraph,
-          Text,
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
           Divider,
           Table,
           TableRow,
@@ -506,7 +543,15 @@ describe('cell commands', () => {
       })
 
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, Table, TableRow, CellWithKind, TableHeader],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Table,
+          TableRow,
+          CellWithKind,
+          TableHeader,
+        ],
         content:
           '<table><tbody><tr><td data-kind="note"><p>a</p></td><td data-kind="plain"><p>b</p></td></tr></tbody></table>',
       })

@@ -1,4 +1,4 @@
-import Document from '@tiptap/extension-document'
+import { DocumentExtension } from '@tiptap/core'
 import Image from '@tiptap/extension-image'
 import Mention from '@tiptap/extension-mention'
 import StarterKit from '@tiptap/starter-kit'
@@ -9,12 +9,12 @@ import { isNodeEmpty } from './isNodeEmpty.js'
 
 const schema = getSchema([StarterKit, Mention])
 const modifiedSchema = getSchema([
-  StarterKit.configure({ document: false }),
-  Document.extend({ content: 'heading block*' }),
+  StarterKit,
+  DocumentExtension.extend({ content: 'heading block*' }),
 ])
 const imageSchema = getSchema([
-  StarterKit.configure({ document: false }),
-  Document.extend({ content: 'image block*' }),
+  StarterKit,
+  DocumentExtension.extend({ content: 'image block*' }),
   Image,
 ])
 

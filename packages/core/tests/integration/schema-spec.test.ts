@@ -1,8 +1,6 @@
 import type { SchemaSpec } from '@tiptap/pm/model'
 import { Schema } from '@tiptap/pm/model'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from '../../src/Editor.js'
@@ -36,9 +34,9 @@ describe('Editor schemaSpec', () => {
   it('replaces local structure before compiling local content expressions', () => {
     const editor = createEditor({
       extensions: [
-        Document.extend({ content: 'missing+' }),
-        Text,
-        Paragraph.extend({ atom: true, isolating: true }),
+        DocumentExtension.extend({ content: 'missing+' }),
+        TextExtension,
+        ParagraphExtension.extend({ atom: true, isolating: true }),
       ],
       schemaSpec: schemaSpec(),
       content: '<p>Hello</p>',
@@ -54,14 +52,14 @@ describe('Editor schemaSpec', () => {
 
   it('keeps the existing behavior when schemaSpec is absent', () => {
     const editor = createEditor({
-      extensions: [Document, Text, Paragraph.extend({ atom: true })],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension.extend({ atom: true })],
     })
 
     expect(editor.schema.nodes.paragraph.isAtom).toBe(true)
   })
 
   it('preserves the external top node, including OrderedMap specs', () => {
-    const root = Document.extend({ name: 'root' })
+    const root = DocumentExtension.extend({ name: 'root' })
     const external = new Schema({
       nodes: {
         root: { content: 'block+' },
@@ -70,7 +68,10 @@ describe('Editor schemaSpec', () => {
       },
       topNode: 'root',
     })
-    const editor = createEditor({ extensions: [root, Paragraph, Text], schemaSpec: external.spec })
+    const editor = createEditor({
+      extensions: [root, ParagraphExtension, TextExtension],
+      schemaSpec: external.spec,
+    })
 
     expect(editor.schema.topNodeType.name).toBe('root')
     expect(editor.getJSON().type).toBe('root')
@@ -80,7 +81,7 @@ describe('Editor schemaSpec', () => {
     const first = Mark.create({ name: 'first', priority: 1000, renderHTML: () => ['strong', 0] })
     const second = Mark.create({ name: 'second', priority: 1, renderHTML: () => ['em', 0] })
     const editor = createEditor({
-      extensions: [Document, Paragraph, Text, first, second],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, first, second],
       schemaSpec: {
         ...schemaSpec(),
         marks: { second: { inclusive: false, excludes: '' }, first: {} },
@@ -100,9 +101,9 @@ describe('Editor schemaSpec', () => {
   it('keeps local rendering, parsing, text serialization and custom metadata', () => {
     const editor = createEditor({
       extensions: [
-        Document,
-        Text,
-        Paragraph.extend({
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension.extend({
           renderText: () => 'local text',
           extendNodeSchema: () => ({ localRole: 'paragraph' }),
         }),
@@ -140,7 +141,7 @@ describe('Editor schemaSpec', () => {
         },
       ],
     })
-    const note = Paragraph.extend({
+    const note = ParagraphExtension.extend({
       addAttributes: () => ({
         label: {
           default: 'local',
@@ -170,7 +171,7 @@ describe('Editor schemaSpec', () => {
       },
     }
     const editor = createEditor({
-      extensions: [Document, Text, note, global],
+      extensions: [DocumentExtension, TextExtension, note, global],
       schemaSpec: spec,
       content: '<p data-label="hello" required="yes" added="4" removed="local">Hello</p>',
     })
@@ -196,11 +197,11 @@ describe('Editor schemaSpec', () => {
   })
 
   it('resets attributes to external defaults when splitting at the end of a block', () => {
-    const paragraph = Paragraph.extend({
+    const paragraph = ParagraphExtension.extend({
       addAttributes: () => ({ label: { default: 'local', keepOnSplit: false } }),
     })
     const editor = createEditor({
-      extensions: [Document, Text, paragraph],
+      extensions: [DocumentExtension, TextExtension, paragraph],
       schemaSpec: {
         nodes: {
           doc: { content: 'block+' },
@@ -218,7 +219,7 @@ describe('Editor schemaSpec', () => {
 
   it('uses the real editor context and the merged schema in extension hooks', () => {
     let context: Editor | undefined
-    const paragraph = Paragraph.extend({
+    const paragraph = ParagraphExtension.extend({
       group() {
         context = this.editor
         return 'block'
@@ -228,7 +229,7 @@ describe('Editor schemaSpec', () => {
       },
     })
     const editor = createEditor({
-      extensions: [Document, Text, paragraph],
+      extensions: [DocumentExtension, TextExtension, paragraph],
       schemaSpec: {
         nodes: {
           doc: { content: 'block+' },
@@ -243,7 +244,7 @@ describe('Editor schemaSpec', () => {
 
   it('passes only external attributes to local node views', () => {
     let renderedAttributes: Record<string, unknown> | undefined
-    const paragraph = Paragraph.extend({
+    const paragraph = ParagraphExtension.extend({
       addAttributes: () => ({ label: { default: 'local' }, removed: { default: 'local' } }),
       addNodeView() {
         return ({ HTMLAttributes }) => {
@@ -254,7 +255,7 @@ describe('Editor schemaSpec', () => {
       },
     })
     createEditor({
-      extensions: [Document, Text, paragraph],
+      extensions: [DocumentExtension, TextExtension, paragraph],
       schemaSpec: {
         nodes: {
           doc: { content: 'block+' },
@@ -282,7 +283,7 @@ describe('Editor schemaSpec', () => {
       renderHTML: ({ HTMLAttributes }) => ['mark', HTMLAttributes, 0],
     })
     const editor = createEditor({
-      extensions: [Document, Paragraph, Text, highlight],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, highlight],
       schemaSpec: {
         nodes: {
           doc: { content: 'block+' },
@@ -312,7 +313,11 @@ describe('Editor schemaSpec', () => {
     { nodes: { doc: { content: 'text*' }, text: {} }, topNode: 'missing' },
   ])('rejects invalid ProseMirror structure %#', spec => {
     expect(
-      () => new Editor({ extensions: [Document, Paragraph, Text], schemaSpec: spec }),
+      () =>
+        new Editor({
+          extensions: [DocumentExtension, ParagraphExtension, TextExtension],
+          schemaSpec: spec,
+        }),
     ).toThrow()
   })
 
@@ -322,7 +327,11 @@ describe('Editor schemaSpec', () => {
     )
 
     expect(
-      () => new Editor({ extensions: [Document, Paragraph, Text], schemaSpec: spec }),
+      () =>
+        new Editor({
+          extensions: [DocumentExtension, ParagraphExtension, TextExtension],
+          schemaSpec: spec,
+        }),
     ).toThrow()
   })
 
@@ -330,7 +339,7 @@ describe('Editor schemaSpec', () => {
     expect(
       () =>
         new Editor({
-          extensions: [Document, Paragraph, Text],
+          extensions: [DocumentExtension, ParagraphExtension, TextExtension],
           schemaSpec: { ...schemaSpec(), marks: { bold: {} } },
         }),
     ).toThrow('bold')
@@ -338,14 +347,23 @@ describe('Editor schemaSpec', () => {
     expect(
       () =>
         new Editor({
-          extensions: [Document, Paragraph, Text, Mark.create({ name: 'extra' })],
+          extensions: [
+            DocumentExtension,
+            ParagraphExtension,
+            TextExtension,
+            Mark.create({ name: 'extra' }),
+          ],
           schemaSpec: schemaSpec(),
         }),
     ).toThrow('extra')
 
     const root = Node.create({ name: 'root', topNode: true })
     expect(
-      () => new Editor({ extensions: [root, Paragraph, Text], schemaSpec: schemaSpec() }),
+      () =>
+        new Editor({
+          extensions: [root, ParagraphExtension, TextExtension],
+          schemaSpec: schemaSpec(),
+        }),
     ).toThrow('doc')
   })
 
@@ -353,7 +371,12 @@ describe('Editor schemaSpec', () => {
     expect(
       () =>
         new Editor({
-          extensions: [Document, Paragraph, Text, Mark.create({ name: 'image' })],
+          extensions: [
+            DocumentExtension,
+            ParagraphExtension,
+            TextExtension,
+            Mark.create({ name: 'image' }),
+          ],
           schemaSpec: {
             nodes: {
               doc: { content: 'block+' },
@@ -368,7 +391,7 @@ describe('Editor schemaSpec', () => {
     expect(
       () =>
         new Editor({
-          extensions: [Document, Paragraph, Text, Paragraph],
+          extensions: [DocumentExtension, ParagraphExtension, TextExtension, ParagraphExtension],
           schemaSpec: schemaSpec(),
         }),
     ).toThrow('paragraph')

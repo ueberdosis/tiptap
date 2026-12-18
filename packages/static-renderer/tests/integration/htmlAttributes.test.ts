@@ -1,7 +1,5 @@
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Image from '@tiptap/extension-image'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { renderToHTMLString } from '../../src/pm/html-string/html-string.js'
@@ -14,7 +12,7 @@ describe('static HTML attribute security', () => {
       },
     })
     const html = renderToHTMLString({
-      extensions: [Document, Paragraph, Text, image],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, image],
       content: {
         type: 'doc',
         content: [

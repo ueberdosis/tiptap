@@ -1,8 +1,6 @@
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Italic from '@tiptap/extension-italic'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
@@ -28,7 +26,7 @@ describe('unsetAllMarks', () => {
 
   it('removes all clearable marks in the selection', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold, Italic],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Italic],
       content: '<p><strong><em>hello</em></strong></p>',
     })
 
@@ -40,7 +38,7 @@ describe('unsetAllMarks', () => {
 
   it('preserves marks with clearable: false', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold, Annotation],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Annotation],
       content: '<p><span data-annotation="true"><strong>hello</strong></span></p>',
     })
 
@@ -52,7 +50,7 @@ describe('unsetAllMarks', () => {
 
   it('returns true for can() when the selection only has non-clearable marks (no-op)', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Annotation],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Annotation],
       content: '<p><span data-annotation="true">hello</span></p>',
     })
 
@@ -63,7 +61,7 @@ describe('unsetAllMarks', () => {
 
   it('returns true for can() when the selection has clearable marks', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold, Annotation],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Annotation],
       content: '<p><span data-annotation="true"><strong>hello</strong></span></p>',
     })
 
@@ -74,7 +72,7 @@ describe('unsetAllMarks', () => {
 
   it('removes all marks including non-clearable ones with ignoreClearable option', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold, Annotation],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold, Annotation],
       content: '<p><span data-annotation="true"><strong>hello</strong></span></p>',
     })
 
@@ -86,7 +84,7 @@ describe('unsetAllMarks', () => {
 
   it('returns true for can() with ignoreClearable even with only non-clearable marks', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Annotation],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Annotation],
       content: '<p><span data-annotation="true">hello</span></p>',
     })
 
@@ -97,7 +95,7 @@ describe('unsetAllMarks', () => {
 
   it('allows explicit unsetMark on non-clearable marks', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Annotation],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Annotation],
       content: '<p><span data-annotation="true">hello</span></p>',
     })
 

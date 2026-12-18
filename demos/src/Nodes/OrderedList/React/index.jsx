@@ -1,15 +1,13 @@
 import './styles.scss'
 
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { ListItem, OrderedList } from '@tiptap/extension-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
 
 export default () => {
   const editor = useEditor({
-    extensions: [Document, Paragraph, Text, OrderedList, ListItem],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, OrderedList, ListItem],
     content: `
         <ol>
           <li>A list item</li>

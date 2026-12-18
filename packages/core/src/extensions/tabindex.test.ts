@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
@@ -8,7 +6,7 @@ import { Editor } from '../Editor.js'
 describe('tabindex extension', () => {
   it('should set tabindex="0" on editable editor by default', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
     })
 
     expect(editor.view.dom.getAttribute('tabindex')).toBe('0')
@@ -18,7 +16,7 @@ describe('tabindex extension', () => {
 
   it('should not set tabindex on non-editable editor by default', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       editable: false,
     })
 
@@ -29,7 +27,7 @@ describe('tabindex extension', () => {
 
   it('should set custom tabindex on editable editor when configured', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       coreExtensionOptions: {
         tabindex: {
           value: '4',
@@ -44,7 +42,7 @@ describe('tabindex extension', () => {
 
   it('should set custom tabindex on non-editable editor when configured', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       editable: false,
       coreExtensionOptions: {
         tabindex: {
@@ -60,7 +58,7 @@ describe('tabindex extension', () => {
 
   it('should set tabindex="0" when value is explicitly undefined', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       coreExtensionOptions: {
         tabindex: {
           value: undefined,

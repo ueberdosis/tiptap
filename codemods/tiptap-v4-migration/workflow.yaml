@@ -49,3 +49,39 @@ nodes:
 
       - name: Migrate Vue SFC imports
         run: node scripts/vue-sfc-imports.mjs "${{ params.vue_target_path }}"
+
+  - id: migrate-core-base-nodes
+    name: Migrate Document, Paragraph, and Text imports to @tiptap/core
+    type: automatic
+    steps:
+      - name: Migrate JavaScript base node imports
+        js-ast-grep:
+          js_file: scripts/core-base-nodes.ts
+          base_path: '.'
+          language: 'javascript'
+          include: ['**/*.{js,mjs,cjs}']
+          exclude: ['**/node_modules/**', '**/dist/**', '**/build/**']
+
+      - name: Migrate TypeScript base node imports
+        js-ast-grep:
+          js_file: scripts/core-base-nodes.ts
+          base_path: '.'
+          language: 'typescript'
+          include: ['**/*.{ts,mts,cts}']
+          exclude: ['**/node_modules/**', '**/dist/**', '**/build/**']
+
+      - name: Migrate TSX base node imports
+        js-ast-grep:
+          js_file: scripts/core-base-nodes.ts
+          base_path: '.'
+          language: 'tsx'
+          include: ['**/*.{tsx,jsx}']
+          exclude: ['**/node_modules/**', '**/dist/**', '**/build/**']
+
+      - name: Remove deleted base node packages from package.json
+        js-ast-grep:
+          js_file: scripts/core-base-nodes.ts
+          base_path: '.'
+          language: 'json'
+          include: ['**/package.json']
+          exclude: ['**/node_modules/**']

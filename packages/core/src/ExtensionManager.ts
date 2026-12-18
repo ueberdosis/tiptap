@@ -54,7 +54,14 @@ export class ExtensionManager {
   constructor(extensions: Extensions, editor: Editor) {
     this.editor = editor
     this.baseExtensions = extensions
-    this.extensions = resolveExtensions(extensions)
+    const includeParagraph =
+      editor.options.enableCoreExtensions !== false &&
+      (typeof editor.options.enableCoreExtensions !== 'object' ||
+        editor.options.enableCoreExtensions.paragraph !== false)
+    this.extensions = resolveExtensions(extensions, {
+      includeParagraph,
+      topNode: editor.options.schemaSpec?.topNode,
+    })
     this.hasSchemaSpec = editor.options.schemaSpec !== undefined
     this.schema = getSchemaByResolvedExtensions(this.extensions, editor, editor.options.schemaSpec)
     this.setupExtensions()

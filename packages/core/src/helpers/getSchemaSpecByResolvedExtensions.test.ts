@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { DOMParser, DOMSerializer, Schema } from '@tiptap/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -12,9 +10,9 @@ import { resolveExtensions } from './resolveExtensions.js'
 describe('getSchemaSpecByResolvedExtensions', () => {
   it('allows replacing local structure before schema validation', () => {
     const extensions = resolveExtensions([
-      Document.extend({ content: 'remoteBlock+' }),
-      Paragraph,
-      Text,
+      DocumentExtension.extend({ content: 'remoteBlock+' }),
+      ParagraphExtension,
+      TextExtension,
     ])
     const spec = getSchemaSpecByResolvedExtensions(extensions)
 
@@ -35,7 +33,7 @@ describe('getSchemaSpecByResolvedExtensions', () => {
   })
 
   it('preserves node and mark attribute parsing and rendering', () => {
-    const Note = Paragraph.extend({
+    const Note = ParagraphExtension.extend({
       addAttributes() {
         return {
           label: {
@@ -64,7 +62,7 @@ describe('getSchemaSpecByResolvedExtensions', () => {
         return ['mark', HTMLAttributes, 0]
       },
     })
-    const extensions = resolveExtensions([Document, Text, Note, Highlight])
+    const extensions = resolveExtensions([DocumentExtension, TextExtension, Note, Highlight])
     const schema = new Schema(getSchemaSpecByResolvedExtensions(extensions))
     const input = document.createElement('div')
     input.innerHTML = '<p data-label="hello"><mark data-color="blue">Hello</mark></p>'
@@ -81,16 +79,18 @@ describe('getSchemaSpecByResolvedExtensions', () => {
   })
 
   it('preserves the editor context for schema callbacks', () => {
-    const editor = new Editor({ extensions: [Document, Paragraph, Text] })
+    const editor = new Editor({
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
+    })
 
     try {
-      const ContextParagraph = Paragraph.extend({
+      const ContextParagraph = ParagraphExtension.extend({
         group() {
           expect(this.editor).toBe(editor)
           return 'block'
         },
       })
-      const extensions = resolveExtensions([Document, ContextParagraph, Text])
+      const extensions = resolveExtensions([DocumentExtension, ContextParagraph, TextExtension])
       const schema = new Schema(getSchemaSpecByResolvedExtensions(extensions, editor))
 
       expect(schema.nodes.paragraph.isInGroup('block')).toBe(true)

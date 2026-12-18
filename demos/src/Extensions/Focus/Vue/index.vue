@@ -4,10 +4,8 @@
 
 <script>
 import Code from '@tiptap/extension-code'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { BulletList, ListItem } from '@tiptap/extension-list'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Focus } from '@tiptap/extensions'
 import { Editor, EditorContent } from '@tiptap/vue'
 
@@ -25,9 +23,9 @@ export default {
   mounted() {
     this.editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Focus.configure({
           className: 'has-focus',
           mode: 'all',

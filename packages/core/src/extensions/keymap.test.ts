@@ -1,7 +1,5 @@
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TextSelection } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -17,7 +15,7 @@ describe('keymap extension', () => {
 
   const createEditor = (content: string) => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Bold],
       content,
     })
 

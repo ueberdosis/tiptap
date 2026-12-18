@@ -1,7 +1,10 @@
-import { type AnyExtension, Extension } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import {
+  type AnyExtension,
+  Extension,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { UndoRedo } from '@tiptap/extensions'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { defineComponent, h } from 'vue'
@@ -156,7 +159,13 @@ describe('VueWidgetRenderer', () => {
     document.body.appendChild(el)
     editor = new Editor({
       element: el,
-      extensions: [Document, Paragraph, Text, paragraphWidgets(), ...extraExtensions],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        paragraphWidgets(),
+        ...extraExtensions,
+      ],
       content,
     })
 

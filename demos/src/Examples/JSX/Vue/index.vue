@@ -21,12 +21,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [
-        StarterKit.configure({
-          paragraph: false,
-        }),
-        Paragraph,
-      ],
+      extensions: [StarterKit, Paragraph],
       content: `
       <p>
         Each paragraph will be red

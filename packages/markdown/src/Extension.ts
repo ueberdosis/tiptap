@@ -173,11 +173,17 @@ export const Markdown = Extension.create<MarkdownExtensionOptions, MarkdownExten
       return
     }
 
+    const includeParagraph =
+      this.editor.options.enableCoreExtensions !== false &&
+      (typeof this.editor.options.enableCoreExtensions !== 'object' ||
+        this.editor.options.enableCoreExtensions.paragraph !== false)
+
     this.storage.manager = new MarkdownManager({
       indentation: this.options.indentation,
       marked: this.options.marked,
       markedOptions: this.options.markedOptions,
       extensions: this.editor.extensionManager.baseExtensions,
+      includeParagraph,
     })
 
     this.editor.markdown = this.storage.manager

@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TableKit } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const callClipboardTextSerializer = (editor: Editor): string => {
@@ -39,7 +36,7 @@ describe('Table plain-text clipboard serialization', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, TableKit],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TableKit],
       content: `
         <table>
           <tbody>
@@ -75,7 +72,7 @@ describe('Table plain-text clipboard serialization', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, TableKit],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TableKit],
       content: `
         <table>
           <tbody>
@@ -104,7 +101,7 @@ describe('Table plain-text clipboard serialization', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, TableKit],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TableKit],
       content: `
         <table>
           <tbody>

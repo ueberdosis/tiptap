@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
 import { act, render } from '@testing-library/react'
 import React from 'react'
@@ -15,7 +12,7 @@ function createRealEditor() {
 
   return new Editor({
     element,
-    extensions: [Document, Paragraph, Text],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension],
     content: '<p>hello world</p>',
   })
 }

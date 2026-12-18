@@ -22,9 +22,7 @@
 
 <script>
 import CodeBlock from '@tiptap/extension-code-block'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -40,7 +38,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, CodeBlock],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CodeBlock],
       content: `
         <p>
           That’s a boring paragraph followed by a fenced code block:

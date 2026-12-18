@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { generateHTML } from './generateHTML.js'
@@ -22,7 +20,7 @@ describe('generateHTML', () => {
       ],
     }
 
-    const html = generateHTML(json, [Document, Paragraph, Text])
+    const html = generateHTML(json, [DocumentExtension, ParagraphExtension, TextExtension])
 
     expect(html).toBe('<p>Example Text</p>')
   })

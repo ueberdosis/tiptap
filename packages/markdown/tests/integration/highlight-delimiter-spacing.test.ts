@@ -1,7 +1,5 @@
-import { Document } from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Highlight } from '@tiptap/extension-highlight'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { MarkdownManager } from '../../src/MarkdownManager.js'
@@ -13,7 +11,7 @@ const collectMarks = (node: any): string[] => [
 
 describe('Highlight delimiters next to whitespace', () => {
   const markdownManager = new MarkdownManager({
-    extensions: [Document, Paragraph, Text, Highlight],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Highlight],
   })
 
   it('does not highlight text between "==" that are surrounded by spaces', () => {

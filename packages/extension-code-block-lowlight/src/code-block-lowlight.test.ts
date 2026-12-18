@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { CodeBlockLowlight } from './code-block-lowlight.js'
-import { Document } from '@tiptap/extension-document'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { all, createLowlight } from 'lowlight'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -32,9 +29,9 @@ describe('code block highlight', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         CodeBlockLowlight.configure({ lowlight }),
         Frontmatter,
       ],

@@ -1,14 +1,19 @@
-import { Document } from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { BulletList, ListItem, OrderedList } from '@tiptap/extension-list'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { MarkdownManager } from '../../src/MarkdownManager.js'
 
 describe('Empty ordered list items', () => {
   const markdownManager = new MarkdownManager({
-    extensions: [Document, Paragraph, Text, BulletList, OrderedList, ListItem],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      BulletList,
+      OrderedList,
+      ListItem,
+    ],
   })
 
   it('parses an empty ordered list item into a list item with an empty paragraph', () => {

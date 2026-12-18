@@ -1,10 +1,7 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import HardBreak from '@tiptap/extension-hard-break'
 import Heading from '@tiptap/extension-heading'
 import InvisibleCharacters from '@tiptap/extension-invisible-characters'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
 describe('InvisibleCharacters', () => {
@@ -15,7 +12,14 @@ describe('InvisibleCharacters', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Heading, Text, InvisibleCharacters, HardBreak],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        Heading,
+        TextExtension,
+        InvisibleCharacters,
+        HardBreak,
+      ],
       content:
         '<h1>This is a heading.</h1><p>This<br>is<br>a<br>paragraph.</p><p>Another paragraph.</p>',
     })

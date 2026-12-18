@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { TableOfContents } from './tableOfContents.js'
@@ -19,7 +16,7 @@ describe('TableOfContents', () => {
   it('refreshes anchor DOM references after remount without a content change', () => {
     editor = new Editor({
       element: document.createElement('div'),
-      extensions: [Document, Paragraph, Text, Heading, TableOfContents],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Heading, TableOfContents],
       content: {
         type: 'doc',
         content: [
@@ -47,7 +44,13 @@ describe('TableOfContents', () => {
     const levels = (content: string) => {
       editor?.destroy()
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, Heading, TableOfContents],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Heading,
+          TableOfContents,
+        ],
         content,
       })
       return editor.storage.tableOfContents.content.map(item => item.level)
@@ -61,9 +64,9 @@ describe('TableOfContents', () => {
   it('numbers hierarchical indexes after a skipped heading level', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Heading,
         TableOfContents.configure({ getIndex: getHierarchicalIndexes }),
       ],

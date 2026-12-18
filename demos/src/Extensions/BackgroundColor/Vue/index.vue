@@ -70,9 +70,7 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { BackgroundColor, TextStyle } from '@tiptap/extension-text-style'
 import { Editor, EditorContent } from '@tiptap/vue'
 
@@ -89,7 +87,13 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, TextStyle, BackgroundColor],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        TextStyle,
+        BackgroundColor,
+      ],
       content: `
         <p><span style="background-color: #958DF1">Oh, for some reason that’s purple.</span></p>
         <p><span style="background-color: rgba(149, 141, 241, 0.5)">Oh, for some reason that’s purple but with rgba.</span></p>

@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { NodeSelection } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -11,7 +8,15 @@ const table = (attributes = '') =>
 
 const createEditor = (content: string) =>
   new Editor({
-    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content,
   })
 
@@ -82,7 +87,15 @@ describe('rowResizeBelowContent', () => {
     }
 
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: twoTables(false),
     })
     editor.commands.setTextSelection(3)
@@ -110,9 +123,9 @@ describe('rowResizeBelowContent', () => {
     // Without `allowTableNodeSelection`, a node selection of a table becomes a cell selection.
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ allowTableNodeSelection: true }),
         TableRow,
         TableCell,

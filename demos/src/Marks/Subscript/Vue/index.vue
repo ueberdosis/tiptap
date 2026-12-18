@@ -27,10 +27,8 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Subscript from '@tiptap/extension-subscript'
-import Text from '@tiptap/extension-text'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 export default {
@@ -46,7 +44,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, Subscript],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Subscript],
       content: `
         <p>This is regular text.</p>
         <p><sub>This is subscript.</sub></p>

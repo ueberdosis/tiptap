@@ -8,12 +8,7 @@ import { Paragraph } from './Paragraph.jsx'
 
 export default () => {
   const editor = useEditor({
-    extensions: [
-      StarterKit.configure({
-        paragraph: false,
-      }),
-      Paragraph,
-    ],
+    extensions: [StarterKit, Paragraph],
     content: `
     <p>
       Each paragraph will be red

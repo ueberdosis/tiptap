@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { TextStyleKit } from '@tiptap/extension-text-style'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
@@ -66,7 +63,7 @@ describe('TextStyleKit nested span merge', () => {
     document.body.appendChild(element)
     editor = new Editor({
       element,
-      extensions: [Document, Paragraph, Text, TextStyleKit, Bold],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, TextStyleKit, Bold],
       content: demoContent,
     })
   })

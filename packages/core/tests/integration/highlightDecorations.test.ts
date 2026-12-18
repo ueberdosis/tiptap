@@ -1,7 +1,11 @@
-import { DECORATION_MANAGER_PLUGIN_KEY, Editor, Node } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import {
+  DECORATION_MANAGER_PLUGIN_KEY,
+  Editor,
+  Node,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import type { Decoration } from '@tiptap/pm/view'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -18,7 +22,13 @@ const Heading = Node.create({
 
 function createEditor(extension: typeof ReactHighlightDecorations, term: string) {
   return new Editor({
-    extensions: [Document, Paragraph, Text, Heading, extension.configure({ term })],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Heading,
+      extension.configure({ term }),
+    ],
     content: '<h1>Tiptap</h1><p>Tiptap tiptap</p>',
   })
 }

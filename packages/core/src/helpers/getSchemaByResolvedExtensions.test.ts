@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
@@ -25,7 +23,7 @@ describe('Required Attributes', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, CustomNode],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CustomNode],
     })
 
     const schema = editor.schema
@@ -57,7 +55,7 @@ describe('Required Attributes', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, CustomMark],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CustomMark],
     })
 
     const schema = editor.schema
@@ -98,7 +96,7 @@ describe('Required Attributes', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, CustomNode],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CustomNode],
     })
 
     const schema = editor.schema
@@ -129,7 +127,7 @@ describe('Required Attributes', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, CustomNode],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CustomNode],
     })
 
     const schema = editor.schema
@@ -157,7 +155,7 @@ describe('Required Attributes', () => {
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, CustomNode],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, CustomNode],
     })
 
     const schema = editor.schema

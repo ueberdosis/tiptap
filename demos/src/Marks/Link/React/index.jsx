@@ -1,10 +1,8 @@
 import './styles.scss'
 
 import Code from '@tiptap/extension-code'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Link from '@tiptap/extension-link'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import React, { useCallback } from 'react'
 
@@ -12,9 +10,9 @@ export default () => {
   const editor = useEditor({
     editable: true,
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Code,
       Link.configure({
         openOnClick: false,

@@ -5,10 +5,8 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Editor, EditorContent } from '@tiptap/vue'
 
 import Linter, { BadWords, HeadingLevel, Punctuation } from './extension/index.ts'
@@ -27,10 +25,10 @@ export default {
   mounted() {
     this.editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
+        DocumentExtension,
+        ParagraphExtension,
         Heading,
-        Text,
+        TextExtension,
         Linter.configure({
           plugins: [BadWords, Punctuation, HeadingLevel],
         }),

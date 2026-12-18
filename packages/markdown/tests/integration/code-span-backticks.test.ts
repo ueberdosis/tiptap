@@ -1,14 +1,14 @@
 import { Code } from '@tiptap/extension-code'
-import { Document } from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Image } from '@tiptap/extension-image'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { MarkdownManager } from '../../src/MarkdownManager.js'
 
 describe('Code spans containing backticks', () => {
-  const markdownManager = new MarkdownManager({ extensions: [Document, Paragraph, Text, Code] })
+  const markdownManager = new MarkdownManager({
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Code],
+  })
 
   const codeSpan = (text: string) => ({
     type: 'doc',
@@ -61,7 +61,13 @@ describe('Code spans containing backticks', () => {
 
   it('fences both sides of a code mark that spans an inline atom', () => {
     const withImage = new MarkdownManager({
-      extensions: [Document, Paragraph, Text, Code, Image.configure({ inline: true })],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Code,
+        Image.configure({ inline: true }),
+      ],
     })
     const content = [
       { type: 'text', text: 'a`b', marks: [{ type: 'code' }] },

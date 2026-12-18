@@ -19,6 +19,7 @@ import type {
   ViewMutationRecord,
 } from '@tiptap/pm/view'
 
+import type { ParagraphOptions } from './extensions/paragraph.js'
 import type { Editor } from './Editor.js'
 import type { Extendable } from './Extendable.js'
 import type { ExtensionConfig } from './Extension.js'
@@ -372,6 +373,10 @@ export interface EditorOptions {
        */
       filterTransaction?: (transaction: Transaction) => boolean
     }
+    /**
+     * Options for the built-in `paragraph` core node.
+     */
+    paragraph?: Partial<ParagraphOptions>
   }
   /**
    * Whether to enable input rules behavior
@@ -411,6 +416,7 @@ export interface EditorOptions {
           | 'drop'
           | 'paste'
           | 'delete'
+          | 'paragraph'
           | 'textDirection',
           false
         >

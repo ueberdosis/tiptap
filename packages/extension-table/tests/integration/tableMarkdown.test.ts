@@ -1,15 +1,13 @@
 import { Code } from '@tiptap/extension-code'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import HardBreak from '@tiptap/extension-hard-break'
-import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { MarkdownManager } from '@tiptap/markdown'
 import { describe, expect, it } from 'vite-plus/test'
 
 describe('table markdown — inline code with pipe characters', () => {
   const manager = new MarkdownManager({
-    extensions: [Document, Paragraph, Text, Code, TableKit],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Code, TableKit],
   })
 
   it('should parse `||` inside a code span as a single cell', () => {
@@ -148,7 +146,7 @@ describe('table markdown — inline code with pipe characters', () => {
 
 describe('table markdown alignment', () => {
   const markdownManager = new MarkdownManager({
-    extensions: [Document, Paragraph, Text, TableKit],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, TableKit],
   })
 
   it('should parse and serialize left/right/center table alignment', () => {
@@ -176,7 +174,7 @@ describe('table markdown alignment', () => {
 
 describe('table markdown line breaks', () => {
   const markdownManager = new MarkdownManager({
-    extensions: [Document, Paragraph, Text, HardBreak, TableKit],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, HardBreak, TableKit],
   })
 
   const cell = (content: Record<string, unknown>[]) => ({
@@ -278,7 +276,7 @@ describe('table markdown line breaks', () => {
 })
 describe('table markdown — pipe escaping when serializing cells', () => {
   const manager = new MarkdownManager({
-    extensions: [Document, Paragraph, Text, Code, TableKit],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension, Code, TableKit],
   })
 
   const markdown = '| Col | Value |\n| --- | --- |\n| a | uses \\| pipe |'

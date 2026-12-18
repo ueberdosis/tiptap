@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Twitch from '@tiptap/extension-twitch'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -32,7 +29,7 @@ describe('extension-twitch', () => {
     it(`does not output html for javascript schema or non-twitch links for url ${url}`, () => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Twitch],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Twitch],
         content: {
           type: 'doc',
           content: [
@@ -57,9 +54,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
         }),
@@ -89,9 +86,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
         }),
@@ -121,9 +118,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
         }),
@@ -152,9 +149,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
           allowFullscreen: true,
@@ -184,9 +181,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
           width: 800,
@@ -220,9 +217,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
         }),
@@ -242,7 +239,7 @@ describe('extension-twitch', () => {
   it('does not insert video with invalid URL using setTwitchVideo command', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Twitch],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Twitch],
     })
 
     const result = editor.commands.setTwitchVideo({
@@ -259,9 +256,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
         }),
@@ -291,9 +288,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
         }),
@@ -323,9 +320,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
           muted: true,
@@ -355,9 +352,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
           time: '1h2m3s',
@@ -387,9 +384,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
           autoplay: true,
@@ -421,9 +418,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
           muted: false,
@@ -454,9 +451,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
           time: '1h0m0s',
@@ -494,9 +491,9 @@ describe('extension-twitch', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           Twitch.configure({
             parent: 'example.com',
           }),
@@ -522,9 +519,9 @@ describe('extension-twitch', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           Twitch.configure({
             parent: 'example.com',
           }),
@@ -553,9 +550,9 @@ describe('extension-twitch', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Twitch.configure({
           parent: 'example.com',
         }),
@@ -579,7 +576,7 @@ describe('extension-twitch', () => {
   it('renders invalid Twitch content without crashing when parsed HTML contains an unsupported src', () => {
     editor = new Editor({
       element: createEditorEl(),
-      extensions: [Document, Text, Paragraph, Twitch],
+      extensions: [DocumentExtension, TextExtension, ParagraphExtension, Twitch],
       content:
         '<div data-twitch-video><iframe src="https://example.com/not-a-twitch-url"></iframe></div>',
     })

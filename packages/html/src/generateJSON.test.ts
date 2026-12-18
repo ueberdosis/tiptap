@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import TextAlign from '@tiptap/extension-text-align'
 import { generateJSON } from './generateJSON.js'
 import { describe, expect, it } from 'vite-plus/test'
@@ -9,7 +7,7 @@ describe('generateJSON', () => {
   it('generate JSON from HTML without an editor instance', () => {
     const html = '<p>Example Text</p>'
 
-    const json = generateJSON(html, [Document, Paragraph, Text])
+    const json = generateJSON(html, [DocumentExtension, ParagraphExtension, TextExtension])
 
     expect(JSON.stringify(json)).toBe(
       JSON.stringify({
@@ -34,9 +32,9 @@ describe('generateJSON', () => {
     const html = '<p style="text-align: center;">Example Text</p>'
 
     const json = generateJSON(html, [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       TextAlign.configure({ types: ['paragraph'] }),
     ])
 
@@ -72,7 +70,7 @@ describe('generateJSON', () => {
     `
 
     // This should not throw "TypeError: Invalid URL (ERR_INVALID_URL)"
-    const json = generateJSON(html, [Document, Paragraph, Text])
+    const json = generateJSON(html, [DocumentExtension, ParagraphExtension, TextExtension])
 
     expect(json.type).toBe('doc')
     expect(json.content).toBeDefined()

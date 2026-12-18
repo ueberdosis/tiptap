@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { columnWidthsToFit, Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const cell = (text: string, colwidth: number[] | null = null) =>
@@ -18,7 +15,15 @@ const createEditor = (content: string, table = Table) => {
 
   return new Editor({
     element,
-    extensions: [Document, Paragraph, Text, table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content,
   })
 }

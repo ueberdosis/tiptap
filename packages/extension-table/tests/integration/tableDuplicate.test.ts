@@ -1,9 +1,6 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { CellSelection } from '@tiptap/pm/tables'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const plain =
@@ -14,7 +11,15 @@ const plain =
 
 const createEditor = (content: string) =>
   new Editor({
-    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content,
   })
 
@@ -345,7 +350,15 @@ describe('duplicating rows and columns', () => {
 
   it('refuses a table whose rows have no cells', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: {
         type: 'doc',
         content: [
@@ -371,9 +384,9 @@ describe('duplicating rows and columns against the table and row schema', () => 
   it('does not duplicate a row of a table with a fixed row count', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.extend({ content: 'tableRow tableRow' }),
         TableRow,
         TableCell,
@@ -392,9 +405,9 @@ describe('duplicating rows and columns against the table and row schema', () => 
   it('does not duplicate a column of rows with a single cell', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table,
         TableRow.extend({ content: 'tableCell' }),
         TableCell,

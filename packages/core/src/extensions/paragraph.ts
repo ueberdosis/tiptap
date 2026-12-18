@@ -1,4 +1,5 @@
-import { mergeAttributes, Node } from '@tiptap/core'
+import { Node } from '../Node.js'
+import { mergeAttributes } from '../utilities/mergeAttributes.js'
 
 export interface ParagraphOptions {
   /**
@@ -14,31 +15,23 @@ declare module '@tiptap/core' {
     paragraph: {
       /**
        * Toggle a paragraph
-       * @example editor.commands.toggleParagraph()
+       * @example editor.commands.setParagraph()
        */
       setParagraph: () => ReturnType
     }
   }
 }
 
-/**
- * Markdown marker for empty paragraphs to preserve blank lines.
- * Using &nbsp; (non-breaking space HTML entity) ensures the paragraph
- * is not collapsed by markdown parsers while remaining human-readable.
- */
 const EMPTY_PARAGRAPH_MARKDOWN = '&nbsp;'
-
-/**
- * Unicode character for non-breaking space (U+00A0).
- * Some markdown parsers may convert &nbsp; entities to this literal character.
- */
 const NBSP_CHAR = '\u00A0'
 
 /**
  * This extension allows you to create paragraphs.
  * @see https://www.tiptap.dev/api/nodes/paragraph
+ * @example
+ * const CustomParagraph = ParagraphExtension.configure({ HTMLAttributes: { class: 'my-paragraph' } })
  */
-export const Paragraph = Node.create<ParagraphOptions>({
+export const ParagraphExtension = Node.create<ParagraphOptions>({
   name: 'paragraph',
 
   priority: 1000,
@@ -64,18 +57,14 @@ export const Paragraph = Node.create<ParagraphOptions>({
   parseMarkdown: (token, helpers) => {
     const tokens = token.tokens || []
 
-    // Special case: if paragraph contains only a single image token,
-    // unwrap it to avoid nesting block elements incorrectly
+    // Unwrap single image tokens so they render as block elements
     if (tokens.length === 1 && tokens[0].type === 'image') {
-      // Parse the image token directly as a block element
       return helpers.parseChildren([tokens[0]])
     }
 
-    // Parse the inline tokens
     const content = helpers.parseInline(tokens)
 
-    // Special case: if paragraph contains only &nbsp; (non-breaking space),
-    // treat it as an empty paragraph to preserve blank lines
+    // Treat explicit &nbsp; markers as empty paragraphs to preserve blank lines
     const hasExplicitEmptyParagraphMarker =
       tokens.length === 1 &&
       tokens[0].type === 'text' &&
@@ -93,7 +82,6 @@ export const Paragraph = Node.create<ParagraphOptions>({
       return helpers.createNode('paragraph', undefined, [])
     }
 
-    // Convert 'paragraph' token to paragraph node
     return helpers.createNode('paragraph', undefined, content)
   },
 
@@ -102,13 +90,10 @@ export const Paragraph = Node.create<ParagraphOptions>({
       return ''
     }
 
-    // Normalize content: treat undefined/null as empty array
     const content = Array.isArray(node.content) ? node.content : []
 
     if (content.length === 0) {
-      // Emit &nbsp; for the second and later empty paragraphs in a consecutive
-      // run at the current nesting level. The first empty paragraph stays empty
-      // so markdown spacing is preserved naturally.
+      // Emit &nbsp; for consecutive empty paragraphs so markdown spacing is preserved
       const previousContent = Array.isArray(ctx?.previousNode?.content)
         ? ctx.previousNode.content
         : []

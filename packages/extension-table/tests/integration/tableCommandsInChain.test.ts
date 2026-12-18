@@ -1,9 +1,6 @@
 import type { ChainedCommands } from '@tiptap/core'
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const content =
@@ -18,7 +15,15 @@ const SECOND_CELL = 7
 
 const createEditor = () =>
   new Editor({
-    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content,
   })
 
@@ -98,7 +103,15 @@ describe('table commands in a chain', () => {
       '</tbody></table>'
     const create = () =>
       new Editor({
-        extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Table,
+          TableRow,
+          TableCell,
+          TableHeader,
+        ],
         content: broken,
       })
     const chained = create()

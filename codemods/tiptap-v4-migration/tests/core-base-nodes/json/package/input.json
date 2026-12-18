@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "@tiptap/core": "^3.30.3",
+    "@tiptap/extension-document": "^3.30.3",
+    "@tiptap/extension-paragraph": "^3.30.3",
+    "@tiptap/extension-text": "^3.30.3",
+    "@tiptap/extension-text-style": "^3.30.3"
+  }
+}

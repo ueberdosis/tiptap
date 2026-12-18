@@ -1,8 +1,5 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Image from '@tiptap/extension-image'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
 import type { EditorView } from '@tiptap/pm/view'
 import { describe, expect, it, vi } from 'vite-plus/test'
@@ -239,7 +236,7 @@ describe('findBestDragTarget', () => {
     it('should target the hovered atom, not the next block, over its lower half', () => {
       const editor = new Editor({
         element: document.createElement('div'),
-        extensions: [Document, Paragraph, Text, Image],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension, Image],
         content: '<img src="first.png"><img src="second.png"><p>Text</p>',
       })
 

@@ -1,13 +1,10 @@
-import { Editor } from '@tiptap/core'
-import { Document } from '@tiptap/extension-document'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { BulletList, ListItem, TaskItem, TaskList } from '@tiptap/extension-list'
-import { Paragraph } from '@tiptap/extension-paragraph'
-import { Text } from '@tiptap/extension-text'
 import { Markdown, MarkdownManager } from '@tiptap/markdown'
 import { Marked, marked } from 'marked'
 import { describe, expect, it } from 'vite-plus/test'
 
-const withoutTaskList = [Document, Paragraph, Text, BulletList, ListItem]
+const withoutTaskList = [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem]
 const withTaskList = [...withoutTaskList, TaskList, TaskItem]
 
 describe('MarkdownManager marked instance isolation', () => {

@@ -1,14 +1,11 @@
-import { Editor } from '@tiptap/core'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import CodeBlock from '@tiptap/extension-code-block'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { GapCursor } from '@tiptap/pm/gapcursor'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { NodeSelection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
 import type { Mapping } from '@tiptap/pm/transform'
-import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const content =
@@ -20,7 +17,15 @@ const content =
 
 const createEditor = () =>
   new Editor({
-    extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+    extensions: [
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ],
     content,
   })
 
@@ -143,7 +148,15 @@ describe('moving and selecting rows and columns', () => {
 
   it('selects merged cells that cross a row or column whole, with the lines they span', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr><td><p>a</p></td><td rowspan="2"><p>b</p></td><td><p>c</p></td></tr>' +
@@ -165,7 +178,15 @@ describe('moving and selecting rows and columns', () => {
 
   it('selects a merged cell that crosses a column from the side, with the columns it spans', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr><td><p>a</p></td><td><p>b</p></td><td><p>c</p></td></tr>' +
@@ -191,7 +212,15 @@ describe('moving and selecting rows and columns', () => {
 
   it('refuses to select a row or column in a table whose rows have no cells', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: {
         type: 'doc',
         content: [
@@ -209,7 +238,15 @@ describe('moving and selecting rows and columns', () => {
 
   it('refuses to select in a table with a row of cells and a row without cells', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: {
         type: 'doc',
         content: [
@@ -282,7 +319,15 @@ describe('moving and selecting rows and columns', () => {
 
   it('selects a moved column where it landed next to merged cells', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr><td><p>a</p></td><td colspan="2"><p>bc</p></td></tr>' +
@@ -322,7 +367,15 @@ describe('moving and selecting rows and columns', () => {
 
   it('keeps a text cursor in its cell after moving a row next to merged cells', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr><th><p>Name</p></th><th colspan="2"><p>Dates</p></th></tr>' +
@@ -355,7 +408,15 @@ describe('moving and selecting rows and columns', () => {
     const nested = `<table><tbody><tr>${cell('n1')}${cell('n2')}</tr></tbody></table>`
 
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         `<table><tbody><tr>${cell('a')}${cell('b')}</tr>` +
         `<tr><td><p>x</p>${nested}</td>${cell('y')}</tr></tbody></table>`,
@@ -401,9 +462,9 @@ describe('moving and selecting rows and columns', () => {
   it('keeps a node selection of the table without selecting', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ allowTableNodeSelection: true }),
         TableRow,
         TableCell,
@@ -493,7 +554,15 @@ describe('moving and selecting rows and columns', () => {
       ],
     ] as const)('%s', (_, type, text, command, move, after) => {
       editor = new Editor({
-        extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+        extensions: [
+          DocumentExtension,
+          ParagraphExtension,
+          TextExtension,
+          Table,
+          TableRow,
+          TableCell,
+          TableHeader,
+        ],
         content: rowsOfDifferentLength,
       })
 
@@ -511,7 +580,15 @@ describe('moving and selecting rows and columns', () => {
   it('finds no table for a selection of the whole document or a gap cursor before a table', () => {
     // The table first, so both selections start right before it.
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: `${content.replace('<p>before</p>', '')}<p>after</p>`,
     })
 
@@ -540,7 +617,15 @@ describe('moving and selecting rows and columns', () => {
   })
   it('leaves header cells in place and moves their content', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr><th><p>a</p></th><th><p>b</p></th></tr>' +
@@ -570,7 +655,15 @@ describe('moving and selecting rows and columns', () => {
 
   it('moves the rows of a merged cell up as one block and selects them', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr><td><p>a</p></td><td><p>b</p></td></tr>' +
@@ -588,7 +681,15 @@ describe('moving and selecting rows and columns', () => {
 
   it('moves a row that merged cells cover completely together with their rows', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr><td rowspan="2"><p>a</p></td><td rowspan="2"><p>b</p></td></tr>' +
@@ -610,7 +711,15 @@ describe('moving and selecting rows and columns', () => {
 
   it('moves a column that merged cells cover completely together with their columns', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr><td colspan="2"><p>a</p></td><td><p>b</p></td></tr>' +
@@ -628,7 +737,15 @@ describe('moving and selecting rows and columns', () => {
     const rows = (...cells: string[]) => cells.map(cell => `<tr>${cell}</tr>`).join('')
 
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         rows(
@@ -654,7 +771,15 @@ describe('moving and selecting rows and columns', () => {
 
   it('moves a group of three merged columns right past a single column and past a merged pair', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr><td colspan="3"><p>a</p></td><td><p>b</p></td><td colspan="2"><p>c</p></td><td><p>d</p></td></tr>' +
@@ -673,9 +798,9 @@ describe('moving and selecting rows and columns', () => {
   it('refuses a move that puts content into a cell type that does not allow it', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         CodeBlock,
         Table,
         TableRow,
@@ -699,9 +824,9 @@ describe('moving and selecting rows and columns', () => {
   it('refuses a column move that puts a code block into a header column', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         CodeBlock,
         Table,
         TableRow,
@@ -724,9 +849,9 @@ describe('moving and selecting rows and columns', () => {
   it('refuses a column move that breaks the cell order the row schema requires', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table,
         TableRow.extend({ content: 'tableHeader tableCell*' }),
         TableCell,
@@ -747,9 +872,9 @@ describe('moving and selecting rows and columns', () => {
   it('moves a body row into a header row whose schema forbids mixed cell types', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table,
         TableRow.extend({ content: '(tableHeader+ | tableCell+)' }),
         TableCell,
@@ -777,9 +902,9 @@ describe('moving and selecting rows and columns', () => {
   it('moves a column past a header cell that the row schema requires first', () => {
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table,
         TableRow.extend({ content: 'tableHeader tableCell*' }),
         TableCell,
@@ -855,7 +980,15 @@ describe('moving rows and columns with their attributes', () => {
 
   const createMarkedEditor = () =>
     new Editor({
-      extensions: [Document, Paragraph, Text, Table, MarkedRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        MarkedRow,
+        TableCell,
+        TableHeader,
+      ],
       content: {
         type: 'doc',
         content: [
@@ -919,7 +1052,15 @@ describe('moving rows and columns of a table with a nested table', () => {
 
   const createNestedEditor = () =>
     new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: nestedContent,
     })
 
@@ -1081,7 +1222,15 @@ describe('moving rows and columns in place', () => {
 
   it('changes only the cell type of a row that moves out of the header row', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<p>before</p><table><tbody>' +
         '<tr><th><p>a</p></th><th><p>b</p></th></tr>' +
@@ -1108,7 +1257,15 @@ describe('moving rows and columns in place', () => {
 describe('moving rows and columns of a broken table', () => {
   it('refuses a move in a table whose rows cover different numbers of columns', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: {
         type: 'doc',
         content: [
@@ -1135,7 +1292,15 @@ describe('moving rows and columns of a broken table', () => {
 
   it('moves a row in a table whose column widths do not match its cells', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content:
         '<table><tbody>' +
         '<tr><td colspan="2" colwidth="100"><p>a</p></td></tr>' +
@@ -1152,7 +1317,15 @@ describe('moving rows and columns of a broken table', () => {
 
   it('refuses a move in a table whose rows have no cells', () => {
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader],
+      extensions: [
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
+        Table,
+        TableRow,
+        TableCell,
+        TableHeader,
+      ],
       content: {
         type: 'doc',
         content: [
@@ -1172,9 +1345,9 @@ describe('moving rows of a table with a fixed row count', () => {
   it('moves the rows in one replacement and keeps one table', () => {
     const editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.extend({ content: 'tableRow tableRow' }),
         TableRow,
         TableCell,
@@ -1194,9 +1367,9 @@ describe('moving rows of a table with a fixed row count', () => {
   it('keeps the cursor on its text when the rows move in one replacement', () => {
     const editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.extend({ content: 'tableRow tableRow' }),
         TableRow,
         TableCell,
@@ -1225,9 +1398,9 @@ describe('moving rows of a table whose schema fixes the order of row types', () 
     const SummaryRow = TableRow.extend({ name: 'summaryRow' })
     const editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.extend({ content: 'summaryRow tableRow+' }),
         TableRow,
         SummaryRow,

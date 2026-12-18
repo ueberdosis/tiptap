@@ -1,4 +1,4 @@
-import { Paragraph as BaseParagraph } from '@tiptap/extension-paragraph'
+import { ParagraphExtension as BaseParagraph } from '@tiptap/core'
 import { VueNodeViewRenderer } from '@tiptap/vue'
 
 import Component from './Component.vue'

@@ -1,7 +1,10 @@
-import { Editor, getChangedRanges } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import {
+  Editor,
+  getChangedRanges,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+} from '@tiptap/core'
 import { describe, expect, it } from 'vite-plus/test'
 
 import {
@@ -13,7 +16,7 @@ import {
 function createHeadlessEditor(content: string) {
   return new Editor({
     element: null,
-    extensions: [Document, Paragraph, Text],
+    extensions: [DocumentExtension, ParagraphExtension, TextExtension],
     content,
   })
 }

@@ -1,8 +1,5 @@
-import { generateText } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { generateText, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import HardBreak from '@tiptap/extension-hard-break'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import React, { useMemo } from 'react'
 
 const json = {
@@ -41,9 +38,9 @@ export default () => {
     return generateText(
       json,
       [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         HardBreak,
         // other extensions …
       ],

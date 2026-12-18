@@ -19,7 +19,7 @@ import {
   getExtensionField,
   getSchema,
   marksEqual,
-  sortExtensions,
+  resolveExtensions,
 } from '@tiptap/core'
 import type { Lexer, Marked, Token, TokenizerExtension, TokenizerThis, marked } from 'marked'
 
@@ -63,6 +63,8 @@ export class MarkdownManager {
   private indentSize: number
   private baseExtensions: AnyExtension[] = []
   private extensions: AnyExtension[] = []
+  private defaultInjectedTokenNames: Map<string, string> = new Map()
+  private includeParagraph: boolean
   /** Set of extension names whose `code` spec property is truthy (nodes and marks). */
   private codeTypes: Set<string> = new Set()
   /** Lazy cache of tag names declared by the registered schema's parseDOM rules. */
@@ -76,17 +78,20 @@ export class MarkdownManager {
    * @param options.markedOptions Optional options to pass to marked.setOptions
    * @param options.indentation Indentation settings (style and size).
    * @param options.extensions An array of Tiptap extensions to register for markdown parsing and rendering.
+   * @param options.includeParagraph Whether to include the built-in Paragraph node when none is provided (defaults to true).
    */
   constructor(options?: {
     marked?: MarkdownMarkedInstance
     markedOptions?: Parameters<typeof marked.setOptions>[0]
     indentation?: { style?: 'space' | 'tab'; size?: number }
     extensions: AnyExtension[]
+    includeParagraph?: boolean
   }) {
     this.markedInstance = options?.marked ?? createMarkedInstance()
     this.indentStyle = options?.indentation?.style ?? 'space'
     this.indentSize = options?.indentation?.size ?? 2
     this.baseExtensions = options?.extensions || []
+    this.includeParagraph = options?.includeParagraph ?? true
 
     if (options?.markedOptions && typeof this.markedInstance.setOptions === 'function') {
       this.markedInstance.setOptions(options.markedOptions)
@@ -95,15 +100,25 @@ export class MarkdownManager {
     this.registry = new Map()
     this.nodeTypeRegistry = new Map()
 
-    // If extensions were provided, register them now. Sort by Tiptap priority
-    // first (matching how the editor builds its schema) so the registration
-    // index lines up with ProseMirror's mark rank — this is what the
-    // serializer relies on to nest higher-priority marks like link outermost.
-    if (options?.extensions) {
-      this.baseExtensions = options.extensions
-      const flattened = sortExtensions(flattenExtensions(options.extensions))
-      flattened.forEach(ext => this.registerExtension(ext))
-    }
+    // Resolve and register extensions (including built-in core base nodes).
+    // Sort by Tiptap priority first (matching how the editor builds its schema)
+    // so the registration index lines up with ProseMirror's mark rank.
+    const explicitNames = new Set(flattenExtensions(this.baseExtensions).map(ext => ext.name))
+    const flattened = resolveExtensions(this.baseExtensions, {
+      includeParagraph: this.includeParagraph,
+    })
+    flattened.forEach(ext => {
+      this.registerExtension(ext)
+      if (!explicitNames.has(ext.name)) {
+        const injectedTokenName =
+          (getExtensionField(ext, 'markdownTokenName', {
+            name: ext.name,
+            options: ext.options,
+            storage: ext.storage,
+          }) as ExtendableConfig['markdownTokenName']) || ext.name
+        this.defaultInjectedTokenNames.set(ext.name, injectedTokenName)
+      }
+    })
   }
 
   /**
@@ -187,6 +202,33 @@ export class MarkdownManager {
       isIndenting,
       htmlReopen,
       tokenizer,
+    }
+
+    const injectedTokenName = this.defaultInjectedTokenNames.get(name)
+    if (injectedTokenName !== undefined) {
+      this.defaultInjectedTokenNames.delete(name)
+
+      for (const targetTokenName of new Set([injectedTokenName, tokenName])) {
+        const existingParse = this.registry.get(targetTokenName)
+        if (existingParse) {
+          const filtered = existingParse.filter(entry => entry.nodeName !== name)
+          if (filtered.length > 0) {
+            this.registry.set(targetTokenName, filtered)
+          } else {
+            this.registry.delete(targetTokenName)
+          }
+        }
+      }
+
+      const existingRender = this.nodeTypeRegistry.get(name)
+      if (existingRender) {
+        const filtered = existingRender.filter(entry => entry.nodeName !== name)
+        if (filtered.length > 0) {
+          this.nodeTypeRegistry.set(name, filtered)
+        } else {
+          this.nodeTypeRegistry.delete(name)
+        }
+      }
     }
 
     // Add to parse registry using parseName
@@ -1025,7 +1067,9 @@ export class MarkdownManager {
 
     // Use generateJSON to parse the HTML using extensions' parseHTML rules
     try {
-      const parsed = generateJSON(html, this.baseExtensions)
+      const parsed = generateJSON(html, this.baseExtensions, {
+        includeParagraph: this.includeParagraph,
+      })
 
       // If the result is a doc node, extract its content
       if (parsed.type === 'doc' && parsed.content) {
@@ -1083,7 +1127,9 @@ export class MarkdownManager {
     const types = new Set<string>(['text'])
 
     try {
-      const schema = getSchema(this.baseExtensions)
+      const schema = getSchema(this.baseExtensions, undefined, {
+        includeParagraph: this.includeParagraph,
+      })
 
       Object.values(schema.nodes).forEach(type => {
         if (type.isInline) {
@@ -1136,7 +1182,9 @@ export class MarkdownManager {
     const tags = new Set<string>()
 
     try {
-      const schema = getSchema(this.baseExtensions)
+      const schema = getSchema(this.baseExtensions, undefined, {
+        includeParagraph: this.includeParagraph,
+      })
 
       const collect = (spec: any) => {
         const parseDOM = spec?.parseDOM

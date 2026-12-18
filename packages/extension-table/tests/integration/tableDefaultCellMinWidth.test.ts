@@ -1,6 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import {
   createColGroup,
   Table,
@@ -10,7 +8,6 @@ import {
   TableView,
   updateColumns,
 } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { columnResizingPluginKey } from '@tiptap/pm/tables'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -21,9 +18,9 @@ const createEditor = (options: Parameters<typeof Table.configure>[0], html = con
   new Editor({
     element: document.createElement('div'),
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Table.configure(options),
       TableRow,
       TableCell,

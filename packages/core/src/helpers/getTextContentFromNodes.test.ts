@@ -1,7 +1,5 @@
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Mention from '@tiptap/extension-mention'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Node as PMNode } from '@tiptap/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -11,9 +9,9 @@ import { getTextContentFromNodes } from './getTextContentFromNodes.js'
 describe(getTextContentFromNodes.name, () => {
   it('gets text', () => {
     const schema = getSchemaByResolvedExtensions([
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Mention.configure({ renderText: ({ node }) => `@${node.attrs.label ?? 'Unknown'}` }),
     ])
 

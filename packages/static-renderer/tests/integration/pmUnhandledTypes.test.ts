@@ -1,10 +1,8 @@
 import { render } from '@testing-library/react'
 import type { JSONContent } from '@tiptap/core'
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Heading from '@tiptap/extension-heading'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import StarterKit from '@tiptap/starter-kit'
 import { renderToHTMLString } from '@tiptap/static-renderer/pm/html-string'
 import { renderToMarkdown } from '@tiptap/static-renderer/pm/markdown'
@@ -12,7 +10,7 @@ import { renderToReactElement } from '@tiptap/static-renderer/pm/react'
 import React from 'react'
 import { describe, expect, it } from 'vite-plus/test'
 
-const extensions = [Document, Paragraph, Text, Bold, Heading]
+const extensions = [DocumentExtension, ParagraphExtension, TextExtension, Bold, Heading]
 
 // `calloutBox` is not in the schema above.
 const docWithUnknownNode = {

@@ -1,6 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import {
   CELL_BORDER_VALUES,
   CELL_EDGE_ATTRIBUTE,
@@ -9,7 +7,6 @@ import {
   TableHeader,
   TableRow,
 } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { EditorState, NodeSelection } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -19,9 +16,9 @@ const createEditor = (content: string, element?: HTMLElement, resizable = false)
   new Editor({
     element,
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Table.configure({ resizable }),
       TableRow,
       TableCell,
@@ -230,9 +227,9 @@ describe('table and cell borders', () => {
 
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ View: CustomTableView as never }),
         TableRow,
         TableCell,
@@ -256,9 +253,9 @@ describe('setTableBorders', () => {
     editor = new Editor({
       element,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ resizable: true, HTMLAttributes: { style: override } }),
         TableRow,
         TableCell,
@@ -331,9 +328,9 @@ describe('setTableBorders', () => {
     // Without `allowTableNodeSelection`, a node selection of a table becomes a cell selection.
     editor = new Editor({
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Table.configure({ allowTableNodeSelection: true }),
         TableRow,
         TableCell,

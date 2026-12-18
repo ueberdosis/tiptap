@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
@@ -47,7 +45,10 @@ describe('nodeInputRule', () => {
   })
 
   it('inserts the typed character once when the rule has a capture group (#8513)', () => {
-    editor = new Editor({ extensions: [Document, Paragraph, Text, Smiley], content: '<p></p>' })
+    editor = new Editor({
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Smiley],
+      content: '<p></p>',
+    })
 
     type(editor, 'a :) b')
 

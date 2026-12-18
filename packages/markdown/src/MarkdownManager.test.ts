@@ -4,17 +4,17 @@ import {
   createInlineMarkdownSpec,
   Extension,
   Node,
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
 } from '@tiptap/core'
 import { Bold } from '@tiptap/extension-bold'
-import { Document } from '@tiptap/extension-document'
 import { Heading } from '@tiptap/extension-heading'
 import { Italic } from '@tiptap/extension-italic'
 import { Link } from '@tiptap/extension-link'
 import { BulletList, ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list'
 import { Mention } from '@tiptap/extension-mention'
-import { Paragraph } from '@tiptap/extension-paragraph'
 import Strike from '@tiptap/extension-strike'
-import { Text } from '@tiptap/extension-text'
 import Underline from '@tiptap/extension-underline'
 import { Youtube } from '@tiptap/extension-youtube'
 import { MarkdownManager } from './MarkdownManager.js'
@@ -104,9 +104,9 @@ describe('MarkdownManager Direct Tests', () => {
   beforeEach(() => {
     // Basic extensions for standard markdown
     basicExtensions = [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       Heading,
       Bold,
       Italic,
@@ -791,7 +791,7 @@ Final paragraph.`
   describe('Extension Integration', () => {
     it('should work with different extension combinations', () => {
       // Test with minimal extensions
-      const minimalExtensions = [Document, Paragraph, Text]
+      const minimalExtensions = [DocumentExtension, ParagraphExtension, TextExtension]
       const minimalManager = new MarkdownManager({ extensions: minimalExtensions })
 
       const simpleDoc = minimalManager.parse('Hello world')
@@ -911,7 +911,7 @@ Some text with [@ id="user" label="User"].
 
     const createManager = (paragraph: AnyExtension) =>
       new MarkdownManager({
-        extensions: [paragraph, Text],
+        extensions: [paragraph, TextExtension],
       })
 
     it('exposes configured options and name while parsing and serializing', () => {
@@ -993,6 +993,102 @@ Some text with [@ id="user" label="User"].
 
       expect(parsed.content![0].attrs).toEqual({ url: 'https://example.com/asset.png' })
       expect(manager.serialize(parsed.content![0])).toBe('<https://example.com/asset.png>')
+    })
+  })
+
+  describe('built-in core base nodes', () => {
+    it('parses and serializes paragraphs with an empty extensions array', () => {
+      const manager = new MarkdownManager({ extensions: [] })
+      const parsed = manager.parse('Hello world')
+
+      expect(parsed).toEqual({
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Hello world' }],
+          },
+        ],
+      })
+      expect(manager.serialize(parsed)).toBe('Hello world')
+    })
+
+    it('omits Paragraph when includeParagraph is false', () => {
+      const manager = new MarkdownManager({ extensions: [], includeParagraph: false })
+
+      expect(
+        manager.serialize({
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello world' }] }],
+        }),
+      ).toBe('')
+    })
+
+    it('allows post-construction registerExtension to override injected base node renderers', () => {
+      const manager = new MarkdownManager({ extensions: [] })
+      const CustomDoc = DocumentExtension.extend({
+        renderMarkdown: (node, h) => `[doc]${h.renderChildren(node.content || [])}[/doc]`,
+      })
+
+      manager.registerExtension(CustomDoc)
+
+      expect(
+        manager.serialize({
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],
+        }),
+      ).toBe('[doc]Hello[/doc]')
+    })
+
+    it('registers built-in base nodes when constructed with no arguments', () => {
+      const manager = new MarkdownManager()
+      const parsed = manager.parse('Hello world')
+
+      expect(parsed).toEqual({
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Hello world' }],
+          },
+        ],
+      })
+      expect(manager.serialize(parsed)).toBe('Hello world')
+    })
+
+    it('allows a renderer-only paragraph extension registered post-construction to override the injected default', () => {
+      const manager = new MarkdownManager({ extensions: [] })
+      const CustomParagraph = Node.create({
+        name: 'paragraph',
+        renderMarkdown: (node, h) => `<p>${h.renderChildren(node.content || [])}</p>`,
+      })
+
+      manager.registerExtension(CustomParagraph)
+
+      expect(
+        manager.serialize({
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],
+        }),
+      ).toBe('<p>Hello</p>')
+    })
+
+    it('clears the original injected token when a post-construction override uses a custom markdownTokenName', () => {
+      const manager = new MarkdownManager({ extensions: [] })
+      const CustomParagraph = Node.create({
+        name: 'paragraph',
+        markdownTokenName: 'custom_paragraph',
+        renderMarkdown: (node, h) => `[p]${h.renderChildren(node.content || [])}[/p]`,
+      })
+
+      manager.registerExtension(CustomParagraph)
+
+      expect(
+        manager.serialize({
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],
+        }),
+      ).toBe('[p]Hello[/p]')
     })
   })
 })

@@ -3,12 +3,12 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
+import { DocumentExtension } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
 import StarterKit from '@tiptap/starter-kit'
 import { Editor, EditorContent } from '@tiptap/vue'
 
-const CustomDocument = Document.extend({
+const CustomDocument = DocumentExtension.extend({
   content: 'heading block*',
 })
 
@@ -28,7 +28,6 @@ export default {
       extensions: [
         CustomDocument,
         StarterKit.configure({
-          document: false,
           trailingNode: {
             node: 'paragraph',
           },

@@ -1,7 +1,4 @@
-import { getSchema } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { getSchema, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { EditorState } from '@tiptap/pm/state'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -11,7 +8,15 @@ import { TableRow } from '../../row/index.js'
 import { Table } from '../index.js'
 import { writeColumnWidths } from './writeColumnWidths.js'
 
-const schema = getSchema([Document, Paragraph, Text, Table, TableRow, TableCell, TableHeader])
+const schema = getSchema([
+  DocumentExtension,
+  ParagraphExtension,
+  TextExtension,
+  Table,
+  TableRow,
+  TableCell,
+  TableHeader,
+])
 const cell = (colspan = 1, rowspan = 1) =>
   schema.nodes.tableCell.createAndFill({ colspan, rowspan })!
 

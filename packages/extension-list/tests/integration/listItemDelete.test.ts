@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { NodeSelection } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -134,7 +131,7 @@ describe('ListItem Delete with nested lists', () => {
 
   it('hoists branching nested list via command', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BulletList, ListItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem],
       content: branchingNestedListContent,
     })
 
@@ -153,7 +150,7 @@ describe('ListItem Delete with nested lists', () => {
 
   it('does not treat shallow nested lists as branching', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BulletList, ListItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem],
       content: shallowNestedListContent,
     })
 
@@ -165,7 +162,7 @@ describe('ListItem Delete with nested lists', () => {
 
   it('hoists branching nested list items on Delete without node selection', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BulletList, ListItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem],
       content: branchingNestedListContent,
     })
 
@@ -192,7 +189,7 @@ describe('ListItem Delete with nested lists', () => {
 
   it('does not create node selection on a second Delete after hoisting', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BulletList, ListItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem],
       content: branchingNestedListContent,
     })
 
@@ -213,7 +210,7 @@ describe('ListItem Delete with nested lists', () => {
 
   it('still allows joinForward for shallow nested lists when nested items are leaf nodes', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text, BulletList, ListItem],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, BulletList, ListItem],
       content: shallowNestedListContent,
     })
 

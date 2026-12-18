@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TextSelection } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
@@ -27,7 +25,7 @@ describe('clipboardTextSerializer', () => {
 
   it('serializes the selected substring of a single TextSelection', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>hello world</p>',
     })
 
@@ -41,7 +39,7 @@ describe('clipboardTextSerializer', () => {
 
   it('joins multiple paragraphs with the default block separator', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>first</p><p>second</p>',
     })
 
@@ -53,7 +51,7 @@ describe('clipboardTextSerializer', () => {
 
   it('honors a custom blockSeparator option', () => {
     editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>first</p><p>second</p>',
       coreExtensionOptions: {
         clipboardTextSerializer: { blockSeparator: ' | ' },

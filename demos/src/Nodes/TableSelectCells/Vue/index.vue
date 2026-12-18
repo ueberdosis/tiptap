@@ -22,10 +22,8 @@
 </template>
 
 <script>
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { TableKit } from '@tiptap/extension-table'
-import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 import { CellSelection, isInTable, selectedRect } from '@tiptap/pm/tables'
 import { Editor, EditorContent } from '@tiptap/vue'
@@ -79,7 +77,7 @@ export default {
 
   mounted() {
     this.editor = new Editor({
-      extensions: [Document, Paragraph, Text, Gapcursor, TableKit],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension, Gapcursor, TableKit],
       content: `
         <p>Drag across cells to select them, or click a cell and select its row or column.</p>
         <table>

@@ -1,9 +1,6 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import Image from '@tiptap/extension-image'
 import Link, { isAllowedUri } from '@tiptap/extension-link'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
 describe('extension-link', () => {
@@ -32,7 +29,7 @@ describe('extension-link', () => {
     validUrls.forEach(url => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Link],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Link],
         content: {
           type: 'doc',
           content: [
@@ -69,7 +66,7 @@ describe('extension-link', () => {
     validUrls.forEach(url => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Link],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Link],
         content: `<p><a href="${url}">hello world!</a></p>`,
       })
 
@@ -179,7 +176,7 @@ describe('extension-link', () => {
     invalidUrls.forEach(url => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Link],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Link],
         content: {
           type: 'doc',
           content: [
@@ -218,7 +215,7 @@ describe('extension-link', () => {
     invalidUrls.forEach(url => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Link],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Link],
         content: `<p><a href="${url}">hello world!</a></p>`,
       })
 
@@ -279,9 +276,9 @@ describe('extension-link', () => {
         editor = new Editor({
           element: createEditorEl(),
           extensions: [
-            Document,
-            Text,
-            Paragraph,
+            DocumentExtension,
+            TextExtension,
+            ParagraphExtension,
             Link.configure({
               protocols: ['custom', { scheme: 'another-custom' }],
             }),
@@ -302,9 +299,9 @@ describe('extension-link', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         Image,
         Link.configure({
           openOnClick: false,
@@ -352,9 +349,9 @@ describe('extension-link', () => {
     editor = new Editor({
       element: createEditorEl(),
       extensions: [
-        Document,
-        Text,
-        Paragraph,
+        DocumentExtension,
+        TextExtension,
+        ParagraphExtension,
         // inline so the image is valid content inside the paragraph (pos 1)
         Image.configure({ inline: true }),
         Link.configure({
@@ -395,7 +392,7 @@ describe('extension-link', () => {
       // Test using Link extension's default options
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Link],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Link],
       })
 
       // Access the default shouldAutoLink function through the extension options
@@ -433,7 +430,7 @@ describe('extension-link', () => {
     it('default shouldAutoLink rejects bare IP addresses', () => {
       editor = new Editor({
         element: createEditorEl(),
-        extensions: [Document, Text, Paragraph, Link],
+        extensions: [DocumentExtension, TextExtension, ParagraphExtension, Link],
       })
 
       const linkExtension = editor.extensionManager.extensions.find(ext => ext.name === 'link')
@@ -462,9 +459,9 @@ describe('extension-link', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           Link.configure({
             shouldAutoLink: () => true,
           }),
@@ -491,9 +488,9 @@ describe('extension-link', () => {
       editor = new Editor({
         element: createEditorEl(),
         extensions: [
-          Document,
-          Text,
-          Paragraph,
+          DocumentExtension,
+          TextExtension,
+          ParagraphExtension,
           Link.configure({
             defaultProtocol: 'https',
           }),

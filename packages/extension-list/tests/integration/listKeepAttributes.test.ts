@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { Editor, DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Color, TextStyle } from '@tiptap/extension-text-style'
 import { expect, it } from 'vite-plus/test'
 
@@ -13,9 +10,9 @@ it.each([
 ] as const)('$toggleList keeps the color set earlier in the chain', ({ list, toggleList }) => {
   const editor = new Editor({
     extensions: [
-      Document,
-      Paragraph,
-      Text,
+      DocumentExtension,
+      ParagraphExtension,
+      TextExtension,
       ListItem,
       list.configure({ keepAttributes: true }),
       TextStyle,

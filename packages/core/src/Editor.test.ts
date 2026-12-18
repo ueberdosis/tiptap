@@ -1,6 +1,4 @@
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, ParagraphExtension, TextExtension } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -18,7 +16,7 @@ describe('registerPlugin', () => {
   let editor: Editor
 
   beforeEach(() => {
-    editor = new Editor({ extensions: [Document, Paragraph, Text] })
+    editor = new Editor({ extensions: [DocumentExtension, ParagraphExtension, TextExtension] })
   })
 
   afterEach(() => {
@@ -171,7 +169,7 @@ describe('editorProps', () => {
     }
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       editorProps: { transformPastedHTML },
     })
     editors.push(editor)
@@ -185,7 +183,7 @@ describe('editorProps', () => {
     }
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
     })
     editors.push(editor)
 
@@ -323,7 +321,7 @@ describe('onContentError', () => {
 
     const editor = new Editor({
       content: json,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       onContentError: () => {
         expect(false).toBe(true)
       },
@@ -349,7 +347,7 @@ describe('onContentError', () => {
 
     const editor = new Editor({
       content: json,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       enableContentCheck: false,
       onContentError: () => {
         expect(false).toBe(true)
@@ -379,7 +377,7 @@ describe('onContentError', () => {
 
     const editor = new Editor({
       content: json,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       enableContentCheck: true,
       onContentError: ({ error }) => {
         contentErrorCalled = true
@@ -415,7 +413,7 @@ describe('onContentError', () => {
 
     const editor = new Editor({
       content: json,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       enableContentCheck: true,
       onContentError: () => {
         expect(false).toBe(true)
@@ -444,9 +442,9 @@ describe('onContentError', () => {
     const editor = new Editor({
       content: json,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Extension.create({
           name: 'collaboration',
           addStorage() {
@@ -486,9 +484,9 @@ describe('onContentError', () => {
     const editor = new Editor({
       content: json,
       extensions: [
-        Document,
-        Paragraph,
-        Text,
+        DocumentExtension,
+        ParagraphExtension,
+        TextExtension,
         Extension.create({
           name: 'collaboration',
           addStorage() {
@@ -545,7 +543,7 @@ describe('onContentError', () => {
     expect(() => {
       editor = new Editor({
         content: json,
-        extensions: [Document, Paragraph, Text],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension],
         enableContentCheck: true,
         onContentError: ({ editor: contentErrorEditor }) => {
           contentErrorEditor.commands.setContent(validJson)
@@ -563,7 +561,7 @@ describe('onContentError', () => {
   it('preserves the fallback content when the handler runs a non-setContent command', () => {
     const editor = new Editor({
       content: invalidHtmlWithSalvageableText,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       enableContentCheck: true,
       onContentError: ({ editor: contentErrorEditor }) => {
         contentErrorEditor.commands.setTextSelection(0)
@@ -576,7 +574,7 @@ describe('onContentError', () => {
   it('keeps the stripped fallback doc when the handler does nothing', () => {
     const editor = new Editor({
       content: invalidHtmlWithSalvageableText,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       enableContentCheck: true,
       onContentError: () => {},
     })
@@ -590,7 +588,7 @@ describe('unmounted', () => {
     expect(() => {
       const editor = new Editor({
         element: null,
-        extensions: [Document, Paragraph, Text],
+        extensions: [DocumentExtension, ParagraphExtension, TextExtension],
         content: '<p>Hello</p>',
       })
 
@@ -601,7 +599,7 @@ describe('unmounted', () => {
   it('should have a view property that is not null', () => {
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
     expect(!!editor.view).toBe(true)
@@ -610,7 +608,7 @@ describe('unmounted', () => {
   it('should emit a mount event when the editor is mounted', async () => {
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
     let called = false
@@ -629,7 +627,7 @@ describe('unmounted', () => {
   it('should inject CSS when the editor is mounted', async () => {
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
     let called = false
@@ -650,7 +648,7 @@ describe('unmounted', () => {
   it('should emit an unmount event when the editor is unmounted', async () => {
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
     editor.mount(document.createElement('div'))
@@ -676,13 +674,13 @@ describe('unmounted', () => {
 
     const editorA = new Editor({
       element: elementA,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
 
     const editorB = new Editor({
       element: elementB,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
 
@@ -709,7 +707,7 @@ describe('unmounted', () => {
   it('should emit a destroy event when the editor is destroyed', async () => {
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
 
@@ -729,7 +727,7 @@ describe('unmounted', () => {
   it('should emit an update event when the editor is updated', async () => {
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
     let called = false
@@ -747,7 +745,7 @@ describe('unmounted', () => {
   it('should emit a transaction event when the editor is updated', async () => {
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
     let called = false
@@ -765,7 +763,7 @@ describe('unmounted', () => {
   it('should emit a selectionUpdate event when the editor is updated', async () => {
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
     let called = false
@@ -783,7 +781,7 @@ describe('unmounted', () => {
   it('should be able to make changes to the editor', () => {
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
     editor.chain().setContent('<p>Test</p>').run()
@@ -797,7 +795,7 @@ describe('unmounted', () => {
   it('should be able to make multiple changes to the editor', () => {
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
 
@@ -813,7 +811,7 @@ describe('unmounted', () => {
   it('should be able to read state from the editor view', () => {
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
     editor.chain().setContent('<p>Test</p>').run()
@@ -826,7 +824,7 @@ describe('unmounted', () => {
   it('should have some commonly accessed properties that are not null', () => {
     const editor = new Editor({
       element: null,
-      extensions: [Document, Paragraph, Text],
+      extensions: [DocumentExtension, ParagraphExtension, TextExtension],
       content: '<p>Hello</p>',
     })
     expect(editor.view.editable).toBe(true)

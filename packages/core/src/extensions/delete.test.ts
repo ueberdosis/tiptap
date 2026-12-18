@@ -1,11 +1,10 @@
 import Bold from '@tiptap/extension-bold'
-import Document from '@tiptap/extension-document'
-import Text from '@tiptap/extension-text'
+import { DocumentExtension, TextExtension } from '@tiptap/core'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
 
-const InlineDocument = Document.extend({
+const InlineDocument = DocumentExtension.extend({
   content: 'inline*',
 })
 
@@ -13,7 +12,7 @@ describe('delete extension', () => {
   it('should not throw when removing a mark from inline content at position 0', () => {
     const onDelete = vi.fn()
     const editor = new Editor({
-      extensions: [InlineDocument, Text, Bold],
+      extensions: [InlineDocument, TextExtension, Bold],
       content: 'hello world',
       onDelete,
       coreExtensionOptions: {
