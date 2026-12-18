@@ -32,17 +32,23 @@ describe('block markers at the start of a line', () => {
     '===',
     '--',
     '---',
+    '-- -',
+    '-- --',
+    '--\t-',
   ])('keeps %s as text after a hard break', value => {
     const doc = paragraph(text('Shopping:'), { type: 'hardBreak' }, text(value))
 
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })
 
-  it('keeps a horizontal rule as text', () => {
-    const doc = paragraph(text('---'))
+  it.each(['---', '-- -', '-- --', '--\t-'])(
+    'keeps %j as text at the start of a paragraph',
+    value => {
+      const doc = paragraph(text(value))
 
-    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
-  })
+      expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+    },
+  )
 
   it('keeps an indented horizontal rule as text', () => {
     const doc = paragraph(text('  ---'))

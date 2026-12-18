@@ -38,6 +38,7 @@ describe('escapeBlockMarkers', () => {
     'a - b',
     '--',
     '  --',
+    '-- - ordinary text',
     '    ---',
     '    - not a list item',
     '    # not a heading',
