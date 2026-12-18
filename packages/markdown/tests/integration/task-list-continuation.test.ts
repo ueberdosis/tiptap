@@ -145,14 +145,17 @@ describe('Task list continuation lines', () => {
     ])
   })
 
-  it('preserves a link definition directly after the task', () => {
-    const document = manager.parse('- [ ] First\n[label]: /url\n\n[link][label]')
+  it.each(['[foo bar]: /url', '[foo\nbar]:\n/url'])(
+    'preserves a link definition directly after the task: %j',
+    definition => {
+      const document = manager.parse(`- [ ] First\n${definition}\n\n[link][foo bar]`)
 
-    expect(document.content?.at(-1)).toMatchObject({
-      type: 'paragraph',
-      content: [{ text: 'link', marks: [{ type: 'link', attrs: { href: '/url' } }] }],
-    })
-  })
+      expect(document.content?.at(-1)).toMatchObject({
+        type: 'paragraph',
+        content: [{ text: 'link', marks: [{ type: 'link', attrs: { href: '/url' } }] }],
+      })
+    },
+  )
 
   it('leaves less indented text outside the task', () => {
     const document = manager.parse('  - [ ] First\nOutside')

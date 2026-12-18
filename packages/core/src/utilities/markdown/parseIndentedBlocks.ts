@@ -60,6 +60,25 @@ function continuesParagraph(line: string, blockTokens: (src: string) => any[]) {
   return (token?.type === 'paragraph' || token?.type === 'text') && token.raw === source
 }
 
+function blockLookahead(lines: string[], start: number) {
+  const next = lines[start + 1] ?? ''
+  const line = lines[start].trimStart()
+  if (!line.startsWith('[')) {
+    return next
+  }
+
+  // A reference label can span lines, with its destination on the following line.
+  for (let index = start; index < lines.length; index += 1) {
+    const part = index === start ? line.slice(1) : lines[index]
+    const bracket = part.replace(/\\./g, '').match(/\[|\]:?/)
+    if (bracket) {
+      return bracket[0] === ']:' ? lines.slice(start + 1, index + 2).join('\n') : next
+    }
+  }
+
+  return next
+}
+
 function parseContinuation(
   lines: string[],
   start: number,
@@ -84,7 +103,7 @@ function parseContinuation(
         break
       }
 
-      nextLine = lines[end + 1] ?? ''
+      nextLine = blockLookahead(lines, end)
     }
 
     const line = dedentLine(source, contentIndent)
