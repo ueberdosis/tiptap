@@ -156,6 +156,29 @@ describe('block markers at the start of a line', () => {
     expect(manager.serialize(doc)).toBe('`x\n- milk`\n    ---')
   })
 
+  it.each([
+    ['1', '. x'],
+    ['12', ') item'],
+    ['--', '-'],
+    ['-', 'word'],
+  ])('serializes adjacent text pieces %j and %j like one node', (first, second) => {
+    const doc = paragraph(text(first), text(second))
+    const combined = paragraph(text(first + second))
+
+    expect(manager.serialize(doc)).toBe(manager.serialize(combined))
+    expect(manager.parse(manager.serialize(doc))).toEqual(combined)
+  })
+
+  it('keeps split markers after a break separate from code', () => {
+    const code = { ...text('1. x'), marks: [{ type: 'code' }] }
+    const doc = paragraph(code, { type: 'hardBreak' }, text('1'), text('. x'))
+
+    expect(manager.serialize(doc)).toBe('`1. x`  \n1\\. x')
+    expect(manager.parse(manager.serialize(doc))).toEqual(
+      paragraph(code, { type: 'hardBreak' }, text('1. x')),
+    )
+  })
+
   it('keeps a numeric marker as text', () => {
     const doc = paragraph(text('1. January is the deadline'))
 

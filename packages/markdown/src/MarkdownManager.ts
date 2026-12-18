@@ -37,8 +37,8 @@ import {
 import { collectMarkSpanTexts } from './utils/collectMarkSpanTexts.js'
 import { escapeBlockMarkers } from './utils/escapeBlockMarkers.js'
 import { escapeClosingHashes } from './utils/escapeClosingHashes.js'
-import { expelMarkWhitespace } from './utils/expelMarkWhitespace.js'
 import { getLineStart } from './utils/getLineStart.js'
+import { getMarkdownPieces } from './utils/getMarkdownPieces.js'
 import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
 
 /**
@@ -1344,7 +1344,7 @@ export class MarkdownManager {
     level = 0,
   ): string {
     const result = new Map<number, string>()
-    const pieces = expelMarkWhitespace(nodes)
+    const pieces = getMarkdownPieces(nodes, parentNode, separator)
     const activeMarks: Map<string, any> = new Map()
     const reopenWithHtmlOnNextOpen = new Set<string>()
     const markOpeningModes = new Map<string, 'markdown' | 'html'>()
