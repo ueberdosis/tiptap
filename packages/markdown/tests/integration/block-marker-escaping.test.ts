@@ -158,6 +158,22 @@ describe('block markers at the start of a line', () => {
     },
   )
 
+  it.each(['C#', 'Title #', 'Title ##', '#', '##', '#######', 'Title \\#', '\\#'])(
+    'preserves trailing hashes in pedantic mode for %s',
+    value => {
+      const pedantic = new MarkdownManager({
+        extensions: [Document, Paragraph, Text, Heading],
+        markedOptions: { pedantic: true },
+      })
+      const doc = {
+        type: 'doc',
+        content: [{ type: 'heading', attrs: { level: 1 }, content: [text(value)] }],
+      }
+
+      expect(pedantic.parse(pedantic.serialize(doc))).toEqual(doc)
+    },
+  )
+
   it('escapes a marker after a hard break inside a heading', () => {
     const doc: JSONContent = {
       type: 'doc',

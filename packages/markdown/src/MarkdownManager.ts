@@ -36,6 +36,7 @@ import {
 } from './utils.js'
 import { collectMarkSpanTexts } from './utils/collectMarkSpanTexts.js'
 import { escapeBlockMarkers } from './utils/escapeBlockMarkers.js'
+import { escapeClosingHashes } from './utils/escapeClosingHashes.js'
 import { expelMarkWhitespace } from './utils/expelMarkWhitespace.js'
 import { getLineStart } from './utils/getLineStart.js'
 import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
@@ -1554,8 +1555,7 @@ export class MarkdownManager {
 
     const markdown = rendered.join(separator)
     if (parentNode?.type === 'heading') {
-      // A trailing run of hashes can close the heading instead of appearing as text.
-      return markdown.replace(/(^|[ \t])(#+)([ \t]*)$/, '$1\\$2$3')
+      return escapeClosingHashes(markdown, this.markedInstance.defaults.pedantic)
     }
 
     if (parentNode?.type === 'paragraph' && /^(?: {4}| {0,3}\t)/.test(markdown)) {
