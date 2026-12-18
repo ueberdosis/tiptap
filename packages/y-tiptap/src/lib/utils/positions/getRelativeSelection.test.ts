@@ -1,4 +1,4 @@
-import { EditorState, TextSelection } from 'prosemirror-state'
+import { AllSelection, EditorState, TextSelection } from 'prosemirror-state'
 import { expect, it, vi } from 'vite-plus/test'
 import * as Y from 'yjs'
 
@@ -8,6 +8,27 @@ import { createEmptyMeta } from '../conversion/createEmptyMeta.js'
 import { updateYFragment } from '../reconciliation/updateYFragment.js'
 import { getRelativeSelection } from './getRelativeSelection.js'
 import { relativePositionToAbsolutePosition } from './relativePositionToAbsolutePosition.js'
+
+it('preserves both ends of an empty AllSelection in an unnamed fragment', () => {
+  const document = new Y.Doc()
+  const fragment = document.getXmlFragment()
+  const binding = new ProsemirrorBinding(fragment)
+  const doc = schema.topNodeType.create()
+  const state = EditorState.create({ doc, selection: new AllSelection(doc) })
+
+  try {
+    const { anchor, head } = getRelativeSelection(binding, state)
+
+    for (const position of [anchor, head]) {
+      expect(position.tname).toBe('')
+      expect(
+        relativePositionToAbsolutePosition(document, fragment, position, binding.mapping),
+      ).toBe(0)
+    }
+  } finally {
+    document.destroy()
+  }
+})
 
 it.each([
   [2, 2, 1],

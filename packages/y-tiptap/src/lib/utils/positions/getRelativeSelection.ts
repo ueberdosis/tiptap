@@ -24,7 +24,7 @@ export const getRelativeSelection = (
   )
   const head =
     selection.head === selection.anchor
-      ? Y.createRelativePositionFromJSON(anchor)
+      ? new Y.RelativePosition(anchor.type, anchor.tname, anchor.item, anchor.assoc)
       : absolutePositionToRelativePosition(selection.head, pmbinding.type, pmbinding.mapping)
 
   return {
