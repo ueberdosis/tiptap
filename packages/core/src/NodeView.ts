@@ -342,9 +342,8 @@ export class NodeView<
         return false
       }
 
-      tr.setNodeMarkup(pos, undefined, {
-        ...this.node.attrs,
-        ...attributes,
+      Object.entries(attributes).forEach(([key, value]) => {
+        tr.setNodeAttribute(pos, key, value)
       })
 
       return true
