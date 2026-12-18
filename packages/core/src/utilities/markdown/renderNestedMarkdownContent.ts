@@ -103,6 +103,8 @@ export function renderNestedMarkdownContent(
   const mainContent = h.renderChildren([content])
   const indentedMain = options?.indentMainContent
     ? mainContent
+        // Indentation would turn wrapped text into a nested ordered list.
+        .replace(/\n(\d{1,9})([.)])(?=\s|$)/g, '\n$1\\$2')
         .split('\n')
         .map((line, index) => (index === 0 ? line : h.indent(line)))
         .join('\n')

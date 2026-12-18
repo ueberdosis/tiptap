@@ -214,6 +214,17 @@ export class MarkdownManager {
     return new this.markedInstance.Lexer(this.markedInstance.defaults)
   }
 
+  private continuesParagraph(lexer: Lexer, line: string, token?: Token): boolean {
+    // Check ordered markers in an open paragraph, where only 1 can start a list.
+    if (token && !(token.type === 'list' && token.ordered)) {
+      return token.type === 'paragraph'
+    }
+
+    const source = `text\n${line}\n`
+    const paragraph = lexer.blockTokens(source, [])[0]
+    return paragraph?.type === 'paragraph' && paragraph.raw === source
+  }
+
   private createTokenizerHelpers(lexer: Lexer): MarkdownLexerConfiguration {
     return {
       inlineTokens: (src: string) => lexer.inlineTokens(src),
@@ -226,17 +237,16 @@ export class MarkdownManager {
           lexer.state.top = wasTopLevel
         }
       },
-      isParagraphContinuation: (line: string) => {
+      isParagraphContinuation: (line, nextLine) => {
         const probeLexer = new this.markedInstance.Lexer({
           ...this.markedInstance.defaults,
           extensions: undefined,
           tokenizer: undefined,
         })
-        // "text" simulates an open paragraph without reaching custom tokenizers.
-        const source = `text\n${line}\n`
-        const token = probeLexer.blockTokens(source)[0]
-
-        if (token?.type !== 'paragraph' || token.raw !== source) {
+        // Tables and setext headings need a second line to identify the block.
+        const candidate = nextLine === undefined ? `${line}\n` : `${line}\n${nextLine}\n`
+        const token = nextLine === undefined ? undefined : probeLexer.blockTokens(candidate)[0]
+        if (!this.continuesParagraph(probeLexer, line, token)) {
           return false
         }
 
@@ -253,9 +263,10 @@ export class MarkdownManager {
           return false
         }
 
-        return !extensions?.block?.some(tokenize =>
-          tokenize.call({ lexer: extensionLexer }, `${line}\n`, []),
-        )
+        return !extensions?.block?.some(tokenize => {
+          const block = tokenize.call({ lexer: extensionLexer }, candidate, [])
+          return block && !(token?.type === 'list' && block.type === 'list' && block.ordered)
+        })
       },
     }
   }
@@ -1227,6 +1238,24 @@ export class MarkdownManager {
     return text.replace(/([\\`*_[\]~])/g, '\\$1')
   }
 
+  private normalizeTaskCode(node: JSONContent, context: RenderContext): JSONContent {
+    if (context.parentType !== 'taskItem' || context.index !== 0 || node.type !== 'paragraph') {
+      return node
+    }
+
+    // Markdown folds code span line breaks to spaces. Do this before escaping list markers.
+    const content = node.content?.map(child => {
+      if (
+        !child.text?.includes('\n') ||
+        !child.marks?.some(mark => this.codeTypes.has(mark.type))
+      ) {
+        return child
+      }
+      return { ...child, text: child.text.replace(/\r?\n/g, ' ') }
+    })
+    return { ...node, content }
+  }
+
   renderNodeToMarkdown(
     node: JSONContent,
     parentNode?: JSONContent,
@@ -1289,10 +1318,8 @@ export class MarkdownManager {
       },
     }
 
-    // First render the node itself (this will render children recursively)
-    const rendered = handler.renderMarkdown?.(node, helpers, context) || ''
-
-    return rendered
+    const renderNode = this.normalizeTaskCode(node, context)
+    return handler.renderMarkdown?.(renderNode, helpers, context) || ''
   }
 
   /**
