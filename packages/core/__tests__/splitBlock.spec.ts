@@ -171,16 +171,44 @@ describe('splitBlock', () => {
     expect(editor.getHTML()).toBe('<p>before </p><p> after</p>')
   })
 
-  it('keeps splittable marks when deleting a cross-block selection starting in marked text', () => {
+  it.each([6, 7])(
+    'keeps splittable marks when a selection starts in marked text and ends at %i',
+    to => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Bold],
+        content: '<p><strong>one</strong></p><p>two</p>',
+      })
+
+      editor.commands.setTextSelection({ from: 1, to })
+
+      expect(editor.commands.splitBlock({ keepMarks: true })).toBe(true)
+      expect(editor.state.storedMarks?.map(mark => mark.type.name)).toEqual(['bold'])
+    },
+  )
+
+  it('does not keep marks when disabled for a cross-block selection', () => {
     editor = new Editor({
       extensions: [Document, Paragraph, Text, Bold],
       content: '<p><strong>one</strong></p><p>two</p>',
     })
 
-    editor.commands.setTextSelection({ from: 1, to: 6 })
+    editor.commands.setTextSelection({ from: 1, to: 7 })
 
-    expect(editor.commands.splitBlock({ keepMarks: true })).toBe(true)
-    expect(editor.state.storedMarks?.map(mark => mark.type.name)).toEqual(['bold'])
+    expect(editor.commands.splitBlock({ keepMarks: false })).toBe(true)
+    expect(editor.state.storedMarks).toBeNull()
+  })
+
+  it('keeps the starting marks when the next block begins with different marks', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Bold],
+      content: '<p>one</p><p><strong>two</strong></p>',
+    })
+
+    editor.commands.setTextSelection({ from: 5, to: 7 })
+    expect(editor.commands.splitBlock()).toBe(true)
+    editor.view.dispatch(editor.state.tr.insertText('X'))
+
+    expect(editor.getHTML()).toBe('<p>one</p><p></p><p>X<strong>wo</strong></p>')
   })
 
   it('clears marks when splitting an AllSelection over marked text', () => {

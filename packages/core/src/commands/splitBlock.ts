@@ -1,5 +1,5 @@
 import type { EditorState, Transaction } from '@tiptap/pm/state'
-import { NodeSelection } from '@tiptap/pm/state'
+import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { canSplit } from '@tiptap/pm/transform'
 
 import { defaultBlockAt } from '../helpers/defaultBlockAt.js'
@@ -20,7 +20,11 @@ function ensureMarks(
   splittableMarks?: string[],
 ) {
   const { selection, storedMarks } = preSplitState
-  const marks = storedMarks || (selection.$to.parentOffset && selection.$from.marks())
+  const marks =
+    storedMarks ||
+    (selection instanceof TextSelection && !selection.empty
+      ? (selection.$from.marksAcross(selection.$to) ?? selection.$from.marks())
+      : selection.$to.parentOffset && selection.$from.marks())
 
   if (marks) {
     const filteredMarks = marks.filter(mark => splittableMarks?.includes(mark.type.name))
@@ -123,7 +127,7 @@ export const splitBlock: RawCommands['splitBlock'] =
     }
 
     if (dispatch) {
-      const preSplitState = { storedMarks: splitState.storedMarks, selection: splitSelection }
+      const preSplitState = { storedMarks: tr.storedMarks, selection }
 
       if (deletedTr) {
         deleteSelectionOnTransaction(tr, state.schema)
