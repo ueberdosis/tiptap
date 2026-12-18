@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
 import { isNodeEmpty } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
 import type { Selection } from '@tiptap/pm/state'
 import type { Decoration } from '@tiptap/pm/view'
 import { DecorationSet } from '@tiptap/pm/view'
@@ -77,6 +77,16 @@ export function scanRangeForDecorations({
   return decorations
 }
 
+function resolveCurrentBlock(resolved: ResolvedPos, includeChildren: boolean) {
+  // AllSelection starts before the first block.
+  if (resolved.depth === 0) {
+    return { node: resolved.nodeAfter, nodeStart: resolved.pos }
+  }
+
+  const depth = includeChildren ? resolved.depth : 1
+  return { node: resolved.node(depth), nodeStart: resolved.before(depth) }
+}
+
 /**
  * Builds the placeholder decorations for the current document state.
  * @param options.editor - The editor instance.
@@ -113,10 +123,7 @@ export function buildPlaceholderDecorations({
   const atBoundary = options.includeChildren && !resolved.parent.isTextblock
 
   if (options.showOnlyCurrent && !atBoundary) {
-    const depth = options.includeChildren ? resolved.depth : 1
-    // AllSelection starts before the first block.
-    const node = resolved.depth > 0 ? resolved.node(depth) : resolved.nodeAfter
-    const nodeStart = resolved.depth > 0 ? resolved.before(depth) : anchor
+    const { node, nodeStart } = resolveCurrentBlock(resolved, options.includeChildren)
 
     if (node && node.type.isTextblock && isNodeEmpty(node)) {
       const hasAnchor = anchor >= nodeStart && anchor <= nodeStart + node.nodeSize
