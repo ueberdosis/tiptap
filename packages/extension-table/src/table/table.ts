@@ -597,8 +597,7 @@ export interface TableStorage {
    * By default it measures the one element the editor view draws for the node. An extension
    * that draws a table in several elements, such as one per page, replaces it, for example
    * with widths it measured ahead of time. Returning `null` makes the command return
-   * `false`, under `can()` too. Without a mounted editor the command returns `false` and
-   * does not call this.
+   * `false`, under `can()` too.
    */
   measureTableColumns: MeasureTableColumns
 }
@@ -1062,9 +1061,7 @@ export const Table = Node.create<TableOptions>({
           ),
       fitTableToContents:
         () =>
-        ({ editor, tr, view, dispatch }) =>
-          // `isDestroyed` is also true while no view is mounted
-          !editor.isDestroyed &&
+        ({ tr, view, dispatch }) =>
           fitTableToContents(
             tr,
             view,
