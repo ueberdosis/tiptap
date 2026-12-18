@@ -16,6 +16,7 @@ This demo showcases **bidirectional** markdown support in Tiptap with extended f
 - [ ] Incomplete task
   - [ ] Nested incomplete task
   - [x] Completed task
+
 - [x] Completed task
   - [ ] Incomplete task
   - [x] Completed task
