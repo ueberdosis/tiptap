@@ -10,7 +10,7 @@ const typesWithOwnRestore = new Set(['text', 'node', 'nodeRange', 'all'])
 /** Captures the current selection as Yjs relative positions and absolute fallback positions. */
 export const getRelativeSelection = (
   pmbinding: ProsemirrorBinding,
-  state: EditorState,
+  state: Pick<EditorState, 'selection'>,
 ): RelativeSelection => {
   const selection = state.selection
   const selectionType = getSelectionType(selection)
