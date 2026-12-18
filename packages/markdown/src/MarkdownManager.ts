@@ -515,7 +515,7 @@ export class MarkdownManager {
         return false
       }
 
-      const parseResult = handler.parseMarkdown(token, helpers)
+      const parseResult = handler.parseMarkdown(this.normalizeTokenForHandler(token), helpers)
       const normalized = this.normalizeParseResult(parseResult)
 
       // Check if this handler returned a valid result (not null/empty array)
@@ -684,7 +684,7 @@ export class MarkdownManager {
         return false
       }
 
-      const parseResult = handler.parseMarkdown(token, helpers)
+      const parseResult = handler.parseMarkdown(this.normalizeTokenForHandler(token), helpers)
       const normalized = this.normalizeParseResult(parseResult)
 
       // Check if this handler returned a valid result (not null/empty array)
@@ -745,6 +745,30 @@ export class MarkdownManager {
         content,
         attrs: attrs && Object.keys(attrs).length > 0 ? attrs : undefined,
       }),
+    }
+  }
+
+  /**
+   * Decode HTML entities in link token attributes (`href`, `title`) before
+   * passing them to extension handlers. marked leaves entities encoded for
+   * HTML output, whereas Tiptap stores attribute values directly.
+   */
+  private normalizeTokenForHandler(token: MarkdownToken): MarkdownToken {
+    if (token.type !== 'link') {
+      return token
+    }
+
+    const decodedHref = typeof token.href === 'string' ? decodeHtmlEntities(token.href) : token.href
+    const decodedTitle = typeof token.title === 'string' ? decodeHtmlEntities(token.title) : token.title
+
+    if (decodedHref === token.href && decodedTitle === token.title) {
+      return token
+    }
+
+    return {
+      ...token,
+      href: decodedHref,
+      title: decodedTitle,
     }
   }
 
@@ -849,7 +873,7 @@ export class MarkdownManager {
         const markHandler = this.getHandlerForToken(token.type)
         if (markHandler && markHandler.parseMarkdown) {
           const helpers = this.createParseHelpers()
-          const parsed = markHandler.parseMarkdown(token, helpers)
+          const parsed = markHandler.parseMarkdown(this.normalizeTokenForHandler(token), helpers)
 
           if (this.isMarkResult(parsed)) {
             // This is a mark result - apply the mark to the content
