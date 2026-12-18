@@ -3,7 +3,10 @@ import type { BindingMetadata } from '../../../types/BindingMetadata.js'
 import type { NormalizedPNodeContent } from '../../../types/NormalizedPNodeContent.js'
 import type { TransactionSource } from '../../../types/TransactionSource.js'
 import * as Y from 'yjs'
+import { findMovedNodes } from './findMovedNodes.js'
 import { findMappedChildAnchors } from './findMappedChildAnchors.js'
+import { getRangesBetweenAnchors } from './getRangesBetweenAnchors.js'
+import { matchEqualEnds } from './matchEqualEnds.js'
 import { updateMatchingYChild } from './updateMatchingYChild.js'
 import { reconcileUnanchoredChildren } from './reconcileUnanchoredChildren.js'
 
@@ -16,8 +19,14 @@ export const reconcileMappedChildren = (
   updateFragment: FragmentUpdater,
 ) => {
   const anchors = findMappedChildAnchors(yChildren, pChildren, meta)
+  // A node used twice does not show which copy is the original
   if (
-    anchors.length < 2 ||
+    anchors.length === 1 &&
+    pChildren.includes(pChildren[anchors[0].pIndex], anchors[0].pIndex + 1)
+  ) {
+    return false
+  }
+  if (
     !anchors.some(anchor => anchor.yIndex !== anchor.pIndex) ||
     anchors.some(anchor => {
       const pChild = pChildren[anchor.pIndex]
@@ -29,37 +38,27 @@ export const reconcileMappedChildren = (
   ) {
     return false
   }
-  let yIndex = 0
-  let pIndex = 0
-  for (const anchor of anchors) {
+  const movedNodes = findMovedNodes(yChildren, pChildren, anchors, meta)
+  const ranges = getRangesBetweenAnchors(anchors, yChildren.length, pChildren.length)
+  ranges.forEach((range, index) => {
+    const { yStart, yEnd, pStart, pEnd } = matchEqualEnds(yChildren, pChildren, range, meta)
     reconcileUnanchoredChildren(
       y,
       yDomFragment,
       pChildren,
       yChildren,
-      yIndex,
-      anchor.yIndex,
-      pIndex,
-      anchor.pIndex,
+      yStart,
+      yEnd,
+      pStart,
+      pEnd,
       meta,
       updateFragment,
+      movedNodes,
     )
-    const pChild = pChildren[anchor.pIndex]
-    updateMatchingYChild(y, anchor.yChild, pChild, meta, updateFragment)
-    yIndex = anchor.yIndex + 1
-    pIndex = anchor.pIndex + 1
-  }
-  reconcileUnanchoredChildren(
-    y,
-    yDomFragment,
-    pChildren,
-    yChildren,
-    yIndex,
-    yChildren.length,
-    pIndex,
-    pChildren.length,
-    meta,
-    updateFragment,
-  )
+    if (index < anchors.length) {
+      const { yChild, pIndex } = anchors[index]
+      updateMatchingYChild(y, yChild, pChildren[pIndex], meta, updateFragment)
+    }
+  })
   return true
 }
