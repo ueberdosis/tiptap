@@ -104,13 +104,20 @@ describe('Details', () => {
     expect(getToggleButton()?.getAttribute('aria-label')).toBe('Collapse SummaryContent')
   })
 
-  it('updates a persisted details node at the start of the document when toggled', () => {
+  it('preserves custom attributes when toggling a persisted details node at the start of the document', () => {
     editor = new Editor({
       extensions: [
         Document,
         Paragraph,
         Text,
-        Details.configure({ persist: true }),
+        Details.extend({
+          addAttributes() {
+            return {
+              ...this.parent?.(),
+              id: { default: null, rendered: false },
+            }
+          },
+        }).configure({ persist: true }),
         DetailsSummary,
         DetailsContent,
       ],
@@ -121,6 +128,7 @@ describe('Details', () => {
             type: 'details',
             attrs: {
               open: true,
+              id: 'details-1',
             },
             content: [
               {
@@ -149,6 +157,7 @@ describe('Details', () => {
     toggleButton?.click()
 
     expect(editor.state.doc.firstChild?.attrs.open).toBe(false)
+    expect(editor.state.doc.firstChild?.attrs.id).toBe('details-1')
     expect(editor.getHTML()).toBe(
       '<details><summary>Summary</summary><div data-type="detailsContent"><p>Content</p></div></details>',
     )
