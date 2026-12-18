@@ -1,4 +1,5 @@
-import { defineComponent, h } from 'vue'
+import type { Ref } from 'vue'
+import { defineComponent, h, inject, unref } from 'vue'
 
 export const NodeViewWrapper = defineComponent({
   name: 'NodeViewWrapper',
@@ -10,22 +11,22 @@ export const NodeViewWrapper = defineComponent({
     },
   },
 
-  inject: ['onDragStart', 'decorationClasses'],
+  setup(props, { slots }) {
+    const onDragStart = inject<((event: DragEvent) => void) | undefined>('onDragStart', undefined)
+    const decorationClasses = inject<Ref<string> | undefined>('decorationClasses', undefined)
 
-  render() {
-    return h(
-      this.as,
-      {
-        // @ts-ignore
-        class: this.decorationClasses,
-        style: {
-          whiteSpace: 'normal',
+    return () =>
+      h(
+        props.as,
+        {
+          class: unref(decorationClasses),
+          style: {
+            whiteSpace: 'normal',
+          },
+          'data-node-view-wrapper': '',
+          onDragstart: onDragStart,
         },
-        'data-node-view-wrapper': '',
-        // @ts-ignore (https://github.com/vuejs/vue-next/issues/3031)
-        onDragstart: this.onDragStart,
-      },
-      this.$slots.default?.(),
-    )
+        slots.default?.(),
+      )
   },
 })
