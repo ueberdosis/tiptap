@@ -1392,10 +1392,20 @@ export class MarkdownManager {
             })
         }
 
-        // An overlap can reopen a continuing mark at the start of a whitespace piece.
-        const leadingWhitespace =
-          marksToOpen.length > 0 ? (textContent.match(/^\s+/)?.[0] ?? '') : ''
-        textContent = textContent.slice(leadingWhitespace.length)
+        // Keep separating spaces outside reopened marks; drop HTML fallback only
+        // when the reopened mark's closing delimiter is unambiguous.
+        if (this.shouldDeferMarkOpening(marksToOpen, marksToClose, textContent)) {
+          marksToOpen.forEach(({ type, mark }) => {
+            if (
+              reopenWithHtmlOnNextOpen.has(type) &&
+              this.hasUnambiguousClosingDelimiter(pieces, i, type, mark, parentNode, markSpanTexts)
+            ) {
+              reopenWithHtmlOnNextOpen.delete(type)
+            }
+          })
+          result.set(index, (result.get(index) ?? '') + textContent)
+          return
+        }
 
         marksToOpen.forEach(({ type, mark }) => {
           const openingMode = reopenWithHtmlOnNextOpen.has(type) ? 'html' : 'markdown'
@@ -1471,7 +1481,7 @@ export class MarkdownManager {
           markOpeningModes.delete(markType)
         })
 
-        result.set(index, (result.get(index) ?? '') + leadingWhitespace + textContent)
+        result.set(index, (result.get(index) ?? '') + textContent)
       } else {
         // For non-text nodes, close all active marks before rendering, then reopen after
         // Only reopen marks that the node itself carries — marks don't skip over inline atoms.
@@ -1651,6 +1661,109 @@ export class MarkdownManager {
     } catch (err) {
       throw new Error(`Failed to get mark closing for ${markType}: ${err}`)
     }
+  }
+
+  private shouldDeferMarkOpening(
+    marksToOpen: Array<{ type: string; mark: any }>,
+    marksToClose: string[],
+    textContent: string,
+  ): boolean {
+    return marksToOpen.length > 0 && marksToClose.length === 0 && /^\s+$/.test(textContent)
+  }
+
+  /**
+   * Returns true when a whitespace-separated reopened mark will have a valid
+   * Markdown closing delimiter when its run ends (e.g. false for `*now!*x`,
+   * where `!` before `*` followed by `x` fails CommonMark right-flanking rules).
+   */
+  private hasUnambiguousClosingDelimiter(
+    pieces: Array<{ node: JSONContent; index: number }>,
+    deferIndex: number,
+    markType: string,
+    mark: any,
+    parentNode: JSONContent | undefined,
+    markSpanTexts: Map<string, string>[],
+  ): boolean {
+    const hasMatchingMark = (marks: JSONContent['marks'], target: any) =>
+      (marks || []).some(
+        candidate => candidate.type === target.type && attrsEqual(candidate.attrs, target.attrs),
+      )
+
+    let endIndex = deferIndex
+    while (endIndex + 1 < pieces.length) {
+      const nextPiece = pieces[endIndex + 1]
+      if (nextPiece.node.type !== 'text' || !hasMatchingMark(nextPiece.node.marks, mark)) {
+        break
+      }
+      endIndex += 1
+    }
+
+    if (endIndex === deferIndex) {
+      return false
+    }
+
+    const closeDelimiter = this.getMarkClosing(
+      markType,
+      mark,
+      'markdown',
+      markSpanTexts[endIndex]?.get(markType),
+    )
+    if (!closeDelimiter || !/^(\*+|_+)$/.test(closeDelimiter)) {
+      return true
+    }
+
+    const endNode = pieces[endIndex].node
+    const endText = this.encodeTextForMarkdown(endNode.text || '', endNode, parentNode)
+    const beforeChar = Array.from(endText).at(-1) ?? ''
+    if (!beforeChar || /\s/.test(beforeChar)) {
+      return false
+    }
+
+    const afterPiece = pieces[endIndex + 1]
+    if (!afterPiece) {
+      return true
+    }
+
+    const delimiterChar = closeDelimiter[0]
+    const isPunctuation = (ch: string) => /[\p{P}\p{S}]/u.test(ch)
+    if (afterPiece.node.type !== 'text') {
+      return (
+        afterPiece.node.type === 'hardBreak' ||
+        (delimiterChar === '*' && !isPunctuation(beforeChar))
+      )
+    }
+
+    const afterText = this.encodeTextForMarkdown(
+      afterPiece.node.text || '',
+      afterPiece.node,
+      parentNode,
+    )
+    const afterChar = Array.from(afterText)[0] ?? ''
+    if (!afterChar) {
+      return false
+    }
+    if (/\s/.test(afterChar)) {
+      return true
+    }
+
+    const opensMarkAfter = (afterPiece.node.marks || []).some(
+      afterMark => !hasMatchingMark(endNode.marks, afterMark),
+    )
+    if (opensMarkAfter) {
+      return false
+    }
+
+    if (delimiterChar === '_') {
+      return isPunctuation(afterChar)
+    }
+
+    if (!isPunctuation(beforeChar)) {
+      return true
+    }
+
+    // In CommonMark/GFM (marked), a `*` closer after punctuation is right-flanking
+    // only when followed by whitespace or non-colliding punctuation (not `~`).
+    return isPunctuation(afterChar) && afterChar !== '~' && afterChar !== '*'
   }
 
   /**
