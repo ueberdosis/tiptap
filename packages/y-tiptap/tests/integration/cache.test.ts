@@ -198,6 +198,30 @@ it('locally reordered overlapping marks are rebuilt', () => {
   })
 })
 
+it.each([
+  { unchanged: { label: null }, previous: { label: 'old' }, next: {} },
+  { unchanged: 'keep', previous: { label: null }, next: {} },
+])('syncs overlapping comment mark changes from $previous to $next', scenario => {
+  const { unchanged, previous, next } = scenario
+  withSyncedViews(({ writerDoc, readerDoc, writer, reader }) => {
+    const start = writer.state.doc.child(0).nodeSize + 1
+    const end = start + 5
+    const first = schema.mark('comment', { id: unchanged })
+    const second = schema.mark('comment', { id: previous })
+    const replacement = schema.mark('comment', { id: next })
+    writer.dispatch(writer.state.tr.addMark(start, end, first).addMark(start, end, second))
+    syncYDocs(writerDoc, readerDoc)
+
+    writer.dispatch(writer.state.tr.removeMark(start, end, second).addMark(start, end, replacement))
+    syncYDocs(writerDoc, readerDoc)
+
+    const marks = reader.state.doc.child(1).child(0).marks
+    assert.equal(marks.length, 2)
+    assert(marks.some(mark => mark.eq(first)))
+    assert.deepEqual(marks.find(mark => !mark.eq(first))?.attrs.id, {})
+  })
+})
+
 it('remote undo reuses untouched nodes', () => {
   withSyncedViews(({ writerDoc, readerDoc, writer, reader }) => {
     const undoState = yUndoPluginKey.getState(writer.state)
