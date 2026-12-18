@@ -1,5 +1,11 @@
 # @tiptap/extension-unique-id
 
+## 3.35.3
+
+### Patch Changes
+
+- be7390a: Sync generated IDs to the shared document when collaboration content first loads.
+
 ## 3.35.2
 
 ### Patch Changes
