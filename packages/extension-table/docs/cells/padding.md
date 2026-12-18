@@ -1,6 +1,5 @@
 ---
 description: Set the space between the content and the edge of a cell, for a whole table or for the selected cells.
-keywords: [cell margins]
 ---
 
 # Cell padding
