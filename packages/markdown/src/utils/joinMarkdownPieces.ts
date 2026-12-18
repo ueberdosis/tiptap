@@ -27,6 +27,10 @@ export function joinMarkdownPieces(
   let run = ''
   let output = ''
   rendered.forEach((value, index) => {
+    if (!value) {
+      return
+    }
+
     const { node } = pieces[index]
     if (node.type === 'text' && !isCode(node)) {
       run += value

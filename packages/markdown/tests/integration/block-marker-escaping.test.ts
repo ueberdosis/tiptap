@@ -1,4 +1,4 @@
-import { type JSONContent, Mark } from '@tiptap/core'
+import { type JSONContent, Mark, Node } from '@tiptap/core'
 import { Bold } from '@tiptap/extension-bold'
 import { Code } from '@tiptap/extension-code'
 import { Document } from '@tiptap/extension-document'
@@ -187,6 +187,17 @@ describe('block markers at the start of a line', () => {
     expect(parser.parse(parser.serialize(doc))).toEqual(
       paragraph(text('1. x'), { type: 'hardBreak' }, text('---')),
     )
+  })
+
+  it('ignores nodes that render nothing before or inside a marker', () => {
+    const hidden = Node.create({ name: 'hidden', inline: true, renderMarkdown: () => '' })
+    const parser = new MarkdownManager({
+      extensions: [Document, Paragraph, Text, HardBreak, hidden],
+    })
+    const node = { type: hidden.name }
+    const doc = paragraph(node, text('- milk'), { type: 'hardBreak' }, text('1'), node, text('. x'))
+
+    expect(parser.serialize(doc)).toBe('\\- milk  \n1\\. x')
   })
 
   it('keeps a visible mark between marker fragments', () => {
