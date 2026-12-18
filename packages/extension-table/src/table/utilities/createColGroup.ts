@@ -1,6 +1,7 @@
 import type { DOMOutputSpec, Node as ProseMirrorNode } from '@tiptap/pm/model'
 
 import { getColStyleDeclaration } from './colStyle.js'
+import { getColumnWidth } from './getColumnWidth.js'
 
 export type ColGroup =
   | {
@@ -45,8 +46,7 @@ export function createColGroup(
     const { colspan, colwidth } = row.child(i).attrs
 
     for (let j = 0; j < colspan; j += 1, col += 1) {
-      const hasWidth =
-        overrideCol === col ? overrideValue : colwidth && (colwidth[j] as number | undefined)
+      const hasWidth = getColumnWidth(colwidth, j, col, overrideCol, overrideValue)
 
       totalWidth += hasWidth || cellMinWidth
 
