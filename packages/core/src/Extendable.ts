@@ -10,6 +10,7 @@ import type { Node } from './Node.js'
 import type { PasteRule } from './PasteRule.js'
 import type {
   AnyConfig,
+  CoreExtensionName,
   DispatchTransactionProps,
   EditorEvents,
   Extensions,
@@ -53,6 +54,13 @@ export interface ExtendableConfig<
    * @example 101
    */
   priority?: number
+
+  /**
+   * Built-in core extension names to disable when this extension is registered.
+   * Only suppresses the built-in core extension; explicitly passed extensions are kept.
+   * @example ['undoRedo']
+   */
+  disableCoreExtensions?: (CoreExtensionName | (string & {}))[]
 
   /**
    * This method will add options to this extension

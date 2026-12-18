@@ -46,7 +46,7 @@ describe.each([false, true])('input rule undo with UniqueID, collaboration: %s',
     document = new Y.Doc()
     editor = new Editor({
       extensions: [
-        StarterKit.configure({ trailingNode: false, undoRedo: collaboration ? false : {} }),
+        StarterKit.configure({ trailingNode: false }),
         UniqueID.configure({ types: [type] }),
         ...(collaboration ? [Collaboration.configure({ document })] : []),
         ...(moveCursor ? [MoveCursorAfterConversion] : []),

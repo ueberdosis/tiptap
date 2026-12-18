@@ -7,6 +7,9 @@ const packageSpecifiers = new Map([
   ['@tiptap/extension-drag-handle-vue-3', '@tiptap/extension-drag-handle-vue'],
 ])
 
+const undoRedoSources = new Set(['@tiptap/extensions', '@tiptap/extensions/undo-redo'])
+const stringQuotes = new Set(["'", '"', '`'])
+
 const scriptPattern = /<script\b[^>]*>([\s\S]*?)<\/script>/gi
 const skippedDirectories = new Set(['.git', 'build', 'dist', 'node_modules'])
 
@@ -139,24 +142,227 @@ function findImportedSpecifier(source, start, limit = source.length) {
   return null
 }
 
+function formatNamedImport(specifiers, sourcePath, quote, semicolon, isTypeOnly) {
+  const typePrefix = isTypeOnly ? 'type ' : ''
+  const joined = specifiers.join(', ')
+  const closingSpace = joined.endsWith('\n') ? '' : ' '
+
+  return `import ${typePrefix}{ ${joined}${closingSpace}} from ${quote}${sourcePath}${quote}${semicolon}`
+}
+
+function readNamedSpecifiers(source, openBrace) {
+  const rawSpecifiers = []
+  let index = skipTrivia(source, openBrace + 1)
+  let partStart = index
+
+  while (index < source.length) {
+    const next = skipTrivia(source, index)
+
+    if (next !== index) {
+      index = next
+      continue
+    }
+
+    const character = source[index]
+
+    if (character === ',' || character === '}') {
+      const part = source.slice(partStart, index).trim()
+
+      if (part) {
+        rawSpecifiers.push(part)
+      }
+
+      if (character === '}') {
+        return { closeBrace: index, rawSpecifiers }
+      }
+
+      index = skipTrivia(source, index + 1)
+      partStart = index
+      continue
+    }
+
+    index += 1
+  }
+
+  return null
+}
+
+function readImportClause(source, afterImport) {
+  let index = skipTrivia(source, afterImport)
+  let isTypeOnly = false
+
+  if (isIdentifierStart(source[index])) {
+    const wordEnd = readIdentifierEnd(source, index)
+
+    if (source.slice(index, wordEnd) === 'type') {
+      isTypeOnly = true
+      index = skipTrivia(source, wordEnd)
+    }
+  }
+
+  if (source[index] !== '{') {
+    return null
+  }
+
+  const parsed = readNamedSpecifiers(source, index)
+
+  return parsed ? { isTypeOnly, ...parsed } : null
+}
+
+function readFromSource(source, afterBrace) {
+  const fromStart = skipTrivia(source, afterBrace)
+
+  if (!isIdentifierStart(source[fromStart])) {
+    return null
+  }
+
+  const fromEnd = readIdentifierEnd(source, fromStart)
+
+  if (source.slice(fromStart, fromEnd) !== 'from') {
+    return null
+  }
+
+  const stringStart = skipTrivia(source, fromEnd)
+  const quote = source[stringStart]
+
+  if (quote !== "'" && quote !== '"') {
+    return null
+  }
+
+  const stringEnd = readStringEnd(source, stringStart)
+
+  if (stringEnd === source.length) {
+    return null
+  }
+
+  const path = source.slice(stringStart + 1, stringEnd)
+
+  return undoRedoSources.has(path) ? { quote, path, stringEnd } : null
+}
+
+function parseNamedSpecifier(specifier) {
+  const cleaned = specifier.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ').trim()
+  const match =
+    /^(type\s+)?([$A-Za-z_][$A-Za-z0-9_]*)(?:\s+as\s+([$A-Za-z_][$A-Za-z0-9_]*))?$/.exec(cleaned)
+
+  return {
+    cleaned,
+    inlineType: match?.[1] ?? '',
+    importedName: match?.[2],
+    alias: match?.[3],
+  }
+}
+
+function retainSpecifier(specifier) {
+  const withoutBlockComments = specifier.replace(/\/\*[\s\S]*?\*\//g, '')
+
+  return /\/\/[^\n]*$/.test(withoutBlockComments) ? `${specifier}\n` : specifier
+}
+
+function splitUndoRedoSpecifiers(rawSpecifiers) {
+  const remaining = []
+  const core = []
+
+  for (const specifier of rawSpecifiers) {
+    const { cleaned, inlineType, importedName, alias } = parseNamedSpecifier(specifier)
+
+    if (importedName === 'UndoRedo') {
+      const localName = alias ?? 'UndoRedo'
+      const formatted =
+        localName === 'UndoRedoExtension'
+          ? `${inlineType}UndoRedoExtension`
+          : `${inlineType}UndoRedoExtension as ${localName}`
+
+      core.push(formatted)
+    } else if (importedName === 'UndoRedoOptions') {
+      core.push(cleaned)
+    } else {
+      remaining.push(retainSpecifier(specifier))
+    }
+  }
+
+  return { remaining, core }
+}
+
+function getUndoRedoImportEdit(source, importStart, afterImport) {
+  const clause = readImportClause(source, afterImport)
+  const fromSource = clause ? readFromSource(source, clause.closeBrace + 1) : null
+
+  if (!clause || !fromSource) {
+    return null
+  }
+
+  const { remaining, core } = splitUndoRedoSpecifiers(clause.rawSpecifiers)
+
+  if (core.length === 0) {
+    return null
+  }
+
+  const hasSemicolon = source[fromSource.stringEnd + 1] === ';'
+  const semicolon = hasSemicolon ? ';' : ''
+  const end = fromSource.stringEnd + (hasSemicolon ? 2 : 1)
+  const lines = remaining.length
+    ? [
+        formatNamedImport(
+          remaining,
+          fromSource.path,
+          fromSource.quote,
+          semicolon,
+          clause.isTypeOnly,
+        ),
+        formatNamedImport(core, '@tiptap/core', fromSource.quote, semicolon, clause.isTypeOnly),
+      ]
+    : [formatNamedImport(core, '@tiptap/core', fromSource.quote, semicolon, clause.isTypeOnly)]
+
+  return { start: importStart, end, text: lines.join('\n') }
+}
+
+function skipIgnorableToken(source, index) {
+  if (source.startsWith('//', index)) {
+    const lineEnd = source.indexOf('\n', index + 2)
+    return lineEnd === -1 ? source.length : lineEnd + 1
+  }
+
+  if (source.startsWith('/*', index)) {
+    const commentEnd = source.indexOf('*/', index + 2)
+    return commentEnd === -1 ? source.length : commentEnd + 2
+  }
+
+  if (stringQuotes.has(source[index])) {
+    return readStringEnd(source, index) + 1
+  }
+
+  return -1
+}
+
+function getStatementEdit(source, identifier, index, end) {
+  if (identifier === 'import') {
+    return (
+      getUndoRedoImportEdit(source, index, end) ??
+      findSpecifier(source, end, source[skipTrivia(source, end)] === '(') ??
+      findImportedSpecifier(source, end)
+    )
+  }
+
+  if (identifier === 'export') {
+    return findImportedSpecifier(source, end, source.indexOf('\n', end))
+  }
+
+  if (identifier === 'require') {
+    return findSpecifier(source, end, true)
+  }
+
+  return null
+}
+
 function replacePackageSpecifiers(source) {
   const edits = []
 
   for (let index = 0; index < source.length;) {
-    if (source.startsWith('//', index)) {
-      const lineEnd = source.indexOf('\n', index + 2)
-      index = lineEnd === -1 ? source.length : lineEnd + 1
-      continue
-    }
+    const skipped = skipIgnorableToken(source, index)
 
-    if (source.startsWith('/*', index)) {
-      const commentEnd = source.indexOf('*/', index + 2)
-      index = commentEnd === -1 ? source.length : commentEnd + 2
-      continue
-    }
-
-    if (source[index] === "'" || source[index] === '"' || source[index] === '`') {
-      index = readStringEnd(source, index) + 1
+    if (skipped !== -1) {
+      index = skipped
       continue
     }
 
@@ -166,7 +372,6 @@ function replacePackageSpecifiers(source) {
     }
 
     const end = readIdentifierEnd(source, index)
-    const identifier = source.slice(index, end)
     const previous = source.slice(0, index).trimEnd().at(-1)
 
     if (previous === '.') {
@@ -174,18 +379,12 @@ function replacePackageSpecifiers(source) {
       continue
     }
 
-    const edit =
-      identifier === 'import'
-        ? (findSpecifier(source, end, source[skipTrivia(source, end)] === '(') ??
-          findImportedSpecifier(source, end))
-        : identifier === 'export'
-          ? findImportedSpecifier(source, end, source.indexOf('\n', end))
-          : identifier === 'require'
-            ? findSpecifier(source, end, true)
-            : null
+    const edit = getStatementEdit(source, source.slice(index, end), index, end)
 
     if (edit) {
       edits.push(edit)
+      index = edit.end
+      continue
     }
 
     index = end

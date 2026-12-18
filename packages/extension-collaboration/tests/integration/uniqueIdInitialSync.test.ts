@@ -14,7 +14,7 @@ it('syncs generated heading IDs before the first local edit', async () => {
 
   const editor = new Editor({
     extensions: [
-      StarterKit.configure({ undoRedo: false }),
+      StarterKit,
       UniqueID.configure({ types: ['heading'], generateID: () => 'heading-id' }),
       Collaboration.configure({ document: ydoc }),
     ],
@@ -43,7 +43,7 @@ it('keeps edits on both sides of the initial ID sync in one undo group', async (
   ydoc.getXmlFragment('default').insert(0, [heading])
   const editor = new Editor({
     extensions: [
-      StarterKit.configure({ undoRedo: false }),
+      StarterKit,
       UniqueID.configure({ types: ['heading'], generateID: () => 'heading-id' }),
       Collaboration.configure({ document: ydoc }),
     ],
@@ -75,7 +75,7 @@ it('keeps startup edits in one undo group when the node awaiting sync is deleted
   fragment.insert(0, [heading, paragraph])
   const editor = new Editor({
     extensions: [
-      StarterKit.configure({ undoRedo: false }),
+      StarterKit,
       UniqueID.configure({ types: ['heading', 'paragraph'], generateID: () => 'heading-id' }),
       Collaboration.configure({ document: ydoc }),
     ],
@@ -108,7 +108,7 @@ it('exposes the initial ID during onFirstRender and syncs it after a callback ed
       initializingEditor = currentEditor
     },
     extensions: [
-      StarterKit.configure({ undoRedo: false }),
+      StarterKit,
       UniqueID.configure({ types: ['heading'], generateID: ({ node }) => node.textContent }),
       Collaboration.configure({
         document: ydoc,
@@ -141,7 +141,7 @@ it('keeps the initial ID when another shared update arrives before the first wri
   fragment.insert(0, [heading])
   const editor = new Editor({
     extensions: [
-      StarterKit.configure({ undoRedo: false }),
+      StarterKit,
       UniqueID.configure({ types: ['heading'], generateID: ({ node }) => node.textContent }),
       Collaboration.configure({ document: ydoc }),
     ],
@@ -164,7 +164,7 @@ it('assigns IDs to content received after an empty initial sync', async () => {
   const ydoc = new Y.Doc()
   const editor = new Editor({
     extensions: [
-      StarterKit.configure({ undoRedo: false }),
+      StarterKit,
       UniqueID.configure({ types: ['heading'], generateID: () => 'heading-id' }),
       Collaboration.configure({ document: ydoc }),
     ],
@@ -197,7 +197,7 @@ it('preserves existing IDs and replaces duplicate IDs on initial sync', async ()
   let nextId = 0
   const editor = new Editor({
     extensions: [
-      StarterKit.configure({ undoRedo: false }),
+      StarterKit,
       UniqueID.configure({ types: ['heading'], generateID: () => `generated-${++nextId}` }),
       Collaboration.configure({ document: ydoc }),
     ],
@@ -224,7 +224,7 @@ it('does not write a placeholder to an empty shared document', async () => {
   const ydoc = new Y.Doc()
   const editor = new Editor({
     extensions: [
-      StarterKit.configure({ undoRedo: false }),
+      StarterKit,
       UniqueID.configure({ types: ['paragraph'] }),
       Collaboration.configure({ document: ydoc }),
     ],
@@ -245,7 +245,7 @@ it('does not write a placeholder if shared content is removed before backfill', 
   fragment.insert(0, [new Y.XmlElement('paragraph')])
   const editor = new Editor({
     extensions: [
-      StarterKit.configure({ undoRedo: false }),
+      StarterKit,
       UniqueID.configure({ types: ['paragraph'] }),
       Collaboration.configure({ document: ydoc }),
     ],
@@ -271,7 +271,7 @@ it('does not backfill after the editor is destroyed', async () => {
   ydoc.getXmlFragment('default').insert(0, [heading])
   const editor = new Editor({
     extensions: [
-      StarterKit.configure({ undoRedo: false }),
+      StarterKit,
       UniqueID.configure({ types: ['heading'] }),
       Collaboration.configure({ document: ydoc }),
     ],
@@ -289,7 +289,7 @@ it('backfills after a synchronous unmount and remount', async () => {
   ydoc.getXmlFragment('default').insert(0, [heading])
   const editor = new Editor({
     extensions: [
-      StarterKit.configure({ undoRedo: false }),
+      StarterKit,
       UniqueID.configure({ types: ['heading'], generateID: () => 'heading-id' }),
       Collaboration.configure({ document: ydoc }),
     ],

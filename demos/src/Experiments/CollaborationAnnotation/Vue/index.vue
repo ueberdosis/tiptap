@@ -121,7 +121,7 @@ onMounted(() => {
     const editor = new Editor({
       element: window.document.createElement('div'),
       extensions: [
-        StarterKit.configure({ undoRedo: false }),
+        StarterKit,
         Image,
         Collaboration.configure({ document }),
         CollaborationAnnotation.configure({

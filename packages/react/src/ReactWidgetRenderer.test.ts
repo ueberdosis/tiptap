@@ -10,8 +10,6 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { EditorContent } from './EditorContent.js'
 import { ReactWidgetRenderer } from './ReactWidgetRenderer.js'
 
-import { UndoRedo } from '@tiptap/extensions'
-
 vi.mock('@tiptap/core/jsx-runtime', async () => import('react/jsx-runtime'))
 vi.mock('@tiptap/core/jsx-dev-runtime', async () => import('react/jsx-dev-runtime'))
 
@@ -215,7 +213,7 @@ function createEditor(content: string) {
 function createEditorWithUndo(content: string) {
   const contentComponent = makeContentComponent()
   const editor = new Editor({
-    extensions: [Document, Paragraph, Text, paragraphWidgets(), UndoRedo],
+    extensions: [Document, Paragraph, Text, paragraphWidgets()],
     content,
   })
 

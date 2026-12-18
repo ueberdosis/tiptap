@@ -19,9 +19,12 @@ import {
   Paste,
   Tabindex,
   TextDirection,
+  UndoRedoExtension,
 } from './extensions/index.js'
 import { createDocument } from './helpers/createDocument.js'
+import { flattenExtensions } from './helpers/flattenExtensions.js'
 import { getAttributes } from './helpers/getAttributes.js'
+import { getExtensionField } from './helpers/getExtensionField.js'
 import { getHTMLFromFragment } from './helpers/getHTMLFromFragment.js'
 import { getText } from './helpers/getText.js'
 import { getTextSerializersFromSchema } from './helpers/getTextSerializersFromSchema.js'
@@ -34,6 +37,7 @@ import type { Storage } from './index.js'
 import { NodePos } from './NodePos.js'
 import { style } from './style.js'
 import type {
+  AnyConfig,
   CanCommands,
   ChainedCommands,
   DocumentType,
@@ -489,6 +493,26 @@ export class Editor extends EventEmitter<EditorEvents> {
    * Creates an extension manager.
    */
   private createExtensionManager(): void {
+    const userExtensions = this.options.extensions.filter(extension => {
+      return ['extension', 'node', 'mark'].includes(extension?.type)
+    })
+    const flattenedUserExtensions = flattenExtensions(userExtensions)
+    const userExtensionNames = new Set(flattenedUserExtensions.map(extension => extension.name))
+    const disabledCoreExtensions = new Set<string>()
+
+    for (const extension of flattenedUserExtensions) {
+      const names = getExtensionField<AnyConfig['disableCoreExtensions']>(
+        extension,
+        'disableCoreExtensions',
+      )
+
+      if (names) {
+        for (const name of names) {
+          disabledCoreExtensions.add(name)
+        }
+      }
+    }
+
     const coreExtensions = this.options.enableCoreExtensions
       ? [
           Editable,
@@ -508,7 +532,17 @@ export class Editor extends EventEmitter<EditorEvents> {
           TextDirection.configure({
             direction: this.options.textDirection,
           }),
+          UndoRedoExtension.configure(this.options.coreExtensionOptions?.undoRedo),
         ].filter(ext => {
+          if (disabledCoreExtensions.has(ext.name)) {
+            return false
+          }
+
+          // Skip built-in undoRedo when user explicitly provides one to avoid duplicate warnings
+          if (ext.name === 'undoRedo' && userExtensionNames.has('undoRedo')) {
+            return false
+          }
+
           if (typeof this.options.enableCoreExtensions === 'object') {
             return (
               this.options.enableCoreExtensions[
@@ -519,9 +553,7 @@ export class Editor extends EventEmitter<EditorEvents> {
           return true
         })
       : []
-    const allExtensions = [...coreExtensions, ...this.options.extensions].filter(extension => {
-      return ['extension', 'node', 'mark'].includes(extension?.type)
-    })
+    const allExtensions = [...coreExtensions, ...userExtensions]
 
     this.extensionManager = new ExtensionManager(allExtensions, this)
   }

@@ -7,7 +7,6 @@ import { BulletList, ListItem } from '@tiptap/extension-list'
 import Paragraph from '@tiptap/extension-paragraph'
 import Strike from '@tiptap/extension-strike'
 import Text from '@tiptap/extension-text'
-import { UndoRedo } from '@tiptap/extensions'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import * as Y from 'yjs'
 
@@ -73,7 +72,6 @@ describe('input rule undo with collaboration', () => {
         DecliningRule,
         ...(customRule ? [CustomListRule] : []),
         ...(collaboration ? [Collaboration.configure({ document })] : []),
-        ...(!collaboration ? [UndoRedo] : []),
       ],
     })
 
