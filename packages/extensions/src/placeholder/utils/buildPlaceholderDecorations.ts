@@ -1,9 +1,9 @@
 import type { Editor } from '@tiptap/core'
 import { isNodeEmpty } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Selection } from '@tiptap/pm/state'
-import type { Decoration } from '@tiptap/pm/view'
-import { DecorationSet } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { Selection } from '@tiptap/core/pm/state'
+import type { Decoration } from '@tiptap/core/pm/view'
+import { DecorationSet } from '@tiptap/core/pm/view'
 
 import type { PlaceholderOptions } from '../types.js'
 import { createPlaceholderDecoration } from './createPlaceholderDecoration.js'

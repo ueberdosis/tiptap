@@ -1,6 +1,6 @@
 import { getNodeType } from '@tiptap/core'
-import type { NodeType } from '@tiptap/pm/model'
-import type { EditorState } from '@tiptap/pm/state'
+import type { NodeType } from '@tiptap/core/pm/model'
+import type { EditorState } from '@tiptap/core/pm/state'
 
 export const findListItemPos = (typeOrName: string | NodeType, state: EditorState) => {
   const { $from } = state.selection

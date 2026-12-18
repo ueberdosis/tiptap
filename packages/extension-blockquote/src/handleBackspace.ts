@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
-import { Slice, type NodeType } from '@tiptap/pm/model'
-import { TextSelection } from '@tiptap/pm/state'
+import { Slice, type NodeType } from '@tiptap/core/pm/model'
+import { TextSelection } from '@tiptap/core/pm/state'
 
 /**
  * Restructure the blockquote boundary at the caret.

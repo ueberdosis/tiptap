@@ -1,4 +1,4 @@
-import type { EditorState } from '@tiptap/pm/state'
+import type { EditorState } from '@tiptap/core/pm/state'
 
 // The key of the sync plugin of y-prosemirror and @tiptap/y-tiptap. ProseMirror adds a number,
 // such as `y-sync$1`, when both packages create the key with one `prosemirror-state`.

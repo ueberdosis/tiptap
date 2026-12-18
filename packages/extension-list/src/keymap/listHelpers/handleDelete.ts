@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
 import { isAtEndOfNode, isNodeActive } from '@tiptap/core'
-import { joinTextblockForward } from '@tiptap/pm/commands'
+import { joinTextblockForward } from '@tiptap/core/pm/commands'
 
 import { nextListIsDeeper } from './nextListIsDeeper.js'
 import { nextListIsHigher } from './nextListIsHigher.js'

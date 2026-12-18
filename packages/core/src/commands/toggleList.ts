@@ -1,8 +1,8 @@
-import { Fragment } from '@tiptap/pm/model'
-import type { Node as ProseMirrorNode, NodeType } from '@tiptap/pm/model'
-import type { Transaction } from '@tiptap/pm/state'
-import { TextSelection } from '@tiptap/pm/state'
-import { canJoin } from '@tiptap/pm/transform'
+import { Fragment } from '@tiptap/core/pm/model'
+import type { Node as ProseMirrorNode, NodeType } from '@tiptap/core/pm/model'
+import type { Transaction } from '@tiptap/core/pm/state'
+import { TextSelection } from '@tiptap/core/pm/state'
+import { canJoin } from '@tiptap/core/pm/transform'
 
 import { findParentNode } from '../helpers/findParentNode.js'
 import { getNodeType } from '../helpers/getNodeType.js'

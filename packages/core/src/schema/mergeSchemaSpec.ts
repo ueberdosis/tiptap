@@ -1,4 +1,4 @@
-import type { MarkSpec, NodeSpec, Schema, SchemaSpec } from '@tiptap/pm/model'
+import type { MarkSpec, NodeSpec, Schema, SchemaSpec } from '@tiptap/core/pm/model'
 
 import type { getSchemaSpecByResolvedExtensions } from '../helpers/getSchemaSpecByResolvedExtensions.js'
 import { markSchemaFields, nodeSchemaFields } from './schemaSpecFields.js'

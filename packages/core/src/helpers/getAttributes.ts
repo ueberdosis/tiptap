@@ -1,5 +1,5 @@
-import type { MarkType, NodeType } from '@tiptap/pm/model'
-import type { EditorState } from '@tiptap/pm/state'
+import type { MarkType, NodeType } from '@tiptap/core/pm/model'
+import type { EditorState } from '@tiptap/core/pm/state'
 
 import { getMarkAttributes } from './getMarkAttributes.js'
 import { getNodeAttributes } from './getNodeAttributes.js'

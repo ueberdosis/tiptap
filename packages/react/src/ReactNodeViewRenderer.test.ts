@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react'
 import { Editor, Node } from '@tiptap/core'
 import type { NodeViewRendererProps } from '@tiptap/core'
-import type { NodeView as ProseMirrorNodeView } from '@tiptap/pm/view'
+import type { NodeView as ProseMirrorNodeView } from '@tiptap/core/pm/view'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'

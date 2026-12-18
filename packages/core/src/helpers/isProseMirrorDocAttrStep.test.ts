@@ -1,5 +1,5 @@
-import { DocAttrStep, ReplaceStep } from '@tiptap/pm/transform'
-import { Slice } from '@tiptap/pm/model'
+import { DocAttrStep, ReplaceStep } from '@tiptap/core/pm/transform'
+import { Slice } from '@tiptap/core/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { isProseMirrorDocAttrStep } from './isProseMirrorDocAttrStep.js'

@@ -1,6 +1,6 @@
 import { isTextSelection } from '@tiptap/core'
-import type { ResolvedPos } from '@tiptap/pm/model'
-import type { Selection } from '@tiptap/pm/state'
+import type { ResolvedPos } from '@tiptap/core/pm/model'
+import type { Selection } from '@tiptap/core/pm/state'
 
 function isSameAncestor($from: ResolvedPos, $to: ResolvedPos, depth: number): boolean {
   return $from.node(depth) === $to.node(depth) && $from.before(depth) === $to.before(depth)

@@ -1,8 +1,8 @@
 import type { Editor } from '@tiptap/core'
 import { isAtStartOfNode, isNodeActive } from '@tiptap/core'
-import { joinTextblockBackward } from '@tiptap/pm/commands'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { TextSelection } from '@tiptap/pm/state'
+import { joinTextblockBackward } from '@tiptap/core/pm/commands'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import { TextSelection } from '@tiptap/core/pm/state'
 
 import { hasListBefore } from './hasListBefore.js'
 

@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core'
-import type { Node as ProsemirrorNode } from '@tiptap/pm/model'
+import type { Node as ProsemirrorNode } from '@tiptap/core/pm/model'
 
 export interface PlaceholderOptions {
   /**

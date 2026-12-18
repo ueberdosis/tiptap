@@ -1,5 +1,5 @@
-import { ReplaceAroundStep, ReplaceStep } from '@tiptap/pm/transform'
-import { Slice } from '@tiptap/pm/model'
+import { ReplaceAroundStep, ReplaceStep } from '@tiptap/core/pm/transform'
+import { Slice } from '@tiptap/core/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { isProseMirrorReplaceStep } from './isProseMirrorReplaceStep.js'

@@ -1,8 +1,8 @@
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { NodeSelection } from '@tiptap/pm/state'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import { NodeSelection } from '@tiptap/core/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from './Editor.js'

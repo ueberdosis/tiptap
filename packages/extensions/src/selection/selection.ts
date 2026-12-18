@@ -1,7 +1,7 @@
 import { Extension, isNodeSelection, type Editor } from '@tiptap/core'
-import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state'
-import type { EditorView } from '@tiptap/pm/view'
-import { Decoration, DecorationSet } from '@tiptap/pm/view'
+import { Plugin, PluginKey, type EditorState } from '@tiptap/core/pm/state'
+import type { EditorView } from '@tiptap/core/pm/view'
+import { Decoration, DecorationSet } from '@tiptap/core/pm/view'
 
 export type SelectionOptions = {
   /**

@@ -1,5 +1,5 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/core/pm/view'
 
 import { applyColumnStyles } from './utilities/applyColumnStyles.js'
 import type { ColumnMinWidths } from './utilities/columnMinWidths.js'

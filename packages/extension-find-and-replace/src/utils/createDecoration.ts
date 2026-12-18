@@ -1,4 +1,4 @@
-import { Decoration } from '@tiptap/pm/view'
+import { Decoration } from '@tiptap/core/pm/view'
 
 import { currentResultClass, resultClass } from '../constants/constants.js'
 import type { SearchResult } from '../search/search.js'

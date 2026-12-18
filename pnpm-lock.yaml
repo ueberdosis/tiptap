@@ -451,9 +451,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       '@tiptap/y-tiptap':
         specifier: workspace:^
         version: link:../y-tiptap
@@ -462,13 +459,47 @@ importers:
         version: 13.6.23
 
   packages/core:
-    devDependencies:
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
+    dependencies:
+      prosemirror-changeset:
+        specifier: ^2.4.4
+        version: 2.4.4
+      prosemirror-commands:
+        specifier: ^1.7.2
+        version: 1.7.2
+      prosemirror-dropcursor:
+        specifier: ^1.8.4
+        version: 1.8.4
+      prosemirror-gapcursor:
+        specifier: ^1.4.1
+        version: 1.4.1
+      prosemirror-history:
+        specifier: ^1.5.1
+        version: 1.5.1
+      prosemirror-inputrules:
+        specifier: ^1.5.1
+        version: 1.5.1
+      prosemirror-keymap:
+        specifier: ^1.2.3
+        version: 1.2.3
       prosemirror-model:
         specifier: ^1.25.12
         version: 1.25.12
+      prosemirror-schema-list:
+        specifier: ^1.5.1
+        version: 1.5.1
+      prosemirror-state:
+        specifier: ^1.4.4
+        version: 1.4.4
+      prosemirror-tables:
+        specifier: ^1.8.5
+        version: 1.8.5
+      prosemirror-transform:
+        specifier: ^1.12.2
+        version: 1.12.2
+      prosemirror-view:
+        specifier: ^1.42.6
+        version: 1.42.6
+    devDependencies:
       vite-plus:
         specifier: 'catalog:'
         version: 1.5.1(@types/node@22.20.1)(@vitest/ui@5.1.0)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.6.1)(playwright@1.62.1)(sass-embedded@1.100.0)(sass@1.100.0)(svelte@5.57.2)(terser@5.50.0)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -484,9 +515,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-bold:
     devDependencies:
@@ -503,9 +531,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-bullet-list:
     devDependencies:
@@ -524,9 +549,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-code-block-lowlight:
     dependencies:
@@ -540,9 +562,6 @@ importers:
       '@tiptap/extension-code-block':
         specifier: workspace:^
         version: link:../extension-code-block
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       lowlight:
         specifier: ^3.3.0
         version: 3.3.0
@@ -556,9 +575,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       '@tiptap/y-tiptap':
         specifier: workspace:^
         version: link:../y-tiptap
@@ -586,9 +602,6 @@ importers:
       '@tiptap/extension-text':
         specifier: workspace:^
         version: link:../extension-text
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       '@tiptap/y-tiptap':
         specifier: workspace:^
         version: link:../y-tiptap
@@ -610,9 +623,6 @@ importers:
       '@tiptap/extension-text-style':
         specifier: workspace:^
         version: link:../extension-text-style
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-document:
     devDependencies:
@@ -635,9 +645,6 @@ importers:
       '@tiptap/extension-node-range':
         specifier: workspace:^
         version: link:../extension-node-range
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       '@tiptap/y-tiptap':
         specifier: workspace:^
         version: link:../y-tiptap
@@ -647,12 +654,12 @@ importers:
 
   packages/extension-drag-handle-react:
     devDependencies:
+      '@tiptap/core':
+        specifier: workspace:^
+        version: link:../core
       '@tiptap/extension-drag-handle':
         specifier: workspace:^
         version: link:../extension-drag-handle
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       '@tiptap/react':
         specifier: workspace:^
         version: link:../react
@@ -671,12 +678,12 @@ importers:
 
   packages/extension-drag-handle-vue:
     devDependencies:
+      '@tiptap/core':
+        specifier: workspace:^
+        version: link:../core
       '@tiptap/extension-drag-handle':
         specifier: workspace:^
         version: link:../extension-drag-handle
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       '@tiptap/vue':
         specifier: workspace:^
         version: link:../vue
@@ -699,9 +706,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       '@tiptap/suggestion':
         specifier: workspace:^
         version: link:../suggestion
@@ -723,9 +727,6 @@ importers:
       '@tiptap/extension-text-style':
         specifier: workspace:^
         version: link:../extension-text-style
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-find-and-replace:
     dependencies:
@@ -736,9 +737,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-floating-menu:
     devDependencies:
@@ -748,9 +746,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-font-family:
     devDependencies:
@@ -781,9 +776,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-image:
     devDependencies:
@@ -799,9 +791,6 @@ importers:
       '@tiptap/extension-text-style':
         specifier: workspace:^
         version: link:../extension-text-style
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-italic:
     devDependencies:
@@ -818,9 +807,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       vite-plus:
         specifier: 'catalog:'
         version: 1.5.1(@types/node@22.20.1)(@vitest/ui@5.1.0)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.6.1)(playwright@1.62.1)(sass-embedded@1.100.0)(sass@1.100.0)(svelte@5.57.2)(terser@5.50.0)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -830,9 +816,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-mathematics:
     dependencies:
@@ -843,9 +826,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       '@types/katex':
         specifier: ^0.16.7 || ^0.17.0
         version: 0.16.8
@@ -855,9 +835,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       '@tiptap/suggestion':
         specifier: workspace:^
         version: link:../suggestion
@@ -867,9 +844,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-ordered-list:
     devDependencies:
@@ -888,9 +862,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-strike:
     devDependencies:
@@ -903,18 +874,12 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-superscript:
     devDependencies:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-table:
     devDependencies:
@@ -924,9 +889,6 @@ importers:
       '@tiptap/extension-collaboration':
         specifier: workspace:^
         version: link:../extension-collaboration
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       yjs:
         specifier: ^13.6.23
         version: 13.6.23
@@ -940,9 +902,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       vite-plus:
         specifier: 'catalog:'
         version: 1.5.1(@types/node@22.20.1)(@vitest/ui@5.1.0)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.6.1)(playwright@1.62.1)(sass-embedded@1.100.0)(sass@1.100.0)(svelte@5.57.2)(terser@5.50.0)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -992,9 +951,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/extension-youtube:
     devDependencies:
@@ -1007,9 +963,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       vite-plus:
         specifier: 'catalog:'
         version: 1.5.1(@types/node@22.20.1)(@vitest/ui@5.1.0)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.6.1)(playwright@1.62.1)(sass-embedded@1.100.0)(sass@1.100.0)(svelte@5.57.2)(terser@5.50.0)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -1019,9 +972,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.1
@@ -1038,51 +988,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
-
-  packages/pm:
-    dependencies:
-      prosemirror-changeset:
-        specifier: ^2.4.4
-        version: 2.4.4
-      prosemirror-commands:
-        specifier: ^1.7.2
-        version: 1.7.2
-      prosemirror-dropcursor:
-        specifier: ^1.8.4
-        version: 1.8.4
-      prosemirror-gapcursor:
-        specifier: ^1.4.1
-        version: 1.4.1
-      prosemirror-history:
-        specifier: ^1.5.1
-        version: 1.5.1
-      prosemirror-inputrules:
-        specifier: ^1.5.1
-        version: 1.5.1
-      prosemirror-keymap:
-        specifier: ^1.2.3
-        version: 1.2.3
-      prosemirror-model:
-        specifier: ^1.25.12
-        version: 1.25.12
-      prosemirror-schema-list:
-        specifier: ^1.5.1
-        version: 1.5.1
-      prosemirror-state:
-        specifier: ^1.4.4
-        version: 1.4.4
-      prosemirror-tables:
-        specifier: ^1.8.5
-        version: 1.8.5
-      prosemirror-transform:
-        specifier: ^1.12.2
-        version: 1.12.2
-      prosemirror-view:
-        specifier: ^1.42.6
-        version: 1.42.6
 
   packages/react:
     dependencies:
@@ -1102,9 +1007,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       '@types/react':
         specifier: ^19.0.0
         version: 19.2.18
@@ -1187,18 +1089,12 @@ importers:
       '@tiptap/extensions':
         specifier: workspace:*
         version: link:../extensions
-      '@tiptap/pm':
-        specifier: workspace:*
-        version: link:../pm
 
   packages/static-renderer:
     devDependencies:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       '@types/react':
         specifier: ^19.0.0
         version: 19.2.18
@@ -1223,9 +1119,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
 
   packages/vue:
     dependencies:
@@ -1236,9 +1129,6 @@ importers:
       '@tiptap/core':
         specifier: workspace:^
         version: link:../core
-      '@tiptap/pm':
-        specifier: workspace:^
-        version: link:../pm
       vite-plus:
         specifier: 'catalog:'
         version: 1.5.1(@types/node@22.20.1)(@vitest/ui@5.1.0)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.6.1)(playwright@1.62.1)(sass-embedded@1.100.0)(sass@1.100.0)(svelte@5.57.2)(terser@5.50.0)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)

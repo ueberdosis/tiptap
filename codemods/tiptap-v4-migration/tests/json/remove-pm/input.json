@@ -1,0 +1,18 @@
+{
+  "name": "example-app",
+  "dependencies": {
+    "@tiptap/core": "^3.30.3",
+    "@tiptap/pm": "^3.30.3",
+    "@tiptap/vue-3": "^3.30.3"
+  },
+  "devDependencies": {
+    "@tiptap/pm": "^3.30.3"
+  },
+  "peerDependencies": {
+    "@tiptap/core": "^3.30.3",
+    "@tiptap/pm": "^3.30.3"
+  },
+  "optionalDependencies": {
+    "@tiptap/pm": "^3.30.3"
+  }
+}

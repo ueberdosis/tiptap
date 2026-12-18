@@ -1,5 +1,5 @@
 import { canInsertNode, isNodeSelection, mergeAttributes, Node, nodeInputRule } from '@tiptap/core'
-import { NodeSelection, TextSelection } from '@tiptap/pm/state'
+import { NodeSelection, TextSelection } from '@tiptap/core/pm/state'
 
 export interface HorizontalRuleOptions {
   /**

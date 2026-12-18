@@ -1,7 +1,7 @@
 import type { CommandProps } from '@tiptap/core'
-import type { Command, Selection } from '@tiptap/pm/state'
-import { EditorState } from '@tiptap/pm/state'
-import { fixTablesKey } from '@tiptap/pm/tables'
+import type { Command, Selection } from '@tiptap/core/pm/state'
+import { EditorState } from '@tiptap/core/pm/state'
+import { fixTablesKey } from '@tiptap/core/pm/tables'
 
 /**
  * Runs a prosemirror-tables command on a state made from the transaction's current

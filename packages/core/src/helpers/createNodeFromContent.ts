@@ -1,5 +1,5 @@
-import type { Node as PMNode, ParseOptions } from '@tiptap/pm/model'
-import { DOMParser, Fragment, Schema } from '@tiptap/pm/model'
+import type { Node as PMNode, ParseOptions } from '@tiptap/core/pm/model'
+import { DOMParser, Fragment, Schema } from '@tiptap/core/pm/model'
 
 import type { Content } from '../types.js'
 import { elementFromString } from '../utilities/elementFromString.js'

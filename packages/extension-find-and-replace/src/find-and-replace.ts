@@ -1,7 +1,7 @@
 import type { Command, Editor } from '@tiptap/core'
 import { Extension } from '@tiptap/core'
-import type { EditorState, Transaction } from '@tiptap/pm/state'
-import { TextSelection } from '@tiptap/pm/state'
+import type { EditorState, Transaction } from '@tiptap/core/pm/state'
+import { TextSelection } from '@tiptap/core/pm/state'
 
 import {
   clearDebouncedSearchState,

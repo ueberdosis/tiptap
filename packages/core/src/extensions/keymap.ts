@@ -1,5 +1,5 @@
-import type { EditorState } from '@tiptap/pm/state'
-import { Plugin, PluginKey, Selection } from '@tiptap/pm/state'
+import type { EditorState } from '@tiptap/core/pm/state'
+import { Plugin, PluginKey, Selection } from '@tiptap/core/pm/state'
 
 import { CommandManager } from '../CommandManager.js'
 import { Extension } from '../Extension.js'

@@ -12,11 +12,10 @@ import {
   size,
 } from '@floating-ui/dom'
 import type { Editor } from '@tiptap/core'
-import { isTextSelection, posToDOMRect } from '@tiptap/core'
-import type { EditorState, PluginView, Transaction } from '@tiptap/pm/state'
-import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state'
-import { CellSelection } from '@tiptap/pm/tables'
-import type { EditorView } from '@tiptap/pm/view'
+import { isProseMirrorCellSelection, isTextSelection, posToDOMRect } from '@tiptap/core'
+import type { EditorState, PluginView, Transaction } from '@tiptap/core/pm/state'
+import { NodeSelection, Plugin, PluginKey } from '@tiptap/core/pm/state'
+import type { EditorView } from '@tiptap/core/pm/view'
 
 function combineDOMRects(rect1: DOMRect, rect2: DOMRect): DOMRect {
   const top = Math.min(rect1.top, rect2.top)
@@ -340,7 +339,7 @@ export class BubbleMenuView implements PluginView {
     }
 
     // this is a special case for cell selections
-    if (selection instanceof CellSelection) {
+    if (isProseMirrorCellSelection(selection)) {
       const { $anchorCell, $headCell } = selection
 
       const from = $anchorCell ? $anchorCell.pos : $headCell!.pos

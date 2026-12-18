@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
-import { type EditorState, Plugin } from '@tiptap/pm/state'
-import { DecorationSet } from '@tiptap/pm/view'
+import { type EditorState, Plugin } from '@tiptap/core/pm/state'
+import { DecorationSet } from '@tiptap/core/pm/view'
 
 import { DEFAULT_DATA_ATTRIBUTE, PLUGIN_KEY } from '../constants.js'
 import { placeholderSettingsPluginKey } from '../placeholderSettingsPluginKey.js'

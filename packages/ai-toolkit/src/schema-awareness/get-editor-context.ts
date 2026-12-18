@@ -1,5 +1,5 @@
 import { type Editor, getExtensionField, Mark } from '@tiptap/core'
-import type { Schema } from '@tiptap/pm/model'
+import type { Schema } from '@tiptap/core/pm/model'
 import { z } from 'zod'
 
 import type { EditorContext } from './types/editor-context.js'

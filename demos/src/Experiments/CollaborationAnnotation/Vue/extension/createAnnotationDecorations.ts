@@ -1,5 +1,5 @@
-import type { EditorState } from '@tiptap/pm/state'
-import { Decoration, DecorationSet } from '@tiptap/pm/view'
+import type { EditorState } from '@tiptap/core/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/core/pm/view'
 import type { ResolvedAnnotation } from './types/Annotation.js'
 
 export function createAnnotationDecorations(state: EditorState, annotations: ResolvedAnnotation[]) {

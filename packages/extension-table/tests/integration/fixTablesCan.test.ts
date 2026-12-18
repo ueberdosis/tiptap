@@ -3,11 +3,11 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
-import type * as Tables from '@tiptap/pm/tables'
-import { fixTables } from '@tiptap/pm/tables'
+import type * as Tables from '@tiptap/core/pm/tables'
+import { fixTables } from '@tiptap/core/pm/tables'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
-vi.mock('@tiptap/pm/tables', async importOriginal => {
+vi.mock('@tiptap/core/pm/tables', async importOriginal => {
   const original = await importOriginal<typeof Tables>()
 
   return { ...original, fixTables: vi.fn(original.fixTables) }

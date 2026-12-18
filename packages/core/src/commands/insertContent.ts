@@ -1,4 +1,4 @@
-import type { Fragment, Node as PMNode, ParseOptions } from '@tiptap/pm/model'
+import type { Fragment, Node as PMNode, ParseOptions } from '@tiptap/core/pm/model'
 
 import type { Content, RawCommands } from '../types.js'
 

@@ -1,6 +1,6 @@
 import { mergeAttributes, Node } from '@tiptap/core'
-import { Plugin } from '@tiptap/pm/state'
-import { Decoration, DecorationSet } from '@tiptap/pm/view'
+import { Plugin } from '@tiptap/core/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/core/pm/view'
 import { ReactNodeViewRenderer } from '@tiptap/react'
 
 import Component from './Component.jsx'

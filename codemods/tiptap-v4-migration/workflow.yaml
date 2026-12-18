@@ -12,7 +12,7 @@ params:
 
 nodes:
   - id: migrate-package-specifiers
-    name: Migrate Vue package specifiers
+    name: Migrate v4 package specifiers
     type: automatic
     steps:
       - name: Migrate JavaScript imports

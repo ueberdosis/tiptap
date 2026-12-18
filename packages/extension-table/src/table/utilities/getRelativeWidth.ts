@@ -1,4 +1,4 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 
 /**
  * The table's width in percent of its container, or `null` for a table as wide as its columns.

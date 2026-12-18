@@ -1,7 +1,7 @@
 import { Editor, Extension } from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'
 import { UniqueID } from '@tiptap/extension-unique-id'
-import { Plugin, TextSelection } from '@tiptap/pm/state'
+import { Plugin, TextSelection } from '@tiptap/core/pm/state'
 import StarterKit from '@tiptap/starter-kit'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import * as Y from 'yjs'

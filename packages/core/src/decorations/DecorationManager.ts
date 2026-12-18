@@ -1,8 +1,8 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { EditorState, Transaction } from '@tiptap/pm/state'
-import { Plugin } from '@tiptap/pm/state'
-import type { EditorView } from '@tiptap/pm/view'
-import { DecorationSet } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { EditorState, Transaction } from '@tiptap/core/pm/state'
+import { Plugin } from '@tiptap/core/pm/state'
+import type { EditorView } from '@tiptap/core/pm/view'
+import { DecorationSet } from '@tiptap/core/pm/view'
 
 import type { Editor } from '../Editor.js'
 import type { Range } from '../types.js'

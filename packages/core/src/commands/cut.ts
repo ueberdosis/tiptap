@@ -1,4 +1,4 @@
-import { TextSelection } from '@tiptap/pm/state'
+import { TextSelection } from '@tiptap/core/pm/state'
 
 import type { RawCommands } from '../types.js'
 

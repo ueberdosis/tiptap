@@ -1,4 +1,4 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 
 import { splitStyleDeclarations } from '../../utils/splitStyleDeclarations.js'
 import { joinStyles } from './joinStyles.js'

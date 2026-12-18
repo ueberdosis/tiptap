@@ -1,5 +1,5 @@
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import { DecorationSet } from '@tiptap/pm/view'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
+import { DecorationSet } from '@tiptap/core/pm/view'
 import type { Transaction } from 'yjs'
 import type { AnnotationPluginOptions } from './types/Annotation.js'
 import { createAnnotationDecorations } from './createAnnotationDecorations.js'

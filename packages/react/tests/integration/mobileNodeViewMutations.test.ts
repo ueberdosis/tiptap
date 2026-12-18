@@ -4,7 +4,7 @@ import Document from '@tiptap/extension-document'
 import HardBreak from '@tiptap/extension-hard-break'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { Plugin } from '@tiptap/pm/state'
+import { Plugin } from '@tiptap/core/pm/state'
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 

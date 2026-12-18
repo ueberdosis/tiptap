@@ -1,4 +1,4 @@
-import type { EditorView } from '@tiptap/pm/view'
+import type { EditorView } from '@tiptap/core/pm/view'
 
 import type { TableColumnMeasurement } from './columnWidthsToFit.js'
 import { findTableElement } from './findTableElement.js'

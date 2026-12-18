@@ -3,7 +3,7 @@ import { Editor, Mark } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { TextSelection } from '@tiptap/pm/state'
+import { TextSelection } from '@tiptap/core/pm/state'
 import React from 'react'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 

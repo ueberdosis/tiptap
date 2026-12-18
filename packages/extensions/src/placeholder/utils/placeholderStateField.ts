@@ -1,9 +1,9 @@
 import type { Editor } from '@tiptap/core'
 import { getChangedRanges } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { EditorState, StateField, Transaction } from '@tiptap/pm/state'
-import type { Selection } from '@tiptap/pm/state'
-import { DecorationSet } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { EditorState, StateField, Transaction } from '@tiptap/core/pm/state'
+import type { Selection } from '@tiptap/core/pm/state'
+import { DecorationSet } from '@tiptap/core/pm/view'
 
 import { placeholderSettingsPluginKey } from '../placeholderSettingsPluginKey.js'
 import type { PlaceholderOptions } from '../types.js'

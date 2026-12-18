@@ -1,4 +1,4 @@
-import type { Selection } from '@tiptap/pm/state'
+import type { Selection } from '@tiptap/core/pm/state'
 
 import { isTextSelection } from './isTextSelection.js'
 

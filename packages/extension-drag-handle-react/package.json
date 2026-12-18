@@ -42,8 +42,8 @@
     "build": "vp pack"
   },
   "devDependencies": {
+    "@tiptap/core": "workspace:^",
     "@tiptap/extension-drag-handle": "workspace:^",
-    "@tiptap/pm": "workspace:^",
     "@tiptap/react": "workspace:^",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
@@ -51,8 +51,8 @@
     "react-dom": "^19.0.0"
   },
   "peerDependencies": {
+    "@tiptap/core": "workspace:*",
     "@tiptap/extension-drag-handle": "workspace:*",
-    "@tiptap/pm": "workspace:*",
     "@tiptap/react": "workspace:*",
     "@types/react": "^16.8 || ^17 || ^18 || ^19",
     "react": "^16.8 || ^17 || ^18 || ^19",

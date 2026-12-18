@@ -4,7 +4,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
-import { GapCursor } from '@tiptap/pm/gapcursor'
+import { GapCursor } from '@tiptap/core/pm/gapcursor'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const content =

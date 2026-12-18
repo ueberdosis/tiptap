@@ -1,4 +1,4 @@
-import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import type { Node as ProseMirrorNode } from '@tiptap/core/pm/model'
 
 import { appendContentNode } from './appendContentNode.js'
 import { appendNestedList } from './appendNestedList.js'

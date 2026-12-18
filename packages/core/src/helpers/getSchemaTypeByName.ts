@@ -1,4 +1,4 @@
-import type { MarkType, NodeType, Schema } from '@tiptap/pm/model'
+import type { MarkType, NodeType, Schema } from '@tiptap/core/pm/model'
 
 /**
  * Tries to get a node or mark type by its name.

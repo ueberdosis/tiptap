@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
 import { isProseMirrorNodeSelection } from '@tiptap/core'
-import { NodeSelection, TextSelection } from '@tiptap/pm/state'
+import { NodeSelection, TextSelection } from '@tiptap/core/pm/state'
 
 export function moveSelectedBlock(editor: Editor) {
   const { state } = editor

@@ -1,7 +1,7 @@
 import type { Extensions, JSONContent } from '@tiptap/core'
 import { findChildren, getSchema } from '@tiptap/core'
-import { Node as PMNode } from '@tiptap/pm/model'
-import { EditorState } from '@tiptap/pm/state'
+import { Node as PMNode } from '@tiptap/core/pm/model'
+import { EditorState } from '@tiptap/core/pm/state'
 
 import type { UniqueID } from './unique-id.js'
 

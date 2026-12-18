@@ -1,5 +1,5 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { DecorationSet } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import { DecorationSet } from '@tiptap/core/pm/view'
 
 import type { SearchResult } from '../search/search.js'
 

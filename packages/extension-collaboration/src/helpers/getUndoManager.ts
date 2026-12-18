@@ -1,4 +1,4 @@
-import type { EditorState } from '@tiptap/pm/state'
+import type { EditorState } from '@tiptap/core/pm/state'
 import { yUndoPluginKey } from '@tiptap/y-tiptap'
 import type { RestorableUndoManager } from '../types/RestorableUndoManager.js'
 

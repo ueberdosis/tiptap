@@ -1,4 +1,4 @@
-import type { ContentMatch, Node as PMNode, NodeType } from '@tiptap/pm/model'
+import type { ContentMatch, Node as PMNode, NodeType } from '@tiptap/core/pm/model'
 
 /**
  * Whether the schema of `parent` accepts children of these types, in this order. Checks a

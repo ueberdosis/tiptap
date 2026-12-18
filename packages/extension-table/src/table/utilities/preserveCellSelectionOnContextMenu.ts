@@ -1,6 +1,6 @@
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import type { CellSelection } from '@tiptap/pm/tables'
-import type { EditorView } from '@tiptap/pm/view'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
+import type { CellSelection } from '@tiptap/core/pm/tables'
+import type { EditorView } from '@tiptap/core/pm/view'
 
 import { isCellSelection } from './isCellSelection.js'
 

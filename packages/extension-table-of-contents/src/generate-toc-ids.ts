@@ -1,7 +1,7 @@
 import type { Extensions, JSONContent } from '@tiptap/core'
 import { getSchema } from '@tiptap/core'
-import { Node as PMNode } from '@tiptap/pm/model'
-import { EditorState } from '@tiptap/pm/state'
+import { Node as PMNode } from '@tiptap/core/pm/model'
+import { EditorState } from '@tiptap/core/pm/state'
 import { v4 as uuidv4 } from 'uuid'
 
 import type { TableOfContents } from './tableOfContents.js'

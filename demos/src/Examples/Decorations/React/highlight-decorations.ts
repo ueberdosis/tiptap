@@ -1,6 +1,6 @@
 import { Decoration, Extension } from '@tiptap/core'
 import type { Editor } from '@tiptap/core'
-import type { EditorState } from '@tiptap/pm/state'
+import type { EditorState } from '@tiptap/core/pm/state'
 
 export interface HighlightDecorationsOptions {
   /** The term to highlight. Change at runtime via `editor.storage.highlightDecorations.term`. */

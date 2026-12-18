@@ -1,5 +1,5 @@
-import type { ResolvedPos, Schema } from '@tiptap/pm/model'
-import { TextSelection } from '@tiptap/pm/state'
+import type { ResolvedPos, Schema } from '@tiptap/core/pm/model'
+import { TextSelection } from '@tiptap/core/pm/state'
 
 import type { RawCommands } from '../types.js'
 

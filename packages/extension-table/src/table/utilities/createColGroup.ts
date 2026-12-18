@@ -1,4 +1,4 @@
-import type { DOMOutputSpec, Node as PMNode } from '@tiptap/pm/model'
+import type { DOMOutputSpec, Node as PMNode } from '@tiptap/core/pm/model'
 
 import type { ColumnMinWidths } from './columnMinWidths.js'
 import { toColumnMinWidths } from './columnMinWidths.js'

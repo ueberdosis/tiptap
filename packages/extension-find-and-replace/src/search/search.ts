@@ -1,4 +1,4 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 
 import { groupContinuedTextblocks } from './group-continued-textblocks.js'
 import { createSearchRegex } from './regex.js'

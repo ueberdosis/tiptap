@@ -1,4 +1,4 @@
-import type { Node as ProseMirrorNode, NodeType } from '@tiptap/pm/model'
+import type { Node as ProseMirrorNode, NodeType } from '@tiptap/core/pm/model'
 
 export interface ListConversionContext {
   listType: NodeType

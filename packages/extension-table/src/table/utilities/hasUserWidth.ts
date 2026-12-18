@@ -1,4 +1,4 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 
 // A `width` declaration, but not `min-width` or `max-width`.
 const WIDTH_DECLARATION = /(^|;)\s*width\s*:/i

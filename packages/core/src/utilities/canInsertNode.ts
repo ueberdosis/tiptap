@@ -1,5 +1,5 @@
-import type { NodeType } from '@tiptap/pm/model'
-import { type EditorState, NodeSelection } from '@tiptap/pm/state'
+import type { NodeType } from '@tiptap/core/pm/model'
+import { type EditorState, NodeSelection } from '@tiptap/core/pm/state'
 
 export function canInsertNode(state: EditorState, nodeType: NodeType): boolean {
   const { selection } = state

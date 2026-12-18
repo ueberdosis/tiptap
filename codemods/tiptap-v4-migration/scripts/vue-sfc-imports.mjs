@@ -2,10 +2,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const packageSpecifiers = new Map([
-  ['@tiptap/vue-3', '@tiptap/vue'],
-  ['@tiptap/extension-drag-handle-vue-3', '@tiptap/extension-drag-handle-vue'],
-])
+import { importRenames as packageSpecifiers } from './package-specifiers.mjs'
 
 const scriptPattern = /<script\b[^>]*>([\s\S]*?)<\/script>/gi
 const skippedDirectories = new Set(['.git', 'build', 'dist', 'node_modules'])

@@ -3,8 +3,8 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
-import type { Node } from '@tiptap/pm/model'
-import { DOMParser } from '@tiptap/pm/model'
+import type { Node } from '@tiptap/core/pm/model'
+import { DOMParser } from '@tiptap/core/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
 describe('column widths read from <colgroup>', () => {

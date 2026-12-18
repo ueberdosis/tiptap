@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Schema } from '@tiptap/pm/model'
-import { EditorState } from '@tiptap/pm/state'
-import { EditorView } from '@tiptap/pm/view'
+import { Schema } from '@tiptap/core/pm/model'
+import { EditorState } from '@tiptap/core/pm/state'
+import { EditorView } from '@tiptap/core/pm/view'
 import { ySyncPlugin, ySyncPluginKey } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 

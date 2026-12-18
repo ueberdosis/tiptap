@@ -1,4 +1,4 @@
-import type { Decoration } from '@tiptap/pm/view'
+import type { Decoration } from '@tiptap/core/pm/view'
 
 /**
  * Extracts the widget key from a decoration spec.

@@ -1,7 +1,7 @@
 import { Extension } from '@tiptap/core'
-import type { Node as ProsemirrorNode } from '@tiptap/pm/model'
-import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
-import { Decoration, DecorationSet } from '@tiptap/pm/view'
+import type { Node as ProsemirrorNode } from '@tiptap/core/pm/model'
+import { Plugin, PluginKey, TextSelection } from '@tiptap/core/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/core/pm/view'
 
 import type { Result as Issue } from './LinterPlugin.js'
 import type LinterPlugin from './LinterPlugin.js'

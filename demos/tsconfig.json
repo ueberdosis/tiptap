@@ -6,7 +6,7 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "paths": {
-      "@tiptap/pm/*": ["../packages/pm/*/index.ts"],
+      "@tiptap/core/pm/*": ["../packages/core/src/pm/*/index.ts"],
       "@tiptap/static-renderer/pm/*": ["../packages/static-renderer/src/pm/*"],
       "@tiptap/static-renderer/json/*": ["../packages/static-renderer/src/json/*"],
       "@tiptap/*": ["../packages/*/src/index.ts"]

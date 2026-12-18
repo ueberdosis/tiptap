@@ -1,5 +1,5 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { EditorState } from '@tiptap/pm/state'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { EditorState } from '@tiptap/core/pm/state'
 
 export type BranchingNestedListAtCursor = {
   listItemDepth: number

@@ -1,5 +1,5 @@
 // The wrapper is rendered and parsed here together, so both sides agree on its marker.
-import type { DOMOutputSpec } from '@tiptap/pm/model'
+import type { DOMOutputSpec } from '@tiptap/core/pm/model'
 
 import { CELL_PADDING_VALUES } from '../cell/cellPaddingProperties.js'
 import {

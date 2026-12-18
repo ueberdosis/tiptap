@@ -1,5 +1,5 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Decoration, DecorationSource, NodeView } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { Decoration, DecorationSource, NodeView } from '@tiptap/core/pm/view'
 
 import type { Editor } from '../Editor.js'
 

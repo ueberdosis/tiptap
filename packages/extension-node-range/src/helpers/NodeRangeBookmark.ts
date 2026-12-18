@@ -1,5 +1,5 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Mappable } from '@tiptap/pm/transform'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { Mappable } from '@tiptap/core/pm/transform'
 
 import { NodeRangeSelection } from './NodeRangeSelection.js'
 

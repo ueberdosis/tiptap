@@ -1,4 +1,4 @@
-import { PluginKey } from '@tiptap/pm/state'
+import { PluginKey } from '@tiptap/core/pm/state'
 import { DecorationManagerState } from './types.js'
 
 export const DECORATION_MANAGER_PLUGIN_KEY_NAME = '__tiptap_decorations__'

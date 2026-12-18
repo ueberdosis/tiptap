@@ -1,4 +1,4 @@
-import type { MarkType } from '@tiptap/pm/model'
+import type { MarkType } from '@tiptap/core/pm/model'
 
 import { getMarkType } from '../helpers/getMarkType.js'
 import { isMarkActive } from '../helpers/isMarkActive.js'

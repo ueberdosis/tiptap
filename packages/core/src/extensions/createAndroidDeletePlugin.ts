@@ -1,5 +1,5 @@
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import type { EditorView } from '@tiptap/pm/view'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
+import type { EditorView } from '@tiptap/core/pm/view'
 
 import { isAndroid } from '../utilities/isAndroid.js'
 

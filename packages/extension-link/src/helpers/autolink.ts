@@ -5,10 +5,10 @@ import {
   getChangedRanges,
   getMarksBetween,
 } from '@tiptap/core'
-import { isHistoryTransaction } from '@tiptap/pm/history'
-import type { MarkType } from '@tiptap/pm/model'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import { ReplaceStep } from '@tiptap/pm/transform'
+import { isHistoryTransaction } from '@tiptap/core/pm/history'
+import type { MarkType } from '@tiptap/core/pm/model'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
+import { ReplaceStep } from '@tiptap/core/pm/transform'
 import type { MultiToken } from 'linkifyjs'
 import { tokenize } from 'linkifyjs'
 

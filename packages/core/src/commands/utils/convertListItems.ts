@@ -1,4 +1,4 @@
-import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import type { Node as ProseMirrorNode } from '@tiptap/core/pm/model'
 
 import { convertListItem } from './convertListItem.js'
 import type { ListConversionContext } from './listConversionTypes.js'

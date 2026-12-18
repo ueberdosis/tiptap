@@ -1,5 +1,5 @@
-import type { SelectionRange } from '@tiptap/pm/state'
-import { Decoration, DecorationSet } from '@tiptap/pm/view'
+import type { SelectionRange } from '@tiptap/core/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/core/pm/view'
 
 export function getNodeRangeDecorations(ranges: SelectionRange[]): DecorationSet {
   if (!ranges.length) {

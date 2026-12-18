@@ -1,5 +1,5 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Transform } from '@tiptap/pm/transform'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { Transform } from '@tiptap/core/pm/transform'
 
 import type { FindAndReplaceMeta, FindAndReplacePluginState } from '../plugin/plugin-state.js'
 

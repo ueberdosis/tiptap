@@ -10,8 +10,8 @@ import {
   nodeInputRule,
   PasteRule,
 } from '@tiptap/core'
-import type { Transaction } from '@tiptap/pm/state'
-import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
+import type { Transaction } from '@tiptap/core/pm/state'
+import { Plugin, PluginKey, TextSelection } from '@tiptap/core/pm/state'
 import type { SuggestionOptions } from '@tiptap/suggestion'
 import { Suggestion } from '@tiptap/suggestion'
 import emojiRegex from 'emoji-regex'

@@ -1,5 +1,5 @@
-import { PluginKey } from '@tiptap/pm/state'
-import type { DecorationSet } from '@tiptap/pm/view'
+import { PluginKey } from '@tiptap/core/pm/state'
+import type { DecorationSet } from '@tiptap/core/pm/view'
 
 /** The default data attribute label */
 export const DEFAULT_DATA_ATTRIBUTE = 'placeholder'

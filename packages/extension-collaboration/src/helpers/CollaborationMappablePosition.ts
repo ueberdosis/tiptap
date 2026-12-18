@@ -3,7 +3,7 @@ import {
   getUpdatedPosition as coreGetUpdatedPosition,
   MappablePosition,
 } from '@tiptap/core'
-import type { EditorState, Transaction } from '@tiptap/pm/state'
+import type { EditorState, Transaction } from '@tiptap/core/pm/state'
 
 import { isChangeOrigin } from './isChangeOrigin.js'
 import {

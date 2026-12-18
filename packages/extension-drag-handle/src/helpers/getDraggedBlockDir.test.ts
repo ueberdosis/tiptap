@@ -1,4 +1,4 @@
-import type { EditorView } from '@tiptap/pm/view'
+import type { EditorView } from '@tiptap/core/pm/view'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { getDraggedBlockDir, getDraggedBlockElement } from './getDraggedBlockDir.js'

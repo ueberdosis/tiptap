@@ -1,4 +1,4 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 
 import { cellPaddingStyle } from '../../cell/cellPadding.js'
 import { TABLE_BORDER_PROPERTIES } from '../../cell/cellBorderProperties.js'

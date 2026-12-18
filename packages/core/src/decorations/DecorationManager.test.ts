@@ -9,8 +9,8 @@ import {
   Extension,
   liveWidgetKeys,
 } from '@tiptap/core'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import type { EditorState } from '@tiptap/pm/state'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
+import type { EditorState } from '@tiptap/core/pm/state'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import * as mergeModule from './helpers/mergeDecorationSets.js'

@@ -1,6 +1,6 @@
 import { isNodeRangeSelection, NodeRangeSelection } from '@tiptap/extension-node-range'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Selection } from '@tiptap/pm/state'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { Selection } from '@tiptap/core/pm/state'
 import type { RelativePosition } from '@tiptap/y-tiptap'
 import type { ActiveDragRange } from '../types/activeDragRange.js'
 

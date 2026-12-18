@@ -1,4 +1,4 @@
-import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import type { Node as ProseMirrorNode } from '@tiptap/core/pm/model'
 
 export const canJoinItemsAt = (doc: ProseMirrorNode, pos: number) => {
   const $pos = doc.resolve(pos)

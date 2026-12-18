@@ -12,8 +12,8 @@ import { TextStyleKit } from '@tiptap/extension-text-style'
 import { Underline } from '@tiptap/extension-underline'
 import { generateUniqueIds, UniqueID } from '@tiptap/extension-unique-id'
 import Youtube from '@tiptap/extension-youtube'
-import type { DOMOutputSpec } from '@tiptap/pm/model'
-import { Mark, Node as PMNode } from '@tiptap/pm/model'
+import type { DOMOutputSpec } from '@tiptap/core/pm/model'
+import { Mark, Node as PMNode } from '@tiptap/core/pm/model'
 import { describe, expect, it } from 'vite-plus/test'
 
 import {

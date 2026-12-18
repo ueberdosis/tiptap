@@ -43,12 +43,10 @@
   },
   "devDependencies": {
     "@tiptap/core": "workspace:^",
-    "@tiptap/pm": "workspace:^",
     "@tiptap/suggestion": "workspace:^"
   },
   "peerDependencies": {
     "@tiptap/core": "workspace:*",
-    "@tiptap/pm": "workspace:*",
     "@tiptap/suggestion": "workspace:*"
   }
 }

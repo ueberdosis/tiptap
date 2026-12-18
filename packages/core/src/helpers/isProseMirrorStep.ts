@@ -1,4 +1,4 @@
-import { type Step } from '@tiptap/pm/transform'
+import { type Step } from '@tiptap/core/pm/transform'
 
 /**
  * Checks if a value is a ProseMirror step

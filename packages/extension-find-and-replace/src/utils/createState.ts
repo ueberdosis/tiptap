@@ -1,4 +1,4 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
 
 import type { FindAndReplaceOptions } from '../types.js'
 import type { FindAndReplacePluginState } from '../plugin/plugin-state.js'

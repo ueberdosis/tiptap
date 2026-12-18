@@ -1,6 +1,6 @@
-import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
-import { Selection } from '@tiptap/pm/state'
-import type { Mapping } from '@tiptap/pm/transform'
+import type { Node as PMNode, ResolvedPos } from '@tiptap/core/pm/model'
+import { Selection } from '@tiptap/core/pm/state'
+import type { Mapping } from '@tiptap/core/pm/transform'
 
 import { getSelectionRanges } from './getSelectionRanges.js'
 import { NodeRangeBookmark } from './NodeRangeBookmark.js'

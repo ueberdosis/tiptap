@@ -10,8 +10,8 @@ import {
   mergeAttributes,
   Node,
 } from '@tiptap/core'
-import type { DOMOutputSpec, Node as PMNode } from '@tiptap/pm/model'
-import { Selection, TextSelection } from '@tiptap/pm/state'
+import type { DOMOutputSpec, Node as PMNode } from '@tiptap/core/pm/model'
+import { Selection, TextSelection } from '@tiptap/core/pm/state'
 import {
   addColumnAfter,
   addColumnBefore,
@@ -30,8 +30,8 @@ import {
   tableEditing,
   toggleHeader,
   toggleHeaderCell,
-} from '@tiptap/pm/tables'
-import type { EditorView, NodeView } from '@tiptap/pm/view'
+} from '@tiptap/core/pm/tables'
+import type { EditorView, NodeView } from '@tiptap/core/pm/view'
 
 import { type TableCellAlign, normalizeTableCellAlign } from '../utils/parseAlign.js'
 import type { CellPaddingChange } from '../cell/cellPadding.js'

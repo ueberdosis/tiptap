@@ -1,6 +1,6 @@
-import type { EditorState } from '@tiptap/pm/state'
-import { AllSelection, Plugin, PluginKey } from '@tiptap/pm/state'
-import { DecorationSet } from '@tiptap/pm/view'
+import type { EditorState } from '@tiptap/core/pm/state'
+import { AllSelection, Plugin, PluginKey } from '@tiptap/core/pm/state'
+import { DecorationSet } from '@tiptap/core/pm/view'
 
 import type { InvisibleCharactersOptions, PluginState } from '../types.js'
 import { stateReducer } from './reducers.js'

@@ -1,5 +1,5 @@
 import { getNodeAtPosition } from '@tiptap/core'
-import type { EditorState } from '@tiptap/pm/state'
+import type { EditorState } from '@tiptap/core/pm/state'
 
 import { findListItemPos } from './findListItemPos.js'
 

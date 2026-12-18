@@ -1,6 +1,6 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Transform } from '@tiptap/pm/transform'
-import { AttrStep } from '@tiptap/pm/transform'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { Transform } from '@tiptap/core/pm/transform'
+import { AttrStep } from '@tiptap/core/pm/transform'
 
 import { findAdjacentTextblock } from './findAdjacentTextblock.js'
 import { findNearestTextblock } from './findNearestTextblock.js'

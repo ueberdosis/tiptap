@@ -1,5 +1,5 @@
-import type { NodeSelection } from '@tiptap/pm/state'
-import type { Node } from '@tiptap/pm/model'
+import type { NodeSelection } from '@tiptap/core/pm/state'
+import type { Node } from '@tiptap/core/pm/model'
 import type { SyncPluginState } from '@tiptap/y-tiptap'
 import { relativePositionToAbsolutePosition } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'

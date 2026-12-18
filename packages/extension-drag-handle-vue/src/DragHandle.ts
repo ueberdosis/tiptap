@@ -5,8 +5,8 @@ import {
   dragHandlePluginDefaultKey,
   normalizeNestedOptions,
 } from '@tiptap/extension-drag-handle'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Plugin, PluginKey } from '@tiptap/pm/state'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { Plugin, PluginKey } from '@tiptap/core/pm/state'
 import type { Editor } from '@tiptap/vue'
 import type { PropType } from 'vue'
 import {

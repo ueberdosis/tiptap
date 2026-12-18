@@ -1,6 +1,6 @@
 import { Editor, Extension } from '@tiptap/core'
 import type { FocusPosition } from '@tiptap/core'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
 import StarterKit from '@tiptap/starter-kit'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 

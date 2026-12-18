@@ -2,7 +2,7 @@ import { Editor } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { PluginKey } from '@tiptap/pm/state'
+import { PluginKey } from '@tiptap/core/pm/state'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
 import { BubbleMenuView } from './bubble-menu-plugin.js'

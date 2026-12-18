@@ -1,5 +1,5 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
-import type { Transaction } from '@tiptap/pm/state'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import type { Transaction } from '@tiptap/core/pm/state'
 
 import { getChangedRanges } from '../../helpers/getChangedRanges.js'
 import type { Range } from '../../types.js'

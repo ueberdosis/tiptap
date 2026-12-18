@@ -7,9 +7,9 @@ import {
   mergeAttributes,
   Node,
 } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
-import { Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state'
-import type { ViewMutationRecord } from '@tiptap/pm/view'
+import type { Node as PMNode } from '@tiptap/core/pm/model'
+import { Plugin, PluginKey, Selection, TextSelection } from '@tiptap/core/pm/state'
+import type { ViewMutationRecord } from '@tiptap/core/pm/view'
 
 import { findClosestVisibleNode } from './helpers/findClosestVisibleNode.js'
 import { isNodeVisible } from './helpers/isNodeVisible.js'

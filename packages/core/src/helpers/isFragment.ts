@@ -1,4 +1,4 @@
-import type { Fragment, Node as PMNode } from '@tiptap/pm/model'
+import type { Fragment, Node as PMNode } from '@tiptap/core/pm/model'
 
 /**
  * Checks whether a node or fragment is a fragment. Looks for a missing `type` field,

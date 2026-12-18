@@ -1,4 +1,4 @@
-import type { Node as PMNode, Fragment, ResolvedPos } from '@tiptap/pm/model'
+import type { Node as PMNode, Fragment, ResolvedPos } from '@tiptap/core/pm/model'
 
 import { createNodeFromContent } from '../helpers/createNodeFromContent.js'
 import { defaultBlockAt } from '../helpers/defaultBlockAt.js'

@@ -18,8 +18,8 @@ import {
   resolveExtensions,
   splitExtensions,
 } from '@tiptap/core'
-import type { DOMOutputSpec, Mark } from '@tiptap/pm/model'
-import { Node as PMNode, Schema } from '@tiptap/pm/model'
+import type { DOMOutputSpec, Mark } from '@tiptap/core/pm/model'
+import { Node as PMNode, Schema } from '@tiptap/core/pm/model'
 
 import { getHTMLAttributes } from '../helpers.js'
 import type { MarkProps, NodeProps, TiptapStaticRendererOptions } from '../json/renderer.js'

@@ -1,4 +1,4 @@
-import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
+import type { Node as PMNode, ResolvedPos } from '@tiptap/core/pm/model'
 
 /**
  * Returns the block-level sibling immediately before the cursor's textblock

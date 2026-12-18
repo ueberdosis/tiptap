@@ -5,8 +5,8 @@ import {
   mergeAttributes,
   Node,
 } from '@tiptap/core'
-import { Selection } from '@tiptap/pm/state'
-import type { ViewMutationRecord } from '@tiptap/pm/view'
+import { Selection } from '@tiptap/core/pm/state'
+import type { ViewMutationRecord } from '@tiptap/core/pm/view'
 
 export interface DetailsContentOptions {
   /**

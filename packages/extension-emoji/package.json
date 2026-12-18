@@ -49,7 +49,6 @@
   },
   "devDependencies": {
     "@tiptap/core": "workspace:^",
-    "@tiptap/pm": "workspace:^",
     "@tiptap/suggestion": "workspace:^",
     "emoji-datasource": "^16.0.0",
     "json5": "^2.2.3",
@@ -57,7 +56,6 @@
   },
   "peerDependencies": {
     "@tiptap/core": "workspace:*",
-    "@tiptap/pm": "workspace:*",
     "@tiptap/suggestion": "workspace:*"
   }
 }

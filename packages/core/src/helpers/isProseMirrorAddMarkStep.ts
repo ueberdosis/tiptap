@@ -1,4 +1,4 @@
-import { type AddMarkStep } from '@tiptap/pm/transform'
+import { type AddMarkStep } from '@tiptap/core/pm/transform'
 import { isProseMirrorStep } from './isProseMirrorStep.js'
 
 /**

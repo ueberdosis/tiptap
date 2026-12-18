@@ -1,4 +1,4 @@
-import { createParagraphNear as originalCreateParagraphNear } from '@tiptap/pm/commands'
+import { createParagraphNear as originalCreateParagraphNear } from '@tiptap/core/pm/commands'
 
 import type { RawCommands } from '../types.js'
 

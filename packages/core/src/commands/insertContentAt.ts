@@ -1,5 +1,5 @@
-import type { Node as PMNode, ParseOptions } from '@tiptap/pm/model'
-import { Fragment } from '@tiptap/pm/model'
+import type { Node as PMNode, ParseOptions } from '@tiptap/core/pm/model'
+import { Fragment } from '@tiptap/core/pm/model'
 
 import { createNodeFromContent } from '../helpers/createNodeFromContent.js'
 import { isFragment } from '../helpers/isFragment.js'

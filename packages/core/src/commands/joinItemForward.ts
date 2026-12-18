@@ -1,4 +1,4 @@
-import { joinPoint } from '@tiptap/pm/transform'
+import { joinPoint } from '@tiptap/core/pm/transform'
 
 import type { RawCommands } from '../types.js'
 import { canJoinItemsAt } from './canJoinItemsAt.js'

@@ -1,4 +1,4 @@
-import { Node as PMNode } from '@tiptap/pm/model'
+import { Node as PMNode } from '@tiptap/core/pm/model'
 
 import type { Extensions, JSONContent } from '../types.js'
 import { getHTMLFromFragment } from './getHTMLFromFragment.js'

@@ -1,8 +1,8 @@
 /* oslint-disableno-empty-object-type */
-import type { MarkType, Node as PMNode, NodeType, Schema } from '@tiptap/pm/model'
-import type { Plugin, PluginKey, Transaction } from '@tiptap/pm/state'
-import { EditorState } from '@tiptap/pm/state'
-import { type DirectEditorProps, EditorView } from '@tiptap/pm/view'
+import type { MarkType, Node as PMNode, NodeType, Schema } from '@tiptap/core/pm/model'
+import type { Plugin, PluginKey, Transaction } from '@tiptap/core/pm/state'
+import { EditorState } from '@tiptap/core/pm/state'
+import { type DirectEditorProps, EditorView } from '@tiptap/core/pm/view'
 
 import { CommandManager } from './CommandManager.js'
 import { isInDecorationApplyScope } from './decorations/decorationApplyScope.js'

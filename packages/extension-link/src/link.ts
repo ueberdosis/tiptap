@@ -1,6 +1,6 @@
 import type { PasteRuleMatch } from '@tiptap/core'
 import { Mark, markPasteRule, mergeAttributes } from '@tiptap/core'
-import type { Plugin } from '@tiptap/pm/state'
+import type { Plugin } from '@tiptap/core/pm/state'
 import { find, registerCustomProtocol, reset } from 'linkifyjs'
 
 import { autolink } from './helpers/autolink.js'

@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import { getPreviousBlockSibling, isNodeActive } from '@tiptap/core'
-import { Fragment } from '@tiptap/pm/model'
-import { TextSelection } from '@tiptap/pm/state'
+import { Fragment } from '@tiptap/core/pm/model'
+import { TextSelection } from '@tiptap/core/pm/state'
 
 export const handleTab = (editor: Editor, name: string, parentListTypes: string[]) => {
   const { state } = editor

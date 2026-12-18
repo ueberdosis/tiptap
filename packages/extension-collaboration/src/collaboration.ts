@@ -1,6 +1,6 @@
 import { Extension } from '@tiptap/core'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import type { EditorView } from '@tiptap/pm/view'
+import { Plugin, PluginKey } from '@tiptap/core/pm/state'
+import type { EditorView } from '@tiptap/core/pm/view'
 import { redo, undo, ySyncPlugin, yUndoPlugin } from '@tiptap/y-tiptap'
 import type { SyncPluginOptions, UndoPluginOptions } from '@tiptap/y-tiptap'
 import type { Doc, XmlFragment } from 'yjs'

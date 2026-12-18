@@ -1,4 +1,4 @@
-import { Transform } from '@tiptap/pm/transform'
+import { Transform } from '@tiptap/core/pm/transform'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { createContinuedDoc, paragraph } from '../../tests/utils/createContinuedDoc.js'
