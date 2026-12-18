@@ -3,7 +3,7 @@ import './styles.scss'
 import { Image } from '@tiptap/extension-image'
 import Link from '@tiptap/extension-link'
 import { Color, TextStyle } from '@tiptap/extension-text-style'
-import { EditorProvider, useCurrentEditor } from '@tiptap/react'
+import { EditorContent, EditorView, useEditor, useEditorContext } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import React, { useCallback } from 'react'
 
@@ -22,7 +22,7 @@ Lets see if multiple new lines are inserted correctly
 And more lines`
 
 const MenuBar = () => {
-  const { editor } = useCurrentEditor()
+  const { editor } = useEditorContext()
 
   const insertImage = useCallback(() => {
     const url = prompt('Enter an image URL')
@@ -70,11 +70,15 @@ const extensions = [Image, Color, TextStyle, Link, StarterKit]
 const content = ''
 
 export default () => {
+  const editor = useEditor({
+    extensions,
+    content,
+  })
+
   return (
-    <EditorProvider
-      slotBefore={<MenuBar />}
-      extensions={extensions}
-      content={content}
-    ></EditorProvider>
+    <EditorView editor={editor}>
+      <MenuBar />
+      <EditorContent />
+    </EditorView>
   )
 }

@@ -1,6 +1,6 @@
 import './styles.scss'
 
-import { EditorContent, Extension, useEditor, useEditorState } from '@tiptap/react'
+import { EditorView, EditorContent, Extension, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import React from 'react'
 
@@ -90,7 +90,9 @@ export default () => {
         </div>
       </div>
 
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

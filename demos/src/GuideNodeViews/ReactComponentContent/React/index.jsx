@@ -1,6 +1,6 @@
 import './styles.scss'
 
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import React, { useState } from 'react'
 
@@ -30,7 +30,11 @@ export default () => {
           </button>
         </div>
       </div>
-      {mounted && <EditorContent editor={editor} />}
+      {mounted && (
+        <EditorView editor={editor}>
+          <EditorContent />
+        </EditorView>
+      )}
     </>
   )
 }

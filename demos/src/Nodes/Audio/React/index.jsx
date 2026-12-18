@@ -1,7 +1,7 @@
 import './styles.scss'
 
 import Audio from '@tiptap/extension-audio'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import React from 'react'
 
@@ -185,7 +185,9 @@ export default () => {
         </div>
       </div>
 
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

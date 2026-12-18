@@ -3,7 +3,7 @@ import Bold from '@tiptap/extension-bold'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor, useEditorState } from '@tiptap/react'
 
 import { CustomNode } from './CustomNode.js'
 
@@ -90,7 +90,9 @@ export default function SchemaSpecDemo() {
           </button>
         </div>
       </div>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
       <div className="output-group">
         <pre data-testid="json-output">{JSON.stringify(state?.json, null, 2)}</pre>
       </div>

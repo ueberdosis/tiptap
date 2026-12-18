@@ -6,7 +6,7 @@ import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 import { CellSelection, isInTable, selectedRect } from '@tiptap/pm/tables'
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { EditorContent, EditorView, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
 
 // The index of the cursor's row and column, or null outside a table.
@@ -79,7 +79,9 @@ const MenuBar = ({ editor }) => {
           </button>
         </div>
       </div>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
       <div className="output-group">{editorState.selection}</div>
     </>
   )

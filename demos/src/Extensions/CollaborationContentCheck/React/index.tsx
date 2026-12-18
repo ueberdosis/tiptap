@@ -4,7 +4,7 @@ import Heading from '@tiptap/extension-heading'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import type { Editor } from '@tiptap/react'
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { useState } from 'react'
 import * as Y from 'yjs'
 
@@ -60,10 +60,14 @@ export default () => {
       </div>
 
       <h2>Writer</h2>
-      <EditorContent editor={writer} />
+      <EditorView editor={writer}>
+        <EditorContent />
+      </EditorView>
 
       <h2>Reader with enableContentCheck</h2>
-      <EditorContent editor={reader} />
+      <EditorView editor={reader}>
+        <EditorContent />
+      </EditorView>
 
       <ReaderStatus reader={reader} contentError={contentError} />
     </>

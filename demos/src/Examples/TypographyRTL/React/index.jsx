@@ -4,7 +4,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import Typography from '@tiptap/extension-typography'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import React from 'react'
 
 export default () => {
@@ -43,12 +43,16 @@ export default () => {
     <div>
       <h3>Automatic RTL Detection (textDirection: 'rtl')</h3>
       <div className="editor-auto">
-        <EditorContent editor={editorAuto} />
+        <EditorView editor={editorAuto}>
+          <EditorContent />
+        </EditorView>
       </div>
 
       <h3>Explicit RTL Configuration</h3>
       <div className="editor-explicit">
-        <EditorContent editor={editorExplicit} />
+        <EditorView editor={editorExplicit}>
+          <EditorContent />
+        </EditorView>
       </div>
     </div>
   )

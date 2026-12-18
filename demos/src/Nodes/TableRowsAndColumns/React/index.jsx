@@ -6,7 +6,7 @@ import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 import { isInTable, selectedRect } from '@tiptap/pm/tables'
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { EditorContent, EditorView, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
 
 // can() returns true for deleteRow() and deleteColumn() even when the selection covers every
@@ -143,7 +143,9 @@ export default () => {
   return (
     <>
       <MenuBar editor={editor} />
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

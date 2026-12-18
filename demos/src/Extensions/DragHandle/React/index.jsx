@@ -3,9 +3,30 @@ import './styles.scss'
 import DragHandle from '@tiptap/extension-drag-handle-react'
 import Image from '@tiptap/extension-image'
 import { TableKit } from '@tiptap/extension-table'
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import {
+  EditorContent,
+  EditorView,
+  useEditor,
+  useEditorEffect,
+  useEditorState,
+} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+
+function RtlSync({ rtl }) {
+  useEditorEffect(
+    editor => {
+      if (rtl) {
+        editor.view.dom.setAttribute('dir', 'rtl')
+      } else {
+        editor.view.dom.removeAttribute('dir')
+      }
+    },
+    [rtl],
+  )
+
+  return null
+}
 
 const NESTED_CONFIG_LTR = { edgeDetection: { threshold: -16, edges: ['left'] } }
 const NESTED_CONFIG_RTL = { edgeDetection: { threshold: -16, edges: ['right'] } }
@@ -134,18 +155,6 @@ export default () => {
 
   const computePositionConfig = { placement: rtl ? 'right-start' : 'left-start' }
 
-  useEffect(() => {
-    if (!editor) {
-      return
-    }
-
-    if (rtl) {
-      editor.view.dom.setAttribute('dir', 'rtl')
-    } else {
-      editor.view.dom.removeAttribute('dir')
-    }
-  }, [editor, rtl])
-
   return (
     <>
       <div className="control-group">
@@ -161,14 +170,17 @@ export default () => {
           </button>
         </div>
       </div>
-      <DragHandle
-        editor={editor}
-        nested={nestedConfig}
-        computePositionConfig={computePositionConfig}
-      >
-        <div className="custom-drag-handle" />
-      </DragHandle>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <RtlSync rtl={rtl} />
+        <DragHandle
+          editor={editor}
+          nested={nestedConfig}
+          computePositionConfig={computePositionConfig}
+        >
+          <div className="custom-drag-handle" />
+        </DragHandle>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

@@ -9,7 +9,7 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { MappablePosition } from '@tiptap/react'
-import { EditorContent, Extension, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, Extension, useEditor } from '@tiptap/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { WebrtcProvider } from 'y-webrtc'
 import * as Y from 'yjs'
@@ -437,7 +437,9 @@ export default () => {
         </div>
       </div>
 
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
 
       {performanceLog.length > 0 && (
         <div className="performance-log">

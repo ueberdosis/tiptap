@@ -4,7 +4,7 @@ import Document from '@tiptap/extension-document'
 import { BulletList, ListItem } from '@tiptap/extension-list'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import * as Y from 'yjs'
 
 const document = new Y.Doc()
@@ -59,7 +59,9 @@ export default function InputRuleUndo() {
           </button>
         </div>
       </div>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

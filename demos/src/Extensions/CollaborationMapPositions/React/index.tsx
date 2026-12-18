@@ -8,7 +8,13 @@ import { Placeholder } from '@tiptap/extensions'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
-import { type MappablePosition, EditorContent, Extension, useEditor } from '@tiptap/react'
+import {
+  EditorView,
+  type MappablePosition,
+  EditorContent,
+  Extension,
+  useEditor,
+} from '@tiptap/react'
 import { WebrtcProvider } from 'y-webrtc'
 import * as Y from 'yjs'
 
@@ -134,7 +140,9 @@ export default () => {
           Insert decoration
         </button>
       </div>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

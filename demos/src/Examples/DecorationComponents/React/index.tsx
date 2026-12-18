@@ -4,7 +4,7 @@ import { Extension } from '@tiptap/core'
 import type { Decoration } from '@tiptap/core'
 import UniqueID from '@tiptap/extension-unique-id'
 import StarterKit from '@tiptap/starter-kit'
-import { EditorContent, ReactWidgetRenderer, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, ReactWidgetRenderer, useEditor } from '@tiptap/react'
 
 import { Counter } from './Counter.js'
 
@@ -59,5 +59,9 @@ export default () => {
     return null
   }
 
-  return <EditorContent editor={editor} />
+  return (
+    <EditorView editor={editor}>
+      <EditorContent />
+    </EditorView>
+  )
 }

@@ -4,7 +4,7 @@ import Document from '@tiptap/extension-document'
 import FindAndReplace from '@tiptap/extension-find-and-replace'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 
 import { useFindAndReplace } from './hooks/useFindAndReplace'
 
@@ -130,7 +130,9 @@ export default () => {
           </span>
         </div>
       </div>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

@@ -6,7 +6,7 @@ import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { Gapcursor } from '@tiptap/extensions'
 import { isInTable, selectedRect } from '@tiptap/pm/tables'
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { EditorContent, EditorView, useEditor, useEditorState } from '@tiptap/react'
 import React from 'react'
 
 // The index of the cursor's row and column, and the table's size, or null outside a table.
@@ -183,7 +183,9 @@ export default () => {
   return (
     <>
       <MenuBar editor={editor} />
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

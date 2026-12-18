@@ -13,6 +13,7 @@ import { Twitch } from '@tiptap/extension-twitch'
 import { Youtube } from '@tiptap/extension-youtube'
 import { Markdown } from '@tiptap/markdown'
 import {
+  EditorView,
   EditorContent,
   NodeViewContent,
   NodeViewWrapper,
@@ -238,7 +239,13 @@ export default () => {
         <div className="editor-panel">
           <div className="panel-label">Tiptap Editor</div>
           <div className="editor-container">
-            {editor ? <EditorContent editor={editor} /> : <div>Loading editor…</div>}
+            {editor ? (
+              <EditorView editor={editor}>
+                <EditorContent />
+              </EditorView>
+            ) : (
+              <div>Loading editor…</div>
+            )}
           </div>
         </div>
       </div>

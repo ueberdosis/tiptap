@@ -5,7 +5,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import Typography from '@tiptap/extension-typography'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import React from 'react'
 
 import { ColorHighlighter } from './ColorHighlighter.ts'
@@ -32,5 +32,9 @@ export default () => {
     `,
   })
 
-  return <EditorContent editor={editor} />
+  return (
+    <EditorView editor={editor}>
+      <EditorContent />
+    </EditorView>
+  )
 }

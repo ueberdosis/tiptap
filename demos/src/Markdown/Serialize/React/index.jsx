@@ -3,7 +3,7 @@ import './styles.scss'
 import Image from '@tiptap/extension-image'
 import { TableKit } from '@tiptap/extension-table'
 import { Markdown } from '@tiptap/markdown'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { useState } from 'react'
 
@@ -27,7 +27,9 @@ export default () => {
   return (
     <>
       <div className="grid">
-        <EditorContent className="editor-wrapper" editor={editor} />
+        <EditorView editor={editor}>
+          <EditorContent className="editor-wrapper" />
+        </EditorView>
         <div className="preview">
           <pre>{serializedContent}</pre>
         </div>

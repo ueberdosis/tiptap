@@ -3,7 +3,13 @@ import './styles.scss'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { EditorContent, Node as NodeExtension, ResizableNodeview, useEditor } from '@tiptap/react'
+import {
+  EditorView,
+  EditorContent,
+  Node as NodeExtension,
+  ResizableNodeview,
+  useEditor,
+} from '@tiptap/react'
 
 const ResizableNode = NodeExtension.create({
   name: 'resizableNode',
@@ -105,7 +111,9 @@ export default () => {
 
   return (
     <>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

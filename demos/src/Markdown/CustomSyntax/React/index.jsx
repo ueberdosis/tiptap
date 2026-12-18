@@ -4,6 +4,7 @@ import Image from '@tiptap/extension-image'
 import { TableKit } from '@tiptap/extension-table'
 import { Markdown } from '@tiptap/markdown'
 import {
+  EditorView,
   createAtomBlockMarkdownSpec,
   createBlockMarkdownSpec,
   createInlineMarkdownSpec,
@@ -190,7 +191,9 @@ export default () => {
   return (
     <>
       <div className="grid">
-        <EditorContent className="editor-wrapper" editor={editor} />
+        <EditorView editor={editor}>
+          <EditorContent className="editor-wrapper" />
+        </EditorView>
         <div className="preview">
           <pre>{serializedContent}</pre>
         </div>

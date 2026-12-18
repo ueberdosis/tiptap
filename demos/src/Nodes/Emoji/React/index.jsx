@@ -1,7 +1,7 @@
 import './styles.scss'
 
 import Emoji, { gitHubEmojis } from '@tiptap/extension-emoji'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import React from 'react'
 
@@ -55,7 +55,9 @@ export default () => {
           <button onClick={() => editor.chain().focus().setEmoji('zap').run()}>Insert ⚡</button>
         </div>
       </div>
-      <EditorContent editor={editor} />
+      <EditorView editor={editor}>
+        <EditorContent />
+      </EditorView>
     </>
   )
 }

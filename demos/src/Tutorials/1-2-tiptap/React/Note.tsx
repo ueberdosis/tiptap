@@ -1,4 +1,4 @@
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import { StarterKit } from '@tiptap/starter-kit'
 import React, { useState } from 'react'
 
@@ -22,6 +22,8 @@ export default ({ note }: { note: TNote }) => {
 
   return (
     // @ts-ignore
-    <EditorContent editor={editor} />
+    <EditorView editor={editor}>
+      <EditorContent />
+    </EditorView>
   )
 }

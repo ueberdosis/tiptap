@@ -6,7 +6,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { Placeholder } from '@tiptap/extensions'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorView, EditorContent, useEditor } from '@tiptap/react'
 import React from 'react'
 import { WebrtcProvider } from 'y-webrtc'
 import * as Y from 'yjs'
@@ -37,7 +37,11 @@ function Component() {
     ],
   })
 
-  return <EditorContent editor={editor} />
+  return (
+    <EditorView editor={editor}>
+      <EditorContent />
+    </EditorView>
+  )
 }
 
 function App() {
