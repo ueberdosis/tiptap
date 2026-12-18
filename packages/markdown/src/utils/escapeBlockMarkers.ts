@@ -2,11 +2,26 @@ const LEADING_MARKER = /^( {0,3})(#{1,6}|[-+*]|\d{1,9}[.)]|>)(?=[ \t]|$)/
 const THEMATIC_BREAK = /^( {0,3})(?:-[ \t]*){3,}$/
 const SETEXT_UNDERLINE = /^( {0,3})(?:-+|=+)[ \t]*$/
 
-/**
- * Escape a markdown block marker at the start of a line so the text stays text.
- * A line can start in the middle of a node, after a hard break for example.
- */
-export function escapeBlockMarkers(text: string, afterBreak = false): string {
+export function escapeBlockMarkers(
+  text: string,
+  position: 'start' | 'afterBreak' | 'middle' = 'start',
+): string {
+  if (!text.includes('\n')) {
+    return position === 'middle' ? text : escapeLine(text, position === 'afterBreak')
+  }
+
+  return text
+    .split('\n')
+    .map((line, index) => {
+      if (index === 0 && position === 'middle') {
+        return line
+      }
+      return escapeLine(line, index > 0 || position === 'afterBreak')
+    })
+    .join('\n')
+}
+
+function escapeLine(text: string, afterBreak: boolean): string {
   const marker = LEADING_MARKER.exec(text)
 
   if (marker) {

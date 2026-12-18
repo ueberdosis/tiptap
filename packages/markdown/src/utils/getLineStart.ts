@@ -9,29 +9,37 @@ export function getLineStart(
     return undefined
   }
 
-  // Four spaces or a tab before the marker starts indented code.
-  const text = pieces[index].node.text ?? ''
-  let indentation = 0
-  while (indentation < 4 && text[indentation] === ' ') {
-    indentation += 1
-  }
-
-  if (text[indentation] === '\t') {
-    return undefined
-  }
-
+  let indentation = leadingIndentation(pieces[index].node.text ?? '')
   for (let i = index - 1; i >= 0 && indentation < 4; i--) {
     const previous = pieces[i].node
     if (previous.type === 'hardBreak') {
       return 'afterBreak'
     }
 
-    // Mark boundaries can leave the leading spaces in separate pieces.
-    if (previous.type !== 'text' || !previous.text || !/^ {1,3}$/.test(previous.text)) {
+    const spaces = precedingIndentation(previous)
+    if (!spaces) {
       return undefined
     }
-    indentation += previous.text.length
+    indentation += spaces[2].length
+    if (spaces[1] === '\n') {
+      return indentation < 4 ? 'afterBreak' : undefined
+    }
   }
 
   return indentation < 4 ? 'start' : undefined
+}
+
+function leadingIndentation(text: string): number {
+  let indentation = 0
+  while (indentation < 4 && text[indentation] === ' ') {
+    indentation += 1
+  }
+  return text[indentation] === '\t' ? 4 : indentation
+}
+
+function precedingIndentation(node: JSONContent) {
+  if (node.type !== 'text' || !node.text) {
+    return null
+  }
+  return /(^|\n)( {0,3})$/.exec(node.text.slice(-4))
 }

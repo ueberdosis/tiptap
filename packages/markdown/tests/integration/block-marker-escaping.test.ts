@@ -128,6 +128,34 @@ describe('block markers at the start of a line', () => {
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })
 
+  it.each(['- milk', '1. milk', '===', '---', '# heading'])(
+    'preserves %s after a newline within a text node',
+    marker => {
+      const doc = paragraph(text(`Shopping:\n${marker}\n- more`))
+
+      expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+    },
+  )
+
+  it('escapes only the new lines of a piece that starts mid-line', () => {
+    const doc = paragraph({ ...text('Bold'), marks: [{ type: 'bold' }] }, text('- x\n- milk'))
+
+    expect(manager.serialize(doc)).toBe('**Bold**- x\n\\- milk')
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+  })
+
+  it('recognizes a newline at the end of a marked piece', () => {
+    const doc = paragraph({ ...text('Bold\n'), marks: [{ type: 'bold' }] }, text('- milk'))
+
+    expect(manager.serialize(doc)).toBe('**Bold**\n\\- milk')
+  })
+
+  it('leaves multiline inline code and indented code unescaped', () => {
+    const doc = paragraph({ ...text('x\n- milk'), marks: [{ type: 'code' }] }, text('\n    ---'))
+
+    expect(manager.serialize(doc)).toBe('`x\n- milk`\n    ---')
+  })
+
   it('keeps a numeric marker as text', () => {
     const doc = paragraph(text('1. January is the deadline'))
 
@@ -173,6 +201,13 @@ describe('block markers at the start of a line', () => {
       expect(pedantic.parse(pedantic.serialize(doc))).toEqual(doc)
     },
   )
+
+  it('escapes new lines in heading text that starts after a mark', () => {
+    const content = [{ ...text('Title'), marks: [{ type: 'bold' }] }, text(' text\n- milk')]
+    const doc = { type: 'doc', content: [{ type: 'heading', attrs: { level: 2 }, content }] }
+
+    expect(manager.serialize(doc)).toBe('## **Title** text\n\\- milk')
+  })
 
   it('escapes a marker after a hard break inside a heading', () => {
     const doc: JSONContent = {

@@ -1211,16 +1211,22 @@ export class MarkdownManager {
     lineStart?: 'start' | 'afterBreak',
   ): string {
     const text = node.text || ''
-    const isInsideCode =
-      (parentNode?.type != null && this.codeTypes.has(parentNode.type)) ||
-      (node.marks || []).some(m => this.codeTypes.has(typeof m === 'string' ? m : m.type))
-
-    if (isInsideCode) {
+    if (this.isInsideCode(node, parentNode)) {
       return text
     }
 
     const encoded = this.escapeMarkdownSyntax(encodeHtmlEntities(text))
-    return lineStart ? escapeBlockMarkers(encoded, lineStart === 'afterBreak') : encoded
+    if (parentNode?.type !== 'paragraph' && parentNode?.type !== 'heading') {
+      return encoded
+    }
+    return escapeBlockMarkers(encoded, lineStart ?? 'middle')
+  }
+
+  private isInsideCode(node: JSONContent, parentNode?: JSONContent): boolean {
+    return (
+      (parentNode?.type != null && this.codeTypes.has(parentNode.type)) ||
+      (node.marks || []).some(m => this.codeTypes.has(typeof m === 'string' ? m : m.type))
+    )
   }
 
   /**
