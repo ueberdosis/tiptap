@@ -1,4 +1,4 @@
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, inject, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 
 export const NodeViewContent = defineComponent({
   name: 'NodeViewContent',
@@ -10,30 +10,30 @@ export const NodeViewContent = defineComponent({
     },
   },
 
-  inject: {
-    nodeViewContentRef: { default: undefined },
-  },
+  setup(props) {
+    const nodeViewContentRef = inject<((el: HTMLElement | null) => void) | undefined>(
+      'nodeViewContentRef',
+      undefined,
+    )
+    const element = shallowRef<HTMLElement | null>(null)
 
-  mounted() {
-    const ref = (this as any).nodeViewContentRef as ((el: HTMLElement | null) => void) | undefined
-    if (ref && this.$el) {
-      ref(this.$el)
-    }
-  },
-
-  beforeUnmount() {
-    const ref = (this as any).nodeViewContentRef as ((el: HTMLElement | null) => void) | undefined
-    if (ref) {
-      ref(null)
-    }
-  },
-
-  render() {
-    return h(this.as, {
-      style: {
-        whiteSpace: 'pre-wrap',
-      },
-      'data-node-view-content': '',
+    onMounted(() => {
+      if (nodeViewContentRef && element.value) {
+        nodeViewContentRef(element.value)
+      }
     })
+
+    onBeforeUnmount(() => {
+      nodeViewContentRef?.(null)
+    })
+
+    return () =>
+      h(props.as, {
+        ref: element,
+        style: {
+          whiteSpace: 'pre-wrap',
+        },
+        'data-node-view-content': '',
+      })
   },
 })
