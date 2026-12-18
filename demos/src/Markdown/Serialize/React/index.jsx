@@ -19,6 +19,7 @@ export default () => {
       <p>Feel free to edit this document to see the live-changes.</p>
       <p><strong>Bold and <em>italic</em> </strong>can end at the same word.</p>
       <p><u>Underlined text</u> exports as inline HTML. c++ is a good language, and c++ is nice.</p>
+      <p>- a dash at the start of a paragraph stays text.</p>
     `,
     onUpdate: updateMarkdown,
     onCreate: updateMarkdown,
