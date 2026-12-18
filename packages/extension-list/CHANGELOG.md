@@ -1,5 +1,12 @@
 # Change Log
 
+## 3.35.3
+
+### Patch Changes
+
+- e17c4c0: Fixed Markdown serialization throwing on an empty ordered list item (for example `1. text\n2. `): the parsed item now gets an empty paragraph, as an empty bullet list item does
+- d9eb3e3: Make cut, focus, math, list, and text alignment commands respect earlier changes in the same command chain.
+
 ## 3.35.2
 
 No changes in this release.

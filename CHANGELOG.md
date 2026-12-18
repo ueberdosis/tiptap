@@ -1,5 +1,105 @@
 # Releases
 
+## v3.35.3
+
+### @tiptap/core
+
+#### Patch Changes
+
+- 9468280: Pressing Enter with text selected inside a code block or heading in a list item no longer throws `TransformError: Inconsistent open depths` or leaves the selection deleted without splitting.
+- 8edc4d2: `errorOnInvalidContent` now also rejects invalid nesting when the JSON content is an array of nodes.
+- d9eb3e3: Make cut, focus, math, list, and text alignment commands respect earlier changes in the same command chain.
+
+### @tiptap/extension-details
+
+#### Patch Changes
+
+- 01789f7: Preserve custom attributes when toggling a Details node with `persist: true`.
+
+### @tiptap/extension-image
+
+#### Patch Changes
+
+- 9059f18: Escape double quotes and backslashes in link and image titles when serializing to Markdown, so the link or image is not lost on the next parse.
+
+### @tiptap/extension-link
+
+#### Patch Changes
+
+- 9059f18: Escape double quotes and backslashes in link and image titles when serializing to Markdown, so the link or image is not lost on the next parse.
+
+### @tiptap/extension-list
+
+#### Patch Changes
+
+- e17c4c0: Fixed Markdown serialization throwing on an empty ordered list item (for example `1. text\n2. `): the parsed item now gets an empty paragraph, as an empty bullet list item does
+- d9eb3e3: Make cut, focus, math, list, and text alignment commands respect earlier changes in the same command chain.
+
+### @tiptap/extension-mathematics
+
+#### Patch Changes
+
+- d9eb3e3: Make cut, focus, math, list, and text alignment commands respect earlier changes in the same command chain.
+
+### @tiptap/extension-table-of-contents
+
+#### Patch Changes
+
+- d35bac7: A heading after a skipped heading level now stays under the closest earlier heading with a lower level, so `<h1>A</h1><h3>B</h3><h2>C</h2>` lists C at level 2, not next to A.
+
+### @tiptap/extension-table
+
+#### Patch Changes
+
+- d187c3f: Prevent invalid column widths in JSON from adding CSS declarations to tables. Column widths must be finite, non-negative numbers. Zero still marks a column without a set width.
+
+### @tiptap/extension-text-align
+
+#### Patch Changes
+
+- d9eb3e3: Make cut, focus, math, list, and text alignment commands respect earlier changes in the same command chain.
+
+### @tiptap/extension-unique-id
+
+#### Patch Changes
+
+- be7390a: Sync generated IDs to the shared document when collaboration content first loads.
+
+### @tiptap/markdown
+
+#### Patch Changes
+
+- 64345f3: Opening another editor no longer changes how the current editor reads Markdown. Each editor starts with the current global `marked` settings and uses its own parser by default.
+- 960e922: Preserve HTML comment-only tokens as literal text in Markdown, including comments inside headings.
+
+### @tiptap/react
+
+#### Patch Changes
+
+- e391586: Mount React node views with content faster on large documents in Chrome.
+- 82b0e3f: Mounting or removing React node views no longer copies every registered portal for each node view. Documents with thousands of React node views load and update faster.
+
+### @tiptap/static-renderer
+
+#### Patch Changes
+
+- bae243d: Normalize line breaks in image alt text when rendering Markdown. Images with no alt now render as `![](src)` instead of `![null](src)`.
+
+### @tiptap/suggestion
+
+#### Patch Changes
+
+- bfa5786: Pressing Escape during IME composition no longer dismisses the active suggestion.
+
+### @tiptap/y-tiptap
+
+#### Patch Changes
+
+- 32e22c1: Prevent viewing historical snapshots from changing or deleting live shared content.
+- 3636dd5: When blocks carry a unique attribute such as an id, a remote edit in the paragraph you are typing in no longer moves your cursor. Before, two people typing in the same paragraph at once could get their text interleaved.
+- 15a8416: Place the cursor after the Markdown marker and space when undoing automatic formatting in a collaborative editor.
+- 03af223: Keep gap cursors and table cell selections when another user edits the shared document, and restore them on undo and redo.
+
 ## v3.35.2
 
 ### @tiptap/extension-drag-handle

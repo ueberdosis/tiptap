@@ -1,5 +1,11 @@
 # @tiptap/extension-mathematics
 
+## 3.35.3
+
+### Patch Changes
+
+- d9eb3e3: Make cut, focus, math, list, and text alignment commands respect earlier changes in the same command chain.
+
 ## 3.35.2
 
 No changes in this release.

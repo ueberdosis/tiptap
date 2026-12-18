@@ -1,5 +1,11 @@
 # Change Log
 
+## 3.35.3
+
+### Patch Changes
+
+- 9059f18: Escape double quotes and backslashes in link and image titles when serializing to Markdown, so the link or image is not lost on the next parse.
+
 ## 3.35.2
 
 No changes in this release.

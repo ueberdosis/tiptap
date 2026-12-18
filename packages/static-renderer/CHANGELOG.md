@@ -1,5 +1,11 @@
 # Change Log
 
+## 3.35.3
+
+### Patch Changes
+
+- bae243d: Normalize line breaks in image alt text when rendering Markdown. Images with no alt now render as `![](src)` instead of `![null](src)`.
+
 ## 3.35.2
 
 No changes in this release.
