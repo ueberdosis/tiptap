@@ -26,6 +26,11 @@ export type CreatePlaceholderStateFieldOptions = {
   getOptions?: (state: EditorState) => PlaceholderOptions
 }
 
+export type PlaceholderState = {
+  initialized: boolean
+  decorations: DecorationSet
+}
+
 /**
  * Expands a single changed range to the top-level blocks it touches.
  * Also resolves blocks at range boundaries so split/merge edits update
@@ -156,7 +161,7 @@ function updateDecorationsInRanges({
 }
 
 /**
- * Creates the incremental `StateField<DecorationSet>` used by the slow path
+ * Creates the incremental placeholder state used by the slow path
  * (`showOnlyCurrent: false` or `includeChildren: true`).
  *
  * Decorations are mapped through each transaction and only recomputed for
@@ -164,58 +169,57 @@ function updateDecorationsInRanges({
  * @param options.editor - The editor instance.
  * @param options.options - The resolved placeholder options.
  * @param options.dataAttribute - The prepared `data-*` attribute name.
- * @returns A ProseMirror state field storing the placeholder decoration set.
+ * @returns A ProseMirror state field storing the placeholder render cache.
  */
 export function createPlaceholderStateField({
   editor,
   options,
   dataAttribute,
   getOptions = () => options,
-}: CreatePlaceholderStateFieldOptions): StateField<DecorationSet> {
+}: CreatePlaceholderStateFieldOptions): StateField<PlaceholderState> {
   return {
-    init(_config, state: EditorState) {
-      const decorations = buildPlaceholderDecorations({
-        editor,
-        options: getOptions(state),
-        dataAttribute,
-        doc: state.doc,
-        selection: state.selection,
-      })
+    init: () => ({ initialized: false, decorations: DecorationSet.empty }),
 
-      return decorations ?? DecorationSet.empty
-    },
+    apply(tr: Transaction, prev: PlaceholderState, oldState: EditorState, newState: EditorState) {
+      if (!editor.isMounted) {
+        return { initialized: false, decorations: DecorationSet.empty }
+      }
 
-    apply(tr: Transaction, prev: DecorationSet, oldState: EditorState, newState: EditorState) {
       const currentOptions = getOptions(newState)
 
-      if (tr.getMeta(placeholderSettingsPluginKey) !== undefined) {
-        return (
-          buildPlaceholderDecorations({
-            editor,
-            options: currentOptions,
-            dataAttribute,
-            doc: newState.doc,
-            selection: newState.selection,
-          }) ?? DecorationSet.empty
-        )
+      if (!prev.initialized || tr.getMeta(placeholderSettingsPluginKey) !== undefined) {
+        return {
+          initialized: true,
+          decorations:
+            buildPlaceholderDecorations({
+              editor,
+              options: currentOptions,
+              dataAttribute,
+              doc: newState.doc,
+              selection: newState.selection,
+            }) ?? DecorationSet.empty,
+        }
       }
 
       if (!tr.docChanged && !tr.selectionSet) {
         return prev
       }
 
-      const mapped = prev.map(tr.mapping, tr.doc)
+      const mapped = prev.decorations.map(tr.mapping, tr.doc)
       const ranges = collectRescanRanges(tr, oldState, newState)
 
-      return updateDecorationsInRanges({
-        decorations: mapped,
-        ranges,
-        editor,
-        options: currentOptions,
-        dataAttribute,
-        doc: newState.doc,
-        selection: newState.selection,
-      })
+      return {
+        initialized: true,
+        decorations: updateDecorationsInRanges({
+          decorations: mapped,
+          ranges,
+          editor,
+          options: currentOptions,
+          dataAttribute,
+          doc: newState.doc,
+          selection: newState.selection,
+        }),
+      }
     },
   }
 }

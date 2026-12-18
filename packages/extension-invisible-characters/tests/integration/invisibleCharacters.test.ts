@@ -5,7 +5,36 @@ import Heading from '@tiptap/extension-heading'
 import InvisibleCharacters from '@tiptap/extension-invisible-characters'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+
+it('initializes without a document and injects styles only when mounted', () => {
+  let editor: Editor
+  vi.stubGlobal('document', undefined)
+  try {
+    editor = new Editor({
+      element: null,
+      extensions: [Document, Paragraph, Text, InvisibleCharacters],
+      content: {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'hello world' }] }],
+      },
+    })
+    editor.view.dispatch(editor.state.tr.insertText(' '))
+    expect(editor.getText()).toBe(' hello world')
+  } finally {
+    vi.unstubAllGlobals()
+  }
+
+  try {
+    editor.mount(document.createElement('div'))
+    expect(editor.view.dom.querySelector('[class*="tiptap-invisible-character"]')).toBeTruthy()
+    editor.unmount()
+    editor.mount(document.createElement('div'))
+    expect(editor.view.dom.querySelector('[class*="tiptap-invisible-character"]')).toBeTruthy()
+  } finally {
+    editor.destroy()
+  }
+})
 
 describe('InvisibleCharacters', () => {
   let editor: Editor

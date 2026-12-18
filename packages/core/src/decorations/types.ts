@@ -70,6 +70,8 @@ export type DecorationSpec =
 export type DecorationMeta = { type: 'force'; name?: string }
 
 export interface DecorationManagerState {
+  /** Whether a mounted decoration request has initialized the render cache. */
+  initialized?: boolean
   decorationSetsByExtension: Record<string, DecorationSet>
   widgetKeysByExtension: Record<string, Set<string>>
   mergedDecorationSet: DecorationSet

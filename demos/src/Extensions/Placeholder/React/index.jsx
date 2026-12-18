@@ -7,7 +7,13 @@ import React from 'react'
 
 export default () => {
   const editor = useEditor({
-    extensions: [StarterKit, Placeholder.configure({ placeholder: 'Write something …' })],
+    extensions: [
+      StarterKit,
+      Placeholder.configure({
+        showOnlyCurrent: false,
+        placeholder: ({ editor }) => (editor.isEmpty ? 'Write something …' : 'Continue writing …'),
+      }),
+    ],
   })
 
   return (

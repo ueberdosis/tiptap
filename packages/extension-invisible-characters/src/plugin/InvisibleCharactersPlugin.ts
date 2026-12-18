@@ -10,12 +10,8 @@ import { getUpdatedRanges } from './utils/get-updated-ranges.js'
 
 export const InvisibleCharactersPluginKey = new PluginKey<PluginState>('invisibleCharacters')
 
-export const InvisibleCharactersPlugin = (
-  state: EditorState,
-  options: InvisibleCharactersOptions,
-) => {
+export const InvisibleCharactersPlugin = (options: InvisibleCharactersOptions) => {
   const key = InvisibleCharactersPluginKey
-  const emptyDecorationSet = DecorationSet.create(state.doc, [])
 
   const addDecorationsBetweenPositions = (
     from: number,
@@ -40,12 +36,8 @@ export const InvisibleCharactersPlugin = (
     key,
 
     state: {
-      init: () => {
+      init: (_, state) => {
         const { $from, $to } = new AllSelection(state.doc)
-
-        if (options.injectCSS && document) {
-          createStyleTag(style, options.injectNonce)
-        }
 
         return {
           visible: options.visible,
@@ -77,6 +69,14 @@ export const InvisibleCharactersPlugin = (
       },
     },
 
+    view: () => {
+      if (options.injectCSS) {
+        createStyleTag(style, options.injectNonce)
+      }
+
+      return {}
+    },
+
     props: {
       decorations(editorState) {
         const pluginState = this.getState(editorState)
@@ -84,7 +84,7 @@ export const InvisibleCharactersPlugin = (
         const visible = pluginState?.visible
         const decorations = pluginState?.decorations
 
-        return visible ? decorations : emptyDecorationSet
+        return visible ? decorations : DecorationSet.empty
       },
     },
   })
