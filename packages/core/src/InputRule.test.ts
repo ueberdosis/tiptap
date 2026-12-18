@@ -1,10 +1,13 @@
 import Code from '@tiptap/extension-code'
 import Document from '@tiptap/extension-document'
+import Heading from '@tiptap/extension-heading'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from './Editor.js'
+import { Extension } from './Extension.js'
 import { Node } from './Node.js'
 
 // minimal stand-in for a mention-like node. inline atoms expand to %leaf% (6 chars)
@@ -109,5 +112,70 @@ describe('input rules with inline atom nodes', () => {
 
     expect(handled).toBe(true)
     expect(editor.getHTML()).toContain('<code>code</code>')
+  })
+})
+
+const versionBumpKey = new PluginKey('versionBump')
+
+// appends a doc change whenever text is inserted, like version-tracking
+// extensions do. this used to make the input rule transaction go stale
+const VersionBump = Extension.create({
+  name: 'versionBump',
+
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['paragraph', 'heading'],
+        attributes: { version: { default: 0 } },
+      },
+    ]
+  },
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: versionBumpKey,
+        appendTransaction: (transactions, _oldState, newState) => {
+          if (!transactions.some(tr => tr.docChanged && !tr.getMeta(versionBumpKey))) {
+            return
+          }
+
+          const firstNode = newState.doc.firstChild
+
+          if (!firstNode || firstNode.attrs.version === undefined) {
+            return
+          }
+
+          const tr = newState.tr.setNodeMarkup(0, undefined, {
+            ...firstNode.attrs,
+            version: firstNode.attrs.version + 1,
+          })
+
+          tr.setMeta(versionBumpKey, true)
+
+          return tr
+        },
+      }),
+    ]
+  },
+})
+
+describe('input rules with appended transactions', () => {
+  let editor: Editor
+
+  afterEach(() => {
+    editor.destroy()
+  })
+
+  it('applies input rules when a plugin appends doc changes on text insertion (#8709)', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, Heading, VersionBump],
+      content: '<p>#</p>',
+    })
+
+    const handled = typeAtEndOfParagraph(editor, ' ')
+
+    expect(handled).toBe(true)
+    expect(editor.state.doc.firstChild?.type.name).toBe('heading')
   })
 })

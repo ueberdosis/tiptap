@@ -107,17 +107,16 @@ function createRuleTransaction(config: {
   const { editor, from, to, text, insertText } = config
 
   if (!insertText) {
-    return { inputTransaction: null, tr: editor.view.state.tr }
+    return { inputTransaction: null, state: editor.view.state, tr: editor.view.state.tr }
   }
 
   const inputTransaction = editor.view.state.tr.insertText(text, from, to)
-  const inputState = EditorState.create({
-    doc: inputTransaction.doc,
-    selection: inputTransaction.selection,
-    storedMarks: inputTransaction.storedMarks,
-  })
+  // Apply the typed text through the plugin pipeline without dispatching it,
+  // so the rule transaction is built on the document it will actually be
+  // dispatched to, including any appended transactions.
+  const inputState = editor.view.state.apply(inputTransaction)
 
-  return { inputTransaction, tr: inputState.tr }
+  return { inputTransaction, state: inputState, tr: inputState.tr }
 }
 
 /**
@@ -135,10 +134,14 @@ function applyRule(config: {
 }): boolean {
   const { editor, from, to, text, rule, match, plugin, insertText } = config
   const { view } = editor
-  const { inputTransaction, tr } = createRuleTransaction({ editor, from, to, text, insertText })
+  const {
+    inputTransaction,
+    state: inputState,
+    tr,
+  } = createRuleTransaction({ editor, from, to, text, insertText })
   const inputEnd = inputTransaction ? from + text.length : to
   const state = createChainableState({
-    state: view.state,
+    state: inputState,
     transaction: tr,
   })
   const range = {
@@ -166,10 +169,6 @@ function applyRule(config: {
 
   if (inputTransaction) {
     view.dispatch(inputTransaction)
-
-    if (!view.state.doc.eq(inputTransaction.doc)) {
-      return true
-    }
   }
 
   closeHistory(tr)
