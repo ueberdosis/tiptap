@@ -638,6 +638,90 @@ describe('Overlapping marks serialization', () => {
       )
     },
   )
+
+  it.each([
+    {
+      name: 'continuing italic ending with punctuation before an unmarked letter',
+      content: [
+        { type: 'text', text: 'two ', marks: [{ type: 'bold' }] },
+        { type: 'text', text: 'cards', marks: [{ type: 'bold' }, { type: 'italic' }] },
+        { type: 'text', text: ' now!', marks: [{ type: 'italic' }] },
+        { type: 'text', text: 'x' },
+      ],
+      expected: '**two *cards*** <em>now!</em>x',
+      parsed: [
+        { type: 'text', text: 'two ', marks: [{ type: 'bold' }] },
+        { type: 'text', text: 'cards', marks: [{ type: 'bold' }, { type: 'italic' }] },
+        { type: 'text', text: ' ' },
+        { type: 'text', text: 'now!', marks: [{ type: 'italic' }] },
+        { type: 'text', text: 'x' },
+      ],
+    },
+    {
+      name: 'continuing bold ending with punctuation before an unmarked letter',
+      content: [
+        { type: 'text', text: 'two ', marks: [{ type: 'italic' }] },
+        { type: 'text', text: 'cards', marks: [{ type: 'italic' }, { type: 'bold' }] },
+        { type: 'text', text: ' now!', marks: [{ type: 'bold' }] },
+        { type: 'text', text: 'x' },
+      ],
+      expected: '*two **cards*** <strong>now!</strong>x',
+      parsed: [
+        { type: 'text', text: 'two ', marks: [{ type: 'italic' }] },
+        { type: 'text', text: 'cards', marks: [{ type: 'italic' }, { type: 'bold' }] },
+        { type: 'text', text: ' ' },
+        { type: 'text', text: 'now!', marks: [{ type: 'bold' }] },
+        { type: 'text', text: 'x' },
+      ],
+    },
+    {
+      name: 'continuing italic ending with punctuation followed by whitespace stays markdown',
+      content: [
+        { type: 'text', text: 'two ', marks: [{ type: 'bold' }] },
+        { type: 'text', text: 'cards', marks: [{ type: 'bold' }, { type: 'italic' }] },
+        { type: 'text', text: ' now!', marks: [{ type: 'italic' }] },
+        { type: 'text', text: ' x' },
+      ],
+      expected: '**two *cards*** *now!* x',
+      parsed: [
+        { type: 'text', text: 'two ', marks: [{ type: 'bold' }] },
+        { type: 'text', text: 'cards', marks: [{ type: 'bold' }, { type: 'italic' }] },
+        { type: 'text', text: ' ' },
+        { type: 'text', text: 'now!', marks: [{ type: 'italic' }] },
+        { type: 'text', text: ' x' },
+      ],
+    },
+    {
+      name: 'continuing italic immediately before bold starting with punctuation',
+      content: [
+        { type: 'text', text: 'two ', marks: [{ type: 'bold' }] },
+        { type: 'text', text: 'cards', marks: [{ type: 'bold' }, { type: 'italic' }] },
+        { type: 'text', text: ' now', marks: [{ type: 'italic' }] },
+        { type: 'text', text: '!x', marks: [{ type: 'bold' }] },
+      ],
+      expected: '**two *cards*** <em>now</em>**!x**',
+      parsed: [
+        { type: 'text', text: 'two ', marks: [{ type: 'bold' }] },
+        { type: 'text', text: 'cards', marks: [{ type: 'bold' }, { type: 'italic' }] },
+        { type: 'text', text: ' ' },
+        { type: 'text', text: 'now', marks: [{ type: 'italic' }] },
+        { type: 'text', text: '!x', marks: [{ type: 'bold' }] },
+      ],
+    },
+  ])(
+    'keeps html fallback when a whitespace-separated reopened closing delimiter is ambiguous ($name)',
+    ({ content, expected, parsed }) => {
+      const manager = new MarkdownManager({
+        extensions: [Document, Paragraph, Text, Bold, Italic, Strike],
+      })
+      const result = manager.serialize({ type: 'doc', content: [{ type: 'paragraph', content }] })
+
+      expect(result).toBe(expected)
+      expect(normalizeMarks(manager.parse(result))).toEqual(
+        normalizeMarks({ type: 'doc', content: [{ type: 'paragraph', content: parsed }] }),
+      )
+    },
+  )
 })
 
 /**
