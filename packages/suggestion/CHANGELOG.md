@@ -1,5 +1,13 @@
 # Change Log
 
+## 4.0.0-next.0
+
+### Patch Changes
+
+- a17677b: Escape `allowedPrefixes` when building the suggestion prefix regex so `-`, `]`, `^`, and `\` are treated as literals.
+- 643792f: Reduce bundle size by targeting ES2022. Environments without ES2022 syntax support must transpile the packages.
+- 52b935e: Pressing Escape during IME composition no longer dismisses the active suggestion.
+
 ## 3.30.3
 
 ### Patch Changes

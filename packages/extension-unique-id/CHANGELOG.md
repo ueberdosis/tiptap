@@ -1,5 +1,13 @@
 # @tiptap/extension-unique-id
 
+## 4.0.0-next.0
+
+### Patch Changes
+
+- 643792f: Reduce bundle size by targeting ES2022. Environments without ES2022 syntax support must transpile the packages.
+- 484adbe: Keep concurrent typing with the original paragraph text after a split at the start or a paste before it in the same parent. Keep the paragraph ID when the paste leaves the original text in a paragraph in that parent.
+- 0eab31c: Sync generated IDs to the shared document when collaboration content first loads.
+
 ## 3.30.3
 
 ### Patch Changes
