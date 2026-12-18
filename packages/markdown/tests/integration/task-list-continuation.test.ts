@@ -1,7 +1,12 @@
 import { CodeBlock } from '@tiptap/extension-code-block'
 import { Document } from '@tiptap/extension-document'
+import { HardBreak } from '@tiptap/extension-hard-break'
+import { Heading } from '@tiptap/extension-heading'
+import { Link } from '@tiptap/extension-link'
 import { BulletList, ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list'
+import { BlockMath } from '@tiptap/extension-mathematics'
 import { Paragraph } from '@tiptap/extension-paragraph'
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { Text } from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -14,6 +19,14 @@ describe('Task list continuation lines', () => {
       Paragraph,
       Text,
       CodeBlock,
+      BlockMath,
+      HardBreak,
+      Heading,
+      Link,
+      Table,
+      TableCell,
+      TableHeader,
+      TableRow,
       BulletList,
       ListItem,
       OrderedList,
@@ -22,7 +35,7 @@ describe('Task list continuation lines', () => {
     ],
   })
 
-  it.each([2, 4, 6, 8])('joins a continuation indented by %i spaces into one paragraph', indent => {
+  it.each([0, 2, 4, 6, 8])('joins a continuation indented by %i spaces', indent => {
     const markdown = [
       '- [ ] Agent tab renders the composer in all states (no session',
       `${' '.repeat(indent)}empty transcript + composer).`,
@@ -53,6 +66,92 @@ describe('Task list continuation lines', () => {
         },
       ],
     })
+  })
+
+  it.each(['  ', '\\'])('keeps a hard break marked by %j inside the task', marker => {
+    const markdown = ['- [ ] First' + marker, 'second', '  - child', '- [x] Next'].join('\n')
+    const document = manager.parse(markdown)
+
+    expect(document.content).toMatchObject([
+      {
+        type: 'taskList',
+        content: [
+          {
+            content: [
+              {
+                type: 'paragraph',
+                content: [{ text: 'First' }, { type: 'hardBreak' }, { text: 'second' }],
+              },
+              { type: 'bulletList' },
+            ],
+          },
+          { attrs: { checked: true }, content: [{ content: [{ text: 'Next' }] }] },
+        ],
+      },
+    ])
+    expect(manager.parse(manager.serialize(document))).toEqual(document)
+  })
+
+  it.each(['  ', '\\'])(
+    'keeps a %j break aligned with a nested task marker in that task',
+    marker => {
+      const markdown = [
+        '- [ ] Parent',
+        '  - [x] Child' + marker,
+        '  second',
+        '  - [ ] Sibling',
+      ].join('\n')
+      const document = manager.parse(markdown)
+      const nested = document.content?.[0].content?.[0].content?.[1]
+
+      expect(nested?.content).toMatchObject([
+        {
+          attrs: { checked: true },
+          content: [{ content: [{ text: 'Child' }, { type: 'hardBreak' }, { text: 'second' }] }],
+        },
+        { attrs: { checked: false }, content: [{ content: [{ text: 'Sibling' }] }] },
+      ])
+      expect(manager.parse(manager.serialize(document))).toEqual(document)
+    },
+  )
+
+  it('keeps the parent paragraph after an escaped backslash in a child', () => {
+    const document = manager.parse('- [ ] Parent\n  - [x] Child\\\\\n  Outside')
+
+    expect(document.content?.[0].content?.[0].content?.[2]).toMatchObject({
+      type: 'paragraph',
+      content: [{ text: 'Outside' }],
+    })
+  })
+
+  it.each([
+    ['\nOutside', 'paragraph'],
+    ['# Heading', 'heading'],
+    ['$$\nx+1\n$$', 'blockMath'],
+    ['Title\n===', 'heading'],
+    ['| A | B |\n| --- | --- |\n| C | D |', 'table'],
+    ['- Bullet', 'bulletList'],
+    ['1. Ordered', 'orderedList'],
+    ['  ~~~\n  - [ ] Code  \n  ~~~\nOutside', 'paragraph'],
+  ])('leaves the following block outside the task: %s', (after, type) => {
+    const document = manager.parse('- [ ] First\nsecond\n' + after)
+
+    expect(document.content?.map(node => node.type)).toEqual(['taskList', type])
+  })
+
+  it('preserves a link definition directly after the task', () => {
+    const document = manager.parse('- [ ] First\n[label]: /url\n\n[link][label]')
+
+    expect(document.content?.at(-1)).toMatchObject({
+      type: 'paragraph',
+      content: [{ text: 'link', marks: [{ type: 'link', attrs: { href: '/url' } }] }],
+    })
+  })
+
+  it('leaves less indented text outside the task', () => {
+    const document = manager.parse('  - [ ] First\nOutside')
+
+    expect(document.content?.map(node => node.type)).toEqual(['taskList', 'paragraph'])
   })
 
   it('keeps multiple continuation lines in the current item', () => {

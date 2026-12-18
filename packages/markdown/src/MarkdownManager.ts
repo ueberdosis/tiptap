@@ -226,17 +226,19 @@ export class MarkdownManager {
           lexer.state.top = wasTopLevel
         }
       },
-      isParagraphContinuation: (line: string) => {
+      isParagraphContinuation: (line, nextLine) => {
         const probeLexer = new this.markedInstance.Lexer({
           ...this.markedInstance.defaults,
           extensions: undefined,
           tokenizer: undefined,
         })
-        // "text" simulates an open paragraph without reaching custom tokenizers.
-        const source = `text\n${line}\n`
+        // Tables and setext headings need a second line to identify the block.
+        const candidate = nextLine === undefined ? `${line}\n` : `${line}\n${nextLine}\n`
+        // Only indented lines are already inside a paragraph.
+        const source = nextLine === undefined ? `text\n${candidate}` : candidate
         const token = probeLexer.blockTokens(source)[0]
 
-        if (token?.type !== 'paragraph' || token.raw !== source) {
+        if (token?.type !== 'paragraph' || (nextLine === undefined && token.raw !== source)) {
           return false
         }
 
@@ -254,7 +256,7 @@ export class MarkdownManager {
         }
 
         return !extensions?.block?.some(tokenize =>
-          tokenize.call({ lexer: extensionLexer }, `${line}\n`, []),
+          tokenize.call({ lexer: extensionLexer }, candidate, []),
         )
       },
     }

@@ -28,6 +28,15 @@ declare module '@tiptap/core' {
   }
 }
 
+function endsWithHardBreak(line: string) {
+  let end = line.length
+  while (line[end - 1] === '\\') {
+    end -= 1
+  }
+
+  return line.endsWith('  ') || (line.length - end) % 2 === 1
+}
+
 /**
  * This extension allows you to create task lists.
  * @see https://www.tiptap.dev/api/nodes/task-list
@@ -86,10 +95,9 @@ export const TaskList = Node.create<TaskListOptions>({
       return index !== undefined ? index : -1
     },
     tokenize(src, tokens, lexer) {
-      // Helper function to recursively parse task lists
-      const parseTaskListContent = (content: string): any[] | undefined => {
-        const nestedResult = parseIndentedBlocks(
-          content,
+      const parseTasks = (source: string, canContinueUnindented: (line: string) => boolean) =>
+        parseIndentedBlocks(
+          source,
           {
             itemPattern: /^(\s*)([-+*])\s+\[([ xX])\]\s+(.*)$/,
             extractItemData: match => ({
@@ -107,11 +115,15 @@ export const TaskList = Node.create<TaskListOptions>({
               tokens: lexer.inlineTokens(data.mainContent),
               nestedTokens,
             }),
-            // Allow recursive nesting
+            canContinueUnindented,
             customNestedParser: parseTaskListContent,
           },
           lexer,
         )
+
+      function parseTaskListContent(content: string): any[] | undefined {
+        // Keep plain sibling paragraphs in the parent.
+        const nestedResult = parseTasks(content, endsWithHardBreak)
 
         if (nestedResult) {
           const taskListToken = {
@@ -135,30 +147,7 @@ export const TaskList = Node.create<TaskListOptions>({
         return lexer.blockTokens(content)
       }
 
-      const result = parseIndentedBlocks(
-        src,
-        {
-          itemPattern: /^(\s*)([-+*])\s+\[([ xX])\]\s+(.*)$/,
-          extractItemData: match => ({
-            indentLevel: match[1].length,
-            mainContent: match[4],
-            checked: match[3].toLowerCase() === 'x',
-          }),
-          createToken: (data, nestedTokens) => ({
-            type: 'taskItem',
-            raw: '',
-            mainContent: data.mainContent,
-            indentLevel: data.indentLevel,
-            checked: data.checked,
-            text: data.mainContent,
-            tokens: lexer.inlineTokens(data.mainContent),
-            nestedTokens,
-          }),
-          // Use the recursive parser for nested content
-          customNestedParser: parseTaskListContent,
-        },
-        lexer,
-      )
+      const result = parseTasks(src, () => true)
 
       if (!result) {
         return undefined
