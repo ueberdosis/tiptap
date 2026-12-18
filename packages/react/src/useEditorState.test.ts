@@ -1,13 +1,14 @@
-import { act, render } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { Editor, Mark } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { TextSelection } from '@tiptap/pm/state'
 import React from 'react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
-import { useEditorState } from './useEditorState.js'
+import { type EditorStateSnapshot, useEditorState } from './useEditorState.js'
 
 const createTestEditor = () => {
   return new Editor({
@@ -154,6 +155,76 @@ describe('useEditorState', () => {
     })
 
     expect(getByTestId('stored-marks').textContent).toBe('1')
+
+    editor.destroy()
+  })
+})
+
+describe('useEditorState when the editor changes', () => {
+  // Keep the selector stable to cover the editor dependency of the hook
+  const selectText = (ctx: EditorStateSnapshot) => ctx.editor?.getText() ?? 'no editor'
+
+  const TextIndicator = ({ editor }: { editor: Editor | null }) => {
+    const text = useEditorState({ editor, selector: selectText })
+
+    return React.createElement('div', { 'data-testid': 'text' }, text)
+  }
+
+  const createEditorWithText = (text: string) => {
+    return new Editor({ extensions: [Document, Paragraph, Text], content: `<p>${text}</p>` })
+  }
+
+  afterEach(cleanup)
+
+  it('selects from the new editor when the editor changes from null', () => {
+    const editor = createEditorWithText('First')
+    const { getByTestId, rerender } = render(React.createElement(TextIndicator, { editor: null }))
+
+    expect(getByTestId('text').textContent).toBe('no editor')
+
+    rerender(React.createElement(TextIndicator, { editor }))
+
+    expect(getByTestId('text').textContent).toBe('First')
+
+    editor.destroy()
+  })
+
+  it('selects from the new editor when one editor replaces another', () => {
+    const first = createEditorWithText('First')
+    const second = createEditorWithText('Second')
+    const { getByTestId, rerender } = render(React.createElement(TextIndicator, { editor: first }))
+
+    rerender(React.createElement(TextIndicator, { editor: second }))
+
+    expect(getByTestId('text').textContent).toBe('Second')
+
+    act(() => {
+      second.commands.insertContent('!')
+    })
+
+    expect(getByTestId('text').textContent).toBe('!Second')
+
+    first.destroy()
+    second.destroy()
+  })
+
+  it('selects null when the editor changes to null', () => {
+    const editor = createEditorWithText('First')
+    const { getByTestId, rerender } = render(React.createElement(TextIndicator, { editor }))
+
+    rerender(React.createElement(TextIndicator, { editor: null }))
+
+    expect(getByTestId('text').textContent).toBe('no editor')
+
+    editor.destroy()
+  })
+
+  it('still selects null when rendering on the server', () => {
+    const editor = createEditorWithText('First')
+
+    const html = renderToString(React.createElement(TextIndicator, { editor }))
+
+    expect(html).toContain('no editor')
 
     editor.destroy()
   })
