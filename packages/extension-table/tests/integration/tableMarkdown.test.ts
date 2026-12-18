@@ -1,6 +1,11 @@
+import { Blockquote } from '@tiptap/extension-blockquote'
+import { Bold } from '@tiptap/extension-bold'
 import { Code } from '@tiptap/extension-code'
+import CodeBlock from '@tiptap/extension-code-block'
 import Document from '@tiptap/extension-document'
 import HardBreak from '@tiptap/extension-hard-break'
+import Heading from '@tiptap/extension-heading'
+import { BulletList, ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list'
 import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
@@ -304,5 +309,307 @@ describe('table markdown — pipe escaping when serializing cells', () => {
     const serialized = manager.serialize(manager.parse(codeSpanMarkdown))
 
     expect(serialized).toContain('`a \\|\\| b`')
+  })
+})
+
+describe('table markdown — consecutive tables and surrounding blocks', () => {
+  const manager = new MarkdownManager({
+    extensions: [
+      Document,
+      Paragraph,
+      Text,
+      Heading,
+      Blockquote,
+      BulletList,
+      OrderedList,
+      ListItem,
+      TaskList,
+      TaskItem,
+      CodeBlock,
+      Bold,
+      Code,
+      HardBreak,
+      TableKit,
+    ],
+  })
+
+  it('serializes a single table without leading or trailing blank lines', () => {
+    const doc = manager.parse('| a |\n| --- |\n| b |')
+
+    expect(manager.serialize(doc)).toBe('| a   |\n| --- |\n| b   |')
+  })
+
+  it('keeps two consecutive tables stable across repeated round trips', () => {
+    const initial = '| a |\n| --- |\n| b |\n\n| c |\n| --- |\n| d |'
+    const expected = '| a   |\n| --- |\n| b   |\n\n| c   |\n| --- |\n| d   |'
+
+    let markdown = initial
+    for (let pass = 0; pass < 4; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual(['table', 'table'])
+      markdown = manager.serialize(doc)
+      expect(markdown).toBe(expected)
+    }
+
+    expect(markdown).not.toContain('&nbsp;')
+  })
+
+  it('keeps three consecutive tables stable across repeated round trips', () => {
+    let markdown = '| a |\n| --- |\n| 1 |\n\n| b |\n| --- |\n| 2 |\n\n| c |\n| --- |\n| 3 |'
+    const expected =
+      '| a   |\n| --- |\n| 1   |\n\n| b   |\n| --- |\n| 2   |\n\n| c   |\n| --- |\n| 3   |'
+
+    for (let pass = 0; pass < 4; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual(['table', 'table', 'table'])
+      markdown = manager.serialize(doc)
+      expect(markdown).toBe(expected)
+    }
+  })
+
+  it('preserves an intentional empty paragraph between two tables across round trips', () => {
+    const initial = '| a |\n| --- |\n| b |\n\n\n\n| c |\n| --- |\n| d |'
+    const expected = '| a   |\n| --- |\n| b   |\n\n\n\n| c   |\n| --- |\n| d   |'
+
+    let markdown = initial
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual(['table', 'paragraph', 'table'])
+      expect(doc.content?.[1]).toEqual({ type: 'paragraph', content: [] })
+      markdown = manager.serialize(doc)
+      expect(markdown).toBe(expected)
+    }
+  })
+
+  it('round-trips a table surrounded by paragraphs without extra blank lines', () => {
+    let markdown = 'Before\n\n| a |\n| --- |\n| b |\n\nAfter'
+    const expected = 'Before\n\n| a   |\n| --- |\n| b   |\n\nAfter'
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual([
+        'paragraph',
+        'table',
+        'paragraph',
+      ])
+      markdown = manager.serialize(doc)
+      expect(markdown).toBe(expected)
+    }
+  })
+
+  it('round-trips a table followed by a heading without extra blank lines', () => {
+    let markdown = '| a |\n| --- |\n| b |\n\n# Heading'
+    const expected = '| a   |\n| --- |\n| b   |\n\n# Heading'
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual(['table', 'heading'])
+      markdown = manager.serialize(doc)
+      expect(markdown).toBe(expected)
+    }
+  })
+
+  it('round-trips a table inside a blockquote without stray quote lines', () => {
+    let markdown = '> | a |\n> | --- |\n> | b |'
+    const expected = '> | a   |\n> | --- |\n> | b   |'
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual(['blockquote'])
+      expect((doc.content?.[0]?.content ?? []).map(node => node.type)).toEqual(['table'])
+      markdown = manager.serialize(doc)
+      expect(markdown).toBe(expected)
+    }
+  })
+
+  it('round-trips consecutive tables containing inline formatting, pipes, and line breaks', () => {
+    let markdown =
+      '| Col |\n| --- |\n| **bold** and `a \\|\\| b` |\n\n| Notes |\n| --- |\n| line 1<br>line 2 |'
+    let previous = ''
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      expect((doc.content ?? []).map(node => node.type)).toEqual(['table', 'table'])
+      markdown = manager.serialize(doc)
+      if (pass > 0) {
+        expect(markdown).toBe(previous)
+      }
+      previous = markdown
+    }
+
+    expect(markdown).toContain('**bold**')
+    expect(markdown).toContain('`a \\|\\| b`')
+    expect(markdown).toContain('line 1<br>line 2')
+  })
+
+  it('round-trips consecutive tables inside a list item without merging them', () => {
+    let markdown = '- Item\n\n  | a |\n  | --- |\n  | b |\n\n  | c |\n  | --- |\n  | d |'
+    let previous = ''
+
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      const listItem = doc.content?.[0]?.content?.[0]
+
+      expect(doc.content?.map(node => node.type)).toEqual(['bulletList'])
+      expect(listItem?.type).toBe('listItem')
+      expect((listItem?.content ?? []).map(node => node.type)).toEqual([
+        'paragraph',
+        'table',
+        'table',
+      ])
+
+      markdown = manager.serialize(doc)
+      if (pass > 0) {
+        expect(markdown).toBe(previous)
+      }
+      previous = markdown
+    }
+  })
+
+  const p = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
+  const simpleTable = (header = 'A', value = 'x') => ({
+    type: 'table',
+    content: [
+      { type: 'tableRow', content: [{ type: 'tableHeader', content: [p(header)] }] },
+      { type: 'tableRow', content: [{ type: 'tableCell', content: [p(value)] }] },
+    ],
+  })
+  const assertListItemRoundTrip = (
+    children: any[],
+    expectedTypes: string[],
+    assertListItem?: (listItem: any) => void,
+  ) => {
+    const initialDoc = {
+      type: 'doc',
+      content: [{ type: 'bulletList', content: [{ type: 'listItem', content: children }] }],
+    }
+
+    let markdown = manager.serialize(initialDoc)
+    for (let pass = 0; pass < 3; pass += 1) {
+      const doc = manager.parse(markdown)
+      const listItem = doc.content?.[0]?.content?.[0]
+
+      expect(doc.content?.map(node => node.type)).toEqual(['bulletList'])
+      expect(listItem?.type).toBe('listItem')
+      expect((listItem?.content ?? []).map(node => node.type)).toEqual(expectedTypes)
+      assertListItem?.(listItem)
+
+      const next = manager.serialize(doc)
+      expect(next).toBe(markdown)
+      markdown = next
+    }
+  }
+
+  it('keeps a table as a sibling of preceding nested blocks inside a list item', () => {
+    const tableNode = simpleTable()
+    const listCases: Array<{ name: string; predecessor: any }> = [
+      {
+        name: 'bulletList',
+        predecessor: {
+          type: 'bulletList',
+          content: [{ type: 'listItem', content: [p('nested')] }],
+        },
+      },
+      {
+        name: 'orderedList',
+        predecessor: {
+          type: 'orderedList',
+          content: [{ type: 'listItem', content: [p('nested')] }],
+        },
+      },
+      {
+        name: 'taskList',
+        predecessor: {
+          type: 'taskList',
+          content: [{ type: 'taskItem', attrs: { checked: false }, content: [p('task item')] }],
+        },
+      },
+    ]
+
+    for (const { name, predecessor } of listCases) {
+      assertListItemRoundTrip(
+        [p('Item'), predecessor, tableNode],
+        ['paragraph', name, 'table'],
+        li => {
+          expect((li?.content?.[1]?.content?.[0]?.content ?? []).map((n: any) => n.type)).toEqual([
+            'paragraph',
+          ])
+        },
+      )
+    }
+
+    const blockCases: Array<{ name: string; predecessor: any }> = [
+      { name: 'blockquote', predecessor: { type: 'blockquote', content: [p('quote')] } },
+      {
+        name: 'codeBlock',
+        predecessor: {
+          type: 'codeBlock',
+          attrs: { language: null },
+          content: [{ type: 'text', text: 'const a = 1' }],
+        },
+      },
+      {
+        name: 'heading',
+        predecessor: {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [{ type: 'text', text: 'Subheading' }],
+        },
+      },
+    ]
+
+    for (const { name, predecessor } of blockCases) {
+      assertListItemRoundTrip([p('Item'), predecessor, tableNode], ['paragraph', name, 'table'])
+    }
+  })
+
+  it('keeps blocks following a table inside a list item separate from the table', () => {
+    const tableNode = simpleTable()
+    const cases: Array<{ name: string; follower: any; assert?: (listItem: any) => void }> = [
+      {
+        name: 'bulletList',
+        follower: { type: 'bulletList', content: [{ type: 'listItem', content: [p('nested')] }] },
+      },
+      {
+        name: 'orderedList',
+        follower: { type: 'orderedList', content: [{ type: 'listItem', content: [p('nested')] }] },
+      },
+      {
+        name: 'orderedList',
+        follower: {
+          type: 'orderedList',
+          attrs: { start: 2 },
+          content: [{ type: 'listItem', content: [p('nested')] }],
+        },
+        assert: li => {
+          expect(li?.content?.[2]?.attrs?.start).toBe(2)
+        },
+      },
+      { name: 'blockquote', follower: { type: 'blockquote', content: [p('quote')] } },
+      {
+        name: 'codeBlock',
+        follower: {
+          type: 'codeBlock',
+          attrs: { language: null },
+          content: [{ type: 'text', text: 'const a = 1' }],
+        },
+      },
+      {
+        name: 'heading',
+        follower: {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [{ type: 'text', text: 'Subheading' }],
+        },
+      },
+    ]
+
+    for (const { name, follower, assert } of cases) {
+      assertListItemRoundTrip(
+        [p('Item'), tableNode, follower],
+        ['paragraph', 'table', name],
+        assert,
+      )
+    }
   })
 })
