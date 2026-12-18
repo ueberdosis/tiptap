@@ -143,6 +143,17 @@ describe('Task list continuation lines', () => {
       singleTask(`First\n${marker} wrapped`),
       { type: 'heading' },
     ])
+    expect(manager.parse(manager.serialize(document))).toEqual(document)
+  })
+
+  it('preserves an indented ordered list inside the task', () => {
+    const document = manager.parse('- [ ] First\n  2. Child')
+
+    expect(document.content?.[0].content?.[0].content?.[1]).toMatchObject({
+      type: 'orderedList',
+      attrs: { start: 2 },
+    })
+    expect(manager.parse(manager.serialize(document))).toEqual(document)
   })
 
   it.each(['[foo bar]: /url', '[foo\nbar]:\n/url'])(
