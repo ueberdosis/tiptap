@@ -1,3 +1,4 @@
+import { Code } from '@tiptap/extension-code'
 import { CodeBlock } from '@tiptap/extension-code-block'
 import { Document } from '@tiptap/extension-document'
 import { HardBreak } from '@tiptap/extension-hard-break'
@@ -18,6 +19,7 @@ describe('Task list continuation lines', () => {
       Document,
       Paragraph,
       Text,
+      Code,
       CodeBlock,
       BlockMath,
       HardBreak,
@@ -144,6 +146,21 @@ describe('Task list continuation lines', () => {
       { type: 'heading' },
     ])
     expect(manager.parse(manager.serialize(document))).toEqual(document)
+  })
+
+  it('escapes wrapped ordered markers only outside inline code', () => {
+    const code = { type: 'text', marks: [{ type: 'code' }], text: 'a\n2. b\n3) c' }
+    const content = [code, { type: 'hardBreak' }, { type: 'text', text: '2. wrapped\n3) more' }]
+    const paragraph = { type: 'paragraph', content }
+    const task = { type: 'taskItem', attrs: { checked: false }, content: [paragraph] }
+    const document = { type: 'doc', content: [{ type: 'taskList', content: [task] }] }
+
+    const markdown = manager.serialize(document)
+
+    expect(markdown).toContain('`a 2. b 3) c`')
+    expect(manager.parse(markdown).content?.[0].content?.[0].content).toEqual([
+      { type: 'paragraph', content: [{ ...code, text: 'a 2. b 3) c' }, ...content.slice(1)] },
+    ])
   })
 
   it('preserves an indented ordered list inside the task', () => {

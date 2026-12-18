@@ -1238,6 +1238,24 @@ export class MarkdownManager {
     return text.replace(/([\\`*_[\]~])/g, '\\$1')
   }
 
+  private normalizeTaskCode(node: JSONContent, context: RenderContext): JSONContent {
+    if (context.parentType !== 'taskItem' || context.index !== 0 || node.type !== 'paragraph') {
+      return node
+    }
+
+    // Markdown folds code span line breaks to spaces. Do this before escaping list markers.
+    const content = node.content?.map(child => {
+      if (
+        !child.text?.includes('\n') ||
+        !child.marks?.some(mark => this.codeTypes.has(mark.type))
+      ) {
+        return child
+      }
+      return { ...child, text: child.text.replace(/\r?\n/g, ' ') }
+    })
+    return { ...node, content }
+  }
+
   renderNodeToMarkdown(
     node: JSONContent,
     parentNode?: JSONContent,
@@ -1300,10 +1318,8 @@ export class MarkdownManager {
       },
     }
 
-    // First render the node itself (this will render children recursively)
-    const rendered = handler.renderMarkdown?.(node, helpers, context) || ''
-
-    return rendered
+    const renderNode = this.normalizeTaskCode(node, context)
+    return handler.renderMarkdown?.(renderNode, helpers, context) || ''
   }
 
   /**
