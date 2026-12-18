@@ -2,4 +2,4 @@
 '@tiptap/markdown': patch
 ---
 
-Keep text that starts with a block marker (such as `- `, `1. ` or `# `) as text when serializing to markdown.
+Preserve literal Markdown markers at the start of paragraphs, after hard breaks and at the end of headings.

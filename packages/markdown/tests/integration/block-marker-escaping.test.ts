@@ -21,14 +21,22 @@ const paragraph = (...content: JSONContent[]): JSONContent => ({
 const text = (value: string): JSONContent => ({ type: 'text', text: value })
 
 describe('block markers at the start of a line', () => {
-  it.each(['- milk', '+ milk', '* milk', '# not a heading', '> not a quote', '1. not a list'])(
-    'keeps %s as text after a hard break',
-    value => {
-      const doc = paragraph(text('Shopping:'), { type: 'hardBreak' }, text(value))
+  it.each([
+    '- milk',
+    '+ milk',
+    '* milk',
+    '# not a heading',
+    '> not a quote',
+    '1. not a list',
+    '=',
+    '===',
+    '--',
+    '---',
+  ])('keeps %s as text after a hard break', value => {
+    const doc = paragraph(text('Shopping:'), { type: 'hardBreak' }, text(value))
 
-      expect(manager.parse(manager.serialize(doc))).toEqual(doc)
-    },
-  )
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+  })
 
   it('keeps a horizontal rule as text', () => {
     const doc = paragraph(text('---'))
@@ -131,6 +139,18 @@ describe('block markers at the start of a line', () => {
 
     expect(manager.serialize(doc)).toBe('a - b')
   })
+
+  it.each(['Title #', 'Title ##', 'Title C#', 'Title # middle', '#######'])(
+    'preserves literal hashes in the heading %s',
+    value => {
+      const doc = {
+        type: 'doc',
+        content: [{ type: 'heading', attrs: { level: 1 }, content: [text(value)] }],
+      }
+
+      expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+    },
+  )
 
   it('escapes a marker after a hard break inside a heading', () => {
     const doc: JSONContent = {

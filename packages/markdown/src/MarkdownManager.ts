@@ -35,8 +35,9 @@ import {
   wrapInMarkdownBlock,
 } from './utils.js'
 import { collectMarkSpanTexts } from './utils/collectMarkSpanTexts.js'
-import { escapeBlockMarkers, startsLine } from './utils/escapeBlockMarkers.js'
+import { escapeBlockMarkers } from './utils/escapeBlockMarkers.js'
 import { expelMarkWhitespace } from './utils/expelMarkWhitespace.js'
+import { getLineStart } from './utils/getLineStart.js'
 import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
 
 /**
@@ -1203,23 +1204,22 @@ export class MarkdownManager {
    * Also backslash-escape markdown-significant characters in non-code text to
    * prevent them from being misinterpreted as formatting delimiters.
    */
-  private encodeTextForMarkdown(text: string, node: JSONContent, parentNode?: JSONContent): string {
-    if (this.isInsideCode(node, parentNode)) {
+  private encodeTextForMarkdown(
+    node: JSONContent,
+    parentNode?: JSONContent,
+    lineStart?: 'start' | 'afterBreak',
+  ): string {
+    const text = node.text || ''
+    const isInsideCode =
+      (parentNode?.type != null && this.codeTypes.has(parentNode.type)) ||
+      (node.marks || []).some(m => this.codeTypes.has(typeof m === 'string' ? m : m.type))
+
+    if (isInsideCode) {
       return text
     }
 
-    return this.escapeMarkdownSyntax(encodeHtmlEntities(text))
-  }
-
-  /**
-   * Whether the node is inside a code context (code mark or code-block parent),
-   * where markdown syntax is literal and must not be escaped.
-   */
-  private isInsideCode(node: JSONContent, parentNode?: JSONContent): boolean {
-    return (
-      (parentNode?.type != null && this.codeTypes.has(parentNode.type)) ||
-      (node.marks || []).some(m => this.codeTypes.has(typeof m === 'string' ? m : m.type))
-    )
+    const encoded = this.escapeMarkdownSyntax(encodeHtmlEntities(text))
+    return lineStart ? escapeBlockMarkers(encoded, lineStart === 'afterBreak') : encoded
   }
 
   /**
@@ -1245,7 +1245,7 @@ export class MarkdownManager {
     // if node is a text node, we simply return it's text content
     // marks are handled at the array level in renderNodesWithMarkBoundaries
     if (node.type === 'text') {
-      return this.encodeTextForMarkdown(node.text || '', node, parentNode)
+      return this.encodeTextForMarkdown(node, parentNode)
     }
 
     if (!node.type) {
@@ -1351,12 +1351,8 @@ export class MarkdownManager {
       }
 
       if (node.type === 'text') {
-        let textContent = this.encodeTextForMarkdown(node.text || '', node, parentNode)
-        // A backslash stays literal inside a code span, so escaping a marker
-        // there would add a character the text never had.
-        if (!this.isInsideCode(node, parentNode) && startsLine(pieces, i, parentNode)) {
-          textContent = escapeBlockMarkers(textContent)
-        }
+        const lineStart = getLineStart(pieces, i, parentNode)
+        let textContent = this.encodeTextForMarkdown(node, parentNode, lineStart)
         const currentMarks = new Map((node.marks || []).map(mark => [mark.type, mark]))
 
         // Find marks that need to be closed and opened
@@ -1557,6 +1553,11 @@ export class MarkdownManager {
     }
 
     const markdown = rendered.join(separator)
+    if (parentNode?.type === 'heading') {
+      // A trailing run of hashes can close the heading instead of appearing as text.
+      return markdown.replace(/(^|[ \t])(#+)([ \t]*)$/, '$1\\$2$3')
+    }
+
     if (parentNode?.type === 'paragraph' && /^(?: {4}| {0,3}\t)/.test(markdown)) {
       const firstContent = pieces.find(({ node }) => node.type !== 'text' || node.text?.trim())
       if (firstContent?.node.marks?.length) {
