@@ -555,6 +555,21 @@ describe('extension-image', () => {
   })
 
   describe('markdown', () => {
+    it('keeps a backslash before a bracket in a Markdown image alt', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Image, Markdown],
+        content: '![a\\\\[b]](keys.png)',
+        contentType: 'markdown',
+      })
+
+      expect(editor.getJSON().content).toEqual([
+        {
+          type: 'image',
+          attrs: expect.objectContaining({ src: 'keys.png', alt: 'a\\[b]' }),
+        },
+      ])
+    })
+
     it('keeps an image whose title contains quotes and a backslash after a round trip', () => {
       editor = new Editor({
         extensions: [Document, Paragraph, Text, Image, Markdown],
@@ -572,6 +587,69 @@ describe('extension-image', () => {
             alt: 'logo',
             title: 'the "new" logo \\*',
           }),
+        },
+      ])
+    })
+
+    it('round trips an alt text that contains square brackets', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Image, Markdown],
+        content: {
+          type: 'doc',
+          content: [{ type: 'image', attrs: { src: 'keys.png', alt: 'Press ] to indent' } }],
+        },
+      })
+
+      expect(editor.getMarkdown()).toBe('![Press \\] to indent](keys.png)')
+
+      editor.commands.setContent(editor.getMarkdown(), { contentType: 'markdown' })
+
+      expect(editor.getJSON().content).toEqual([
+        {
+          type: 'image',
+          attrs: expect.objectContaining({ src: 'keys.png', alt: 'Press ] to indent' }),
+        },
+      ])
+    })
+
+    it('round trips an alt text that contains a backslash before a bracket', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Image, Markdown],
+        content: {
+          type: 'doc',
+          content: [{ type: 'image', attrs: { src: 'keys.png', alt: 'a\\] b' } }],
+        },
+      })
+
+      expect(editor.getMarkdown()).toBe('![a\\\\\\] b](keys.png)')
+
+      editor.commands.setContent(editor.getMarkdown(), { contentType: 'markdown' })
+
+      expect(editor.getJSON().content).toEqual([
+        {
+          type: 'image',
+          attrs: expect.objectContaining({ src: 'keys.png', alt: 'a\\] b' }),
+        },
+      ])
+    })
+
+    it('round trips an alt text that contains a backslash', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Image, Markdown],
+        content: {
+          type: 'doc',
+          content: [{ type: 'image', attrs: { src: 'keys.png', alt: 'back\\slash' } }],
+        },
+      })
+
+      expect(editor.getMarkdown()).toBe('![back\\\\slash](keys.png)')
+
+      editor.commands.setContent(editor.getMarkdown(), { contentType: 'markdown' })
+
+      expect(editor.getJSON().content).toEqual([
+        {
+          type: 'image',
+          attrs: expect.objectContaining({ src: 'keys.png', alt: 'back\\slash' }),
         },
       ])
     })
