@@ -1,3 +1,5 @@
+import { isValidWidth } from './isValidWidth.js'
+
 /**
  * reads the width of the `<col>` element matching a cell's column from the table's `<colgroup>`
  *
@@ -15,7 +17,9 @@ function parseColgroupWidth(element: HTMLElement): number[] | null {
   const cellIndex = Array.from(row.children).indexOf(element)
   const width = table.querySelectorAll('colgroup > col')[cellIndex]?.getAttribute('width')
 
-  return width ? [parseInt(width, 10)] : null
+  const parsedWidth = parseInt(width ?? '', 10)
+
+  return isValidWidth(parsedWidth) ? [parsedWidth] : null
 }
 
 /**
@@ -30,7 +34,9 @@ export function parseColwidth(element: HTMLElement): number[] | null {
   const colwidth = element.getAttribute('colwidth')
 
   if (colwidth) {
-    return colwidth.split(',').map(width => parseInt(width, 10))
+    const widths = colwidth.split(',').map(width => parseInt(width, 10))
+
+    return widths.every(width => width === 0 || isValidWidth(width)) ? widths : null
   }
 
   return parseColgroupWidth(element)
