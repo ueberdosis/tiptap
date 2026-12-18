@@ -202,6 +202,24 @@ describe('block markers at the start of a line', () => {
     },
   )
 
+  it.each([false, true])(
+    'escapes closing hashes only on the heading line (pedantic %s)',
+    pedantic => {
+      const parser = new MarkdownManager({
+        extensions: [Document, Paragraph, Text, Heading, HardBreak],
+        markedOptions: { pedantic },
+      })
+      const content = [text('Title #'), { type: 'hardBreak' }, text('#')]
+      const doc = { type: 'doc', content: [{ type: 'heading', attrs: { level: 1 }, content }] }
+
+      const parsed = parser.parse(parser.serialize(doc))
+      expect(parsed.content).toMatchObject([
+        { type: 'heading', content: [text('Title #')] },
+        { type: 'paragraph', content: [text('#')] },
+      ])
+    },
+  )
+
   it('escapes new lines in heading text that starts after a mark', () => {
     const content = [{ ...text('Title'), marks: [{ type: 'bold' }] }, text(' text\n- milk')]
     const doc = { type: 'doc', content: [{ type: 'heading', attrs: { level: 2 }, content }] }
