@@ -83,9 +83,7 @@
   },
   "devDependencies": {
     "@tiptap/core": "workspace:^",
-    "@tiptap/extension-collaboration": "workspace:^",
-    "@tiptap/pm": "workspace:^",
-    "yjs": "^13.6.23"
+    "@tiptap/pm": "workspace:^"
   },
   "peerDependencies": {
     "@tiptap/core": "workspace:*",
