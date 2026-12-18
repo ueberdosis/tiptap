@@ -214,6 +214,17 @@ export class MarkdownManager {
     return new this.markedInstance.Lexer(this.markedInstance.defaults)
   }
 
+  private continuesParagraph(lexer: Lexer, line: string, token?: Token): boolean {
+    // Check ordered markers in an open paragraph, where only 1 can start a list.
+    if (token && !(token.type === 'list' && token.ordered)) {
+      return token.type === 'paragraph'
+    }
+
+    const source = `text\n${line}\n`
+    const paragraph = lexer.blockTokens(source, [])[0]
+    return paragraph?.type === 'paragraph' && paragraph.raw === source
+  }
+
   private createTokenizerHelpers(lexer: Lexer): MarkdownLexerConfiguration {
     return {
       inlineTokens: (src: string) => lexer.inlineTokens(src),
@@ -234,11 +245,8 @@ export class MarkdownManager {
         })
         // Tables and setext headings need a second line to identify the block.
         const candidate = nextLine === undefined ? `${line}\n` : `${line}\n${nextLine}\n`
-        // Only indented lines are already inside a paragraph.
-        const source = nextLine === undefined ? `text\n${candidate}` : candidate
-        const token = probeLexer.blockTokens(source)[0]
-
-        if (token?.type !== 'paragraph' || (nextLine === undefined && token.raw !== source)) {
+        const token = nextLine === undefined ? undefined : probeLexer.blockTokens(candidate)[0]
+        if (!this.continuesParagraph(probeLexer, line, token)) {
           return false
         }
 
@@ -255,9 +263,10 @@ export class MarkdownManager {
           return false
         }
 
-        return !extensions?.block?.some(tokenize =>
-          tokenize.call({ lexer: extensionLexer }, candidate, []),
-        )
+        return !extensions?.block?.some(tokenize => {
+          const block = tokenize.call({ lexer: extensionLexer }, candidate, [])
+          return block && !(token?.type === 'list' && block.type === 'list' && block.ordered)
+        })
       },
     }
   }

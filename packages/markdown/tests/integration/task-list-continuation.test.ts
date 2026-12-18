@@ -35,6 +35,19 @@ describe('Task list continuation lines', () => {
     ],
   })
 
+  function singleTask(text: string) {
+    return {
+      type: 'taskList',
+      content: [
+        {
+          type: 'taskItem',
+          attrs: { checked: false },
+          content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+        },
+      ],
+    }
+  }
+
   it.each([0, 2, 4, 6, 8])('joins a continuation indented by %i spaces', indent => {
     const markdown = [
       '- [ ] Agent tab renders the composer in all states (no session',
@@ -44,26 +57,9 @@ describe('Task list continuation lines', () => {
     expect(manager.parse(markdown)).toEqual({
       type: 'doc',
       content: [
-        {
-          type: 'taskList',
-          content: [
-            {
-              type: 'taskItem',
-              attrs: { checked: false },
-              content: [
-                {
-                  type: 'paragraph',
-                  content: [
-                    {
-                      type: 'text',
-                      text: 'Agent tab renders the composer in all states (no session\nempty transcript + composer).',
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
+        singleTask(
+          'Agent tab renders the composer in all states (no session\nempty transcript + composer).',
+        ),
       ],
     })
   })
@@ -132,11 +128,21 @@ describe('Task list continuation lines', () => {
     ['| A | B |\n| --- | --- |\n| C | D |', 'table'],
     ['- Bullet', 'bulletList'],
     ['1. Ordered', 'orderedList'],
+    ['1) Ordered', 'orderedList'],
     ['  ~~~\n  - [ ] Code  \n  ~~~\nOutside', 'paragraph'],
   ])('leaves the following block outside the task: %s', (after, type) => {
     const document = manager.parse('- [ ] First\nsecond\n' + after)
 
     expect(document.content?.map(node => node.type)).toEqual(['taskList', type])
+  })
+
+  it.each(['2.', '2)'])('keeps %s in the open task paragraph', marker => {
+    const document = manager.parse(`- [ ] First\n${marker} wrapped\n# Heading`)
+
+    expect(document.content).toMatchObject([
+      singleTask(`First\n${marker} wrapped`),
+      { type: 'heading' },
+    ])
   })
 
   it('preserves a link definition directly after the task', () => {
@@ -183,20 +189,7 @@ describe('Task list continuation lines', () => {
 
       expect(manager.parse(markdown)).toEqual({
         type: 'doc',
-        content: [
-          {
-            type: 'taskList',
-            content: [
-              {
-                type: 'taskItem',
-                attrs: { checked: false },
-                content: [
-                  { type: 'paragraph', content: [{ type: 'text', text: `${text}\ncontinued` }] },
-                ],
-              },
-            ],
-          },
-        ],
+        content: [singleTask(`${text}\ncontinued`)],
       })
     },
   )
@@ -214,21 +207,7 @@ describe('Task list continuation lines', () => {
               type: 'listItem',
               content: [
                 { type: 'paragraph', content: [{ type: 'text', text: 'Parent' }] },
-                {
-                  type: 'taskList',
-                  content: [
-                    {
-                      type: 'taskItem',
-                      attrs: { checked: false },
-                      content: [
-                        {
-                          type: 'paragraph',
-                          content: [{ type: 'text', text: 'First\ncontinued' }],
-                        },
-                      ],
-                    },
-                  ],
-                },
+                singleTask('First\ncontinued'),
               ],
             },
           ],
