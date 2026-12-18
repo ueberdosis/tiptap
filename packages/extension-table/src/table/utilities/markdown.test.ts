@@ -55,6 +55,54 @@ describe('renderTableToMarkdown', () => {
     content: [{ type: 'text', text }],
   })
 
+  it('aligns table pipes based on display width for CJK and combining characters', () => {
+    const cell = (type: string, text: string): JSONContent => ({
+      type,
+      content: [paragraph(text)],
+    });
+    const markdown = renderTableToMarkdown(
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [cell('tableHeader', '方式'), cell('tableHeader', 'Name')],
+          },
+          {
+            type: 'tableRow',
+            content: [cell('tableCell', '汉字'), cell('tableCell', 'Latin')],
+          },
+          {
+            type: 'tableRow',
+            content: [cell('tableCell', 'e\u0301'), cell('tableCell', 'Wide 汉字')],
+          },
+        ],
+      },
+      markdownHelpers,
+    )
+
+    const visualWidth = (text: string): number =>
+      [...text].reduce(
+        (width, char) =>
+          width +
+          (/\p{Mark}/u.test(char) ? 0 : /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/u.test(char) ? 2 : 1),
+        0,
+      );
+    const positions = markdown.trim().split('\n').map(line => {
+      const coordinates: number[] = []
+      let width = 0
+      for (const char of line) {
+        if (char === '|') coordinates.push(width)
+        width += visualWidth(char)
+      }
+      return coordinates
+    })
+
+    expect(positions.length).toBe(4)
+    expect(positions.every(row => JSON.stringify(row) === JSON.stringify(positions[0]))).toBe(true)
+  })
+
+
   it('does not emit U+001F when a cell has multiple block children', () => {
     const markdown = renderTableToMarkdown(
       {
