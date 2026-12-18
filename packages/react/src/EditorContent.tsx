@@ -1,48 +1,31 @@
+import {
+  ProseMirrorDoc,
+  useEditorEffect as useProseMirrorEditorEffect,
+} from '@handlewithcare/react-prosemirror'
 import type { Editor } from '@tiptap/core'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import type { ForwardedRef, HTMLProps, LegacyRef, MutableRefObject } from 'react'
-import React, { forwardRef } from 'react'
+import type { ElementType, ForwardedRef, HTMLProps } from 'react'
+import React, { forwardRef, useContext, useEffect, useLayoutEffect, useMemo } from 'react'
 import ReactDOM from 'react-dom'
 import { useSyncExternalStore } from 'use-sync-external-store/shim/index.js'
 
 import type { ContentComponent, EditorWithContentComponent } from './Editor.js'
-import { handleMobileEnter } from './handleMobileEnter.js'
+import { EditorViewContext } from './EditorViewContext.js'
 import type { ReactRenderer } from './ReactRenderer.js'
 
-const mobileEnterPluginKey = new PluginKey('reactMobileEnter')
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
-const mergeRefs = <T extends HTMLDivElement>(
-  ...refs: Array<MutableRefObject<T> | LegacyRef<T> | undefined>
-) => {
-  return (node: T) => {
-    refs.forEach(ref => {
-      if (typeof ref === 'function') {
-        ref(node)
-      } else if (ref) {
-        ;(ref as MutableRefObject<T | null>).current = node
-      }
-    })
-  }
-}
-
-/**
- * This component renders all of the editor's node views.
- */
 const Portals: React.FC<{ contentComponent: ContentComponent }> = ({ contentComponent }) => {
-  // For performance reasons, we render the node view portals on state changes only
   const renderers = useSyncExternalStore(
     contentComponent.subscribe,
     contentComponent.getSnapshot,
     contentComponent.getServerSnapshot,
   )
 
-  // This allows us to directly render the portals without any additional wrapper
   return <>{Object.values(renderers)}</>
 }
 
-export interface EditorContentProps extends HTMLProps<HTMLDivElement> {
-  editor: Editor | null
-  innerRef?: ForwardedRef<HTMLDivElement | null>
+export interface EditorContentProps extends Omit<HTMLProps<HTMLElement>, 'as' | 'ref'> {
+  as?: ElementType
 }
 
 export function createContentComponent(): ContentComponent {
@@ -76,9 +59,6 @@ export function createContentComponent(): ContentComponent {
   }
 
   return {
-    /**
-     * Subscribe to the editor instance's changes.
-     */
     subscribe(callback: () => void) {
       subscribers.add(callback)
       return () => {
@@ -87,17 +67,11 @@ export function createContentComponent(): ContentComponent {
     },
     getSnapshot: getRenderers,
     getServerSnapshot: getRenderers,
-    /**
-     * Adds a new NodeView Renderer to the editor.
-     */
     setRenderer(id: string, renderer: ReactRenderer) {
       portals.set(id, ReactDOM.createPortal(renderer.reactElement, renderer.element, id))
       hasPendingChanges = true
       notifySubscribers()
     },
-    /**
-     * Removes a NodeView Renderer from the editor.
-     */
     removeRenderer(id: string) {
       if (!portals.delete(id)) {
         return
@@ -109,100 +83,64 @@ export function createContentComponent(): ContentComponent {
   }
 }
 
-export class PureEditorContent extends React.Component<
-  EditorContentProps,
-  { hasContentComponentInitialized: boolean }
-> {
-  editorContentRef: React.RefObject<any>
+function EditorContentInner({
+  editor,
+  forwardedRef,
+  ...props
+}: EditorContentProps & { editor: Editor; forwardedRef: ForwardedRef<HTMLElement> }) {
+  const contentComponent = useMemo(() => createContentComponent(), [editor])
 
-  constructor(props: EditorContentProps) {
-    super(props)
-    this.editorContentRef = React.createRef()
-  }
+  useIsomorphicLayoutEffect(() => {
+    const editorWithContent = editor as EditorWithContentComponent
 
-  componentDidMount() {
-    this.init()
-  }
+    editorWithContent.contentComponent = contentComponent
+    editorWithContent.isEditorContentInitialized = true
 
-  componentDidUpdate() {
-    this.init()
-  }
+    return () => {
+      if (editorWithContent.contentComponent === contentComponent) {
+        editorWithContent.isEditorContentInitialized = false
+        editorWithContent.contentComponent = null
+      }
+    }
+  }, [editor, contentComponent])
 
-  init() {
-    const editor = this.props.editor as EditorWithContentComponent | null
-
-    if (editor && !editor.isDestroyed) {
-      if (editor.contentComponent) {
+  useProseMirrorEditorEffect(
+    view => {
+      if (editor.isDestroyed) {
         return
       }
 
-      const element = this.editorContentRef.current
+      editor.attachView(view)
 
-      editor.unmount()
-      editor.contentComponent = createContentComponent()
-      editor.mount(element)
+      return () => {
+        editor.detachView(view)
+      }
+    },
+    [editor],
+  )
 
-      editor.registerPlugin(
-        new Plugin({
-          key: mobileEnterPluginKey,
-          props: {
-            handleDOMEvents: {
-              beforeinput: (_view, event) => handleMobileEnter(editor, event),
-            },
-          },
-        }),
-      )
-
-      editor.isEditorContentInitialized = true
-
-      this.forceUpdate()
-    }
-  }
-
-  componentWillUnmount() {
-    const editor = this.props.editor as EditorWithContentComponent | null
-
-    if (!editor) {
-      return
-    }
-
-    editor.isEditorContentInitialized = false
-
-    if (!editor.isDestroyed) {
-      editor.unregisterPlugin(mobileEnterPluginKey)
-    }
-    editor.unmount()
-    editor.contentComponent = null
-  }
-
-  render() {
-    const { editor, innerRef, ...rest } = this.props
-
-    return (
-      <>
-        <div ref={mergeRefs(innerRef, this.editorContentRef)} {...rest} />
-        {/* @ts-ignore */}
-        {editor?.contentComponent && <Portals contentComponent={editor.contentComponent} />}
-      </>
-    )
-  }
+  return (
+    <>
+      <ProseMirrorDoc ref={forwardedRef} {...props} />
+      <Portals contentComponent={contentComponent} />
+    </>
+  )
 }
 
-// EditorContent should be re-created whenever the Editor instance changes
-const EditorContentWithKey = forwardRef<HTMLDivElement, EditorContentProps>(
-  (props: Omit<EditorContentProps, 'innerRef'>, ref) => {
-    const key = React.useMemo(() => {
-      return Math.floor(Math.random() * 0xffffffff).toString()
-      // oxlint-disable-next-line react-hooks/exhaustive-deps
-    }, [props.editor])
+/**
+ * Renders the editable ProseMirror document and any `ReactRenderer` portals.
+ * Must be rendered inside an `<EditorView>`.
+ */
+export const EditorContent = React.memo(
+  forwardRef<HTMLElement, EditorContentProps>(function EditorContent(props, ref) {
+    const viewContext = useContext(EditorViewContext)
 
-    // Can't use JSX here because it conflicts with the type definition of Vue's JSX, so use createElement
-    return React.createElement(PureEditorContent, {
-      key,
-      innerRef: ref,
-      ...props,
-    })
-  },
+    if (!viewContext) {
+      throw new Error(
+        '[tiptap error]: <EditorContent /> must be rendered inside an <EditorView> component.',
+      )
+    }
+
+    return <EditorContentInner editor={viewContext.editor} forwardedRef={ref} {...props} />
+  }),
 )
-
-export const EditorContent = React.memo(EditorContentWithKey)

@@ -1,45 +1,47 @@
+import type { NodeViewComponentProps } from '@handlewithcare/react-prosemirror'
+import {
+  useEditorStateSelector,
+  useIgnoreMutation,
+  useIsNodeSelected,
+  useMergedDOMRefs,
+  useStopEvent,
+} from '@handlewithcare/react-prosemirror'
 import type {
   DecorationWithType,
   Editor,
+  Node as TiptapNode,
   NodeViewRenderer,
   NodeViewRendererOptions,
   NodeViewRendererProps,
 } from '@tiptap/core'
 import { getRenderedAttributes, NodeView } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Selection } from '@tiptap/pm/state'
 import type { Decoration, DecorationSource, NodeView as ProseMirrorNodeView } from '@tiptap/pm/view'
-import type { ComponentType, NamedExoticComponent } from 'react'
-import { createElement, createRef, memo } from 'react'
+import type { ComponentType, CSSProperties, ElementType, MutableRefObject } from 'react'
+import React, {
+  forwardRef,
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  version as reactVersion,
+} from 'react'
 
-import { captureDOMSelection } from './captureDOMSelection.js'
-import type { EditorWithContentComponent } from './Editor.js'
+import { useEditorContext } from './Context.js'
+import { htmlAttrsToReactProps } from './htmlAttrsToReactProps.js'
 import { getTextSelectionAncestorPositions } from './lib/utils/getTextSelectionAncestorPositions.js'
-import { getReactNodeViewSelectionTracker } from './ReactNodeViewSelectionTracker.js'
-import { ReactRenderer } from './ReactRenderer.js'
 import type { ReactNodeViewProps } from './types.js'
-import type { ReactNodeViewContextProps } from './useReactNodeView.js'
+import { useEditorEventCallback } from './useEditorEventCallback.js'
 import { ReactNodeViewContext } from './useReactNodeView.js'
+
+export const REACT_NODE_VIEW_SYMBOL = Symbol.for('tiptap.reactNodeView')
 
 export interface ReactNodeViewRendererOptions extends NodeViewRendererOptions {
   /**
    * @deprecated Read `selectionInside` from the node view props instead.
    */
   selectedOnTextSelection?: boolean
-  /**
-   * This function is called when the node view is updated.
-   * It allows you to compare the old node with the new node and decide if the component should update.
-   */
-  update:
-    | ((props: {
-        oldNode: PMNode
-        oldDecorations: readonly Decoration[]
-        oldInnerDecorations: DecorationSource
-        newNode: PMNode
-        newDecorations: readonly Decoration[]
-        innerDecorations: DecorationSource
-        updateProps: () => void
-      }) => boolean)
-    | null
   /**
    * The tag name of the element wrapping the React component.
    */
@@ -49,424 +51,497 @@ export interface ReactNodeViewRendererOptions extends NodeViewRendererOptions {
    */
   className?: string
   /**
-   * Attributes that should be applied to the element wrapping the React component.
-   * If this is a function, it will be called each time the node view is updated.
-   * If this is an object, it will be applied once when the node view is mounted.
+   * Attributes applied to the outer element wrapping the React component.
    */
   attrs?:
     | Record<string, string>
     | ((props: { node: PMNode; HTMLAttributes: Record<string, any> }) => Record<string, string>)
 }
 
-export class ReactNodeView<
-  T = HTMLElement,
-  Component extends ComponentType<ReactNodeViewProps<T>> = ComponentType<ReactNodeViewProps<T>>,
-  NodeEditor extends Editor = Editor,
-  Options extends ReactNodeViewRendererOptions = ReactNodeViewRendererOptions,
-> extends NodeView<Component, NodeEditor, Options> {
-  /**
-   * The renderer instance.
-   */
-  renderer!: ReactRenderer<unknown, ReactNodeViewProps<T>>
+export interface ReactNodeViewMetadata<T = HTMLElement> {
+  component: ComponentType<ReactNodeViewProps<T>>
+  options?: Partial<ReactNodeViewRendererOptions>
+}
 
-  /**
-   * The element that holds the rich-text content of the node.
-   */
-  contentDOMElement!: HTMLElement | null
+export type TaggedReactNodeViewRenderer<T = HTMLElement> = NodeViewRenderer & {
+  [REACT_NODE_VIEW_SYMBOL]: ReactNodeViewMetadata<T>
+}
 
-  /**
-   * The last known position of this node view, used to detect position-only
-   * changes that don't produce a new node object reference.
-   */
-  private currentPos: number | undefined
+class TiptapNodeViewBridge extends NodeView<any, Editor, ReactNodeViewRendererOptions> {
+  private _dom: HTMLElement
+  private _contentDOM: HTMLElement | null
 
-  private nodeSelected = false
-
-  /**
-   * Fires on editor updates when trackNodeViewPosition is enabled.
-   * Detects position shifts where update() is NOT called (e.g. typing above).
-   */
-  private handlePositionUpdate = () => {
-    const newPos = this.getPos()
-    if (typeof newPos !== 'number' || newPos === this.currentPos) {
-      return
-    }
-    this.currentPos = newPos
-    this.renderer.updateProps({ getPos: () => this.getPos() })
-
-    if (typeof this.options.attrs === 'function') {
-      this.updateElementAttributes()
-    }
-  }
-
-  constructor(component: Component, props: NodeViewRendererProps, options?: Partial<Options>) {
+  constructor(
+    component: any,
+    props: NodeViewRendererProps,
+    dom: HTMLElement,
+    contentDOM: HTMLElement | null,
+    options?: Partial<ReactNodeViewRendererOptions>,
+  ) {
     super(component, props, options)
-
-    if (!this.node.isLeaf) {
-      if (this.options.contentDOMElementTag) {
-        this.contentDOMElement = document.createElement(this.options.contentDOMElementTag)
-      } else {
-        this.contentDOMElement = document.createElement(this.node.isInline ? 'span' : 'div')
-      }
-
-      this.contentDOMElement.dataset.nodeViewContentReact = ''
-      this.contentDOMElement.dataset.nodeViewWrapper = ''
-
-      // For some reason the whiteSpace prop is not inherited properly in Chrome and Safari
-      // With this fix it seems to work fine
-      // See: https://github.com/ueberdosis/tiptap/issues/1197
-      this.contentDOMElement.style.whiteSpace = 'inherit'
-
-      const contentTarget = this.dom.querySelector('[data-node-view-content]')
-
-      if (contentTarget) {
-        contentTarget.appendChild(this.contentDOMElement)
-      } else {
-        // ProseMirror maps the selection before the queued portal render.
-        this.dom.appendChild(this.contentDOMElement)
-      }
-    }
-
-    if (this.options.trackNodeViewPosition) {
-      this.editor.on('update', this.handlePositionUpdate)
-    }
+    this._dom = dom
+    this._contentDOM = contentDOM
   }
 
-  private cachedExtensionWithSyncedStorage: NodeViewRendererProps['extension'] | null = null
-
-  /**
-   * Returns a proxy of the extension that redirects storage access to the editor's mutable storage.
-   * This preserves the original prototype chain (instanceof checks, methods like configure/extend work).
-   * Cached to avoid proxy creation on every update.
-   */
-  get extensionWithSyncedStorage(): NodeViewRendererProps['extension'] {
-    if (!this.cachedExtensionWithSyncedStorage) {
-      const editor = this.editor
-      const extension = this.extension
-
-      this.cachedExtensionWithSyncedStorage = new Proxy(extension, {
-        get(target, prop, receiver) {
-          if (prop === 'storage') {
-            return editor.storage[extension.name as keyof typeof editor.storage] ?? {}
-          }
-          return Reflect.get(target, prop, receiver)
-        },
-      })
-    }
-
-    return this.cachedExtensionWithSyncedStorage
+  get dom(): HTMLElement {
+    return this._dom
   }
 
-  /**
-   * Setup the React component.
-   * Called on initialization.
-   */
-  mount() {
-    const props: Record<string, any> = {
-      editor: this.editor,
-      node: this.node,
-      decorations: this.decorations as DecorationWithType[],
-      innerDecorations: this.innerDecorations,
-      view: this.view,
-      selected: false,
-      selectionInside: false,
-      extension: this.extensionWithSyncedStorage,
-      HTMLAttributes: this.HTMLAttributes,
-      getPos: () => this.getPos(),
-      updateAttributes: (attributes = {}) => this.updateAttributes(attributes),
-      deleteNode: () => this.deleteNode(),
-      ref: createRef<T>(),
-    }
-
-    const mountProps = props as ReactNodeViewProps<T>
-
-    if (!(this.component as any).displayName) {
-      const capitalizeFirstChar = (string: string): string => {
-        return string.charAt(0).toUpperCase() + string.substring(1)
-      }
-
-      this.component.displayName = capitalizeFirstChar(this.extension.name)
-    }
-
-    const onDragStart = this.onDragStart.bind(this)
-    const nodeViewContentRef: ReactNodeViewContextProps['nodeViewContentRef'] = element => {
-      if (element && this.contentDOMElement && element.firstChild !== this.contentDOMElement) {
-        // remove the nodeViewWrapper attribute from the element
-        if (element.hasAttribute('data-node-view-wrapper')) {
-          element.removeAttribute('data-node-view-wrapper')
-        }
-
-        // The caret can already be inside here. Moving would lose it.
-        // Read the DOM selection only when the editor selection is here: it can force a layout.
-        const restoreSelection = this.containsEditorSelection()
-          ? captureDOMSelection(this.contentDOMElement)
-          : null
-
-        element.appendChild(this.contentDOMElement)
-
-        restoreSelection?.()
-      }
-    }
-    const context = { onDragStart, nodeViewContentRef }
-    const Component = this.component
-    // For performance reasons, we memoize the provider component
-    // And all of the things it requires are declared outside of the component, so it doesn't need to re-render
-    const ReactNodeViewProvider: NamedExoticComponent<ReactNodeViewProps<T>> = memo(
-      componentProps => {
-        return (
-          <ReactNodeViewContext.Provider value={context}>
-            {createElement(Component, componentProps)}
-          </ReactNodeViewContext.Provider>
-        )
-      },
-    )
-
-    ReactNodeViewProvider.displayName = 'ReactNodeView'
-
-    let as = this.node.isInline ? 'span' : 'div'
-
-    if (this.options.as) {
-      as = this.options.as
-    }
-
-    const { className = '' } = this.options
-
-    this.renderer = new ReactRenderer(ReactNodeViewProvider, {
-      editor: this.editor,
-      props: mountProps,
-      as,
-      className: `node-${this.node.type.name} ${className}`.trim(),
-    })
-
-    getReactNodeViewSelectionTracker(this.editor).register(this)
-    this.updateElementAttributes()
-    this.currentPos = this.getPos()
+  get contentDOM(): HTMLElement | null {
+    return this._contentDOM
   }
 
-  /**
-   * Return the DOM element.
-   * This is the element that will be used to display the node view.
-   */
-  get dom() {
-    if (
-      this.renderer.element.firstElementChild &&
-      !this.renderer.element.firstElementChild?.hasAttribute('data-node-view-wrapper')
-    ) {
-      throw Error('Please use the NodeViewWrapper component for your node view.')
-    }
-
-    return this.renderer.element
-  }
-
-  /**
-   * Return the content DOM element.
-   * This is the element that will be used to display the rich-text content of the node.
-   */
-  get contentDOM() {
-    if (this.node.isLeaf) {
-      return null
-    }
-
-    return this.contentDOMElement
-  }
-
-  /**
-   * On update, update the React component.
-   * To prevent unnecessary updates, the `update` option can be used.
-   */
-  update(
-    node: PMNode,
-    decorations: readonly Decoration[],
-    innerDecorations: DecorationSource,
-  ): boolean {
-    const rerenderComponent = (props?: Record<string, any>) => {
-      this.renderer.updateProps(props)
-      if (typeof this.options.attrs === 'function') {
-        this.updateElementAttributes()
-      }
-    }
-
-    if (node.type !== this.node.type) {
-      return false
-    }
-
-    if (typeof this.options.update === 'function') {
-      const oldNode = this.node
-      const oldDecorations = this.decorations
-      const oldInnerDecorations = this.innerDecorations
-
-      this.node = node
-      this.decorations = decorations
-      this.innerDecorations = innerDecorations
-      this.currentPos = this.getPos()
-
-      return this.options.update({
-        oldNode,
-        oldDecorations,
-        newNode: node,
-        newDecorations: decorations,
-        oldInnerDecorations,
-        innerDecorations,
-        updateProps: () =>
-          rerenderComponent({
-            node,
-            decorations,
-            innerDecorations,
-            extension: this.extensionWithSyncedStorage,
-          }),
-      })
-    }
-
-    const nodeChanged = node !== this.node
-
-    // Node reference unchanged — only decorations may have changed.
-    // ProseMirror renders decorations independently on the contentDOM,
-    // and the getPos closure (bound in mount()) calls through to
-    // ProseMirror's position function at call time, so it is always
-    // current. Update internal refs and skip the React re-render.
-    // Keep currentPos unchanged here so the editor update listener can
-    // still detect and publish a position shift for tracked node views.
-    if (!nodeChanged) {
-      this.node = node
-      this.decorations = decorations
-      this.innerDecorations = innerDecorations
-      return true
-    }
-
-    const newPos = this.getPos()
-
-    this.node = node
-    this.decorations = decorations
-    this.innerDecorations = innerDecorations
-    this.currentPos = newPos
-
-    const extraProps: Record<string, any> = {
-      node,
-      decorations,
-      innerDecorations,
-      extension: this.extensionWithSyncedStorage,
-    }
-
-    if (this.options.trackNodeViewPosition) {
-      extraProps.getPos = () => this.getPos()
-    }
-
-    rerenderComponent(extraProps)
-    return true
-  }
-
-  /**
-   * Select the node.
-   * Add the `selected` prop and the `ProseMirror-selectednode` class.
-   */
-  selectNode() {
-    this.nodeSelected = true
-    this.updateSelectedState(true)
-  }
-
-  /**
-   * Deselect the node.
-   * Remove the `selected` prop and the `ProseMirror-selectednode` class.
-   */
-  deselectNode() {
-    this.nodeSelected = false
-    this.updateSelectedState(
-      this.options.selectedOnTextSelection === true && this.isTextSelectionInside(),
-    )
-  }
-
-  setSelectionInside(selectionInside: boolean) {
-    const selected =
-      this.nodeSelected || (this.options.selectedOnTextSelection === true && selectionInside)
-
-    this.renderer.updateProps({ selectionInside, selected })
-    this.renderer.element.classList.toggle('ProseMirror-selectednode', selected)
-  }
-
-  private updateSelectedState(selected: boolean) {
-    this.renderer.updateProps({ selected })
-    this.renderer.element.classList.toggle('ProseMirror-selectednode', selected)
-  }
-
-  private isTextSelectionInside() {
-    const pos = this.getPos()
-
-    return (
-      typeof pos === 'number' &&
-      getTextSelectionAncestorPositions(this.editor.state.selection).includes(pos)
-    )
-  }
-
-  private containsEditorSelection() {
-    const pos = this.getPos()
-    const { from, to } = this.editor.state.selection
-
-    return typeof pos === 'number' && from > pos && to < pos + this.node.nodeSize
-  }
-
-  /**
-   * Destroy the React component instance.
-   */
-  destroy() {
-    this.renderer.destroy()
-    getReactNodeViewSelectionTracker(this.editor).unregister(this)
-
-    if (this.options.trackNodeViewPosition) {
-      this.editor.off('update', this.handlePositionUpdate)
-    }
-
-    this.contentDOMElement = null
-  }
-
-  /**
-   * Update the attributes of the top-level element that holds the React component.
-   * Applying the attributes defined in the `attrs` option.
-   */
-  updateElementAttributes() {
-    if (this.options.attrs) {
-      let attrsObj: Record<string, string> = {}
-
-      if (typeof this.options.attrs === 'function') {
-        const extensionAttributes = this.editor.extensionManager.attributes
-        const HTMLAttributes = getRenderedAttributes(this.node, extensionAttributes)
-
-        attrsObj = this.options.attrs({ node: this.node, HTMLAttributes })
-      } else {
-        attrsObj = this.options.attrs
-      }
-
-      this.renderer.updateAttributes(attrsObj)
-    }
+  sync(input: NodeViewBridgeInput, dom: HTMLElement, contentDOM: HTMLElement | null): void {
+    this._dom = dom
+    this._contentDOM = contentDOM
+    this.component = input.component
+    this.editor = input.editor
+    this.extension = input.extension
+    this.node = input.node
+    this.decorations = input.decorations as DecorationWithType[]
+    this.innerDecorations = input.innerDecorations
+    this.view = input.editor.view
+    this.HTMLAttributes = input.htmlAttributes
+    this.getPos = input.getPos
+    this.options = {
+      stopEvent: null,
+      ignoreMutation: null,
+      ...input.options,
+    } as ReactNodeViewRendererOptions
   }
 }
 
+const IS_REACT_19_PLUS = Number.parseInt(reactVersion.split('.')[0], 10) >= 19
+const FORWARD_REF_TAGS = new Set(['react.forward_ref', 'Symbol(react.forward_ref)'])
+const MEMO_TAGS = new Set(['react.memo', 'Symbol(react.memo)'])
+
+function getReactTypeTag(component: any): string | undefined {
+  const symbol = component?.$$typeof
+  return symbol?.description ?? symbol?.toString?.()
+}
+
+function canAcceptRef(component: any): boolean {
+  if (IS_REACT_19_PLUS || component?.prototype?.isReactComponent) {
+    return true
+  }
+
+  const tag = getReactTypeTag(component)
+  if (tag && FORWARD_REF_TAGS.has(tag)) {
+    return true
+  }
+
+  return Boolean(tag && MEMO_TAGS.has(tag) && canAcceptRef(component.type))
+}
+
+interface NodeViewBridgeInput {
+  component: ComponentType<any>
+  editor: Editor
+  extension: TiptapNode
+  node: PMNode
+  getPos: () => number | undefined
+  decorations: readonly Decoration[]
+  innerDecorations: DecorationSource
+  htmlAttributes: Record<string, any>
+  options?: Partial<ReactNodeViewRendererOptions>
+}
+
+function createBridge(
+  input: NodeViewBridgeInput,
+  dom: HTMLElement,
+  contentDOM: HTMLElement | null,
+): TiptapNodeViewBridge {
+  return new TiptapNodeViewBridge(
+    input.component,
+    {
+      extension: input.extension,
+      decorations: input.decorations,
+      editor: input.editor,
+      getPos: input.getPos,
+      HTMLAttributes: input.htmlAttributes,
+      innerDecorations: input.innerDecorations,
+      node: input.node,
+      view: input.editor.view,
+    },
+    dom,
+    contentDOM,
+    input.options,
+  )
+}
+
+function resolveOuterAttrs(
+  attrs: ReactNodeViewRendererOptions['attrs'],
+  node: PMNode,
+  htmlAttributes: Record<string, any>,
+): {
+  extraClassName?: string
+  extraStyle?: CSSProperties
+  htmlProps?: Record<string, any>
+} {
+  if (!attrs) {
+    return {}
+  }
+
+  const resolvedAttrs =
+    typeof attrs === 'function' ? attrs({ node, HTMLAttributes: htmlAttributes }) : attrs
+  const { className, style, ...htmlProps } = htmlAttrsToReactProps(resolvedAttrs)
+
+  return {
+    extraClassName: className as string | undefined,
+    extraStyle: style as CSSProperties | undefined,
+    htmlProps,
+  }
+}
+
+function useSyncedExtension(editor: Editor | null, extension: TiptapNode): TiptapNode {
+  return useMemo(() => {
+    if (!editor) {
+      return extension
+    }
+    const name = extension.name as keyof typeof editor.storage
+    return new Proxy(extension, {
+      get: (target, prop, receiver) =>
+        prop === 'storage' ? (editor.storage[name] ?? {}) : Reflect.get(target, prop, receiver),
+    })
+  }, [editor, extension])
+}
+
+function useNodeViewEvents(
+  editor: Editor | null,
+  bridgeInput: Omit<NodeViewBridgeInput, 'editor'>,
+  innerRef: MutableRefObject<HTMLElement | null>,
+) {
+  // Reuse one bridge per mounted view so NodeView's drag listeners update the same instance.
+  const bridgeRef = useRef<TiptapNodeViewBridge | null>(null)
+
+  const getSyncedBridge = (dom: HTMLElement, contentDOM: HTMLElement | null) => {
+    if (!editor) {
+      return null
+    }
+
+    const fullInput = { ...bridgeInput, editor }
+    if (!bridgeRef.current) {
+      bridgeRef.current = createBridge(fullInput, dom, contentDOM)
+    } else {
+      bridgeRef.current.sync(fullInput, dom, contentDOM)
+    }
+
+    return bridgeRef.current
+  }
+
+  useStopEvent(function handleStopEvent(_view, event) {
+    if (!(this.dom instanceof HTMLElement)) {
+      return false
+    }
+    return getSyncedBridge(this.dom, this.contentDOM ?? null)?.stopEvent(event) ?? false
+  })
+
+  useIgnoreMutation(function handleIgnoreMutation(_view, mutation) {
+    if (!(this.dom instanceof HTMLElement)) {
+      return false
+    }
+    return getSyncedBridge(this.dom, this.contentDOM ?? null)?.ignoreMutation(mutation) ?? false
+  })
+
+  const onDragStart = useEditorEventCallback((_activeEditor, event: DragEvent) => {
+    const dom = innerRef.current as (HTMLElement & { pmViewDesc?: any }) | null
+    if (!dom) {
+      return
+    }
+    const viewDesc = dom.pmViewDesc
+    const targetDom = viewDesc?.dom instanceof HTMLElement ? viewDesc.dom : dom
+    getSyncedBridge(targetDom, viewDesc?.contentDOM ?? null)?.onDragStart(event)
+  })
+
+  return { onDragStart }
+}
+
+function useNodeViewActions(
+  editor: Editor | null,
+  bridgeInput: Omit<NodeViewBridgeInput, 'editor'>,
+  innerRef: MutableRefObject<HTMLElement | null>,
+) {
+  const createActionBridge = () => {
+    if (!editor) {
+      return null
+    }
+    const dom = innerRef.current ?? (editor.view.dom as HTMLElement)
+    return createBridge({ ...bridgeInput, editor }, dom, null)
+  }
+
+  const updateAttributes = useEditorEventCallback(
+    (_activeEditor, attributes: Record<string, any> = {}) => {
+      createActionBridge()?.updateAttributes(attributes)
+    },
+  )
+
+  const deleteNode = useEditorEventCallback(() => {
+    createActionBridge()?.deleteNode()
+  })
+
+  return { updateAttributes, deleteNode }
+}
+
+const selectionAncestorCache = new WeakMap<Selection, ReadonlySet<number>>()
+
+function getCachedTextSelectionAncestorPositions(selection: Selection): ReadonlySet<number> {
+  let positions = selectionAncestorCache.get(selection)
+
+  if (!positions) {
+    positions = new Set(getTextSelectionAncestorPositions(selection))
+    selectionAncestorCache.set(selection, positions)
+  }
+
+  return positions
+}
+
+function useNodeViewSelectionState(
+  node: PMNode,
+  safeGetPos: () => number | undefined,
+  options?: Partial<ReactNodeViewRendererOptions>,
+) {
+  const nodeSelected = useIsNodeSelected()
+
+  const selectionInside = useEditorStateSelector(state => {
+    if (node.isLeaf) {
+      return false
+    }
+    const pos = safeGetPos()
+    return (
+      typeof pos === 'number' && getCachedTextSelectionAncestorPositions(state.selection).has(pos)
+    )
+  })
+
+  const trackedPos = useEditorStateSelector(() =>
+    options?.trackNodeViewPosition ? safeGetPos() : undefined,
+  )
+
+  const exposedGetPos = useCallback(() => {
+    void trackedPos
+    return safeGetPos()
+  }, [safeGetPos, trackedPos])
+  const selected = nodeSelected || (options?.selectedOnTextSelection === true && selectionInside)
+
+  return { selected, selectionInside, exposedGetPos, trackedPos }
+}
+
+function useNodeViewHTMLAttributes(editor: Editor | null, extensionName: string, node: PMNode) {
+  return useMemo(() => {
+    if (!editor) {
+      return {}
+    }
+    const extensionAttributes = editor.extensionManager.attributes.filter(
+      attribute => attribute.type === extensionName,
+    )
+    return getRenderedAttributes(node, extensionAttributes)
+  }, [editor, extensionName, node])
+}
+
+function buildNodeViewClassName(parts: Array<string | false | undefined>): string {
+  const classes = new Set<string>()
+
+  for (const part of parts) {
+    if (!part) {
+      continue
+    }
+    for (const token of part.split(/\s+/)) {
+      if (token) {
+        classes.add(token)
+      }
+    }
+  }
+
+  return Array.from(classes).join(' ')
+}
+
+function useNodeViewContextValue(
+  node: PMNode,
+  contentDOMRef: NodeViewComponentProps['nodeProps']['contentDOMRef'],
+  children: React.ReactNode,
+  onDragStart: (event: DragEvent) => void,
+  contentDOMElementTag?: string,
+) {
+  const InnerTag = (contentDOMElementTag ?? (node.type.isInline ? 'span' : 'div')) as ElementType
+
+  const nodeViewContentChildren = useMemo(
+    () =>
+      node.isLeaf ? null : (
+        <InnerTag
+          ref={contentDOMRef}
+          data-node-view-content-react=""
+          style={{ whiteSpace: 'inherit' }}
+        >
+          {children}
+        </InnerTag>
+      ),
+    [InnerTag, children, contentDOMRef, node.isLeaf],
+  )
+
+  return useMemo(
+    () => ({
+      onDragStart,
+      nodeViewContentChildren,
+      nodeViewContentRef: () => {},
+    }),
+    [nodeViewContentChildren, onDragStart],
+  )
+}
+
+function useSafeGetPos(getPos: () => number): () => number | undefined {
+  return useCallback(() => {
+    try {
+      return getPos()
+    } catch {
+      return undefined
+    }
+  }, [getPos])
+}
+
+function resolveNodeTag(overrideTag: string | undefined, isInline: boolean): ElementType {
+  return (overrideTag ?? (isInline ? 'span' : 'div')) as ElementType
+}
+
+function mergeStyles(base?: CSSProperties, extra?: CSSProperties): CSSProperties | undefined {
+  if (!base && !extra) {
+    return undefined
+  }
+  return { ...base, ...extra }
+}
+
+export function createReactNodeViewComponent<T = HTMLElement>(
+  WrappedComponent: ComponentType<ReactNodeViewProps<T>>,
+  extension: TiptapNode,
+  options?: Partial<ReactNodeViewRendererOptions>,
+): ComponentType<NodeViewComponentProps> {
+  const acceptsRef = canAcceptRef(WrappedComponent)
+
+  const TiptapNodeView = memo(
+    forwardRef<HTMLElement, NodeViewComponentProps>(function TiptapNodeView(
+      { children, nodeProps, ...domProps },
+      ref,
+    ) {
+      const { node, getPos, decorations, innerDecorations, contentDOMRef } = nodeProps
+      const { editor } = useEditorContext()
+      const innerRef = useRef<HTMLElement | null>(null)
+      const componentRef = useRef<T | null>(null)
+      const finalRef = useMergedDOMRefs(ref, innerRef)
+      const safeGetPos = useSafeGetPos(getPos)
+
+      const { selected, selectionInside, exposedGetPos, trackedPos } = useNodeViewSelectionState(
+        node,
+        safeGetPos,
+        options,
+      )
+      const extensionWithSyncedStorage = useSyncedExtension(editor, extension)
+      const htmlAttributes = useNodeViewHTMLAttributes(editor, extension.name, node)
+
+      const bridgeInput = {
+        component: WrappedComponent,
+        extension,
+        node,
+        getPos: safeGetPos,
+        decorations,
+        innerDecorations,
+        htmlAttributes,
+        options,
+      }
+
+      const { onDragStart } = useNodeViewEvents(editor, bridgeInput, innerRef)
+      const { updateAttributes, deleteNode } = useNodeViewActions(editor, bridgeInput, innerRef)
+      const nodeViewContext = useNodeViewContextValue(
+        node,
+        contentDOMRef,
+        children,
+        onDragStart,
+        options?.contentDOMElementTag,
+      )
+
+      const { extraClassName, extraStyle, htmlProps } = useMemo(() => {
+        void trackedPos
+        return resolveOuterAttrs(options?.attrs, node, htmlAttributes)
+      }, [htmlAttributes, node, trackedPos])
+
+      if (!editor) {
+        return null
+      }
+
+      const OuterTag = resolveNodeTag(options?.as, node.type.isInline)
+      const finalClassName = buildNodeViewClassName([
+        'react-renderer',
+        `node-${node.type.name}`,
+        domProps.className,
+        options?.className,
+        extraClassName,
+        selected && 'ProseMirror-selectednode',
+      ])
+
+      const wrappedProps: Record<string, any> = {
+        editor,
+        node,
+        decorations: decorations as readonly DecorationWithType[],
+        innerDecorations,
+        view: editor.view,
+        selected,
+        selectionInside,
+        extension: extensionWithSyncedStorage,
+        HTMLAttributes: htmlAttributes,
+        getPos: exposedGetPos,
+        updateAttributes,
+        deleteNode,
+      }
+
+      if (acceptsRef) {
+        wrappedProps.ref = componentRef
+      }
+
+      return (
+        <ReactNodeViewContext.Provider value={nodeViewContext}>
+          <OuterTag
+            {...domProps}
+            {...htmlProps}
+            ref={finalRef}
+            className={finalClassName}
+            style={mergeStyles(domProps.style, extraStyle)}
+          >
+            <WrappedComponent {...(wrappedProps as ReactNodeViewProps<T>)} />
+          </OuterTag>
+        </ReactNodeViewContext.Provider>
+      )
+    }),
+  )
+
+  TiptapNodeView.displayName = `ReactNodeView(${WrappedComponent.displayName || WrappedComponent.name || extension.name})`
+
+  return TiptapNodeView
+}
+
 /**
- * Create a React node view renderer.
+ * Create a React node view renderer for use in an extension's `addNodeView()`.
  */
 export function ReactNodeViewRenderer<T = HTMLElement>(
   component: ComponentType<ReactNodeViewProps<T>>,
   options?: Partial<ReactNodeViewRendererOptions>,
 ): NodeViewRenderer {
-  return props => {
-    // try to get the parent component
-    // this is important for vue devtools to show the component hierarchy correctly
-    // maybe it's `undefined` because <editor-content> isn't rendered yet
-    if (!(props.editor as EditorWithContentComponent).contentComponent) {
-      // Return a minimal valid NodeView with a placeholder DOM element
-      // to prevent ProseMirror from crashing when calling hasAttribute on undefined
-      const placeholder = document.createElement('span')
-      return {
-        dom: placeholder,
-        contentDOM: null,
-        update: () => false,
-        destroy: () => {},
-        selectNode: () => {},
-        deselectNode: () => {},
-        stopEvent: () => false,
-        ignoreMutation: () => true,
-      } as unknown as ProseMirrorNodeView
-    }
+  const renderer: NodeViewRenderer = () => {
+    // Fallback when invoked outside <EditorView> (for example, before mounting).
+    const placeholder =
+      typeof document !== 'undefined' ? document.createElement('span') : ({} as HTMLElement)
 
-    return new ReactNodeView<T>(component, props, options)
+    return {
+      dom: placeholder,
+      contentDOM: null,
+      update: () => false,
+      destroy: () => {},
+      selectNode: () => {},
+      deselectNode: () => {},
+      stopEvent: () => false,
+      ignoreMutation: () => true,
+    } as unknown as ProseMirrorNodeView
   }
+
+  ;(renderer as TaggedReactNodeViewRenderer<T>)[REACT_NODE_VIEW_SYMBOL] = {
+    component,
+    options,
+  }
+
+  return renderer
 }

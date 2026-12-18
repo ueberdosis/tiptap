@@ -51,8 +51,12 @@
     "build": "vp pack"
   },
   "dependencies": {
+    "@handlewithcare/react-prosemirror": "^3.4.1",
     "@types/use-sync-external-store": "^0.0.6",
     "fast-equals": "^5.3.3",
+    "prosemirror-model": "^1.25.12",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "1.44.3",
     "use-sync-external-store": "^1.4.0"
   },
   "devDependencies": {
@@ -63,15 +67,17 @@
     "@types/react-dom": "^19.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-reconciler": "^0.33.0",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@tiptap/core": "workspace:*",
     "@tiptap/pm": "workspace:*",
-    "@types/react": "^17.0.0 || ^18.0.0 || ^19.0.0",
-    "@types/react-dom": "^17.0.0 || ^18.0.0 || ^19.0.0",
-    "react": "^17.0.0 || ^18.0.0 || ^19.0.0",
-    "react-dom": "^17.0.0 || ^18.0.0 || ^19.0.0"
+    "@types/react": "^18.0.0 || ^19.0.0",
+    "@types/react-dom": "^18.0.0 || ^19.0.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0",
+    "react-reconciler": ">=0.27.0 <=0.33.0"
   },
   "optionalDependencies": {
     "@tiptap/extension-bubble-menu": "workspace:*",
