@@ -1,0 +1,10 @@
+{
+  "branches": {
+    "main": {
+      "distTag": "next",
+      "label": "next",
+      "title": "chore(release): publish a new prerelease",
+      "commit": "chore(release): publish a new prerelease"
+    }
+  }
+}

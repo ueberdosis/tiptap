@@ -18,7 +18,14 @@ export type SuggestionMatch = {
 } | null
 
 export function findSuggestionMatch(config: Trigger): SuggestionMatch {
-  const { char, allowSpaces: allowSpacesOption, allowToIncludeChar, allowedPrefixes, startOfLine, $position } = config
+  const {
+    char,
+    allowSpaces: allowSpacesOption,
+    allowToIncludeChar,
+    allowedPrefixes,
+    startOfLine,
+    $position,
+  } = config
 
   const allowSpaces = allowSpacesOption && !allowToIncludeChar
 
@@ -46,7 +53,9 @@ export function findSuggestionMatch(config: Trigger): SuggestionMatch {
   // JavaScript doesn't have lookbehinds. This hacks a check that first character
   // is a space or the start of the line
   const matchPrefix = match.input.slice(Math.max(0, match.index - 1), match.index)
-  const matchPrefixIsAllowed = new RegExp(`^[${allowedPrefixes?.join('')}\0]?$`).test(matchPrefix)
+  const matchPrefixIsAllowed = new RegExp(
+    `^[${allowedPrefixes?.map(escapeForRegEx).join('')}\0]?$`,
+  ).test(matchPrefix)
 
   if (allowedPrefixes !== null && !matchPrefixIsAllowed) {
     return null

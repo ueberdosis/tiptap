@@ -7,16 +7,17 @@ import {
   getChangedRanges,
   splitExtensions,
 } from '@tiptap/core'
-import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import type { Node as PMNode } from '@tiptap/pm/model'
 import { Fragment, Slice } from '@tiptap/pm/model'
-import type { Transaction } from '@tiptap/pm/state'
+import type { EditorState, Transaction } from '@tiptap/pm/state'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { v4 as uuidv4 } from 'uuid'
 
 import { findDuplicates } from './helpers/findDuplicates.js'
+import { updatePrependedTextblockIds } from './helpers/updatePrependedTextblockIds.js'
 
 export type UniqueIDGenerationContext = {
-  node: ProseMirrorNode
+  node: PMNode
   pos: number
 }
 
@@ -61,7 +62,9 @@ const resolveTypes = (types: UniqueIDOptions['types'], extensions: Extensions): 
 
   const { nodeExtensions } = splitExtensions(extensions)
 
-  return nodeExtensions.map(extension => extension.name).filter(type => type !== 'doc' && type !== 'text')
+  return nodeExtensions
+    .map(extension => extension.name)
+    .filter(type => type !== 'doc' && type !== 'text')
 }
 
 export const UniqueID = Extension.create<UniqueIDOptions>({
@@ -81,12 +84,6 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
     }
   },
 
-  /**
-   * Extension storage for coordination between `addProseMirrorPlugins` and `appendTransaction`.
-   * `needsInitialIdGeneration` is set to `true` when the Collaboration extension is
-   * detected but no provider is available in its options, deferring ID creation
-   * to the first `y-sync$` transaction.
-   */
   addStorage() {
     return {
       needsInitialIdGeneration: false,
@@ -124,8 +121,12 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
       return
     }
 
-    const collaboration = this.editor.extensionManager.extensions.find(ext => ext.name === 'collaboration')
-    const collaborationCaret = this.editor.extensionManager.extensions.find(ext => ext.name === 'collaborationCaret')
+    const collaboration = this.editor.extensionManager.extensions.find(
+      ext => ext.name === 'collaboration',
+    )
+    const collaborationCaret = this.editor.extensionManager.extensions.find(
+      ext => ext.name === 'collaborationCaret',
+    )
 
     const collabExtensions = [collaboration, collaborationCaret].filter(Boolean)
     const collab = collabExtensions.find(ext => ext?.options?.provider)
@@ -164,6 +165,10 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
     if (collaboration) {
       if (provider) {
         provider.on('synced', createIds)
+        // Detach on destroy too, in case the editor is destroyed before the
+        // provider syncs — otherwise `createIds` (and the editor it closes over)
+        // stays referenced by the shared provider and leaks.
+        this.storage.cleanupSyncedListener = () => provider.off('synced', createIds)
       }
       // When collaboration is present but no provider is in extension options,
       // needsInitialIdGeneration was already set in addProseMirrorPlugins
@@ -172,6 +177,10 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
     } else {
       return createIds()
     }
+  },
+
+  onDestroy() {
+    this.storage.cleanupSyncedListener?.()
   },
 
   addProseMirrorPlugins() {
@@ -188,8 +197,12 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
     // onCreate runs on a deferred setTimeout(0), so a y-sync$ transaction could
     // be applied before it. Setting the flag here (synchronous during editor
     // construction) ensures the first y-sync$ is always handled.
-    const collaboration = this.editor.extensionManager.extensions.find(ext => ext.name === 'collaboration')
-    const collaborationCaret = this.editor.extensionManager.extensions.find(ext => ext.name === 'collaborationCaret')
+    const collaboration = this.editor.extensionManager.extensions.find(
+      ext => ext.name === 'collaboration',
+    )
+    const collaborationCaret = this.editor.extensionManager.extensions.find(
+      ext => ext.name === 'collaborationCaret',
+    )
     const collabExtensions = [collaboration, collaborationCaret].filter(Boolean)
     const collabWithProvider = collabExtensions.find(ext => ext?.options?.provider)
 
@@ -199,7 +212,107 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
 
     let dragSourceElement: Element | null = null
     let transformPasted = false
+    let pendingInitialIds: WeakMap<object, unknown> | undefined
     const types = resolveTypes(this.options.types, this.editor.extensionManager.extensions)
+    const fragment =
+      collaboration?.options.fragment ??
+      collaboration?.options.document?.getXmlFragment(collaboration.options.field)
+
+    const scheduleInitialIdSync = (
+      ids: WeakMap<object, unknown>,
+      mapping?: ReadonlyMap<object, PMNode | PMNode[]>,
+    ) => {
+      if (!fragment || pendingInitialIds) {
+        return
+      }
+
+      pendingInitialIds = ids
+
+      // Let the Yjs binding release its mutex before writing IDs back.
+      queueMicrotask(() => {
+        if (!this.editor.isMounted || pendingInitialIds !== ids) {
+          return
+        }
+
+        pendingInitialIds = undefined
+        if (fragment.length === 0) {
+          return
+        }
+
+        extensionStorage.needsInitialIdGeneration = false
+        const { state, view } = this.editor
+        const { attributeName } = this.options
+        // A startup edit may have already synced or removed the changed nodes.
+        const syncedNodes = new Set(mapping?.values())
+        const [target] = findChildren(
+          state.doc,
+          node => types.includes(node.type.name) && !syncedNodes.has(node),
+        )
+        if (!target) {
+          return
+        }
+
+        // Yjs needs a step to exclude the write from undo history.
+        view.dispatch(
+          state.tr
+            .setNodeAttribute(target.pos, attributeName, target.node.attrs[attributeName])
+            .setStoredMarks(state.storedMarks)
+            .setMeta('__uniqueIDTransaction', true)
+            .setMeta('addToHistory', false),
+        )
+      })
+    }
+
+    const addInitialIds = (
+      state: EditorState,
+      mapping?: ReadonlyMap<object, PMNode | PMNode[]>,
+    ) => {
+      if (!extensionStorage.needsInitialIdGeneration || fragment?.length === 0) {
+        return
+      }
+
+      const { tr } = state
+      const { attributeName, generateID } = this.options
+      const seen = new Set<string>()
+      const ids = pendingInitialIds ?? new WeakMap<object, unknown>()
+      const sharedNodes = new Map<PMNode, object>()
+      mapping?.forEach((node, sharedType) => {
+        if (!Array.isArray(node)) {
+          sharedNodes.set(node, sharedType)
+        }
+      })
+
+      findChildren(state.doc, node => types.includes(node.type.name)).forEach(({ node, pos }) => {
+        const currentId = node.attrs[attributeName]
+        if (currentId === null || seen.has(currentId)) {
+          const sharedType = sharedNodes.get(node)
+          const pendingId = sharedType && ids.get(sharedType)
+          const id = pendingId ?? generateID({ node, pos })
+          if (sharedType) {
+            ids.set(sharedType, id)
+          }
+          tr.setNodeMarkup(pos, undefined, {
+            ...node.attrs,
+            [attributeName]: id,
+          })
+        } else {
+          seen.add(currentId)
+        }
+      })
+
+      if (!pendingInitialIds && (!fragment || !tr.steps.length)) {
+        extensionStorage.needsInitialIdGeneration = false
+      }
+      if (!tr.steps.length) {
+        return
+      }
+
+      scheduleInitialIdSync(ids, mapping)
+      return tr
+        .setStoredMarks(state.storedMarks)
+        .setMeta('__uniqueIDTransaction', true)
+        .setMeta('addToHistory', false)
+    }
 
     return [
       new Plugin({
@@ -207,51 +320,21 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
 
         appendTransaction: (transactions, oldState, newState) => {
           const hasDocChanges =
-            transactions.some(transaction => transaction.docChanged) && !oldState.doc.eq(newState.doc)
+            transactions.some(transaction => transaction.docChanged) &&
+            !oldState.doc.eq(newState.doc)
           const filterTransactions =
-            this.options.filterTransaction && transactions.some(tr => !this.options.filterTransaction?.(tr))
+            this.options.filterTransaction &&
+            transactions.some(tr => !this.options.filterTransaction?.(tr))
 
-          const isCollabTransaction = transactions.find(tr => tr.getMeta('y-sync$'))
+          const syncPlugin =
+            fragment &&
+            newState.plugins.find(plugin => plugin.getState(newState)?.type === fragment)
+          const isCollabTransaction = transactions.some(tr =>
+            syncPlugin ? tr.getMeta(syncPlugin) : !fragment && tr.getMeta('y-sync$'),
+          )
 
           if (isCollabTransaction) {
-            if (extensionStorage.needsInitialIdGeneration) {
-              extensionStorage.needsInitialIdGeneration = false
-
-              // Run full-document ID creation after the first Yjs sync.
-              // Use a seen-set so only the second+ occurrence of a duplicated
-              // ID is regenerated, preserving one existing ID per value.
-              const { tr } = newState
-              const { attributeName, generateID } = this.options
-              const allNodes = findChildren(newState.doc, node => types.includes(node.type.name))
-              const seen = new Set<string>()
-
-              allNodes.forEach(({ node, pos }) => {
-                const currentId = node.attrs[attributeName]
-
-                if (currentId === null || seen.has(currentId)) {
-                  tr.setNodeMarkup(pos, undefined, {
-                    ...node.attrs,
-                    [attributeName]: generateID({ node, pos }),
-                  })
-                } else {
-                  seen.add(currentId)
-                }
-              })
-
-              if (!tr.steps.length) {
-                return
-              }
-
-              // Restore stored marks since setNodeMarkup resets them
-              tr.setStoredMarks(newState.tr.storedMarks)
-              // Mark this transaction as coming from UniqueID to prevent
-              // infinite loops with other extensions (e.g., TrailingNode)
-              tr.setMeta('__uniqueIDTransaction', true)
-              tr.setMeta('addToHistory', false)
-              return tr
-            }
-
-            return
+            return addInitialIds(newState, syncPlugin?.getState(newState)?.binding?.mapping)
           }
 
           if (!hasDocChanges || filterTransactions) {
@@ -263,16 +346,20 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
           const { attributeName, generateID } = this.options
           const transform = combineTransactionSteps(oldState.doc, transactions as Transaction[])
           const { mapping } = transform
+          updatePrependedTextblockIds(tr, transactions[0], transform, types, this.options)
+          const docAfterPrepend = tr.doc
 
           // get changed ranges based on the old state
           const changes = getChangedRanges(transform)
 
           changes.forEach(({ newRange }) => {
-            const newNodes = findChildrenInRange(newState.doc, newRange, node => {
+            const newNodes = findChildrenInRange(docAfterPrepend, newRange, node => {
               return types.includes(node.type.name)
             })
 
-            const newIds = newNodes.map(({ node }) => node.attrs[attributeName]).filter(id => id !== null)
+            const newIds = newNodes
+              .map(({ node }) => node.attrs[attributeName])
+              .filter(id => id !== null)
 
             newNodes.forEach(({ node, pos }, i) => {
               // instead of checking `node.attrs[attributeName]` directly
@@ -294,7 +381,10 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
 
               if (nextNode && node.content.size === 0) {
                 const nextNodeInTr = tr.doc.nodeAt(nextNode.pos)
-                if (nextNodeInTr?.attrs[attributeName] && nextNodeInTr.attrs[attributeName] !== id) {
+                if (
+                  nextNodeInTr?.attrs[attributeName] &&
+                  nextNodeInTr.attrs[attributeName] !== id
+                ) {
                   return
                 }
 
@@ -358,6 +448,7 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
 
           return {
             destroy() {
+              pendingInitialIds = undefined
               window.removeEventListener('dragstart', handleDragstart)
             },
           }
@@ -399,7 +490,7 @@ export const UniqueID = Extension.create<UniqueIDOptions>({
 
             const { attributeName } = this.options
             const removeId = (fragment: Fragment): Fragment => {
-              const list: ProseMirrorNode[] = []
+              const list: PMNode[] = []
 
               fragment.forEach(node => {
                 // don’t touch text nodes

@@ -112,14 +112,14 @@ export const BlockMath = Node.create<BlockMathOptions>({
     return {
       insertBlockMath:
         options =>
-        ({ commands, editor }) => {
+        ({ commands, tr }) => {
           const { latex, pos } = options
 
           if (!latex) {
             return false
           }
 
-          return commands.insertContentAt(pos ?? editor.state.selection.from, {
+          return commands.insertContentAt(pos ?? tr.selection.from, {
             type: this.name,
             attrs: { latex },
           })
@@ -127,9 +127,9 @@ export const BlockMath = Node.create<BlockMathOptions>({
 
       deleteBlockMath:
         options =>
-        ({ editor, tr }) => {
-          const pos = options?.pos ?? editor.state.selection.$from.pos
-          const node = editor.state.doc.nodeAt(pos)
+        ({ tr }) => {
+          const pos = options?.pos ?? tr.selection.from
+          const node = tr.doc.nodeAt(pos)
 
           if (!node || node.type.name !== this.name) {
             return false
@@ -141,15 +141,10 @@ export const BlockMath = Node.create<BlockMathOptions>({
 
       updateBlockMath:
         options =>
-        ({ editor, tr }) => {
+        ({ tr }) => {
           const latex = options?.latex
-          let pos = options?.pos
-
-          if (pos === undefined) {
-            pos = editor.state.selection.$from.pos
-          }
-
-          const node = editor.state.doc.nodeAt(pos)
+          const pos = options?.pos ?? tr.selection.from
+          const node = tr.doc.nodeAt(pos)
 
           if (!node || node.type.name !== this.name) {
             return false
@@ -157,7 +152,7 @@ export const BlockMath = Node.create<BlockMathOptions>({
 
           tr.setNodeMarkup(pos, this.type, {
             ...node.attrs,
-            latex: latex || node.attrs.latex,
+            latex: latex ?? node.attrs.latex,
           })
 
           return true
@@ -221,10 +216,24 @@ export const BlockMath = Node.create<BlockMathOptions>({
         handler: ({ state, range, match }) => {
           const [, latex] = match
           const { tr } = state
-          const start = range.from
-          const end = range.to
+          const $from = state.doc.resolve(range.from)
+          const node = this.type.create({ latex })
 
-          tr.replaceWith(start, end, this.type.create({ latex }))
+          const consumesHostTextblock =
+            $from.depth > 0 &&
+            $from.parent.isTextblock &&
+            range.from === $from.start() &&
+            range.to === $from.end()
+          // Whether the node containing the host textblock can replace it with a blockMath node.
+          const canReplaceHostTextblock =
+            consumesHostTextblock &&
+            $from.node(-1).canReplaceWith($from.index(-1), $from.indexAfter(-1), this.type)
+
+          const replacementRange = canReplaceHostTextblock
+            ? { from: $from.before(), to: $from.after() }
+            : range
+
+          tr.replaceWith(replacementRange.from, replacementRange.to, node)
         },
       }),
     ]

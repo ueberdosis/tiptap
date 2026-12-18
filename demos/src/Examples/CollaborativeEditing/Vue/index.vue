@@ -22,14 +22,14 @@
 </template>
 
 <script>
-import { TiptapCollabProvider } from '@hocuspocus/provider'
+import { HocuspocusProvider } from '@hocuspocus/provider'
 import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 import Highlight from '@tiptap/extension-highlight'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { CharacterCount } from '@tiptap/extensions'
 import StarterKit from '@tiptap/starter-kit'
-import { Editor, EditorContent } from '@tiptap/vue-3'
+import { Editor, EditorContent } from '@tiptap/vue'
 import * as Y from 'yjs'
 
 import { variables } from '../../../variables.js'
@@ -67,8 +67,9 @@ export default {
   mounted() {
     const ydoc = new Y.Doc()
 
-    this.provider = new TiptapCollabProvider({
-      appId: '7j9y6m10',
+    this.provider = new HocuspocusProvider({
+      url: 'wss://7j9y6m10.collab.tiptap.cloud',
+      token: 'notoken',
       name: this.room,
       document: ydoc,
     })
@@ -120,7 +121,15 @@ export default {
     },
 
     getRandomColor() {
-      return getRandomElement(['#958DF1', '#F98181', '#FBBC88', '#FAF594', '#70CFF8', '#94FADB', '#B9F18D'])
+      return getRandomElement([
+        '#958DF1',
+        '#F98181',
+        '#FBBC88',
+        '#FAF594',
+        '#70CFF8',
+        '#94FADB',
+        '#B9F18D',
+      ])
     },
 
     getRandomName() {

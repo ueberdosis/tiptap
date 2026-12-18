@@ -157,6 +157,8 @@ export class FloatingMenuView {
 
   private resizeDebounceTimer: number | undefined
 
+  private compositionEndTimer: number | undefined
+
   private isVisible = false
 
   private scrollTarget: HTMLElement | Window = window
@@ -177,7 +179,13 @@ export class FloatingMenuView {
       $anchor.parent.childCount === 0 &&
       !this.getTextContent($anchor.parent)
 
-    if (!view.hasFocus() || !empty || !isRootDepth || !isEmptyTextBlock || !this.editor.isEditable) {
+    if (
+      !view.hasFocus() ||
+      !empty ||
+      !isRootDepth ||
+      !isEmptyTextBlock ||
+      !this.editor.isEditable
+    ) {
       return false
     }
 
@@ -201,18 +209,32 @@ export class FloatingMenuView {
     const middlewares: Middleware[] = []
 
     if (this.floatingUIOptions.flip) {
-      middlewares.push(flip(typeof this.floatingUIOptions.flip !== 'boolean' ? this.floatingUIOptions.flip : undefined))
+      middlewares.push(
+        flip(
+          typeof this.floatingUIOptions.flip !== 'boolean'
+            ? this.floatingUIOptions.flip
+            : undefined,
+        ),
+      )
     }
 
     if (this.floatingUIOptions.shift) {
       middlewares.push(
-        shift(typeof this.floatingUIOptions.shift !== 'boolean' ? this.floatingUIOptions.shift : undefined),
+        shift(
+          typeof this.floatingUIOptions.shift !== 'boolean'
+            ? this.floatingUIOptions.shift
+            : undefined,
+        ),
       )
     }
 
     if (this.floatingUIOptions.offset) {
       middlewares.push(
-        offset(typeof this.floatingUIOptions.offset !== 'boolean' ? this.floatingUIOptions.offset : undefined),
+        offset(
+          typeof this.floatingUIOptions.offset !== 'boolean'
+            ? this.floatingUIOptions.offset
+            : undefined,
+        ),
       )
     }
 
@@ -221,24 +243,42 @@ export class FloatingMenuView {
     }
 
     if (this.floatingUIOptions.size) {
-      middlewares.push(size(typeof this.floatingUIOptions.size !== 'boolean' ? this.floatingUIOptions.size : undefined))
+      middlewares.push(
+        size(
+          typeof this.floatingUIOptions.size !== 'boolean'
+            ? this.floatingUIOptions.size
+            : undefined,
+        ),
+      )
     }
 
     if (this.floatingUIOptions.autoPlacement) {
       middlewares.push(
         autoPlacement(
-          typeof this.floatingUIOptions.autoPlacement !== 'boolean' ? this.floatingUIOptions.autoPlacement : undefined,
+          typeof this.floatingUIOptions.autoPlacement !== 'boolean'
+            ? this.floatingUIOptions.autoPlacement
+            : undefined,
         ),
       )
     }
 
     if (this.floatingUIOptions.hide) {
-      middlewares.push(hide(typeof this.floatingUIOptions.hide !== 'boolean' ? this.floatingUIOptions.hide : undefined))
+      middlewares.push(
+        hide(
+          typeof this.floatingUIOptions.hide !== 'boolean'
+            ? this.floatingUIOptions.hide
+            : undefined,
+        ),
+      )
     }
 
     if (this.floatingUIOptions.inline) {
       middlewares.push(
-        inline(typeof this.floatingUIOptions.inline !== 'boolean' ? this.floatingUIOptions.inline : undefined),
+        inline(
+          typeof this.floatingUIOptions.inline !== 'boolean'
+            ? this.floatingUIOptions.inline
+            : undefined,
+        ),
       )
     }
 
@@ -282,6 +322,7 @@ export class FloatingMenuView {
     this.editor.on('transaction', this.transactionHandler)
     window.addEventListener('resize', this.resizeHandler)
     this.scrollTarget.addEventListener('scroll', this.resizeHandler)
+    this.view.dom.addEventListener('compositionend', this.compositionEndHandler)
 
     this.update(view, view.state)
 
@@ -311,7 +352,12 @@ export class FloatingMenuView {
     return shouldShow
   }
 
-  updateHandler = (view: EditorView, selectionChanged: boolean, docChanged: boolean, oldState?: EditorState) => {
+  updateHandler = (
+    view: EditorView,
+    selectionChanged: boolean,
+    docChanged: boolean,
+    oldState?: EditorState,
+  ) => {
     const { composing } = view
 
     const isSame = !selectionChanged && !docChanged
@@ -334,6 +380,19 @@ export class FloatingMenuView {
 
   mousedownHandler = () => {
     this.preventHide = true
+  }
+
+  compositionEndHandler = () => {
+    // Re-check after IME input — updates are skipped while composing.
+    clearTimeout(this.compositionEndTimer)
+
+    this.compositionEndTimer = window.setTimeout(() => {
+      if (this.editor.isDestroyed) {
+        return
+      }
+
+      this.update(this.view)
+    })
   }
 
   focusHandler = () => {
@@ -379,7 +438,9 @@ export class FloatingMenuView {
     }
   }
 
-  updateOptions(newProps: Partial<Omit<FloatingMenuPluginProps, 'editor' | 'element' | 'pluginKey'>>) {
+  updateOptions(
+    newProps: Partial<Omit<FloatingMenuPluginProps, 'editor' | 'element' | 'pluginKey'>>,
+  ) {
     if (newProps.updateDelay !== undefined) {
       this.updateDelay = newProps.updateDelay
     }
@@ -432,6 +493,10 @@ export class FloatingMenuView {
   }
 
   updatePosition() {
+    if (!this.view?.dom?.parentNode) {
+      return
+    }
+
     const { selection } = this.editor.state
 
     const domRect = posToDOMRect(this.view, selection.from, selection.to)
@@ -515,6 +580,8 @@ export class FloatingMenuView {
     this.editor.off('focus', this.focusHandler)
     this.editor.off('blur', this.blurHandler)
     this.editor.off('transaction', this.transactionHandler)
+    this.view.dom.removeEventListener('compositionend', this.compositionEndHandler)
+    clearTimeout(this.compositionEndTimer)
 
     if (this.floatingUIOptions.onDestroy) {
       this.floatingUIOptions.onDestroy()
@@ -524,7 +591,8 @@ export class FloatingMenuView {
 
 export const FloatingMenuPlugin = (options: FloatingMenuPluginProps) => {
   return new Plugin({
-    key: typeof options.pluginKey === 'string' ? new PluginKey(options.pluginKey) : options.pluginKey,
+    key:
+      typeof options.pluginKey === 'string' ? new PluginKey(options.pluginKey) : options.pluginKey,
     view: view => new FloatingMenuView({ view, ...options }),
   })
 }

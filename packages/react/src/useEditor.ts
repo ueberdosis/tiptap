@@ -1,4 +1,9 @@
-import { type EditorOptions, Editor } from '@tiptap/core'
+import {
+  type EditorOptions,
+  type EditorRuntimeOptions,
+  Editor,
+  getEditorRuntimeOptions,
+} from '@tiptap/core'
 import type { DependencyList, MutableRefObject } from 'react'
 import { useDebugValue, useEffect, useRef, useState } from 'react'
 import { useSyncExternalStore } from 'use-sync-external-store/shim/index.js'
@@ -93,47 +98,31 @@ class EditorInstanceManager {
   }
 
   private getInitialEditor() {
-    if (this.options.current.immediatelyRender === undefined) {
-      if (isSSR || isNext) {
-        if (isDev) {
-          /**
-           * Throw an error in development, to make sure the developer is aware that tiptap cannot be SSR'd
-           * and that they need to set `immediatelyRender` to `false` to avoid hydration mismatches.
-           */
-          throw new Error(
-            'Tiptap Error: SSR has been detected, please set `immediatelyRender` explicitly to `false` to avoid hydration mismatches.',
-          )
-        }
+    const explicit = this.options.current.immediatelyRender
+    let immediatelyRender = explicit ?? true
 
-        // Best faith effort in production, run the code in the legacy mode to avoid hydration mismatches and errors in production
-        return null
+    if (isSSR) {
+      if (immediatelyRender && isDev) {
+        console.warn(
+          'SSR detected. `immediatelyRender` has been set to false to avoid hydration mismatches',
+        )
       }
-
-      // Default to immediately rendering when client-side rendering
-      return this.createEditor()
+      immediatelyRender = false
+    } else if (isNext && explicit === undefined) {
+      immediatelyRender = false
+      if (isDev) {
+        console.warn(
+          'Next.js detected. `immediatelyRender` defaults to false to avoid hydration mismatches. Pass `immediatelyRender: true` explicitly if you are rendering the editor only on the client.',
+        )
+      }
     }
 
-    if (this.options.current.immediatelyRender && isSSR && isDev) {
-      // Warn in development, to make sure the developer is aware that tiptap cannot be SSR'd, set `immediatelyRender` to `false` to avoid hydration mismatches.
-      throw new Error(
-        'Tiptap Error: SSR has been detected, and `immediatelyRender` has been set to `true` this is an unsupported configuration that may result in errors, explicitly set `immediatelyRender` to `false` to avoid hydration mismatches.',
-      )
-    }
-
-    if (this.options.current.immediatelyRender) {
-      return this.createEditor()
-    }
-
-    return null
+    return immediatelyRender ? this.createEditor() : null
   }
 
-  /**
-   * Create a new editor instance. And attach event listeners.
-   */
-  private createEditor(): Editor {
-    const optionsToApply: Partial<EditorOptions> = {
-      ...this.options.current,
-      // Always call the most recent version of the callback function by default
+  private getRuntimeOptions(): Partial<EditorRuntimeOptions> {
+    return {
+      ...getEditorRuntimeOptions(this.options.current),
       onBeforeCreate: (...args) => this.options.current.onBeforeCreate?.(...args),
       onBlur: (...args) => this.options.current.onBlur?.(...args),
       onCreate: (...args) => this.options.current.onCreate?.(...args),
@@ -146,12 +135,13 @@ class EditorInstanceManager {
       onDrop: (...args) => this.options.current.onDrop?.(...args),
       onPaste: (...args) => this.options.current.onPaste?.(...args),
       onDelete: (...args) => this.options.current.onDelete?.(...args),
+      onMount: (...args) => this.options.current.onMount?.(...args),
+      onUnmount: (...args) => this.options.current.onUnmount?.(...args),
     }
-    const editor = new Editor(optionsToApply)
+  }
 
-    // no need to keep track of the event listeners, they will be removed when the editor is destroyed
-
-    return editor
+  private createEditor(): Editor {
+    return new Editor({ element: null, ...this.options.current, ...this.getRuntimeOptions() })
   }
 
   /**
@@ -180,44 +170,9 @@ class EditorInstanceManager {
   }
 
   static compareOptions(a: UseEditorOptions, b: UseEditorOptions) {
-    return (Object.keys(a) as (keyof UseEditorOptions)[]).every(key => {
-      if (
-        [
-          'onCreate',
-          'onBeforeCreate',
-          'onDestroy',
-          'onUpdate',
-          'onTransaction',
-          'onFocus',
-          'onBlur',
-          'onSelectionUpdate',
-          'onContentError',
-          'onDrop',
-          'onPaste',
-        ].includes(key)
-      ) {
-        // we don't want to compare callbacks, they are always different and only registered once
-        return true
-      }
-
-      // We often encourage putting extensions inlined in the options object, so we will do a slightly deeper comparison here
-      if (key === 'extensions' && a.extensions && b.extensions) {
-        if (a.extensions.length !== b.extensions.length) {
-          return false
-        }
-        return a.extensions.every((extension, index) => {
-          if (extension !== b.extensions?.[index]) {
-            return false
-          }
-          return true
-        })
-      }
-      if (a[key] !== b[key]) {
-        // if any of the options have changed, we should update the editor options
-        return false
-      }
-      return true
-    })
+    return Object.entries(getEditorRuntimeOptions(a)).every(
+      ([key, value]) => key.startsWith('on') || value === Reflect.get(b, key),
+    )
   }
 
   /**
@@ -238,7 +193,7 @@ class EditorInstanceManager {
           // But, the options are different, so we need to update the editor options
           // Still, this is faster than re-creating the editor
           this.editor.setOptions({
-            ...this.options.current,
+            ...this.getRuntimeOptions(),
             editable: this.editor.isEditable,
           })
         }
@@ -270,7 +225,8 @@ class EditorInstanceManager {
         return
       }
       const depsAreEqual =
-        this.previousDeps.length === deps.length && this.previousDeps.every((dep, index) => dep === deps[index])
+        this.previousDeps.length === deps.length &&
+        this.previousDeps.every((dep, index) => dep === deps[index])
 
       if (depsAreEqual) {
         // deps exist and are equal, no need to recreate
@@ -304,7 +260,7 @@ class EditorInstanceManager {
         // If still mounted on the following tick, with the same instanceId, do not destroy the editor
         if (currentEditor) {
           // just re-apply options as they might have changed
-          currentEditor.setOptions(this.options.current)
+          currentEditor.setOptions(this.getRuntimeOptions())
         }
         return
       }
@@ -341,7 +297,10 @@ export function useEditor(
  */
 export function useEditor(options: UseEditorOptions, deps?: DependencyList): Editor
 
-export function useEditor(options: UseEditorOptions = {}, deps: DependencyList = []): Editor | null {
+export function useEditor(
+  options: UseEditorOptions = {},
+  deps: DependencyList = [],
+): Editor | null {
   const mostRecentOptions = useRef(options)
 
   mostRecentOptions.current = options
@@ -357,7 +316,7 @@ export function useEditor(options: UseEditorOptions = {}, deps: DependencyList =
   useDebugValue(editor)
 
   // This effect will handle creating/updating the editor instance
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   useEffect(instanceManager.onRender(deps))
 
   // The default behavior is to re-render on each transaction
@@ -365,7 +324,10 @@ export function useEditor(options: UseEditorOptions = {}, deps: DependencyList =
   useEditorState({
     editor,
     selector: ({ transactionNumber }) => {
-      if (options.shouldRerenderOnTransaction === false || options.shouldRerenderOnTransaction === undefined) {
+      if (
+        options.shouldRerenderOnTransaction === false ||
+        options.shouldRerenderOnTransaction === undefined
+      ) {
         // This will prevent the editor from re-rendering on each transaction
         return null
       }

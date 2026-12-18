@@ -1,23 +1,33 @@
 {
   "name": "@tiptap/extension-emoji",
+  "version": "3.30.3",
   "description": "emoji extension for tiptap",
-  "version": "3.22.2",
-  "homepage": "https://tiptap.dev/api/nodes/emoji",
   "keywords": [
     "tiptap",
     "tiptap extension"
   ],
-  "license": "MIT",
-  "funding": {
-    "type": "github",
-    "url": "https://github.com/sponsors/ueberdosis"
+  "homepage": "https://tiptap.dev/api/nodes/emoji",
+  "bugs": {
+    "url": "https://github.com/ueberdosis/tiptap/issues"
   },
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/ueberdosis/tiptap",
     "directory": "packages/extension-emoji"
   },
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/ueberdosis"
+  },
+  "files": [
+    "src",
+    "dist"
+  ],
   "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
   "exports": {
     ".": {
       "types": {
@@ -28,17 +38,9 @@
       "require": "./dist/index.cjs"
     }
   },
-  "main": "dist/index.cjs",
-  "module": "dist/index.js",
-  "types": "dist/index.d.ts",
-  "files": [
-    "src",
-    "dist"
-  ],
-  "peerDependencies": {
-    "@tiptap/core": "workspace:^",
-    "@tiptap/pm": "workspace:^",
-    "@tiptap/suggestion": "workspace:^"
+  "scripts": {
+    "build": "vp pack",
+    "generate": "tsx --tsconfig tsconfig.generate.json src/generate.ts"
   },
   "dependencies": {
     "emoji-regex": "^10.6.0",
@@ -51,10 +53,11 @@
     "@tiptap/suggestion": "workspace:^",
     "emoji-datasource": "^16.0.0",
     "json5": "^2.2.3",
-    "tsm": "^2.3.0"
+    "tsx": "^4.23.15"
   },
-  "scripts": {
-    "build": "tsup",
-    "lint": "prettier ./src/ --check && eslint --cache --quiet --no-error-on-unmatched-pattern ./src/"
+  "peerDependencies": {
+    "@tiptap/core": "workspace:*",
+    "@tiptap/pm": "workspace:*",
+    "@tiptap/suggestion": "workspace:*"
   }
 }

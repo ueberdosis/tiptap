@@ -83,10 +83,16 @@ export const Heading = Node.create<HeadingOptions>({
     return [`h${level}`, mergeAttributes(this.options.HTMLAttributes, HTMLAttributes), 0]
   },
 
-  parseMarkdown: (token, helpers) => {
+  parseMarkdown(token, helpers) {
+    const level = (token.depth || 1) as Level
+
+    if (!this.options.levels.includes(level)) {
+      return helpers.createNode('paragraph', undefined, helpers.parseInline(token.tokens || []))
+    }
+
     // Convert 'heading' token to heading node
     // marked provides 'depth' property (1-6) for heading level
-    return helpers.createNode('heading', { level: token.depth || 1 }, helpers.parseInline(token.tokens || []))
+    return helpers.createNode('heading', { level }, helpers.parseInline(token.tokens || []))
   },
 
   renderMarkdown: (node, h) => {
@@ -128,9 +134,7 @@ export const Heading = Node.create<HeadingOptions>({
     return this.options.levels.reduce(
       (items, level) => ({
         ...items,
-        ...{
-          [`Mod-Alt-${level}`]: () => this.editor.commands.toggleHeading({ level }),
-        },
+        [`Mod-Alt-${level}`]: () => this.editor.commands.toggleHeading({ level }),
       }),
       {},
     )

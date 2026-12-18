@@ -1,14 +1,16 @@
 import { Extension } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
-import { redo, undo, ySyncPlugin, yUndoPlugin, yUndoPluginKey } from '@tiptap/y-tiptap'
-import type { Doc, UndoManager, XmlFragment } from 'yjs'
+import { redo, undo, ySyncPlugin, yUndoPlugin } from '@tiptap/y-tiptap'
+import type { SyncPluginOptions, UndoPluginOptions } from '@tiptap/y-tiptap'
+import type { Doc, XmlFragment } from 'yjs'
 
-import { createMappablePosition, getUpdatedPosition } from './helpers/CollaborationMappablePosition.js'
+import {
+  createMappablePosition,
+  getUpdatedPosition,
+} from './helpers/CollaborationMappablePosition.js'
 import { isChangeOrigin } from './helpers/isChangeOrigin.js'
-
-type YSyncOpts = Parameters<typeof ySyncPlugin>[1]
-type YUndoOpts = Parameters<typeof yUndoPlugin>[0]
+import { getUndoManager } from './helpers/getUndoManager.js'
 
 export interface CollaborationStorage {
   /**
@@ -73,12 +75,12 @@ export interface CollaborationOptions {
   /**
    * Options for the Yjs sync plugin.
    */
-  ySyncOptions?: YSyncOpts
+  ySyncOptions?: SyncPluginOptions
 
   /**
    * Options for the Yjs undo plugin.
    */
-  yUndoOptions?: YUndoOpts
+  yUndoOptions?: UndoPluginOptions
 }
 
 /**
@@ -116,7 +118,8 @@ export const Collaboration = Extension.create<CollaborationOptions, Collaboratio
   onBeforeCreate() {
     this.editor.utils.getUpdatedPosition = (position, transaction) =>
       getUpdatedPosition(position, transaction, this.editor.state)
-    this.editor.utils.createMappablePosition = position => createMappablePosition(position, this.editor.state)
+    this.editor.utils.createMappablePosition = position =>
+      createMappablePosition(position, this.editor.state)
   },
 
   addCommands() {
@@ -126,7 +129,7 @@ export const Collaboration = Extension.create<CollaborationOptions, Collaboratio
         ({ tr, state, dispatch }) => {
           tr.setMeta('preventDispatch', true)
 
-          const undoManager: UndoManager = yUndoPluginKey.getState(state).undoManager
+          const undoManager = getUndoManager(state)
 
           if (undoManager.undoStack.length === 0) {
             return false
@@ -136,14 +139,14 @@ export const Collaboration = Extension.create<CollaborationOptions, Collaboratio
             return true
           }
 
-          return undo(state)
+          return undo(state) ?? false
         },
       redo:
         () =>
         ({ tr, state, dispatch }) => {
           tr.setMeta('preventDispatch', true)
 
-          const undoManager: UndoManager = yUndoPluginKey.getState(state).undoManager
+          const undoManager = getUndoManager(state)
 
           if (undoManager.redoStack.length === 0) {
             return false
@@ -153,7 +156,7 @@ export const Collaboration = Extension.create<CollaborationOptions, Collaboratio
             return true
           }
 
-          return redo(state)
+          return redo(state) ?? false
         },
     }
   },
@@ -177,7 +180,7 @@ export const Collaboration = Extension.create<CollaborationOptions, Collaboratio
     const originalUndoPluginView = yUndoPluginInstance.spec.view
 
     yUndoPluginInstance.spec.view = (view: EditorView) => {
-      const { undoManager } = yUndoPluginKey.getState(view.state)
+      const undoManager = getUndoManager(view.state)
 
       if (undoManager.restore) {
         undoManager.restore()
@@ -191,7 +194,7 @@ export const Collaboration = Extension.create<CollaborationOptions, Collaboratio
       return {
         destroy: () => {
           const hasUndoManSelf = undoManager.trackedOrigins.has(undoManager)
-          // eslint-disable-next-line no-underscore-dangle
+          // oxlint-disable-next-line no-underscore-dangle
           const observers = undoManager._observers
 
           undoManager.restore = () => {
@@ -200,7 +203,7 @@ export const Collaboration = Extension.create<CollaborationOptions, Collaboratio
             }
 
             undoManager.doc.on('afterTransaction', undoManager.afterTransactionHandler)
-            // eslint-disable-next-line no-underscore-dangle
+            // oxlint-disable-next-line no-underscore-dangle
             undoManager._observers = observers
           }
 
@@ -211,9 +214,23 @@ export const Collaboration = Extension.create<CollaborationOptions, Collaboratio
       }
     }
 
-    const ySyncPluginOptions: YSyncOpts = {
+    const ySyncPluginOptions: SyncPluginOptions = {
       ...this.options.ySyncOptions,
       onFirstRender: this.options.onFirstRender,
+    }
+
+    // Keep shared content the schema cannot show and let the app decide what to do
+    if (this.editor.options.enableContentCheck) {
+      ySyncPluginOptions.onInvalidContent = error => {
+        this.editor.emit('contentError', {
+          error,
+          editor: this.editor,
+          disableCollaboration: () => {
+            this.storage.isDisabled = true
+            fragment.doc?.destroy()
+          },
+        })
+      }
     }
 
     const ySyncPluginInstance = ySyncPlugin(fragment, ySyncPluginOptions)
@@ -221,6 +238,15 @@ export const Collaboration = Extension.create<CollaborationOptions, Collaboratio
     return [
       ySyncPluginInstance,
       yUndoPluginInstance,
+      new Plugin({
+        filterTransaction: (transaction, state) => {
+          if (transaction.getMeta('inputRule')) {
+            getUndoManager(state).stopCapturing()
+          }
+
+          return true
+        },
+      }),
       // Only add the filterInvalidContent plugin if content checking is enabled
       this.editor.options.enableContentCheck &&
         new Plugin({
@@ -247,10 +273,13 @@ export const Collaboration = Extension.create<CollaborationOptions, Collaboratio
                   fragment.doc?.destroy()
                 },
               })
-              return false
+              // Allow the transaction so ProseMirror state stays in sync with Yjs
+              // (Yjs transactions cannot be cancelled). Returning false would cause
+              // a state mismatch and prevent onContentError from working properly.
+              return true
             }
           },
         }),
-    ].filter(Boolean)
+    ].filter((plugin): plugin is Plugin => plugin !== false)
   },
 })

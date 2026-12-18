@@ -1,31 +1,31 @@
-## Changes Overview
+## Related work
 
-<!-- Briefly describe your changes. -->
+- [Link the assigned public issue unless this is a trivial fix. Add relevant public PRs, Discussions, or previews. Use `Fixes` or `Closes` only for issues this PR resolves.]
+- [For a backport, link the original PR and name the target branch. Flag fixes that also need a stable backport.]
 
-## Implementation Approach
+## Summary
 
-<!-- Describe your approach to implementing these changes. Keep it concise. -->
+- [Explain what prompted the change and why it matters.]
 
-## Testing Done
+## Changes
 
-<!-- Explain how you tested these changes. Link to test scenarios or specs if relevant. -->
+- [Say what changes for users or maintainers and what must stay the same.]
+- [Name the docs you updated or explain why none are needed.]
 
-## Verification Steps
+## Review focus
 
-<!-- Describe steps reviewers can take to verify the functionality of your changes. -->
+- [Link the file and exact line range. Say what a human needs to decide and what depends on it.]
 
-## Additional Notes
+## Testing
 
-<!-- Add any other notes or screenshots about the PR here. -->
+- [Say what you checked, what it showed, and what still needs checking.]
 
-## Checklist
+The human author checks the evidence, resolves findings, and owns the merge decision.
 
-- [ ] I have created a [changeset](https://github.com/changesets/changesets) for this PR if necessary.
-- [ ] My changes do not break the library.
-- [ ] I have added tests where applicable.
-- [ ] I have followed the project guidelines.
-- [ ] I have fixed any lint issues.
+- [ ] I ran the required checks and noted any gaps above.
+- [ ] I added a changeset if this affects users, including changes to a public API.
+- [ ] I checked the backport and maintenance rules if this targets a release branch.
 
-## Related Issues
+<!-- Remove prompts that do not apply. Follow the contribution guide for review and release requirements. -->
 
-<!-- Link any related issues here -->
+<!-- If you used AI, say what it helped with in a separate closing paragraph. -->

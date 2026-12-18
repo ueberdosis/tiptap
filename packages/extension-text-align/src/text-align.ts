@@ -1,4 +1,4 @@
-import { Extension } from '@tiptap/core'
+import { Extension, isActive, isValidCSSStyleValue } from '@tiptap/core'
 
 export interface TextAlignOptions {
   /**
@@ -72,10 +72,15 @@ export const TextAlign = Extension.create<TextAlignOptions>({
             parseHTML: element => {
               const alignment = element.style.textAlign
 
-              return this.options.alignments.includes(alignment) ? alignment : this.options.defaultAlignment
+              return this.options.alignments.includes(alignment)
+                ? alignment
+                : this.options.defaultAlignment
             },
             renderHTML: attributes => {
-              if (!attributes.textAlign) {
+              if (
+                !isValidCSSStyleValue(attributes.textAlign) ||
+                !this.options.alignments.includes(attributes.textAlign)
+              ) {
                 return {}
               }
 
@@ -104,17 +109,22 @@ export const TextAlign = Extension.create<TextAlignOptions>({
       unsetTextAlign:
         () =>
         ({ commands }) => {
-          return this.options.types.map(type => commands.resetAttributes(type, 'textAlign')).some(response => response)
+          return this.options.types
+            .map(type => commands.resetAttributes(type, 'textAlign'))
+            .some(response => response)
         },
 
       toggleTextAlign:
         alignment =>
-        ({ editor, commands }) => {
+        ({ state, commands }) => {
           if (!this.options.alignments.includes(alignment)) {
             return false
           }
 
-          if (editor.isActive({ textAlign: alignment })) {
+          // Nested commands share a snapshot that refreshes when state.tr is read.
+          void state.tr
+
+          if (isActive(state, null, { textAlign: alignment })) {
             return commands.unsetTextAlign()
           }
           return commands.setTextAlign(alignment)

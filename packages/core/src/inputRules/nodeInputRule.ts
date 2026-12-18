@@ -31,7 +31,11 @@ export function nodeInputRule(config: {
    * A function that returns the attributes for the node
    * can also be an object of attributes
    */
-  getAttributes?: Record<string, any> | ((match: ExtendedRegExpMatchArray) => Record<string, any>) | false | null
+  getAttributes?:
+    | Record<string, any>
+    | ((match: ExtendedRegExpMatchArray) => Record<string, any>)
+    | false
+    | null
 }) {
   return new InputRule({
     find: config.find,
@@ -53,17 +57,23 @@ export function nodeInputRule(config: {
           end = matchStart + match[1].length
         }
 
-        // insert last typed character
-        const lastChar = match[0][match[0].length - 1]
+        // Typed text is already in the document when the range covers the
+        // whole match (text input); otherwise insert the last typed character.
+        if (range.to - range.from < match[0].length) {
+          const lastChar = match[0][match[0].length - 1]
 
-        tr.insertText(lastChar, start + match[0].length - 1)
+          tr.insertText(lastChar, start + match[0].length - 1)
+        }
 
         // insert node from input rule
         tr.replaceWith(matchStart, end, newNode)
       } else if (match[0]) {
         const insertionStart = config.type.isInline ? start : start - 1
 
-        tr.insert(insertionStart, config.type.create(attributes)).delete(tr.mapping.map(start), tr.mapping.map(end))
+        tr.insert(insertionStart, config.type.create(attributes)).delete(
+          tr.mapping.map(start),
+          tr.mapping.map(end),
+        )
       }
 
       tr.scrollIntoView()

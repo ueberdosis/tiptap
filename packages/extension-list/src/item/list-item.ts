@@ -1,4 +1,16 @@
+import type { JSONContent, MarkdownParseHelpers, MarkdownToken } from '@tiptap/core'
 import { mergeAttributes, Node, renderNestedMarkdownContent } from '@tiptap/core'
+
+import { createBranchingListDeleteKeymap } from '../helpers/createBranchingListDeleteKeymap.js'
+
+import { getListMarker } from '../ordered-list/roman.js'
+import { ensureLeadingParagraph } from './ensureLeadingParagraph.js'
+import { hasEmptyLeadingParagraph } from './hasEmptyLeadingParagraph.js'
+
+const EMPTY_ITEM_TEXT = '&nbsp;'
+const TOP_LEVEL = 1
+
+const isNested = (ctx: any) => (ctx?.level ?? TOP_LEVEL) > TOP_LEVEL
 
 export interface ListItemOptions {
   /**
@@ -21,6 +33,32 @@ export interface ListItemOptions {
    * @example 'myCustomOrderedList'
    */
   orderedListTypeName: string
+}
+
+function isSameLineOrderedListToken(token: MarkdownToken): boolean {
+  const nestedToken = token.tokens?.[0]
+
+  return Boolean(
+    token.text &&
+    token.tokens?.length === 1 &&
+    nestedToken?.type === 'list' &&
+    nestedToken.ordered &&
+    nestedToken.raw === token.text,
+  )
+}
+
+function parseSameLineOrderedListText(text: string, helpers: MarkdownParseHelpers): JSONContent[] {
+  if (helpers.tokenizeInline) {
+    return helpers.parseInline(helpers.tokenizeInline(text))
+  }
+
+  return helpers.parseInline([
+    {
+      type: 'text',
+      raw: text,
+      text,
+    },
+  ])
 }
 
 /**
@@ -65,6 +103,31 @@ export const ListItem = Node.create<ListItemOptions>({
     let content: any[] = []
 
     if (token.tokens && token.tokens.length > 0) {
+      if (isSameLineOrderedListToken(token)) {
+        return {
+          type: 'listItem',
+          content: [
+            {
+              type: 'paragraph',
+              content: parseSameLineOrderedListText(token.text || '', helpers),
+            },
+          ],
+        }
+      }
+
+      const [firstToken, ...remainingTokens] = token.tokens
+
+      // A setext underline or "# " makes marked emit a heading, but the item text is a paragraph
+      if (firstToken.type === 'heading') {
+        return {
+          type: 'listItem',
+          content: [
+            { type: 'paragraph', content: helpers.parseInline(firstToken.tokens ?? []) },
+            ...(remainingTokens.length > 0 ? parseBlockChildren(remainingTokens) : []),
+          ],
+        }
+      }
+
       // Check if we have paragraph tokens (complex list items)
       const hasParagraphTokens = token.tokens.some(t => t.type === 'paragraph')
 
@@ -73,9 +136,7 @@ export const ListItem = Node.create<ListItemOptions>({
         content = parseBlockChildren(token.tokens)
       } else {
         // Check if the first token is a text token with nested inline tokens
-        const firstToken = token.tokens[0]
-
-        if (firstToken && firstToken.type === 'text' && firstToken.tokens && firstToken.tokens.length > 0) {
+        if (firstToken.type === 'text' && firstToken.tokens && firstToken.tokens.length > 0) {
           // Parse the inline content from the text token
           const inlineContent = helpers.parseInline(firstToken.tokens)
 
@@ -113,27 +174,46 @@ export const ListItem = Node.create<ListItemOptions>({
 
     return {
       type: 'listItem',
-      content,
+      content: ensureLeadingParagraph(content),
     }
   },
 
   renderMarkdown: (node, h, ctx) => {
-    return renderNestedMarkdownContent(
-      node,
-      h,
-      (context: any) => {
-        if (context.parentType === 'bulletList') {
-          return '- '
-        }
-        if (context.parentType === 'orderedList') {
-          const start = context.meta?.parentAttrs?.start || 1
-          return `${start + context.index}. `
-        }
-        // Fallback to bullet list for unknown parent types
+    const getPrefix = (context: any) => {
+      if (context.parentType === 'bulletList') {
         return '- '
-      },
-      ctx,
-    )
+      }
+      if (context.parentType === 'orderedList') {
+        const start = context.meta?.parentAttrs?.start || 1
+        const type = context.meta?.parentAttrs?.type as string | undefined
+        const index = start - 1 + (context.index || 0)
+        return getListMarker(type, index, '. ')
+      }
+      // Fallback to bullet list for unknown parent types
+      return '- '
+    }
+
+    const output = renderNestedMarkdownContent(node, h, getPrefix, ctx, {
+      alignNestedToPrefix: ctx?.parentType === 'orderedList',
+    })
+
+    if (!hasEmptyLeadingParagraph(node) || !isNested(ctx)) {
+      return output
+    }
+
+    // A bare nested marker is read as a heading underline
+    const prefix = getPrefix(ctx)
+
+    return `${prefix}${EMPTY_ITEM_TEXT}${output.slice(prefix.length)}`
+  },
+
+  addExtensions() {
+    return [
+      createBranchingListDeleteKeymap(this.name, [
+        this.options.bulletListTypeName,
+        this.options.orderedListTypeName,
+      ]),
+    ]
   },
 
   addKeyboardShortcuts() {

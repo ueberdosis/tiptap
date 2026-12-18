@@ -1,5 +1,5 @@
 import { mergeAttributes, Node } from '@tiptap/core'
-import { VueNodeViewRenderer } from '@tiptap/vue-3'
+import { VueNodeViewRenderer } from '@tiptap/vue'
 
 import RecommendationView from './views/RecommendationView.vue'
 
@@ -43,7 +43,9 @@ export const Recommendation = Node.create({
   },
 
   addNodeView() {
-    return VueNodeViewRenderer(RecommendationView)
+    return VueNodeViewRenderer(RecommendationView, {
+      trackNodeViewPosition: true,
+    })
   },
 })
 

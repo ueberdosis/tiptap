@@ -19,6 +19,8 @@ This demo showcases **bidirectional** markdown support in Tiptap with extended f
 - [x] Completed task
   - [ ] Incomplete task
   - [x] Completed task
+- [ ] This task wraps onto a second line
+      aligned with the checkbox text.
 
 <h2>HTML Support</h2>
 
@@ -149,6 +151,15 @@ Nested content is also supported!
 :::
 
 :::
+
+### Inline Code in Tables
+
+Pipe characters inside backtick code spans in tables should be preserved:
+
+| Expression | Meaning | Example |
+| ---------- | ------- | ------- |
+| \`||\` | or | \`a || b\` |
+| \`&&\` | and | \`a && b\` |
 
 ### Try editing the markdown on the left:
 

@@ -1,6 +1,6 @@
 import './styles.scss'
 
-import { TiptapCollabProvider } from '@hocuspocus/provider'
+import { HocuspocusProvider } from '@hocuspocus/provider'
 import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 import { CharacterCount } from '@tiptap/extensions'
@@ -45,8 +45,9 @@ const getRandomColor = () => getRandomElement(colors)
 const getRandomName = () => getRandomElement(names)
 
 const ydoc = new Y.Doc()
-const websocketProvider = new TiptapCollabProvider({
-  appId: '7j9y6m10',
+const websocketProvider = new HocuspocusProvider({
+  url: 'wss://7j9y6m10.collab.tiptap.cloud',
+  token: 'notoken',
   name: room,
   document: ydoc,
 })
@@ -63,6 +64,7 @@ const getInitialUser = () => {
 export default () => {
   const [status, setStatus] = useState('connecting')
   const [currentUser, setCurrentUser] = useState(getInitialUser)
+  const [userCount, setUserCount] = useState(0)
 
   const editor = useEditor({
     extensions: [
@@ -87,6 +89,23 @@ export default () => {
       setStatus(event.status)
     })
   }, [])
+
+  useEffect(() => {
+    if (!editor) {
+      return undefined
+    }
+
+    const updateUserCount = () => {
+      setUserCount(editor.storage.collaborationCaret.users.length)
+    }
+
+    updateUserCount()
+    websocketProvider.awareness.on('update', updateUserCount)
+
+    return () => {
+      websocketProvider.awareness.off('update', updateUserCount)
+    }
+  }, [editor])
 
   // Save current user to localStorage and emit to editor
   useEffect(() => {
@@ -115,7 +134,7 @@ export default () => {
         <div className="editor__users">
           <div className={`editor__status editor__status--${status}`}>
             {status === 'connected'
-              ? `${editor.storage.collaborationCaret.users.length} user${editor.storage.collaborationCaret.users.length === 1 ? '' : 's'} online in ${room}`
+              ? `${userCount} user${userCount === 1 ? '' : 's'} online in ${room}`
               : 'offline'}
           </div>
           <div className="editor__name">

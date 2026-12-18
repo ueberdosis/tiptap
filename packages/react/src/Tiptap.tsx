@@ -1,8 +1,9 @@
+import type { Editor } from '@tiptap/core'
 import type { ReactNode } from 'react'
 import { createContext, useContext, useMemo } from 'react'
 
 import { EditorContext } from './Context.js'
-import type { Editor, EditorContentProps, EditorStateSnapshot } from './index.js'
+import type { EditorContentProps, EditorStateSnapshot } from './index.js'
 import { EditorContent, useEditorState } from './index.js'
 
 /**
@@ -93,21 +94,25 @@ export function useTiptapState<TSelectorResult>(
   })
 }
 
+export type TiptapWrapperEditorInstanceProps =
+  | {
+      /**
+       * The editor instance to provide to child components.
+       * Use `useEditor()` to create this instance.
+       */
+      editor: Editor
+    }
+  | {
+      /**
+       * @deprecated Use `editor` instead. Will be removed in the next major version.
+       */
+      instance: Editor
+    }
+
 /**
  * Props for the `Tiptap` root/provider component.
  */
-export type TiptapWrapperProps = {
-  /**
-   * The editor instance to provide to child components.
-   * Use `useEditor()` to create this instance.
-   */
-  editor?: Editor
-
-  /**
-   * @deprecated Use `editor` instead. Will be removed in the next major version.
-   */
-  instance?: Editor
-
+export type TiptapWrapperProps = TiptapWrapperEditorInstanceProps & {
   children: ReactNode
 }
 
@@ -138,14 +143,17 @@ export type TiptapWrapperProps = {
  * }
  * ```
  */
-export function TiptapWrapper({ editor, instance, children }: TiptapWrapperProps) {
-  const resolvedEditor = editor ?? instance
+export function TiptapWrapper({ children, ...props }: TiptapWrapperProps) {
+  const resolvedEditor = 'editor' in props ? props.editor : props.instance
 
   if (!resolvedEditor) {
     throw new Error('Tiptap: An editor instance is required. Pass a non-null `editor` prop.')
   }
 
-  const tiptapContextValue = useMemo<TiptapContextType>(() => ({ editor: resolvedEditor }), [resolvedEditor])
+  const tiptapContextValue = useMemo<TiptapContextType>(
+    () => ({ editor: resolvedEditor }),
+    [resolvedEditor],
+  )
 
   // Provide backwards compatibility with the legacy EditorContext
   // so components using useCurrentEditor() work inside <Tiptap>

@@ -1,0 +1,135 @@
+inheritance: true
+
+reviews:
+  request_changes_workflow: true
+  high_level_summary_instructions: >-
+    In at most two short sentences, explain the original issue or problem and how this PR addresses it.
+    Use simple English and only facts supported by the PR or linked issues. If either is unclear, say so.
+
+  high_level_summary_in_walkthrough: true
+  in_progress_fortune: false
+  poem: false
+  slop_detection:
+    label: slop
+  suggested_labels: true
+  auto_apply_labels: true
+  mutually_exclusive_groups:
+    complexity:
+      [
+        'complexity: trivial',
+        'complexity: easy',
+        'complexity: medium',
+        'complexity: hard',
+        'complexity: expert',
+      ]
+    impact: ['impact: low', 'impact: medium', 'impact: high', 'impact: critical']
+  labeling_instructions:
+    - label: 'area: ai'
+      instructions: Apply only when the changes directly affect AI or LLM features or integrations, not merely AI-assisted development. If the affected area is unclear, do not apply.
+    - label: 'area: ci'
+      instructions: Apply only when the changes directly affect continuous integration, build pipelines, checks, or release automation. If the affected area is unclear, do not apply.
+    - label: 'area: cloud'
+      instructions: Apply only when the changes directly affect cloud infrastructure, deployment, or a Tiptap Cloud integration. If the affected area is unclear, do not apply.
+    - label: 'area: convert'
+      instructions: Apply only when the changes directly affect content conversion between formats. If the affected area is unclear, do not apply.
+    - label: 'area: core'
+      instructions: Apply only when the changes directly affect the core editor engine or its ProseMirror integration, not merely a core dependency. If the affected area is unclear, do not apply.
+    - label: 'area: docs'
+      instructions: Apply only when the changes directly affect documentation or guides, not merely a changeset. If the affected area is unclear, do not apply.
+    - label: 'area: editor'
+      instructions: Apply only when the changes directly affect editor behavior, commands, or transactions. If the affected area is unclear, do not apply.
+    - label: 'area: markdown'
+      instructions: Apply only when the changes directly affect Markdown parsing, serialization, or their integration, not merely Markdown text. If the affected area is unclear, do not apply.
+    - label: 'area: pages'
+      instructions: Apply only when the changes directly affect Tiptap Pages or its pagination behavior. If the affected area is unclear, do not apply.
+    - label: 'area: react'
+      instructions: Apply only when the changes directly affect the React integration or its components, not merely the use of React in an example. If the affected area is unclear, do not apply.
+    - label: 'area: ui-components'
+      instructions: Apply only when the changes directly affect editor UI components such as menus, toolbars, or bubbles. If the affected area is unclear, do not apply.
+    - label: 'area: vue'
+      instructions: Apply only when the changes directly affect the Vue integration or its components, not merely the use of Vue in an example. If the affected area is unclear, do not apply.
+    - label: 'complexity: easy'
+      instructions: Apply only when evidence shows small, well-defined work with a clear implementation. Select at most one complexity label, including existing labels. If effort is unclear, select none.
+    - label: 'complexity: expert'
+      instructions: Apply only when evidence shows work that requires deep domain knowledge and carries high technical risk. Select at most one complexity label, including existing labels. If effort is unclear, select none.
+    - label: 'complexity: hard'
+      instructions: Apply only when evidence shows work across multiple components that requires research or substantial investigation. Select at most one complexity label, including existing labels. If effort is unclear, select none.
+    - label: 'complexity: medium'
+      instructions: Apply only when evidence shows a moderate change with a clear approach, possibly across multiple files. Select at most one complexity label, including existing labels. If effort is unclear, select none.
+    - label: 'complexity: trivial'
+      instructions: Apply only when evidence shows an obvious, known single-line quick fix. Select at most one complexity label, including existing labels. If effort is unclear, select none.
+    - label: good first issue
+      instructions: Do not apply to PRs. This label identifies issues suitable for new contributors.
+    - label: 'impact: critical'
+      instructions: Apply only when evidence shows a breaking public change, security issue, or data loss. Do not guess user counts. Select at most one impact label, including existing labels. If impact is unclear, select none.
+    - label: 'impact: high'
+      instructions: Apply only when evidence shows significant user or business impact below the critical criteria. Do not guess user counts. Select at most one impact label, including existing labels. If impact is unclear, select none.
+    - label: 'impact: low'
+      instructions: Apply only when evidence shows no direct user impact. Do not guess user counts. Select at most one impact label, including existing labels. If impact is unclear, select none.
+    - label: 'impact: medium'
+      instructions: Apply only when evidence shows a direct effect on some users or workflows below the high criteria. Do not guess user counts. Select at most one impact label, including existing labels. If impact is unclear, select none.
+    - label: 'status: needs-info'
+      instructions: Apply only when information needed to make progress is missing and must be requested from the author.
+    - label: 'status: needs-reproduction'
+      instructions: Apply only for a reported bug that needs a minimal reproduction for investigation and does not already have one. A missing regression test alone is not enough.
+  auto_review:
+    ignore_usernames:
+      - github-actions[bot]
+
+chat:
+  art: false
+
+issue_enrichment:
+  auto_enrich:
+    enabled: true
+  labeling:
+    auto_apply_labels: true
+    labeling_instructions:
+      - label: 'area: ai'
+        instructions: Apply only when the issue directly concerns AI or LLM features or integrations, not merely AI-assisted development. If the affected area is unclear, do not apply.
+      - label: 'area: ci'
+        instructions: Apply only when the issue directly concerns continuous integration, build pipelines, checks, or release automation. If the affected area is unclear, do not apply.
+      - label: 'area: cloud'
+        instructions: Apply only when the issue directly concerns cloud infrastructure, deployment, or a Tiptap Cloud integration. If the affected area is unclear, do not apply.
+      - label: 'area: convert'
+        instructions: Apply only when the issue directly concerns content conversion between formats. If the affected area is unclear, do not apply.
+      - label: 'area: core'
+        instructions: Apply only when the issue directly concerns the core editor engine or its ProseMirror integration, not merely a core dependency. If the affected area is unclear, do not apply.
+      - label: 'area: docs'
+        instructions: Apply only when the issue directly concerns documentation or guides, not merely a changeset. If the affected area is unclear, do not apply.
+      - label: 'area: editor'
+        instructions: Apply only when the issue directly concerns editor behavior, commands, or transactions. If the affected area is unclear, do not apply.
+      - label: 'area: markdown'
+        instructions: Apply only when the issue directly concerns Markdown parsing, serialization, or their integration, not merely Markdown text. If the affected area is unclear, do not apply.
+      - label: 'area: pages'
+        instructions: Apply only when the issue directly concerns Tiptap Pages or its pagination behavior. If the affected area is unclear, do not apply.
+      - label: 'area: react'
+        instructions: Apply only when the issue directly concerns the React integration or its components, not merely the use of React in an example. If the affected area is unclear, do not apply.
+      - label: 'area: ui-components'
+        instructions: Apply only when the issue directly concerns editor UI components such as menus, toolbars, or bubbles. If the affected area is unclear, do not apply.
+      - label: 'area: vue'
+        instructions: Apply only when the issue directly concerns the Vue integration or its components, not merely the use of Vue in an example. If the affected area is unclear, do not apply.
+      - label: 'complexity: easy'
+        instructions: Apply only when evidence shows small, well-defined work with a clear implementation. Select at most one complexity label, including existing labels. If effort is unclear, select none.
+      - label: 'complexity: expert'
+        instructions: Apply only when evidence shows work that requires deep domain knowledge and carries high technical risk. Select at most one complexity label, including existing labels. If effort is unclear, select none.
+      - label: 'complexity: hard'
+        instructions: Apply only when evidence shows work across multiple components that requires research or substantial investigation. Select at most one complexity label, including existing labels. If effort is unclear, select none.
+      - label: 'complexity: medium'
+        instructions: Apply only when evidence shows a moderate change with a clear approach, possibly across multiple files. Select at most one complexity label, including existing labels. If effort is unclear, select none.
+      - label: 'complexity: trivial'
+        instructions: Apply only when evidence shows an obvious, known single-line quick fix. Select at most one complexity label, including existing labels. If effort is unclear, select none.
+      - label: good first issue
+        instructions: Apply only when the issue is actionable, self-contained, has a clear approach, and needs no specialized domain knowledge. If suitability is unclear, do not apply.
+      - label: 'impact: critical'
+        instructions: Apply only when evidence shows a breaking public change, security issue, or data loss. Select at most one impact label, including existing labels. If impact is unclear, select none.
+      - label: 'impact: high'
+        instructions: Apply only when evidence shows significant user or business impact below the critical criteria. Do not guess user counts. Select at most one impact label, including existing labels. If impact is unclear, select none.
+      - label: 'impact: medium'
+        instructions: Apply only when evidence shows a direct effect on some users or workflows below the high criteria. Select at most one impact label, including existing labels. If impact is unclear, select none.
+      - label: 'impact: low'
+        instructions: Apply only when evidence shows no direct user impact. Select at most one impact label, including existing labels. If impact is unclear, select none.
+      - label: 'status: needs-info'
+        instructions: Apply only when information needed to make progress is missing and must be requested from the reporter.
+      - label: 'status: needs-reproduction'
+        instructions: Apply only for a reported bug that needs a minimal reproduction for investigation and does not already have one.

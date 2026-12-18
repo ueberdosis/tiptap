@@ -2,12 +2,13 @@
   import "./styles.scss";
 
   import { Color } from '@tiptap/extension-text-style'
-  import { ListItem } from '@tiptap/extension-list'
+  import { ListItem, TaskItem, TaskList } from '@tiptap/extension-list'
   import { TextStyle } from '@tiptap/extension-text-style'
   import StarterKit from "@tiptap/starter-kit";
   import { Editor } from "@tiptap/core";
   import { onMount } from "svelte";
 
+  // oxlint-disable-next-line
   let element;
   let editor;
 
@@ -18,6 +19,8 @@
         Color.configure({ types: [TextStyle.name, ListItem.name] }),
         TextStyle.configure({ types: [ListItem.name] }),
         StarterKit,
+        TaskItem.configure({ nested: true }),
+        TaskList,
       ],
       content: `
             <h2>
@@ -51,6 +54,7 @@
           `,
       onTransaction: () => {
         // force re-render so `editor.isActive` works as expected
+        // oxlint-disable-next-line no-self-assign
         editor = editor;
       },
     });
@@ -143,6 +147,12 @@
         class={editor.isActive("orderedList") ? "is-active" : ""}
       >
         Ordered list
+      </button>
+      <button
+        on:click={() => editor.chain().focus().toggleTaskList().run()}
+        class={editor.isActive("taskList") ? "is-active" : ""}
+      >
+        Task list
       </button>
       <button
         on:click={() => editor.chain().focus().toggleCodeBlock().run()}

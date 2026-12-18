@@ -1,4 +1,8 @@
-import type { GetTableOfContentIndexFunction, GetTableOfContentLevelFunction, TableOfContentDataItem } from './types.js'
+import type {
+  GetTableOfContentIndexFunction,
+  GetTableOfContentLevelFunction,
+  TableOfContentDataItem,
+} from './types.js'
 
 export const getLastHeadingOnLevel = (
   headings: TableOfContentDataItem[],
@@ -21,14 +25,20 @@ export const getHeadlineLevel: GetTableOfContentLevelFunction = (headline, previ
   let level = 1
 
   const previousHeadline = previousItems.at(-1)
-  const highestHeadlineAbove = [...previousItems].reverse().find(h => h.originalLevel <= headline.node.attrs.level)
-
-  const highestLevelAbove = highestHeadlineAbove?.level || 1
+  const highestHeadlineAbove = [...previousItems]
+    .reverse()
+    .find(h => h.originalLevel <= headline.node.attrs.level)
 
   if (headline.node.attrs.level > (previousHeadline?.originalLevel || 1)) {
     level = (previousHeadline?.level || 1) + 1
   } else if (headline.node.attrs.level < (previousHeadline?.originalLevel || 1)) {
-    level = highestLevelAbove
+    if (!highestHeadlineAbove) {
+      level = 1
+    } else if (highestHeadlineAbove.originalLevel < headline.node.attrs.level) {
+      level = highestHeadlineAbove.level + 1
+    } else {
+      level = highestHeadlineAbove.level
+    }
   } else {
     level = previousHeadline?.level || 1
   }
@@ -46,7 +56,11 @@ export const getLinearIndexes: GetTableOfContentIndexFunction = (_headline, prev
   return (previousHeadline?.itemIndex || 1) + 1
 }
 
-export const getHierarchicalIndexes: GetTableOfContentIndexFunction = (headline, previousHeadlines, currentLevel) => {
+export const getHierarchicalIndexes: GetTableOfContentIndexFunction = (
+  headline,
+  previousHeadlines,
+  currentLevel,
+) => {
   const level = currentLevel || headline.node.attrs.level || 1
   let itemIndex = 1
 
