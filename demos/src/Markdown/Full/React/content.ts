@@ -21,8 +21,6 @@ This demo showcases **bidirectional** markdown support in Tiptap with extended f
   - [x] Completed task
 - [ ] This task wraps onto a second line
       aligned with the checkbox text.
-- [ ] This task has a hard break\\
-before an unindented line.
 
 <h2>HTML Support</h2>
 
