@@ -404,6 +404,7 @@ export class BubbleMenuView implements PluginView {
     }
 
     this.element.addEventListener('mousedown', this.mousedownHandler, { capture: true })
+    this.element.addEventListener('focusout', this.focusoutHandler)
     this.view.dom.addEventListener('dragstart', this.dragstartHandler)
     this.editor.on('focus', this.focusHandler)
     this.editor.on('blur', this.blurHandler)
@@ -478,6 +479,29 @@ export class BubbleMenuView implements PluginView {
     }
 
     if (event?.relatedTarget === this.editor.view.dom) {
+      return
+    }
+
+    this.hide()
+  }
+
+  focusoutHandler = (event: FocusEvent) => {
+    if (this.editor.isDestroyed) {
+      this.destroy()
+      return
+    }
+
+    if (this.preventHide) {
+      this.preventHide = false
+      return
+    }
+
+    const relatedTarget = event.relatedTarget as Node | null
+
+    if (
+      relatedTarget &&
+      (this.element.contains(relatedTarget) || this.editor.view.dom.contains(relatedTarget))
+    ) {
       return
     }
 
@@ -704,6 +728,7 @@ export class BubbleMenuView implements PluginView {
   destroy() {
     this.hide()
     this.element.removeEventListener('mousedown', this.mousedownHandler, { capture: true })
+    this.element.removeEventListener('focusout', this.focusoutHandler)
     this.view.dom.removeEventListener('dragstart', this.dragstartHandler)
     window.removeEventListener('resize', this.resizeHandler)
     this.scrollTarget.removeEventListener('scroll', this.resizeHandler)
