@@ -1293,4 +1293,360 @@ describe('suggestion outside click', () => {
     outside.remove()
     editor.destroy()
   })
+
+  it('allows clicking items in a reopened popup when previous session exited without calling unmount', async () => {
+    const command = vi.fn(({ editor, range }) => {
+      editor.chain().focus().insertContentAt(range, 'selected ').run()
+    })
+    let currentElement: HTMLElement | null = null
+    let currentProps: any = null
+
+    const MentionExtension = Extension.create({
+      name: 'mention-reopen-outside-click',
+      addProseMirrorPlugins() {
+        return [
+          Suggestion({
+            editor: this.editor,
+            char: '/',
+            dismissOnOutsideClick: true,
+            command,
+            render: () => ({
+              onStart: props => {
+                currentProps = props
+                currentElement = document.createElement('div')
+                const button = document.createElement('button')
+                button.textContent = 'Item'
+                button.addEventListener('click', () => currentProps.command({ id: 'item' }))
+                currentElement.appendChild(button)
+                // Intentionally ignore returned unmount (matches consumers that only remove/destroy in onExit)
+                props.mount(currentElement)
+              },
+              onUpdate: props => {
+                currentProps = props
+              },
+              onExit: () => {
+                currentElement?.remove()
+                currentElement = null
+              },
+            }),
+          }),
+        ]
+      },
+    })
+
+    const editor = new Editor({
+      extensions: [StarterKit, MentionExtension],
+      content: '<p></p>',
+    })
+
+    const isActive = () => SuggestionPluginKey.getState(editor.state)?.active === true
+
+    // Session 1: open with '/', click button to select
+    editor.chain().insertContent('/').run()
+    await Promise.resolve()
+    expect(isActive()).toBe(true)
+
+    const firstButton = currentElement!.querySelector('button')!
+    firstButton.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(isActive()).toBe(true)
+    firstButton.click()
+    await Promise.resolve()
+
+    expect(command).toHaveBeenCalledTimes(1)
+    expect(isActive()).toBe(false)
+
+    // Session 2: reopen with '/', clicking inside the new popup must not be dismissed by session 1's listener
+    editor.chain().insertContent('/').run()
+    await Promise.resolve()
+    expect(isActive()).toBe(true)
+
+    const secondButton = currentElement!.querySelector('button')!
+    secondButton.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(isActive()).toBe(true)
+    secondButton.click()
+    await Promise.resolve()
+
+    expect(command).toHaveBeenCalledTimes(2)
+    expect(isActive()).toBe(false)
+
+    editor.destroy()
+  })
+
+  it('cleans up an active mount automatically when the suggestion exits or the editor is destroyed', async () => {
+    let mountedEl: HTMLElement | null = null
+
+    const MentionExtension = Extension.create({
+      name: 'mention-auto-cleanup',
+      addProseMirrorPlugins() {
+        return [
+          Suggestion({
+            editor: this.editor,
+            char: '@',
+            dismissOnOutsideClick: true,
+            render: () => ({
+              onStart: props => {
+                mountedEl = document.createElement('div')
+                props.mount(mountedEl)
+              },
+            }),
+          }),
+        ]
+      },
+    })
+
+    const editor = new Editor({
+      extensions: [StarterKit, MentionExtension],
+      content: '<p></p>',
+    })
+
+    // Exit cleans up plugin-mounted element
+    editor.chain().insertContent('@').run()
+    await Promise.resolve()
+    expect(mountedEl?.isConnected).toBe(true)
+
+    exitSuggestion(editor.view)
+    await Promise.resolve()
+    expect(mountedEl?.isConnected).toBe(false)
+
+    // Editor destroy also cleans up an active mount without throwing on later pointerdowns
+    editor.chain().insertContent(' @').run()
+    await Promise.resolve()
+    expect(mountedEl?.isConnected).toBe(true)
+
+    editor.destroy()
+    expect(mountedEl?.isConnected).toBe(false)
+
+    const outside = document.createElement('div')
+    document.body.appendChild(outside)
+    expect(() => outside.dispatchEvent(new Event('pointerdown', { bubbles: true }))).not.toThrow()
+    outside.remove()
+  })
+
+  it('replaces the previous mount when mount() is called again during an active suggestion', async () => {
+    const { mount, editor, isActive } = await setup()
+    const first = document.createElement('div')
+    const second = document.createElement('div')
+
+    mount(first)
+    expect(first.isConnected).toBe(true)
+
+    const unmountSecond = mount(second)
+    expect(first.isConnected).toBe(false)
+    expect(second.isConnected).toBe(true)
+
+    // Clicking inside the replacement popup must not be dismissed by the replaced listener
+    second.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(isActive()).toBe(true)
+
+    unmountSecond()
+    editor.destroy()
+  })
+
+  it('keeps an already-mounted element in place when auto-cleaning up on exit', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    let firstElement: HTMLElement | null = null
+    let secondElement: HTMLElement | null = null
+    let openCount = 0
+
+    const MentionExtension = Extension.create({
+      name: 'mention-escape-hatch-cleanup',
+      addProseMirrorPlugins() {
+        return [
+          Suggestion({
+            editor: this.editor,
+            char: '/',
+            dismissOnOutsideClick: true,
+            render: () => ({
+              onStart: props => {
+                openCount += 1
+                const el = document.createElement('div')
+                host.appendChild(el)
+                if (openCount === 1) {
+                  firstElement = el
+                } else {
+                  secondElement = el
+                }
+                props.mount(el)
+              },
+            }),
+          }),
+        ]
+      },
+    })
+
+    const editor = new Editor({
+      extensions: [StarterKit, MentionExtension],
+      content: '<p></p>',
+    })
+
+    const isActive = () => SuggestionPluginKey.getState(editor.state)?.active === true
+
+    editor.chain().insertContent('/').run()
+    await Promise.resolve()
+    expect(firstElement?.parentElement).toBe(host)
+
+    exitSuggestion(editor.view)
+    await Promise.resolve()
+    // Host-mounted element stays in DOM, but its outside-click listener is detached
+    expect(firstElement?.parentElement).toBe(host)
+
+    editor.chain().insertContent(' /').run()
+    await Promise.resolve()
+    expect(isActive()).toBe(true)
+
+    secondElement!.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(isActive()).toBe(true)
+
+    editor.destroy()
+    host.remove()
+  })
+
+  it('remains safe when unmount() is called explicitly in onExit and invoked multiple times', async () => {
+    let unmount: (() => void) | null = null
+    let currentElement: HTMLElement | null = null
+
+    const MentionExtension = Extension.create({
+      name: 'mention-idempotent-unmount',
+      addProseMirrorPlugins() {
+        return [
+          Suggestion({
+            editor: this.editor,
+            char: '/',
+            dismissOnOutsideClick: true,
+            render: () => ({
+              onStart: props => {
+                currentElement = document.createElement('div')
+                unmount = props.mount(currentElement)
+              },
+              onExit: () => {
+                unmount?.()
+                unmount?.()
+                unmount = null
+              },
+            }),
+          }),
+        ]
+      },
+    })
+
+    const editor = new Editor({
+      extensions: [StarterKit, MentionExtension],
+      content: '<p></p>',
+    })
+
+    const isActive = () => SuggestionPluginKey.getState(editor.state)?.active === true
+
+    editor.chain().insertContent('/').run()
+    await Promise.resolve()
+    expect(currentElement?.isConnected).toBe(true)
+
+    exitSuggestion(editor.view)
+    await Promise.resolve()
+    expect(currentElement?.isConnected).toBe(false)
+
+    editor.chain().insertContent(' /').run()
+    await Promise.resolve()
+    expect(isActive()).toBe(true)
+    currentElement!.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(isActive()).toBe(true)
+
+    editor.destroy()
+  })
+
+  it('preserves a replacement mount started synchronously inside onExit', async () => {
+    const mountedElements: HTMLElement[] = []
+    let reopened = false
+
+    const MentionExtension = Extension.create({
+      name: 'mention-reentrant-exit',
+      addProseMirrorPlugins() {
+        return [
+          Suggestion({
+            editor: this.editor,
+            char: '/',
+            dismissOnOutsideClick: true,
+            render: () => ({
+              onStart: props => {
+                const el = document.createElement('div')
+                mountedElements.push(el)
+                props.mount(el)
+              },
+              onExit: props => {
+                if (!reopened) {
+                  reopened = true
+                  props.editor.commands.insertContent(' /')
+                }
+              },
+            }),
+          }),
+        ]
+      },
+    })
+
+    const editor = new Editor({
+      extensions: [StarterKit, MentionExtension],
+      content: '<p></p>',
+    })
+
+    const isActive = () => SuggestionPluginKey.getState(editor.state)?.active === true
+
+    editor.chain().insertContent('/').run()
+    await Promise.resolve()
+    expect(mountedElements).toHaveLength(1)
+    expect(mountedElements[0].isConnected).toBe(true)
+
+    exitSuggestion(editor.view)
+    await Promise.resolve()
+
+    expect(isActive()).toBe(true)
+    expect(mountedElements).toHaveLength(2)
+    expect(mountedElements[0].isConnected).toBe(false)
+    expect(mountedElements[1].isConnected).toBe(true)
+
+    mountedElements[1].dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(isActive()).toBe(true)
+
+    editor.destroy()
+    expect(mountedElements[1].isConnected).toBe(false)
+  })
+
+  it('cleans up a replacement mount created inside onExit during editor.destroy()', async () => {
+    const initialElement = document.createElement('div')
+    const replacementElement = document.createElement('div')
+
+    const MentionExtension = Extension.create({
+      name: 'mention-destroy-remount',
+      addProseMirrorPlugins() {
+        return [
+          Suggestion({
+            editor: this.editor,
+            char: '/',
+            dismissOnOutsideClick: true,
+            render: () => ({
+              onStart: props => {
+                props.mount(initialElement)
+              },
+              onExit: props => {
+                props.mount(replacementElement)
+              },
+            }),
+          }),
+        ]
+      },
+    })
+
+    const editor = new Editor({
+      extensions: [StarterKit, MentionExtension],
+      content: '<p></p>',
+    })
+
+    editor.chain().insertContent('/').run()
+    await Promise.resolve()
+    expect(initialElement.isConnected).toBe(true)
+
+    editor.destroy()
+    expect(initialElement.isConnected).toBe(false)
+    expect(replacementElement.isConnected).toBe(false)
+  })
 })
