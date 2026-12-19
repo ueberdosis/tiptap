@@ -51,6 +51,8 @@ export class ExtensionManager {
 
   decorationManager: DecorationManager | null = null
 
+  private removeEditorListeners: (() => void)[] = []
+
   constructor(extensions: Extensions, editor: Editor) {
     this.editor = editor
     this.baseExtensions = extensions
@@ -471,6 +473,7 @@ export class ExtensionManager {
    * and non-matching forward links must remain intact.
    */
   destroy() {
+    this.removeEventListeners()
     this.decorationManager?.destroy()
 
     this.extensions.forEach(extension => {
@@ -492,6 +495,21 @@ export class ExtensionManager {
     this.decorationManager = null
     this.schema = null as any
     this.editor = null as any
+  }
+
+  /**
+   * Remove every editor event listener registered for the extension hooks.
+   */
+  removeEventListeners() {
+    this.removeEditorListeners.forEach(remove => remove())
+    this.removeEditorListeners = []
+  }
+
+  private addEditorListener: Editor['on'] = (event, fn) => {
+    this.editor.on(event, fn)
+    this.removeEditorListeners.push(() => this.editor.off(event, fn))
+
+    return this.editor
   }
 
   /**
@@ -554,35 +572,35 @@ export class ExtensionManager {
       const onDestroy = getExtensionField<AnyConfig['onDestroy']>(extension, 'onDestroy', context)
 
       if (onBeforeCreate) {
-        this.editor.on('beforeCreate', onBeforeCreate)
+        this.addEditorListener('beforeCreate', onBeforeCreate)
       }
 
       if (onCreate) {
-        this.editor.on('create', onCreate)
+        this.addEditorListener('create', onCreate)
       }
 
       if (onUpdate) {
-        this.editor.on('update', onUpdate)
+        this.addEditorListener('update', onUpdate)
       }
 
       if (onSelectionUpdate) {
-        this.editor.on('selectionUpdate', onSelectionUpdate)
+        this.addEditorListener('selectionUpdate', onSelectionUpdate)
       }
 
       if (onTransaction) {
-        this.editor.on('transaction', onTransaction)
+        this.addEditorListener('transaction', onTransaction)
       }
 
       if (onFocus) {
-        this.editor.on('focus', onFocus)
+        this.addEditorListener('focus', onFocus)
       }
 
       if (onBlur) {
-        this.editor.on('blur', onBlur)
+        this.addEditorListener('blur', onBlur)
       }
 
       if (onDestroy) {
-        this.editor.on('destroy', onDestroy)
+        this.addEditorListener('destroy', onDestroy)
       }
     })
   }
