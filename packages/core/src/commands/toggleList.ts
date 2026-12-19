@@ -201,7 +201,10 @@ export const toggleList: RawCommands['toggleList'] =
       ) {
         return chain()
           .command(() => {
-            tr.setNodeMarkup(currentList.pos, listType)
+            tr.setNodeMarkup(currentList.pos, listType, {
+              ...currentList.node.attrs,
+              ...attributes,
+            })
 
             return true
           })
