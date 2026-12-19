@@ -173,6 +173,8 @@ export class BubbleMenuView implements PluginView {
 
   private compositionEndTimer: number | undefined
 
+  private preventHideTimer: number | undefined
+
   private isVisible = false
 
   private scrollTarget: HTMLElement | Window = window
@@ -423,6 +425,10 @@ export class BubbleMenuView implements PluginView {
 
   mousedownHandler = () => {
     this.preventHide = true
+    clearTimeout(this.preventHideTimer)
+    this.preventHideTimer = window.setTimeout(() => {
+      this.preventHide = false
+    }, 0)
   }
 
   dragstartHandler = () => {
@@ -470,6 +476,7 @@ export class BubbleMenuView implements PluginView {
 
     if (this.preventHide) {
       this.preventHide = false
+      clearTimeout(this.preventHideTimer)
 
       return
     }
@@ -491,18 +498,25 @@ export class BubbleMenuView implements PluginView {
       return
     }
 
-    if (this.preventHide) {
+    const relatedTarget = event.relatedTarget as Node | null
+    const isMovingInside = Boolean(
+      relatedTarget &&
+      (this.element.contains(relatedTarget) || this.editor.view.dom.contains(relatedTarget)),
+    )
+
+    if (isMovingInside) {
       this.preventHide = false
+      clearTimeout(this.preventHideTimer)
       return
     }
 
-    const relatedTarget = event.relatedTarget as Node | null
+    if (this.preventHide) {
+      this.preventHide = false
+      clearTimeout(this.preventHideTimer)
 
-    if (
-      relatedTarget &&
-      (this.element.contains(relatedTarget) || this.editor.view.dom.contains(relatedTarget))
-    ) {
-      return
+      if (!relatedTarget) {
+        return
+      }
     }
 
     this.hide()
@@ -646,6 +660,9 @@ export class BubbleMenuView implements PluginView {
   }
 
   hide() {
+    this.preventHide = false
+    clearTimeout(this.preventHideTimer)
+
     if (!this.isVisible) {
       return
     }
@@ -737,6 +754,7 @@ export class BubbleMenuView implements PluginView {
     this.editor.off('transaction', this.transactionHandler)
     this.view.dom.removeEventListener('compositionend', this.compositionEndHandler)
     clearTimeout(this.compositionEndTimer)
+    clearTimeout(this.preventHideTimer)
     clearTimeout(this.updateDebounceTimer)
 
     if (this.floatingUIOptions.onDestroy) {
