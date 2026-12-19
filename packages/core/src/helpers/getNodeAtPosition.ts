@@ -1,6 +1,8 @@
 import type { Node as PMNode, NodeType } from '@tiptap/pm/model'
 import type { EditorState } from '@tiptap/pm/state'
 
+import { getNodeType } from './getNodeType.js'
+
 /**
  * Finds the first node of a given type or name in the current selection.
  * @param state The editor state.
@@ -16,6 +18,7 @@ export const getNodeAtPosition = (
   maxDepth = 20,
 ) => {
   const $pos = state.doc.resolve(pos)
+  const nodeType = getNodeType(typeOrName, state.schema)
 
   let currentDepth = maxDepth
   let node: PMNode | null = null
@@ -23,7 +26,7 @@ export const getNodeAtPosition = (
   while (currentDepth > 0 && node === null) {
     const currentNode = $pos.node(currentDepth)
 
-    if (currentNode?.type.name === typeOrName) {
+    if (currentNode?.type === nodeType) {
       node = currentNode
     } else {
       currentDepth -= 1
