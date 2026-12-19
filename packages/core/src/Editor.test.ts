@@ -467,6 +467,47 @@ describe('onContentError', () => {
     expect(editor.storage.collaboration).toBe(undefined)
   })
 
+  it('rebuilds hooks, commands and schema after disableCollaboration', () => {
+    const onUpdate = vi.fn()
+    const onDestroy = vi.fn()
+
+    const editor = new Editor({
+      content: { invalid: 'doc' },
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Extension.create({
+          name: 'collaboration',
+          addStorage() {
+            return {
+              isDisabled: false,
+            }
+          },
+          addCommands() {
+            return {
+              selectAll: () => () => false,
+            }
+          },
+        }),
+        Extension.create({ name: 'hooks', onUpdate, onDestroy }),
+      ],
+      enableContentCheck: true,
+      onContentError: args => {
+        args.disableCollaboration()
+      },
+    })
+
+    expect(editor.state.schema).toBe(editor.extensionManager.schema)
+    expect(editor.commands.selectAll()).toBe(true)
+
+    editor.commands.insertContent('Example Text')
+    editor.destroy()
+
+    expect(onUpdate).toHaveBeenCalledTimes(1)
+    expect(onDestroy).toHaveBeenCalledTimes(1)
+  })
+
   it('does not remove the collaboration extension when has valid content (when enableContentCheck = true)', () => {
     const json = {
       type: 'doc',

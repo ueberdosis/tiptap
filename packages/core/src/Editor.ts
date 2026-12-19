@@ -1,7 +1,7 @@
 /* oslint-disableno-empty-object-type */
 import type { MarkType, Node as PMNode, NodeType, Schema } from '@tiptap/pm/model'
 import type { Plugin, PluginKey, Transaction } from '@tiptap/pm/state'
-import { EditorState } from '@tiptap/pm/state'
+import { EditorState, Selection } from '@tiptap/pm/state'
 import { type DirectEditorProps, EditorView } from '@tiptap/pm/view'
 
 import { CommandManager } from './CommandManager.js'
@@ -489,6 +489,8 @@ export class Editor extends EventEmitter<EditorEvents> {
    * Creates an extension manager.
    */
   private createExtensionManager(): void {
+    this.extensionManager?.removeEventListeners()
+
     const coreExtensions = this.options.enableCoreExtensions
       ? [
           Editable,
@@ -583,27 +585,43 @@ export class Editor extends EventEmitter<EditorEvents> {
       this.emit('contentError', {
         editor: this,
         error: e as Error,
-        disableCollaboration: () => {
-          if (
-            'collaboration' in this.storage &&
-            typeof this.storage.collaboration === 'object' &&
-            this.storage.collaboration
-          ) {
-            ;(this.storage.collaboration as any).isDisabled = true
-          }
-          // To avoid syncing back invalid content, reinitialize the extensions without the collaboration extension
-          this.options.extensions = this.options.extensions.filter(
-            extension => extension.name !== 'collaboration',
-          )
-
-          // Restart the initialization process by recreating the extension manager with the new set of extensions
-          this.createExtensionManager()
-        },
+        disableCollaboration: () => this.removeCollaboration(),
       })
 
       return this.editorState.doc
     }
     return doc
+  }
+
+  /**
+   * Rebuilds the editor without the collaboration extension, so invalid content is not synced back.
+   */
+  private removeCollaboration(): void {
+    if (
+      'collaboration' in this.storage &&
+      typeof this.storage.collaboration === 'object' &&
+      this.storage.collaboration
+    ) {
+      ;(this.storage.collaboration as any).isDisabled = true
+    }
+
+    this.options.extensions = this.options.extensions.filter(
+      extension => extension.name !== 'collaboration',
+    )
+
+    this.createExtensionManager()
+    this.createCommandManager()
+    this.createSchema()
+
+    // Move the document to the new schema so commands and plugins share its node types
+    const { doc, selection } = this.editorState
+    const nextDoc = this.schema.nodeFromJSON(doc.toJSON())
+
+    this.editorState = EditorState.create({
+      doc: nextDoc,
+      schema: this.schema,
+      selection: Selection.fromJSON(nextDoc, selection.toJSON()),
+    })
   }
 
   /**
