@@ -179,17 +179,17 @@ export const CodeBlock = Node.create<CodeBlockOptions>({
   },
 
   renderMarkdown: (node, h) => {
-    let output = ''
     const language = node.attrs?.language || ''
+    const content = node.content ? h.renderChildren(node.content) : ''
 
-    if (!node.content) {
-      output = `\`\`\`${language}\n\n\`\`\``
-    } else {
-      const lines = [`\`\`\`${language}`, h.renderChildren(node.content), '```']
-      output = lines.join('\n')
-    }
+    // The fence has to be longer than any backtick run in the content, or the content closes the block early.
+    const longestRun = (content.match(/`+/g) ?? []).reduce(
+      (longest, run) => Math.max(longest, run.length),
+      0,
+    )
+    const fence = '`'.repeat(Math.max(3, longestRun + 1))
 
-    return output
+    return `${fence}${language}\n${content}\n${fence}`
   },
 
   addCommands() {
