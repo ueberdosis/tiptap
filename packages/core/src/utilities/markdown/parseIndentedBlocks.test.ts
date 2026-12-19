@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { parseIndentedBlocks } from './parseIndentedBlocks.js'
+import { getIndentColumns, parseIndentedBlocks } from './parseIndentedBlocks.js'
 
 const config = {
   itemPattern: /^(\s*)([-+*])\s+\[([ xX])\]\s+(.*)$/,
   extractItemData: (match: RegExpMatchArray) => ({
-    indentLevel: match[1].length,
+    indentLevel: getIndentColumns(match[1]),
     mainContent: match[4],
   }),
   createToken: (data: any) => ({ type: 'taskItem', raw: '', ...data }),
@@ -28,5 +28,66 @@ describe('parseIndentedBlocks', () => {
 
     expect(result?.items).toHaveLength(2)
     expect(result?.raw).toBe('- [ ] first\n- [ ] second')
+  })
+
+  it.each(['\t', '    '])('measures %j indentation in columns', indent => {
+    const result = parseIndentedBlocks(`${indent}- [ ] task\n  outside`, config, lexer)
+
+    expect(result?.items).toHaveLength(1)
+    expect(result?.items[0].mainContent).toBe('task')
+    expect(result?.raw).toBe(`${indent}- [ ] task\n`)
+  })
+
+  it('counts a non-breaking space as indentation', () => {
+    const result = parseIndentedBlocks('\u00a0- [ ] task\n outside', config, lexer)
+
+    expect(result?.items).toHaveLength(1)
+    expect(result?.raw).toBe('\u00a0- [ ] task\n')
+  })
+
+  it('removes non-breaking space indentation from nested content', () => {
+    const nestedSources: string[] = []
+
+    parseIndentedBlocks(
+      '- [ ] task\n\u00a0\u00a0- [ ] child',
+      {
+        ...config,
+        customNestedParser: source => {
+          nestedSources.push(source)
+          return []
+        },
+      },
+      { ...lexer, isParagraphContinuation: () => false },
+    )
+
+    expect(nestedSources).toEqual(['- [ ] child'])
+  })
+
+  it('keeps whitespace past the dedent boundary in fenced code', () => {
+    const nestedSources: string[] = []
+
+    parseIndentedBlocks(
+      '- [ ] task\n  ```\n  \u00a0code\n  ```',
+      {
+        ...config,
+        customNestedParser: source => {
+          nestedSources.push(source)
+          return []
+        },
+      },
+      { ...lexer, isParagraphContinuation: () => false },
+    )
+
+    expect(nestedSources).toEqual(['```\n\u00a0code\n```'])
+  })
+
+  it('uses the indent level returned by extractItemData', () => {
+    const result = parseIndentedBlocks(
+      '- [ ] task\n  outside',
+      { ...config, extractItemData: match => ({ indentLevel: 2, mainContent: match[4] }) },
+      lexer,
+    )
+
+    expect(result?.raw).toBe('- [ ] task\n')
   })
 })
