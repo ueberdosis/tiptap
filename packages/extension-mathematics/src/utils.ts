@@ -37,6 +37,13 @@ export function createMathMigrateTransaction(
   tr: Transaction,
   regex: RegExp = mathMigrationRegex,
 ) {
+  // A global copy reports every match with its own index, so repeated
+  // math strings are not all resolved to the first occurrence.
+  const globalRegex = new RegExp(
+    regex.source,
+    regex.flags.includes('g') ? regex.flags : `${regex.flags}g`,
+  )
+
   // we traverse the document and replace all math nodes with the new math nodes
   tr.doc.descendants((node, pos) => {
     if (!node.isText || !node.text || !node.text.includes('$')) {
@@ -45,14 +52,9 @@ export function createMathMigrateTransaction(
 
     const { text } = node
 
-    const match = node.text.match(regex)
-    if (!match) {
-      return
-    }
-
-    match.forEach(mathMatch => {
-      const start = text.indexOf(mathMatch)
-      const end = start + mathMatch.length
+    for (const mathMatch of text.matchAll(globalRegex)) {
+      const start = mathMatch.index ?? 0
+      const end = start + mathMatch[0].length
 
       const from = tr.mapping.map(pos + start)
 
@@ -63,16 +65,16 @@ export function createMathMigrateTransaction(
       const { inlineMath } = editor.schema.nodes
 
       if (!parent.canReplaceWith(index, index + 1, inlineMath)) {
-        return
+        continue
       }
 
       // Replace the math syntax with a new math node
       tr.replaceWith(
-        tr.mapping.map(pos + start),
+        from,
         tr.mapping.map(pos + end),
-        inlineMath.create({ latex: mathMatch.slice(1, -1) }),
+        inlineMath.create({ latex: mathMatch[0].slice(1, -1) }),
       )
-    })
+    }
   })
 
   // don't add to history
