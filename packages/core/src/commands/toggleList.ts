@@ -30,6 +30,29 @@ function areListTypesCompatible(
   return normalizeListType(typeA) === normalizeListType(typeB)
 }
 
+/**
+ * Normalize an ordered-list start value for comparison.
+ * Missing values use the schema default of 1.
+ */
+function normalizeListStart(start: unknown): unknown {
+  return start ?? 1
+}
+
+/**
+ * Check if list attributes are compatible for joining.
+ * Joining keeps the attributes of the earlier list, so lists with different
+ * numbering settings must remain separate.
+ */
+function areListAttributesCompatible(
+  firstList: ProseMirrorNode,
+  secondList: ProseMirrorNode,
+): boolean {
+  return (
+    areListTypesCompatible(firstList.attrs.type, secondList.attrs.type) &&
+    normalizeListStart(firstList.attrs.start) === normalizeListStart(secondList.attrs.start)
+  )
+}
+
 const joinListBackwards = (tr: Transaction, listType: NodeType): boolean => {
   const list = findParentNode(node => node.type === listType)(tr.selection)
 
@@ -50,9 +73,9 @@ const joinListBackwards = (tr: Transaction, listType: NodeType): boolean => {
     return true
   }
 
-  // Don't join if the type attributes are incompatible
-  // (e.g. a default-type list should not merge with a type="a" list)
-  if (!areListTypesCompatible(list.node.attrs.type, nodeBefore?.attrs.type)) {
+  // Don't join if the attributes are incompatible (for example, lists with
+  // different numbering styles or start values).
+  if (!areListAttributesCompatible(list.node, nodeBefore)) {
     return true
   }
 
@@ -81,8 +104,8 @@ const joinListForwards = (tr: Transaction, listType: NodeType): boolean => {
     return true
   }
 
-  // Don't join if the type attributes are incompatible
-  if (!areListTypesCompatible(list.node.attrs.type, nodeAfter?.attrs.type)) {
+  // Don't join if the attributes are incompatible.
+  if (!areListAttributesCompatible(list.node, nodeAfter)) {
     return true
   }
 

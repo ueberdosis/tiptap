@@ -19,7 +19,7 @@ const ListItem = Node.create({
 
 const BulletList = Node.create({
   name: 'bulletList',
-  group: 'block',
+  group: 'block list',
   content: 'listItem+',
   parseHTML() {
     return [{ tag: 'ul' }]
@@ -31,12 +31,13 @@ const BulletList = Node.create({
 
 const OrderedList = Node.create({
   name: 'orderedList',
-  group: 'block',
+  group: 'block list',
   content: 'listItem+',
   addAttributes() {
     return {
       start: {
         default: 1,
+        parseHTML: element => Number(element.getAttribute('start') ?? 1),
       },
     }
   },
@@ -62,5 +63,28 @@ describe('toggleList', () => {
 
     expect(editor.commands.toggleList('orderedList', 'listItem', false, { start: 5 })).toBe(true)
     expect(editor.getJSON().content?.[0]?.attrs?.start).toBe(5)
+  })
+
+  it('keeps a different start value when an adjacent list cannot be merged', () => {
+    const editor = createEditor(
+      '<ol start="1"><li><p>before</p></li></ol><ul><li><p>after</p></li></ul>',
+    )
+    let selection = 0
+
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'after') {
+        selection = pos + 1
+      }
+    })
+
+    editor.commands.setTextSelection(selection)
+
+    expect(editor.commands.toggleList('orderedList', 'listItem', false, { start: 5 })).toBe(true)
+
+    const lists = editor.getJSON().content?.filter(node => node.type === 'orderedList')
+
+    expect(lists).toHaveLength(2)
+    expect(lists?.[0]?.attrs?.start).toBe(1)
+    expect(lists?.[1]?.attrs?.start).toBe(5)
   })
 })
