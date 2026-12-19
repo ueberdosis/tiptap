@@ -128,7 +128,24 @@ export const TaskItem = Node.create<TaskItemOptions>({
       {
         tag: `li[data-type="${this.name}"]`,
         priority: 51,
-        contentElement: element => element.querySelector('div') ?? element,
+      },
+      {
+        // Skip checkbox chrome, but preserve imported text written directly in the label.
+        tag: `li[data-type="${this.name}"] > label`,
+        priority: 52,
+        ignore: true,
+        getAttrs: element => {
+          const hasCheckbox = element.querySelector('input[type="checkbox"]') !== null
+          const hasContentDiv = Array.from(element.parentElement?.children ?? []).some(
+            child => child.tagName === 'DIV',
+          )
+
+          const hasDirectText = Array.from(element.childNodes).some(
+            child => child.nodeType === child.TEXT_NODE && child.textContent?.trim(),
+          )
+
+          return hasCheckbox && hasContentDiv && !hasDirectText ? {} : false
+        },
       },
     ]
   },
