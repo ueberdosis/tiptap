@@ -605,6 +605,11 @@ export class Editor extends EventEmitter<EditorEvents> {
       ;(this.storage.collaboration as any).isDisabled = true
     }
 
+    // A mounted view keeps the schema and plugins it was created with, so only mark collaboration as disabled
+    if (this.hasMounted) {
+      return
+    }
+
     this.options.extensions = this.options.extensions.filter(
       extension => extension.name !== 'collaboration',
     )
@@ -614,13 +619,20 @@ export class Editor extends EventEmitter<EditorEvents> {
     this.createSchema()
 
     // Move the document to the new schema so commands and plugins share its node types
-    const { doc, selection } = this.editorState
+    // Keep plugins registered before the rebuild and pending marks the new schema still has
+    const { doc, selection, storedMarks, plugins } = this.editorState
     const nextDoc = this.schema.nodeFromJSON(doc.toJSON())
 
     this.editorState = EditorState.create({
       doc: nextDoc,
       schema: this.schema,
+      plugins,
       selection: Selection.fromJSON(nextDoc, selection.toJSON()),
+      storedMarks: storedMarks?.flatMap(mark => {
+        const markType = this.schema.marks[mark.type.name]
+
+        return markType ? [markType.create(mark.attrs)] : []
+      }),
     })
   }
 

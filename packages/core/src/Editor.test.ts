@@ -1,3 +1,4 @@
+import Bold from '@tiptap/extension-bold'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
@@ -506,6 +507,61 @@ describe('onContentError', () => {
 
     expect(onUpdate).toHaveBeenCalledTimes(1)
     expect(onDestroy).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps registered plugins and stored marks after disableCollaboration', () => {
+    const key = new PluginKey('registeredBeforeRebuild')
+
+    const editor = new Editor({
+      element: document.createElement('div'),
+      content: { invalid: 'doc' },
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Bold,
+        Extension.create({ name: 'collaboration', addStorage: () => ({ isDisabled: false }) }),
+      ],
+      enableContentCheck: true,
+      onContentError: args => {
+        args.editor.registerPlugin(new Plugin({ key }))
+        args.editor.commands.setBold()
+        args.disableCollaboration()
+      },
+    })
+
+    expect(key.get(editor.state)).toBeDefined()
+    expect(editor.state.storedMarks?.map(mark => mark.type)).toEqual([editor.schema.marks.bold])
+
+    editor.destroy()
+  })
+
+  it('only marks collaboration as disabled when disableCollaboration is called after mount', () => {
+    let disableCollaboration = () => {}
+
+    const editor = new Editor({
+      element: document.createElement('div'),
+      content: { invalid: 'doc' },
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Extension.create({ name: 'collaboration', addStorage: () => ({ isDisabled: false }) }),
+      ],
+      enableContentCheck: true,
+      onContentError: args => {
+        disableCollaboration = args.disableCollaboration
+      },
+    })
+
+    disableCollaboration()
+    editor.commands.insertContent('Example Text')
+
+    expect(editor.state.schema).toBe(editor.schema)
+    expect(editor.getText()).toBe('Example Text')
+    expect((editor.storage as any).collaboration.isDisabled).toBe(true)
+
+    editor.destroy()
   })
 
   it('does not remove the collaboration extension when has valid content (when enableContentCheck = true)', () => {
