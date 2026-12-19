@@ -173,6 +173,11 @@ export function dragHandler(
     }
 
     cleanedUp = true
+    // External handles end their drags outside the editor's event handlers.
+    if (view.dragging?.slice === slice) {
+      view.dragging = null
+    }
+
     removeNode(wrapper)
     document.removeEventListener('drop', cleanupDragPreview)
     document.removeEventListener('dragend', cleanupDragPreview)
@@ -194,7 +199,6 @@ export function dragHandler(
 
   view.dispatch(tr)
 
-  // Clean up the drag preview whether the drag results in a valid drop or not.
   document.addEventListener('drop', cleanupDragPreview)
   document.addEventListener('dragend', cleanupDragPreview)
 }

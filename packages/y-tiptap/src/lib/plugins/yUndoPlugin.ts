@@ -1,5 +1,5 @@
 import { Plugin } from 'prosemirror-state'
-import type { EditorState } from 'prosemirror-state'
+import type { EditorState, Transaction } from 'prosemirror-state'
 import { ContentType, Item, Text, UndoManager, XmlElement } from 'yjs'
 import type { Doc } from 'yjs'
 import type { UndoPluginOptions } from '../../types/UndoPluginOptions.js'
@@ -87,13 +87,18 @@ export const yUndoPlugin = ({
           destroyListeners,
         }
       },
-      apply: (_, value, oldState, state) => {
+      apply: (tr, value, oldState, state) => {
         const binding = getSyncPluginState(state).binding
-        const canMapSelection = binding && binding.invalidContentError === null
+        const rootTransaction: Transaction | undefined = tr.getMeta('appendedTransaction')
+        // The Yjs mapping still reflects the document before the first edit.
+        const canCaptureSelection =
+          binding &&
+          binding.invalidContentError === null &&
+          (!rootTransaction || tr.before === rootTransaction.before)
 
         return {
           ...value,
-          prevSel: canMapSelection ? getRelativeSelection(binding, oldState) : value.prevSel,
+          prevSel: canCaptureSelection ? getRelativeSelection(binding, oldState) : value.prevSel,
           hasUndoOps: value.undoManager.undoStack.length > 0,
           hasRedoOps: value.undoManager.redoStack.length > 0,
         }
