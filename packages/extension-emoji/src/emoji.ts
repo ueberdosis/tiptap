@@ -15,10 +15,10 @@ import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
 import type { SuggestionOptions } from '@tiptap/suggestion'
 import { Suggestion } from '@tiptap/suggestion'
 import emojiRegex from 'emoji-regex'
-import { isEmojiSupported } from 'is-emoji-supported'
 
 import { emojis as defaultEmojis } from './data.js'
 import { emojiToShortcode } from './helpers/emojiToShortcode.js'
+import { isEmojiSupported } from './helpers/isEmojiSupported.js'
 import { removeDuplicates } from './helpers/removeDuplicates.js'
 import { shortcodeToEmoji } from './helpers/shortcodeToEmoji.js'
 
