@@ -15,6 +15,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from 'y-protocols/awareness'
 import * as Y from 'yjs'
+import { createCollaboration } from '../utils/createCollaboration.js'
 
 const richSchema = new Schema({
   nodes: {
@@ -121,6 +122,19 @@ describe('keeping content that does not fit the schema', () => {
 
     return { document, fragment, sharedContent, onInvalidContent, updates, view }
   }
+
+  it('leaves concurrent splits unchanged while content is invalid', () => {
+    const { alice, bob, first, second } = createCollaboration('abcd')
+    const { document, fragment, view } = createView(doc(richSchema.node('secret')), narrowSchema)
+    expect(view.editable).toBe(false)
+    alice.dispatch(alice.state.tr.split(3))
+    bob.dispatch(bob.state.tr.split(3))
+    Y.applyUpdate(
+      document,
+      Y.mergeUpdates([Y.encodeStateAsUpdate(first), Y.encodeStateAsUpdate(second)]),
+    )
+    expect(fragment.toString()).toContain('<paragraph>cd</paragraph><paragraph>cd</paragraph>')
+  })
 
   it.each(cases)(
     'keeps shared content with %s and pauses editing',
