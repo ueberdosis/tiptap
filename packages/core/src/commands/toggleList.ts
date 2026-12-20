@@ -35,7 +35,30 @@ function areListTypesCompatible(
  * Missing values use the schema default of 1.
  */
 function normalizeListStart(start: unknown): unknown {
-  return start ?? 1
+  if (start == null) {
+    return 1
+  }
+  if (typeof start === 'string') {
+    const numeric = Number(start)
+    return Number.isNaN(numeric) ? start : numeric
+  }
+  return start
+}
+
+/**
+ * Check if two ordered-list start values describe the same numbering.
+ * `Object.is` keeps two malformed `NaN` values compatible.
+ */
+function areListStartsCompatible(startA: unknown, startB: unknown): boolean {
+  return Object.is(normalizeListStart(startA), normalizeListStart(startB))
+}
+
+/**
+ * Check if two list directions are compatible for joining.
+ * Missing values share the schema default.
+ */
+function areListDirectionsCompatible(dirA: unknown, dirB: unknown): boolean {
+  return Object.is(dirA ?? null, dirB ?? null)
 }
 
 /**
@@ -49,7 +72,8 @@ function areListAttributesCompatible(
 ): boolean {
   return (
     areListTypesCompatible(firstList.attrs.type, secondList.attrs.type) &&
-    normalizeListStart(firstList.attrs.start) === normalizeListStart(secondList.attrs.start)
+    areListStartsCompatible(firstList.attrs.start, secondList.attrs.start) &&
+    areListDirectionsCompatible(firstList.attrs.dir, secondList.attrs.dir)
   )
 }
 

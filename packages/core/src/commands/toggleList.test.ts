@@ -21,6 +21,14 @@ const BulletList = Node.create({
   name: 'bulletList',
   group: 'block list',
   content: 'listItem+',
+  addAttributes() {
+    return {
+      dir: {
+        default: null,
+        parseHTML: element => element.getAttribute('dir'),
+      },
+    }
+  },
   parseHTML() {
     return [{ tag: 'ul' }]
   },
@@ -35,6 +43,10 @@ const OrderedList = Node.create({
   content: 'listItem+',
   addAttributes() {
     return {
+      dir: {
+        default: null,
+        parseHTML: element => element.getAttribute('dir'),
+      },
       start: {
         default: 1,
         parseHTML: element => Number(element.getAttribute('start') ?? 1),
@@ -86,5 +98,63 @@ describe('toggleList', () => {
     expect(lists).toHaveLength(2)
     expect(lists?.[0]?.attrs?.start).toBe(1)
     expect(lists?.[1]?.attrs?.start).toBe(5)
+  })
+
+  it('keeps different list directions when an adjacent list cannot be merged', () => {
+    const editor = createEditor(
+      '<ol dir="ltr"><li><p>before</p></li></ol><ul dir="rtl"><li><p>after</p></li></ul>',
+    )
+    let selection = 0
+
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'after') {
+        selection = pos + 1
+      }
+    })
+
+    editor.commands.setTextSelection(selection)
+    editor.commands.toggleList('orderedList', 'listItem')
+
+    const lists = editor.getJSON().content?.filter(node => node.type === 'orderedList')
+
+    expect(lists).toHaveLength(2)
+    expect(lists?.[0]?.attrs?.dir).toBe('ltr')
+    expect(lists?.[1]?.attrs?.dir).toBe('rtl')
+  })
+
+  it('joins equivalent string and numeric starts', () => {
+    const editor = createEditor(
+      '<ol start="1"><li><p>before</p></li></ol><ul><li><p>after</p></li></ul>',
+    )
+    let selection = 0
+
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'after') {
+        selection = pos + 1
+      }
+    })
+
+    editor.commands.setTextSelection(selection)
+    editor.commands.toggleList('orderedList', 'listItem', false, { start: '1' })
+
+    expect(editor.getJSON().content).toHaveLength(1)
+  })
+
+  it('joins two lists that both have a malformed NaN start', () => {
+    const editor = createEditor(
+      '<ol start="invalid"><li><p>before</p></li></ol><ul><li><p>after</p></li></ul>',
+    )
+    let selection = 0
+
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'after') {
+        selection = pos + 1
+      }
+    })
+
+    editor.commands.setTextSelection(selection)
+    editor.commands.toggleList('orderedList', 'listItem', false, { start: Number.NaN })
+
+    expect(editor.getJSON().content).toHaveLength(1)
   })
 })
