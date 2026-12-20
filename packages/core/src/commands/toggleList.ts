@@ -91,7 +91,7 @@ function areAttributeValuesEqual(valueA: unknown, valueB: unknown): boolean {
   if (Array.isArray(valueA) && Array.isArray(valueB)) {
     return (
       valueA.length === valueB.length &&
-      valueA.every((item, index) => areAttributeValuesEqual(item, valueB[index]))
+      Array.from(valueA).every((item, index) => areAttributeValuesEqual(item, valueB[index]))
     )
   }
 
@@ -112,18 +112,28 @@ function areAttributeValuesEqual(valueA: unknown, valueB: unknown): boolean {
 }
 
 /**
- * Name of the attribute added by the UniqueID extension, when it is enabled.
- * A unique ID identifies a node instead of formatting it, so differing IDs
- * must not stop adjacent lists from joining.
+ * Attributes that do not take part in the join comparison for a list type:
+ * the attributes with dedicated rules above, plus the attribute added by the
+ * UniqueID extension when it is configured for the list type. A unique ID
+ * identifies a node instead of formatting it, so differing IDs must not stop
+ * adjacent lists from joining.
  */
-function getUniqueIdAttributeName(extensions: Extensions): string | null {
+function getIgnoredListAttributes(extensions: Extensions, listType: NodeType): Set<string> {
+  const ignored = new Set<string>(HANDLED_LIST_ATTRIBUTES)
   const uniqueId = extensions.find(extension => extension.name === 'uniqueID')
 
   if (!uniqueId) {
-    return null
+    return ignored
   }
 
-  return typeof uniqueId.options.attributeName === 'string' ? uniqueId.options.attributeName : 'id'
+  const { attributeName, types } = uniqueId.options
+  const coversListType = types === 'all' || (Array.isArray(types) && types.includes(listType.name))
+
+  if (coversListType) {
+    ignored.add(typeof attributeName === 'string' ? attributeName : 'id')
+  }
+
+  return ignored
 }
 
 /**
@@ -280,14 +290,9 @@ export const toggleList: RawCommands['toggleList'] =
   (listTypeOrName, itemTypeOrName, keepMarks, attributes = {}) =>
   ({ editor, tr, state, dispatch, chain, commands, can }) => {
     const { extensions, splittableMarks } = editor.extensionManager
-    const ignoredListAttributes = new Set<string>(HANDLED_LIST_ATTRIBUTES)
-    const uniqueIdAttributeName = getUniqueIdAttributeName(extensions)
-
-    if (uniqueIdAttributeName) {
-      ignoredListAttributes.add(uniqueIdAttributeName)
-    }
     const listType = getNodeType(listTypeOrName, state.schema)
     const itemType = getNodeType(itemTypeOrName, state.schema)
+    const ignoredListAttributes = getIgnoredListAttributes(extensions, listType)
     const { selection, storedMarks } = state
     const { $from, $to } = selection
     const range = $from.blockRange($to)

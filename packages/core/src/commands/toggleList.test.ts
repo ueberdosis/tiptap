@@ -85,17 +85,18 @@ const OrderedList = Node.create({
   },
 })
 
-const UniqueID = Node.create<{ attributeName: string }>({
+const UniqueID = Node.create<{ attributeName: string; types: string[] | 'all' }>({
   name: 'uniqueID',
   addOptions() {
     return {
       attributeName: 'id',
+      types: ['bulletList', 'orderedList'],
     }
   },
   addGlobalAttributes() {
     return [
       {
-        types: ['bulletList', 'orderedList'],
+        types: this.options.types === 'all' ? ['bulletList', 'orderedList'] : this.options.types,
         attributes: {
           [this.options.attributeName]: {
             default: null,
@@ -242,6 +243,19 @@ describe('toggleList', () => {
     expect(differentLayout.getJSON().content).toHaveLength(2)
   })
 
+  it('does not treat a sparse array as equal to an array with values', () => {
+    const editor = createEditor(
+      `<ol data-layout='[2,1]'><li><p>before</p></li></ol><ul><li><p>after</p></li></ul>`,
+    )
+    const sparseLayout: unknown[] = []
+
+    sparseLayout[1] = 1
+    selectText(editor, 'after')
+    editor.commands.toggleList('orderedList', 'listItem', false, { layout: sparseLayout })
+
+    expect(editor.getJSON().content).toHaveLength(2)
+  })
+
   it('ignores the UniqueID attribute when joining lists', () => {
     const editor = createEditor(
       '<ol data-unique="before"><li><p>before</p></li></ol><ul data-unique="after"><li><p>after</p></li></ul>',
@@ -270,6 +284,21 @@ describe('toggleList', () => {
 
     expect(content).toHaveLength(1)
     expect(content?.[0]?.attrs?.uid).toBe('before')
+  })
+
+  it('keeps a UniqueID-named attribute when UniqueID does not cover list types', () => {
+    const editor = createEditor('<ol><li><p>before</p></li></ol><ul><li><p>after</p></li></ul>', [
+      UniqueID.configure({ types: ['paragraph'], attributeName: 'textAlign' }),
+    ])
+
+    selectText(editor, 'after')
+    editor.commands.toggleList('orderedList', 'listItem', false, { textAlign: 'right' })
+
+    const lists = editor.getJSON().content?.filter(node => node.type === 'orderedList')
+
+    expect(lists).toHaveLength(2)
+    expect(lists?.[0]?.attrs?.textAlign).toBeNull()
+    expect(lists?.[1]?.attrs?.textAlign).toBe('right')
   })
 
   it('joins equivalent string and numeric starts', () => {
