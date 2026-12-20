@@ -157,7 +157,13 @@ it('keeps a concurrent edit when a peer replaces blocks across a boundary', () =
   const initial = doc(
     heading(1, 'Old title'),
     paragraph(text('Old paragraph')),
-    mixSchema.node('blockquote', null, paragraph(text('Surviving quote'))),
+    mixSchema.node('blockquote', null, [
+      paragraph(
+        text('Surviving quote', [mixSchema.mark('strong')]),
+        mixSchema.node('mention', { id: 'user-7', label: 'person' }),
+        text(' stays'),
+      ),
+    ]),
     mixSchema.node('code_block', null, text('const value = 1')),
   )
   const { alice, bob, sync, expectDocument } = createCollaboration(initial)
@@ -170,14 +176,20 @@ it('keeps a concurrent edit when a peer replaces blocks across a boundary', () =
       doc(heading(2, 'Pasted title'), paragraph(text('Pasted paragraph'))).content,
     ),
   )
-  bob.dispatch(bob.state.tr.insertText('!', textEnd([initial], 'Surviving quote')))
+  bob.dispatch(bob.state.tr.insertText('!', textEnd([initial], ' stays')))
   sync()
 
   expectDocument(
     doc(
       heading(2, 'Pasted title'),
       paragraph(text('Pasted paragraph')),
-      mixSchema.node('blockquote', null, paragraph(text('Surviving quote!'))),
+      mixSchema.node('blockquote', null, [
+        paragraph(
+          text('Surviving quote', [mixSchema.mark('strong')]),
+          mixSchema.node('mention', { id: 'user-7', label: 'person' }),
+          text(' stays!'),
+        ),
+      ]),
       mixSchema.node('code_block', null, text('const value = 1')),
     ),
   )
