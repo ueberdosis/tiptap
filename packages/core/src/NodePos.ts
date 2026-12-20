@@ -78,7 +78,7 @@ export class NodePos {
 
   get from(): number {
     if (this.isBlock) {
-      return this.pos
+      return this.resolvedPos.node() === this.node ? this.resolvedPos.before() : this.pos
     }
 
     return this.resolvedPos.start(this.resolvedPos.depth)
@@ -93,7 +93,7 @@ export class NodePos {
 
   get to(): number {
     if (this.isBlock) {
-      return this.pos + this.size
+      return this.from + this.size
     }
 
     return this.resolvedPos.end(this.resolvedPos.depth) + (this.node.isText ? 0 : 1)
@@ -107,7 +107,9 @@ export class NodePos {
     const parentPos = this.resolvedPos.start(this.resolvedPos.depth - 1)
     const $pos = this.resolvedPos.doc.resolve(parentPos)
 
-    return new NodePos($pos, this.editor)
+    const isBlock = $pos.depth > 0 && $pos.node().isBlock && !$pos.node().isTextblock
+
+    return new NodePos($pos, this.editor, isBlock)
   }
 
   get before(): NodePos | null {
@@ -183,27 +185,20 @@ export class NodePos {
   }
 
   closest(selector: string, attributes: { [key: string]: any } = {}): NodePos | null {
-    let node: NodePos | null = null
-    let currentNode = this.parent
+    const keys = Object.keys(attributes)
+    let ancestor = this.parent
 
-    while (currentNode && !node) {
-      if (currentNode.node.type.name === selector) {
-        if (Object.keys(attributes).length > 0) {
-          const nodeAttributes = currentNode.node.attrs
-          const attrKeys = Object.keys(attributes)
+    while (ancestor) {
+      const { type, attrs } = ancestor.node
 
-          if (attrKeys.every(key => nodeAttributes[key] === attributes[key])) {
-            node = currentNode
-          }
-        } else {
-          node = currentNode
-        }
+      if (type.name === selector && keys.every(key => attrs[key] === attributes[key])) {
+        return ancestor
       }
 
-      currentNode = currentNode.parent
+      ancestor = ancestor.parent
     }
 
-    return node
+    return null
   }
 
   querySelector(selector: string, attributes: { [key: string]: any } = {}): NodePos | null {
