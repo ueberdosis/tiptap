@@ -10,9 +10,12 @@ describe('runtime editor options', () => {
     vi.restoreAllMocks()
   })
 
-  it('calls only the latest option callback and keeps event listeners', () => {
+  it('calls only the latest option callback with editor as receiver and keeps event listeners', () => {
     const original = vi.fn()
-    const replacement = vi.fn()
+    let receiverMatches = false
+    const replacement = vi.fn(function (this: Editor) {
+      receiverMatches = this === editor
+    })
     const listener = vi.fn()
     editor = new Editor({ extensions: [StarterKit], onUpdate: original })
     editor.on('update', listener)
@@ -23,6 +26,7 @@ describe('runtime editor options', () => {
 
     expect(original).not.toHaveBeenCalled()
     expect(replacement).toHaveBeenCalledTimes(1)
+    expect(receiverMatches).toBe(true)
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
@@ -64,16 +68,5 @@ describe('runtime editor options', () => {
     expect(original).not.toHaveBeenCalled()
     expect(onMount).toHaveBeenCalledTimes(1)
     expect(onDestroy).toHaveBeenCalledTimes(1)
-  })
-  it('keeps the editor as the callback receiver', () => {
-    let receiverMatches = false
-    editor = new Editor({ extensions: [StarterKit] })
-    editor.setOptions({
-      onUpdate: function (this: Editor) {
-        receiverMatches = this === editor
-      },
-    })
-    editor.commands.insertContent('Hello')
-    expect(receiverMatches).toBe(true)
   })
 })

@@ -89,22 +89,11 @@ describe('JSX Runtime', () => {
   })
 
   describe('edge cases', () => {
-    it('should handle empty children array', () => {
-      const result = h('div', { children: [] })
-
-      expect(result).toEqual(['div', {}])
-    })
-
-    it('should handle undefined children', () => {
-      const result = h('div', { children: undefined })
-
-      expect(result).toEqual(['div', {}])
-    })
-
-    it('should handle null children', () => {
-      const result = h('div', { children: null })
-
-      expect(result).toEqual(['div', {}])
+    it('should omit empty, undefined, and null children', () => {
+      expect(h('div', { children: [] })).toEqual(['div', {}])
+      expect(h('div', { children: undefined })).toEqual(['div', {}])
+      expect(h('div', { children: null })).toEqual(['div', {}])
+      expect(h('div', { children: [null, undefined, null] })).toEqual(['div', {}])
     })
 
     it('should filter out null and undefined from children array', () => {
@@ -113,12 +102,6 @@ describe('JSX Runtime', () => {
       const result = h('div', { children: [child1, null, child2, undefined] })
 
       expect(result).toEqual(['div', {}, ['span', {}, 'A'], ['span', {}, 'B']])
-    })
-
-    it('should handle array with all null/undefined children', () => {
-      const result = h('div', { children: [null, undefined, null] })
-
-      expect(result).toEqual(['div', {}])
     })
   })
 
@@ -181,11 +164,11 @@ describe('JSX Runtime', () => {
       expect(result).toEqual(['p', {}, 'text', ['strong', {}, 'bold']])
     })
 
-    it('should keep text and slot siblings separate', () => {
+    it('should keep text and slot siblings separate in either order', () => {
       const slot = jsx('slot', {})
-      const result = jsxs('div', { children: ['text', slot] })
 
-      expect(result).toEqual(['div', {}, 'text', 0])
+      expect(jsxs('div', { children: ['text', slot] })).toEqual(['div', {}, 'text', 0])
+      expect(h('div', { children: [0, 'text'] as any })).toEqual(['div', {}, 0, 'text'])
     })
   })
 
@@ -223,13 +206,6 @@ describe('JSX Runtime', () => {
       const result = h('div', { children })
 
       expect(result).toEqual(['div', {}, ['span', {}, 'A'], ['span', {}, 'B']])
-    })
-
-    it('should handle array starting with 0 as multiple children', () => {
-      const children = [0, 'text'] as any
-      const result = h('div', { children })
-
-      expect(result).toEqual(['div', {}, 0, 'text'])
     })
   })
 })
