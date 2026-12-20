@@ -60,6 +60,7 @@ it('keeps a mention insertion and neighboring text', () => {
   const expected = doc(paragraph(text('Bleft '), mention('user-1', 'person'), text('right')))
   join()
   expectDocument(expected)
+  expect(alice.state.selection.empty).toBe(true)
   expect(alice.state.selection.from).toBe(8)
 })
 
