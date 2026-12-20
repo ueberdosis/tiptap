@@ -203,6 +203,22 @@ export const toggleList: RawCommands['toggleList'] =
           .command(() => {
             tr.setNodeMarkup(currentList.pos, listType)
 
+            tr.doc.nodesBetween(
+              currentList.pos,
+              currentList.pos + currentList.node.nodeSize,
+              (node, pos) => {
+                if (node.type === listType || !isList(node.type.name, extensions)) {
+                  return true
+                }
+
+                if (listType.validContent(node.content)) {
+                  tr.setNodeMarkup(pos, listType)
+                }
+
+                return true
+              },
+            )
+
             return true
           })
           .command(() => joinListBackwards(tr, listType))
