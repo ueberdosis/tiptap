@@ -1,11 +1,9 @@
 import type { Node } from 'prosemirror-model'
 import { Schema } from 'prosemirror-model'
 import { marks, nodes } from 'prosemirror-schema-basic'
-import { expect, it } from 'vite-plus/test'
-import * as Y from 'yjs'
+import { it } from 'vite-plus/test'
 import { undo, yUndoPluginKey } from '@tiptap/y-tiptap'
 import { createCollaboration } from '../utils/createCollaboration.js'
-import { yDocToProsemirrorJSON } from '@tiptap/y-tiptap'
 
 const collaborationSchema = new Schema({
   nodes: {
@@ -47,22 +45,8 @@ const text = collaborationSchema.text.bind(collaborationSchema)
 const mention = (id: string, label: string) => collaborationSchema.node('mention', { id, label })
 const doc = (...content: Node[]) => collaborationSchema.node('doc', null, content)
 
-const expectFreshDocument = (
-  clients: {
-    doc: Y.Doc
-  }[],
-  expected: Node,
-) => {
-  const fresh = new Y.Doc()
-  Y.applyUpdate(fresh, Y.encodeStateAsUpdate(clients[0].doc))
-  expect(collaborationSchema.nodeFromJSON(yDocToProsemirrorJSON(fresh)).toJSON()).toEqual(
-    expected.toJSON(),
-  )
-  fresh.destroy()
-}
-
 it('keeps a mention insertion and neighboring text', () => {
-  const { alice, bob, first, second, sync, expectDocument } = createCollaboration(
+  const { alice, bob, sync, join, expectDocument } = createCollaboration(
     doc(paragraph(text('left right'))),
   )
 
@@ -71,8 +55,8 @@ it('keeps a mention insertion and neighboring text', () => {
   sync()
 
   const expected = doc(paragraph(text('Bleft '), mention('user-1', 'person'), text('right')))
+  join()
   expectDocument(expected)
-  expectFreshDocument([{ doc: first }, { doc: second }], expected)
 })
 
 it('merges concurrent changes to different attributes of one image', () => {
@@ -81,9 +65,7 @@ it('merges concurrent changes to different attributes of one image', () => {
     alt: 'original',
     title: null,
   })
-  const { alice, bob, first, second, sync, expectDocument } = createCollaboration(
-    doc(paragraph(image)),
-  )
+  const { alice, bob, sync, join, expectDocument } = createCollaboration(doc(paragraph(image)))
 
   alice.dispatch(
     alice.state.tr.setNodeMarkup(1, undefined, {
@@ -108,8 +90,8 @@ it('merges concurrent changes to different attributes of one image', () => {
       }),
     ),
   )
+  join()
   expectDocument(expected)
-  expectFreshDocument([{ doc: first }, { doc: second }], expected)
 })
 
 it.each([
@@ -123,7 +105,7 @@ it.each([
       alt: 'original',
       title: null,
     })
-    const { alice, bob, first, second, sync, expectDocument } = createCollaboration(
+    const { alice, bob, sync, join, expectDocument } = createCollaboration(
       doc(paragraph(image)),
       firstId,
     )
@@ -151,8 +133,8 @@ it.each([
         }),
       ),
     )
+    join()
     expectDocument(expected)
-    expectFreshDocument([{ doc: first }, { doc: second }], expected)
   },
 )
 
@@ -160,7 +142,7 @@ it('keeps a custom block id and tone while a peer edits its text', () => {
   const callout = collaborationSchema.node('callout', { id: 'block-1', tone: 'info' }, [
     paragraph(text('hello')),
   ])
-  const { alice, bob, first, second, sync, expectDocument } = createCollaboration(doc(callout))
+  const { alice, bob, sync, join, expectDocument } = createCollaboration(doc(callout))
 
   alice.dispatch(
     alice.state.tr.setNodeMarkup(0, undefined, {
@@ -176,15 +158,15 @@ it('keeps a custom block id and tone while a peer edits its text', () => {
       paragraph(text('hello!')),
     ]),
   )
+  join()
   expectDocument(expected)
-  expectFreshDocument([{ doc: first }, { doc: second }], expected)
 })
 
 it('maps overlapping mark attributes around an inline atom across sync and undo', () => {
   const firstComment = collaborationSchema.mark('comment', { id: 'first' })
   const secondComment = collaborationSchema.mark('comment', { id: 'second' })
   const initial = doc(paragraph(text('ab'), mention('user-1', 'person'), text('cd')))
-  const { alice, bob, first, second, sync, expectDocument } = createCollaboration(initial, 1, true)
+  const { alice, bob, sync, join, expectDocument } = createCollaboration(initial, 1, true)
 
   yUndoPluginKey.getState(alice.state)!.undoManager.stopCapturing()
   alice.dispatch(alice.state.tr.addMark(1, 4, firstComment))
@@ -213,6 +195,6 @@ it('maps overlapping mark attributes around an inline atom across sync and undo'
       text('cd', [secondComment]),
     ),
   )
+  join()
   expectDocument(expected)
-  expectFreshDocument([{ doc: first }, { doc: second }], expected)
 })
