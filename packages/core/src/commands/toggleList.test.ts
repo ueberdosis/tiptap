@@ -27,6 +27,10 @@ const BulletList = Node.create({
         default: null,
         parseHTML: element => element.getAttribute('dir'),
       },
+      textAlign: {
+        default: null,
+        parseHTML: element => element.getAttribute('data-align'),
+      },
     }
   },
   parseHTML() {
@@ -50,6 +54,10 @@ const OrderedList = Node.create({
       start: {
         default: 1,
         parseHTML: element => Number(element.getAttribute('start') ?? 1),
+      },
+      textAlign: {
+        default: null,
+        parseHTML: element => element.getAttribute('data-align'),
       },
     }
   },
@@ -120,6 +128,47 @@ describe('toggleList', () => {
     expect(lists).toHaveLength(2)
     expect(lists?.[0]?.attrs?.dir).toBe('ltr')
     expect(lists?.[1]?.attrs?.dir).toBe('rtl')
+  })
+
+  it('keeps an explicit alignment when an adjacent list has a different one', () => {
+    const editor = createEditor('<ol><li><p>before</p></li></ol><ul><li><p>after</p></li></ul>')
+    let selection = 0
+
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'after') {
+        selection = pos + 1
+      }
+    })
+
+    editor.commands.setTextSelection(selection)
+    editor.commands.toggleList('orderedList', 'listItem', false, { textAlign: 'right' })
+
+    const lists = editor.getJSON().content?.filter(node => node.type === 'orderedList')
+
+    expect(lists).toHaveLength(2)
+    expect(lists?.[0]?.attrs?.textAlign).toBeNull()
+    expect(lists?.[1]?.attrs?.textAlign).toBe('right')
+  })
+
+  it('joins adjacent lists with the same alignment', () => {
+    const editor = createEditor(
+      '<ol data-align="right"><li><p>before</p></li></ol><ul data-align="right"><li><p>after</p></li></ul>',
+    )
+    let selection = 0
+
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'after') {
+        selection = pos + 1
+      }
+    })
+
+    editor.commands.setTextSelection(selection)
+    editor.commands.toggleList('orderedList', 'listItem')
+
+    const content = editor.getJSON().content
+
+    expect(content).toHaveLength(1)
+    expect(content?.[0]?.attrs?.textAlign).toBe('right')
   })
 
   it('joins equivalent string and numeric starts', () => {

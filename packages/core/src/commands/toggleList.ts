@@ -62,9 +62,39 @@ function areListDirectionsCompatible(dirA: unknown, dirB: unknown): boolean {
 }
 
 /**
+ * List attributes with dedicated comparison rules above.
+ */
+const HANDLED_LIST_ATTRIBUTES = new Set(['type', 'start', 'dir'])
+
+/**
+ * Check if attributes contributed by other extensions match on both lists.
+ * Joining keeps the attributes of the earlier list, so lists that differ in
+ * something like `textAlign` (added by TextAlign to configured list types)
+ * must remain separate.
+ */
+function areListExtraAttributesCompatible(
+  firstList: ProseMirrorNode,
+  secondList: ProseMirrorNode,
+): boolean {
+  const names = new Set([...Object.keys(firstList.attrs), ...Object.keys(secondList.attrs)])
+
+  for (const name of names) {
+    if (HANDLED_LIST_ATTRIBUTES.has(name)) {
+      continue
+    }
+
+    if (!Object.is(firstList.attrs[name] ?? null, secondList.attrs[name] ?? null)) {
+      return false
+    }
+  }
+
+  return true
+}
+
+/**
  * Check if list attributes are compatible for joining.
  * Joining keeps the attributes of the earlier list, so lists with different
- * numbering settings must remain separate.
+ * numbering settings or formatting attributes must remain separate.
  */
 function areListAttributesCompatible(
   firstList: ProseMirrorNode,
@@ -73,7 +103,8 @@ function areListAttributesCompatible(
   return (
     areListTypesCompatible(firstList.attrs.type, secondList.attrs.type) &&
     areListStartsCompatible(firstList.attrs.start, secondList.attrs.start) &&
-    areListDirectionsCompatible(firstList.attrs.dir, secondList.attrs.dir)
+    areListDirectionsCompatible(firstList.attrs.dir, secondList.attrs.dir) &&
+    areListExtraAttributesCompatible(firstList, secondList)
   )
 }
 
