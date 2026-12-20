@@ -31,6 +31,14 @@ const BulletList = Node.create({
         default: null,
         parseHTML: element => element.getAttribute('data-align'),
       },
+      layout: {
+        default: null,
+        parseHTML: element => {
+          const value = element.getAttribute('data-layout')
+
+          return value ? JSON.parse(value) : null
+        },
+      },
     }
   },
   parseHTML() {
@@ -59,6 +67,14 @@ const OrderedList = Node.create({
         default: null,
         parseHTML: element => element.getAttribute('data-align'),
       },
+      layout: {
+        default: null,
+        parseHTML: element => {
+          const value = element.getAttribute('data-layout')
+
+          return value ? JSON.parse(value) : null
+        },
+      },
     }
   },
   parseHTML() {
@@ -69,11 +85,45 @@ const OrderedList = Node.create({
   },
 })
 
-const createEditor = (content: string) =>
+const UniqueID = Node.create<{ attributeName: string }>({
+  name: 'uniqueID',
+  addOptions() {
+    return {
+      attributeName: 'id',
+    }
+  },
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['bulletList', 'orderedList'],
+        attributes: {
+          [this.options.attributeName]: {
+            default: null,
+            parseHTML: element => element.getAttribute('data-unique'),
+          },
+        },
+      },
+    ]
+  },
+})
+
+const createEditor = (content: string, extraExtensions: Node[] = []) =>
   new Editor({
-    extensions: [Document, Paragraph, Text, BulletList, OrderedList, ListItem],
+    extensions: [Document, Paragraph, Text, BulletList, OrderedList, ListItem, ...extraExtensions],
     content,
   })
+
+const selectText = (editor: Editor, text: string) => {
+  let selection = 0
+
+  editor.state.doc.descendants((node, pos) => {
+    if (node.isText && node.text === text) {
+      selection = pos + 1
+    }
+  })
+
+  editor.commands.setTextSelection(selection)
+}
 
 describe('toggleList', () => {
   it('uses the provided attributes when changing the list type', () => {
@@ -169,6 +219,57 @@ describe('toggleList', () => {
 
     expect(content).toHaveLength(1)
     expect(content?.[0]?.attrs?.textAlign).toBe('right')
+  })
+
+  it('compares structured attributes by content', () => {
+    const sameLayout = createEditor(
+      `<ol data-layout='{"align":"right"}'><li><p>before</p></li></ol><ul data-layout='{"align":"right"}'><li><p>after</p></li></ul>`,
+    )
+
+    selectText(sameLayout, 'after')
+    sameLayout.commands.toggleList('orderedList', 'listItem')
+
+    expect(sameLayout.getJSON().content).toHaveLength(1)
+    expect(sameLayout.getJSON().content?.[0]?.attrs?.layout).toEqual({ align: 'right' })
+
+    const differentLayout = createEditor(
+      `<ol data-layout='{"align":"left"}'><li><p>before</p></li></ol><ul data-layout='{"align":"right"}'><li><p>after</p></li></ul>`,
+    )
+
+    selectText(differentLayout, 'after')
+    differentLayout.commands.toggleList('orderedList', 'listItem')
+
+    expect(differentLayout.getJSON().content).toHaveLength(2)
+  })
+
+  it('ignores the UniqueID attribute when joining lists', () => {
+    const editor = createEditor(
+      '<ol data-unique="before"><li><p>before</p></li></ol><ul data-unique="after"><li><p>after</p></li></ul>',
+      [UniqueID],
+    )
+
+    selectText(editor, 'after')
+    editor.commands.toggleList('orderedList', 'listItem')
+
+    const content = editor.getJSON().content
+
+    expect(content).toHaveLength(1)
+    expect(content?.[0]?.attrs?.id).toBe('before')
+  })
+
+  it('ignores a custom UniqueID attribute name when joining lists', () => {
+    const editor = createEditor(
+      '<ol data-unique="before"><li><p>before</p></li></ol><ul data-unique="after"><li><p>after</p></li></ul>',
+      [UniqueID.configure({ attributeName: 'uid' })],
+    )
+
+    selectText(editor, 'after')
+    editor.commands.toggleList('orderedList', 'listItem')
+
+    const content = editor.getJSON().content
+
+    expect(content).toHaveLength(1)
+    expect(content?.[0]?.attrs?.uid).toBe('before')
   })
 
   it('joins equivalent string and numeric starts', () => {

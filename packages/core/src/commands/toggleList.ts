@@ -7,7 +7,7 @@ import { canJoin } from '@tiptap/pm/transform'
 import { findParentNode } from '../helpers/findParentNode.js'
 import { getNodeType } from '../helpers/getNodeType.js'
 import { isList } from '../helpers/isList.js'
-import type { RawCommands } from '../types.js'
+import type { Extensions, RawCommands } from '../types.js'
 import { convertListItems } from './utils/convertListItems.js'
 import { findNodePosition } from './utils/findNodePosition.js'
 
@@ -64,7 +64,67 @@ function areListDirectionsCompatible(dirA: unknown, dirB: unknown): boolean {
 /**
  * List attributes with dedicated comparison rules above.
  */
-const HANDLED_LIST_ATTRIBUTES = new Set(['type', 'start', 'dir'])
+const HANDLED_LIST_ATTRIBUTES = ['type', 'start', 'dir']
+
+/**
+ * Check whether a value is a plain object (a JSON-like record).
+ */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+
+  const prototype = Object.getPrototypeOf(value)
+
+  return prototype === Object.prototype || prototype === null
+}
+
+/**
+ * Compare two attribute values. Arrays and plain objects are compared by
+ * content because list attributes may hold any JSON-serializable value.
+ */
+function areAttributeValuesEqual(valueA: unknown, valueB: unknown): boolean {
+  if (Object.is(valueA, valueB)) {
+    return true
+  }
+
+  if (Array.isArray(valueA) && Array.isArray(valueB)) {
+    return (
+      valueA.length === valueB.length &&
+      valueA.every((item, index) => areAttributeValuesEqual(item, valueB[index]))
+    )
+  }
+
+  if (isPlainObject(valueA) && isPlainObject(valueB)) {
+    const keysA = Object.keys(valueA)
+
+    return (
+      keysA.length === Object.keys(valueB).length &&
+      keysA.every(
+        key =>
+          Object.prototype.hasOwnProperty.call(valueB, key) &&
+          areAttributeValuesEqual(valueA[key], valueB[key]),
+      )
+    )
+  }
+
+  return false
+}
+
+/**
+ * Name of the attribute added by the UniqueID extension, when it is enabled.
+ * A unique ID identifies a node instead of formatting it, so differing IDs
+ * must not stop adjacent lists from joining.
+ */
+function getUniqueIdAttributeName(extensions: Extensions): string | null {
+  const uniqueId = extensions.find(extension => extension.name === 'uniqueID')
+
+  if (!uniqueId) {
+    return null
+  }
+
+  return typeof uniqueId.options.attributeName === 'string' ? uniqueId.options.attributeName : 'id'
+}
 
 /**
  * Check if attributes contributed by other extensions match on both lists.
@@ -75,15 +135,16 @@ const HANDLED_LIST_ATTRIBUTES = new Set(['type', 'start', 'dir'])
 function areListExtraAttributesCompatible(
   firstList: ProseMirrorNode,
   secondList: ProseMirrorNode,
+  ignoredAttributes: ReadonlySet<string>,
 ): boolean {
   const names = new Set([...Object.keys(firstList.attrs), ...Object.keys(secondList.attrs)])
 
   for (const name of names) {
-    if (HANDLED_LIST_ATTRIBUTES.has(name)) {
+    if (ignoredAttributes.has(name)) {
       continue
     }
 
-    if (!Object.is(firstList.attrs[name] ?? null, secondList.attrs[name] ?? null)) {
+    if (!areAttributeValuesEqual(firstList.attrs[name] ?? null, secondList.attrs[name] ?? null)) {
       return false
     }
   }
@@ -99,16 +160,21 @@ function areListExtraAttributesCompatible(
 function areListAttributesCompatible(
   firstList: ProseMirrorNode,
   secondList: ProseMirrorNode,
+  ignoredAttributes: ReadonlySet<string>,
 ): boolean {
   return (
     areListTypesCompatible(firstList.attrs.type, secondList.attrs.type) &&
     areListStartsCompatible(firstList.attrs.start, secondList.attrs.start) &&
     areListDirectionsCompatible(firstList.attrs.dir, secondList.attrs.dir) &&
-    areListExtraAttributesCompatible(firstList, secondList)
+    areListExtraAttributesCompatible(firstList, secondList, ignoredAttributes)
   )
 }
 
-const joinListBackwards = (tr: Transaction, listType: NodeType): boolean => {
+const joinListBackwards = (
+  tr: Transaction,
+  listType: NodeType,
+  ignoredAttributes: ReadonlySet<string>,
+): boolean => {
   const list = findParentNode(node => node.type === listType)(tr.selection)
 
   if (!list) {
@@ -130,7 +196,7 @@ const joinListBackwards = (tr: Transaction, listType: NodeType): boolean => {
 
   // Don't join if the attributes are incompatible (for example, lists with
   // different numbering styles or start values).
-  if (!areListAttributesCompatible(list.node, nodeBefore)) {
+  if (!areListAttributesCompatible(list.node, nodeBefore, ignoredAttributes)) {
     return true
   }
 
@@ -139,7 +205,11 @@ const joinListBackwards = (tr: Transaction, listType: NodeType): boolean => {
   return true
 }
 
-const joinListForwards = (tr: Transaction, listType: NodeType): boolean => {
+const joinListForwards = (
+  tr: Transaction,
+  listType: NodeType,
+  ignoredAttributes: ReadonlySet<string>,
+): boolean => {
   const list = findParentNode(node => node.type === listType)(tr.selection)
 
   if (!list) {
@@ -160,7 +230,7 @@ const joinListForwards = (tr: Transaction, listType: NodeType): boolean => {
   }
 
   // Don't join if the attributes are incompatible.
-  if (!areListAttributesCompatible(list.node, nodeAfter)) {
+  if (!areListAttributesCompatible(list.node, nodeAfter, ignoredAttributes)) {
     return true
   }
 
@@ -210,6 +280,12 @@ export const toggleList: RawCommands['toggleList'] =
   (listTypeOrName, itemTypeOrName, keepMarks, attributes = {}) =>
   ({ editor, tr, state, dispatch, chain, commands, can }) => {
     const { extensions, splittableMarks } = editor.extensionManager
+    const ignoredListAttributes = new Set<string>(HANDLED_LIST_ATTRIBUTES)
+    const uniqueIdAttributeName = getUniqueIdAttributeName(extensions)
+
+    if (uniqueIdAttributeName) {
+      ignoredListAttributes.add(uniqueIdAttributeName)
+    }
     const listType = getNodeType(listTypeOrName, state.schema)
     const itemType = getNodeType(itemTypeOrName, state.schema)
     const { selection, storedMarks } = state
@@ -286,8 +362,8 @@ export const toggleList: RawCommands['toggleList'] =
 
             return true
           })
-          .command(() => joinListBackwards(tr, listType))
-          .command(() => joinListForwards(tr, listType))
+          .command(() => joinListBackwards(tr, listType, ignoredListAttributes))
+          .command(() => joinListForwards(tr, listType, ignoredListAttributes))
           .run()
       }
 
@@ -341,8 +417,8 @@ export const toggleList: RawCommands['toggleList'] =
 
               return true
             })
-            .command(() => joinListBackwards(tr, listType))
-            .command(() => joinListForwards(tr, listType))
+            .command(() => joinListBackwards(tr, listType, ignoredListAttributes))
+            .command(() => joinListForwards(tr, listType, ignoredListAttributes))
             .run()
         }
       }
@@ -360,8 +436,8 @@ export const toggleList: RawCommands['toggleList'] =
             return commands.clearNodes()
           })
           .wrapInList(listType, attributes)
-          .command(() => joinListBackwards(tr, listType))
-          .command(() => joinListForwards(tr, listType))
+          .command(() => joinListBackwards(tr, listType, ignoredListAttributes))
+          .command(() => joinListForwards(tr, listType, ignoredListAttributes))
           .run()
       )
     }
@@ -382,8 +458,8 @@ export const toggleList: RawCommands['toggleList'] =
           return commands.clearNodes()
         })
         .wrapInList(listType, attributes)
-        .command(() => joinListBackwards(tr, listType))
-        .command(() => joinListForwards(tr, listType))
+        .command(() => joinListBackwards(tr, listType, ignoredListAttributes))
+        .command(() => joinListForwards(tr, listType, ignoredListAttributes))
         .run()
     )
   }
