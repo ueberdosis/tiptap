@@ -411,7 +411,9 @@ describe('transformPastedHTML', () => {
         extensions: [Document, Paragraph, Text],
       })
 
-      expect(editor.view.props.transformPastedHTML?.('<p>test</p>', editor.view)).toBe('<p>test</p>')
+      expect(editor.view.props.transformPastedHTML?.('<p>test</p>', editor.view)).toBe(
+        '<p>test</p>',
+      )
       expect(editor.view.props.transformPastedHTML?.('<p>test</p>')).toContain('<!-- no view -->')
       expect(receivedViews).toEqual([editor.view, undefined])
 
