@@ -69,16 +69,13 @@ const firstEmptyParagraphPosition = (view: EditorView) => {
   return position
 }
 
-const listName = (name: 'bullet_list' | 'ordered_list') => name
 const createList = (name: 'bullet_list' | 'ordered_list', ...items: Node[]) =>
   name === 'bullet_list' ? bulletList(...items) : orderedList(...items)
 
 it.each(['bullet_list', 'ordered_list'] as const)(
   'splits an item in a %s while a peer edits its neighbor',
   name => {
-    const initial = doc(
-      createList(listName(name), listItem(paragraph('alpha')), listItem(paragraph('beta'))),
-    )
+    const initial = doc(createList(name, listItem(paragraph('alpha')), listItem(paragraph('beta'))))
     const { alice, bob, sync, expectDocument } = createCollaboration(initial)
 
     selectText(alice, 'alpha', 2)
@@ -89,7 +86,7 @@ it.each(['bullet_list', 'ordered_list'] as const)(
     expectDocument(
       doc(
         createList(
-          listName(name),
+          name,
           listItem(paragraph('al')),
           listItem(paragraph('pha')),
           listItem(paragraph('beta!')),
@@ -118,7 +115,7 @@ it('indents and outdents an item while a peer edits its parent', () => {
   expectDocument(doc(bulletList(listItem(paragraph('parent!')), listItem(paragraph('sibling')))))
 })
 
-it('converts a bullet list while a peer edits a nested item', () => {
+it('preserves a nested edit after converting a bullet list', () => {
   const initial = doc(
     bulletList(listItem(paragraph('parent'), bulletList(listItem(paragraph('child'))))),
   )
