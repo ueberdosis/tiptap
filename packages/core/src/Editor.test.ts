@@ -536,6 +536,39 @@ describe('onContentError', () => {
     editor.destroy()
   })
 
+  it('keeps the state of registered plugins after disableCollaboration', () => {
+    const key = new PluginKey<number>('statefulBeforeRebuild')
+
+    const editor = new Editor({
+      element: document.createElement('div'),
+      content: { invalid: 'doc' },
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        Extension.create({ name: 'collaboration', addStorage: () => ({ isDisabled: false }) }),
+      ],
+      enableContentCheck: true,
+      onContentError: args => {
+        args.editor.registerPlugin(
+          new Plugin<number>({
+            key,
+            state: {
+              init: () => 0,
+              apply: (tr, value) => value + (tr.getMeta(key) ?? 0),
+            },
+          }),
+        )
+        args.editor.view.dispatch(args.editor.state.tr.setMeta(key, 1))
+        args.disableCollaboration()
+      },
+    })
+
+    expect(key.getState(editor.state)).toBe(1)
+
+    editor.destroy()
+  })
+
   it('only marks collaboration as disabled when disableCollaboration is called after mount', () => {
     let disableCollaboration = () => {}
 

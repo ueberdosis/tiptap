@@ -623,7 +623,7 @@ export class Editor extends EventEmitter<EditorEvents> {
     const { doc, selection, storedMarks, plugins } = this.editorState
     const nextDoc = this.schema.nodeFromJSON(doc.toJSON())
 
-    this.editorState = EditorState.create({
+    const nextState = EditorState.create({
       doc: nextDoc,
       schema: this.schema,
       plugins,
@@ -634,6 +634,14 @@ export class Editor extends EventEmitter<EditorEvents> {
         return markType ? [markType.create(mark.attrs)] : []
       }),
     })
+
+    // EditorState.create() runs every plugin state initializer again, so carry over the existing plugin state
+    plugins.forEach(plugin => {
+      // @ts-ignore
+      nextState[plugin.key] = this.editorState[plugin.key]
+    })
+
+    this.editorState = nextState
   }
 
   /**
