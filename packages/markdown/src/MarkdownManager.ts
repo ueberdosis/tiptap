@@ -756,7 +756,11 @@ export class MarkdownManager {
   }
 
   private collapseSoftBreaks(text: string): string {
-    return text.replace(/[ \t]*\n[ \t]*/g, ' ')
+    if (!text.includes('\n')) {
+      return text
+    }
+
+    return text.replace(/[ \t\n]+/g, whitespace => (whitespace.includes('\n') ? ' ' : whitespace))
   }
 
   /**
@@ -1215,7 +1219,9 @@ export class MarkdownManager {
       return text
     }
 
-    return this.escapeMarkdownSyntax(encodeHtmlEntities(text))
+    const encoded = encodeHtmlEntities(text).replace(/\r/g, '&#13;').replace(/\n/g, '&#10;')
+
+    return this.escapeMarkdownSyntax(encoded)
   }
 
   /**

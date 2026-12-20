@@ -1,3 +1,4 @@
+import { Bold } from '@tiptap/extension-bold'
 import { CodeBlock } from '@tiptap/extension-code-block'
 import { Document } from '@tiptap/extension-document'
 import { HardBreak } from '@tiptap/extension-hard-break'
@@ -12,7 +13,7 @@ describe('Soft line breaks', () => {
 
   beforeEach(() => {
     markdownManager = new MarkdownManager({
-      extensions: [Document, Paragraph, Text, HardBreak, Link, CodeBlock],
+      extensions: [Document, Paragraph, Text, HardBreak, Link, CodeBlock, Bold],
     })
   })
 
@@ -50,6 +51,30 @@ describe('Soft line breaks', () => {
     ])
   })
 
+  it('keeps a space between soft-wrapped marks', () => {
+    const doc = markdownManager.parse('**Speaker:**\n**John Doe**')
+
+    expect(doc.content?.[0].content).toEqual([
+      { type: 'text', marks: [{ type: 'bold' }], text: 'Speaker:' },
+      { type: 'text', text: ' ' },
+      { type: 'text', marks: [{ type: 'bold' }], text: 'John Doe' },
+    ])
+  })
+
+  it('preserves internal spaces when collapsing a later soft break', () => {
+    const spaces = ' '.repeat(20000)
+    const doc = markdownManager.parse(`foo${spaces}bar\n  baz`)
+
+    expect(doc.content?.[0].content?.[0].text).toBe(`foo${spaces}bar baz`)
+  })
+
+  it('round-trips literal newlines encoded as HTML entities', () => {
+    const doc = markdownManager.parse('foo&#13;&#10;bar&#10;baz')
+
+    expect(doc.content?.[0].content?.[0].text).toBe('foo\r\nbar\nbaz')
+    expect(markdownManager.parse(markdownManager.serialize(doc))).toEqual(doc)
+  })
+
   it('keeps hard breaks', () => {
     const doc = markdownManager.parse('foo  \nbar')
 
@@ -68,6 +93,7 @@ describe('Soft line breaks', () => {
   it('keeps newlines inside a code block', () => {
     const doc = markdownManager.parse('```js\nconst a = 1;\nconst b = 2;\n```')
 
+    expect(markdownManager.serialize(doc)).toBe('```js\nconst a = 1;\nconst b = 2;\n```')
     expect(doc.content).toEqual([
       {
         type: 'codeBlock',
