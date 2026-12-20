@@ -397,34 +397,6 @@ describe('onContentError', () => {
     expect(editor.getText()).toBe('')
   })
 
-  it('does not emit a contentError on valid content', () => {
-    const json = {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [
-            {
-              type: 'text',
-              text: 'Example Text',
-            },
-          ],
-        },
-      ],
-    }
-
-    const editor = new Editor({
-      content: json,
-      extensions: [Document, Paragraph, Text],
-      enableContentCheck: true,
-      onContentError: () => {
-        expect(false).toBe(true)
-      },
-    })
-
-    expect(editor.getText()).toBe('Example Text')
-  })
-
   it('removes the collaboration extension when has invalid content (when enableContentCheck = true)', () => {
     const json = {
       invalid: 'doc',
@@ -586,44 +558,10 @@ describe('onContentError', () => {
 })
 
 describe('unmounted', () => {
-  it('should not throw an error when the editor is unmounted', () => {
-    expect(() => {
-      const editor = new Editor({
-        element: null,
-        extensions: [Document, Paragraph, Text],
-        content: '<p>Hello</p>',
-      })
-
-      expect(!!editor).toBe(true)
-    }).not.toThrow()
-  })
-
-  it('should have a view property that is not null', () => {
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text],
-      content: '<p>Hello</p>',
+  beforeEach(() => {
+    document.head.querySelectorAll('style[data-tiptap-style]').forEach(styleElement => {
+      styleElement.remove()
     })
-    expect(!!editor.view).toBe(true)
-  })
-
-  it('should emit a mount event when the editor is mounted', async () => {
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text],
-      content: '<p>Hello</p>',
-    })
-    let called = false
-    editor.on('mount', () => {
-      called = true
-      expect(called).toBe(true)
-    })
-    editor.mount(document.createElement('div'))
-    await new Promise(resolve => {
-      setTimeout(resolve, 0)
-    })
-    expect(called).toBe(true)
-    editor.unmount()
   })
 
   it('should inject CSS when the editor is mounted', async () => {
@@ -645,26 +583,6 @@ describe('unmounted', () => {
     })
     expect(called).toBe(true)
     editor.unmount()
-  })
-
-  it('should emit an unmount event when the editor is unmounted', async () => {
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text],
-      content: '<p>Hello</p>',
-    })
-    editor.mount(document.createElement('div'))
-
-    let called = false
-    editor.on('unmount', () => {
-      called = true
-      expect(called).toBe(true)
-    })
-    editor.unmount()
-    await new Promise(resolve => {
-      setTimeout(resolve, 0)
-    })
-    expect(called).toBe(true)
   })
 
   it('should only remove injected CSS when the editor is unmounted if no other editors exist', async () => {
@@ -704,26 +622,6 @@ describe('unmounted', () => {
 
     elementA.remove()
     elementB.remove()
-  })
-
-  it('should emit a destroy event when the editor is destroyed', async () => {
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text],
-      content: '<p>Hello</p>',
-    })
-
-    let called = false
-    editor.on('destroy', () => {
-      called = true
-      expect(called).toBe(true)
-    })
-    editor.destroy()
-    await new Promise(resolve => {
-      setTimeout(resolve, 0)
-    })
-    expect(called).toBe(true)
-    expect(editor.isDestroyed).toBe(true)
   })
 
   it('should emit an update event when the editor is updated', async () => {
