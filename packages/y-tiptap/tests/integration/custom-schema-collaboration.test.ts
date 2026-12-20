@@ -1,7 +1,8 @@
 import type { Node } from 'prosemirror-model'
 import { Schema } from 'prosemirror-model'
 import { marks, nodes } from 'prosemirror-schema-basic'
-import { it } from 'vite-plus/test'
+import { TextSelection } from 'prosemirror-state'
+import { expect, it } from 'vite-plus/test'
 import { undo, yUndoPluginKey } from '@tiptap/y-tiptap'
 import { createCollaboration } from '../utils/createCollaboration.js'
 
@@ -51,12 +52,15 @@ it('keeps a mention insertion and neighboring text', () => {
   )
 
   alice.dispatch(alice.state.tr.insert(6, mention('user-1', 'person')))
+  // Alice's caret sits directly after the inserted mention.
+  alice.dispatch(alice.state.tr.setSelection(TextSelection.create(alice.state.tr.doc, 7)))
   bob.dispatch(bob.state.tr.insertText('B', 1))
   sync()
 
   const expected = doc(paragraph(text('Bleft '), mention('user-1', 'person'), text('right')))
   join()
   expectDocument(expected)
+  expect(alice.state.selection.from).toBe(8)
 })
 
 it('merges concurrent changes to different attributes of one image', () => {
