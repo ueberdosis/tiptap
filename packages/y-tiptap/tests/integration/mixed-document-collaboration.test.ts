@@ -50,6 +50,11 @@ const mixedDocument = () =>
   doc(
     heading(1, 'Title'),
     paragraph(text('Shared', [mixSchema.mark('strong')]), text(' text')),
+    paragraph(
+      text('Thanks '),
+      mixSchema.node('mention', { id: 'user-1', label: 'person' }),
+      text('!'),
+    ),
     mixSchema.node('bullet_list', null, [
       listItem([
         paragraph(text('Parent')),
@@ -108,6 +113,11 @@ it.each([{ order: [0, 1, 2] }, { order: [1, 2, 0] }, { order: [2, 0, 1] }])(
     const expected = doc(
       heading(1, 'Title A'),
       paragraph(text('Shared', [mixSchema.mark('strong')]), text(' text')),
+      paragraph(
+        text('Thanks '),
+        mixSchema.node('mention', { id: 'user-1', label: 'person' }),
+        text('!'),
+      ),
       mixSchema.node('bullet_list', null, [
         listItem([
           paragraph(text('Parent')),
@@ -132,6 +142,14 @@ it.each([{ order: [0, 1, 2] }, { order: [1, 2, 0] }, { order: [2, 0, 1] }])(
     expect(alice.state.doc.textContent.match(/Title A/g)).toHaveLength(1)
     expect(alice.state.doc.textContent.match(/Cell B!/g)).toHaveLength(1)
     expect(alice.state.doc.textContent.match(/Child C/g)).toHaveLength(1)
+    let mentions = 0
+    alice.state.doc.descendants(node => {
+      if (node.type.name === 'mention') {
+        mentions += 1
+        expect(node.attrs).toEqual({ id: 'user-1', label: 'person' })
+      }
+    })
+    expect(mentions).toBe(1)
   },
 )
 
@@ -206,48 +224,73 @@ it.each([1, 2])('keeps a seeded sequence of mixed edits with seed %i', seed => {
   const initial = mixedDocument()
   const { alice, bob, carol, reconnect, expectDocument } = createThreeWriters(initial)
   const trace: string[] = []
-  const edits = [
-    {
+  const edits = {
+    title: {
       writer: alice,
-      run: () => alice.state.tr.insertText('A', textEnd([initial], 'Title')),
+      run: () => alice.state.tr.insertText('A', textEnd([alice.state.doc], 'Title')),
     },
-    {
+    quote: {
       writer: bob,
-      run: () => bob.state.tr.insertText('B', textEnd([initial], 'Quote')),
+      run: () => bob.state.tr.insertText('B', textEnd([bob.state.doc], 'Quote')),
     },
-    {
+    code: {
       writer: carol,
-      run: () => carol.state.tr.insertText('C', textEnd([initial], 'const value = 1')),
+      run: () => carol.state.tr.insertText('C', textEnd([carol.state.doc], 'const value = 1')),
     },
-    {
+    cell: {
       writer: alice,
-      run: () => alice.state.tr.insertText('D', textEnd([initial], 'Cell A') - 'Cell A'.length),
+      run: () =>
+        alice.state.tr.insertText('D', textEnd([alice.state.doc], 'Cell A') - 'Cell A'.length),
     },
-    {
+    parent: {
       writer: bob,
-      run: () => bob.state.tr.insertText('E', textEnd([initial], 'Parent')),
+      run: () => bob.state.tr.insertText('E', textEnd([bob.state.doc], 'Parent')),
     },
-  ]
+  } as const
+  const order =
+    seed === 1
+      ? (['title', 'quote', 'code', 'cell', 'parent'] as const)
+      : (['parent', 'cell', 'code', 'quote', 'title'] as const)
 
   try {
-    edits.forEach(({ writer, run }, index) => {
+    order.forEach((name, index) => {
+      const edit = edits[name]
       trace.push(
-        `step ${index + 1}: ${writer === alice ? 'alice' : writer === bob ? 'bob' : 'carol'}`,
+        `step ${index + 1}: ${name} by ${
+          edit.writer === alice ? 'alice' : edit.writer === bob ? 'bob' : 'carol'
+        }`,
       )
-      writer.dispatch(run())
+      edit.writer.dispatch(edit.run())
     })
     reconnect(seed === 1 ? [0, 2, 1] : [2, 1, 0])
     trace.push(`reconnect with seed ${seed}`)
 
-    expect(alice.state.doc.textContent).toContain('TitleA')
-    expect(alice.state.doc.textContent).toContain('QuoteB')
-    expect(alice.state.doc.textContent).toContain('const value = 1C')
-    expect(alice.state.doc.textContent).toContain('DCell A')
-    expect(alice.state.doc.textContent).toContain('ParentE')
-    for (const marker of ['TitleA', 'QuoteB', 'const value = 1C', 'DCell A', 'ParentE']) {
-      expect(alice.state.doc.textContent.match(new RegExp(marker, 'g'))).toHaveLength(1)
-    }
-    expectDocument(alice.state.doc)
+    const expected = doc(
+      heading(1, 'TitleA'),
+      paragraph(text('Shared', [mixSchema.mark('strong')]), text(' text')),
+      paragraph(
+        text('Thanks '),
+        mixSchema.node('mention', { id: 'user-1', label: 'person' }),
+        text('!'),
+      ),
+      mixSchema.node('bullet_list', null, [
+        listItem([
+          paragraph(text('ParentE')),
+          mixSchema.node('bullet_list', null, [listItem([paragraph(text('Child'))])]),
+        ]),
+      ]),
+      mixSchema.node('blockquote', null, paragraph(text('QuoteB'))),
+      mixSchema.node('table', null, [
+        tableRow(tableCell('table_header', 'Head A'), tableCell('table_header', 'Head B')),
+        tableRow(tableCell('table_cell', 'DCell A'), tableCell('table_cell', 'Cell B')),
+      ]),
+      paragraph(
+        mixSchema.node('image', { src: '/image.png', alt: 'diagram', title: null }),
+        text(' image'),
+      ),
+      mixSchema.node('code_block', null, text('const value = 1C')),
+    )
+    expectDocument(expected)
   } catch (error) {
     if (error instanceof Error) error.message += `\nSeed ${seed}\n${trace.join('\n')}`
     throw error
