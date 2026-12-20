@@ -5,7 +5,7 @@ import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { InlineMath } from './extensions/InlineMath.js'
-import { migrateMathStrings } from './utils.js'
+import { createMathMigrateTransaction, migrateMathStrings } from './utils.js'
 
 describe('migrateMathStrings', () => {
   let editor: Editor
@@ -45,12 +45,28 @@ describe('migrateMathStrings', () => {
 
     migrateMathStrings(editor)
 
-    const latex = editor
-      .getJSON()
-      .content?.[0].content?.filter(node => node.type === 'inlineMath')
-      .map(node => node.attrs?.latex)
+    const latex = editor.$nodes('inlineMath')?.map(node => node.attributes.latex)
 
     expect(latex).toEqual(['x', 'y'])
+  })
+
+  it('maps repeated matches after earlier edits in the transaction', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, InlineMath],
+      content: '<p>$x$ and $x$!</p>',
+    })
+
+    const tr = editor.state.tr.insertText('Before ', 1)
+
+    createMathMigrateTransaction(editor, tr)
+
+    expect(tr.doc.firstChild?.toJSON().content).toEqual([
+      { type: 'text', text: 'Before ' },
+      { type: 'inlineMath', attrs: { latex: 'x' } },
+      { type: 'text', text: ' and ' },
+      { type: 'inlineMath', attrs: { latex: 'x' } },
+      { type: 'text', text: '!' },
+    ])
   })
 
   it('does not migrate capture groups of a non-global regex', () => {
