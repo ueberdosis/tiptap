@@ -539,6 +539,33 @@ describe('NodePos', () => {
     })
   })
 
+  describe('closest', () => {
+    it('should return the closest ancestor matching the selector and attributes', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, OrderedList, ListItem],
+        content: '<ol start="3"><li><p>Item</p></li></ol>',
+      })
+
+      const paragraph = editor.$node('paragraph')
+      const closest = paragraph!.closest('orderedList', { start: 3 })
+
+      expect(closest).not.toBeNull()
+      expect(closest!.node.type.name).toBe('orderedList')
+      expect(closest!.node.attrs.start).toBe(3)
+    })
+
+    it('should return null when the attributes do not match', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, OrderedList, ListItem],
+        content: '<ol start="3"><li><p>Item</p></li></ol>',
+      })
+
+      const paragraph = editor.$node('paragraph')
+
+      expect(paragraph!.closest('orderedList', { start: 1 })).toBeNull()
+    })
+  })
+
   describe('$pos', () => {
     it('should return the correct node when pointing at a non-text atom node', () => {
       editor = new Editor({

@@ -192,12 +192,8 @@ export class NodePos {
           const nodeAttributes = currentNode.node.attrs
           const attrKeys = Object.keys(attributes)
 
-          for (let index = 0; index < attrKeys.length; index += 1) {
-            const key = attrKeys[index]
-
-            if (nodeAttributes[key] !== attributes[key]) {
-              break
-            }
+          if (attrKeys.every(key => nodeAttributes[key] === attributes[key])) {
+            node = currentNode
           }
         } else {
           node = currentNode
