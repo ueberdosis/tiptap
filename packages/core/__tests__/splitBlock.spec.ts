@@ -61,6 +61,8 @@ describe('splitBlock', () => {
 
     editor.commands.setTextSelection({ from: 1, to: 6 })
 
+    expect(editor.can().splitBlock()).toBe(false)
+    expect(editor.getHTML()).toBe('<p>one</p><p>two</p>')
     expect(editor.commands.splitBlock()).toBe(false)
     expect(editor.getHTML()).toBe('<p>one</p><p>two</p>')
   })
@@ -83,14 +85,5 @@ describe('splitBlock', () => {
     editor.commands.setTextSelection({ from: 1, to: 6 })
 
     expect(() => editor.commands.keyboardShortcut('Enter')).not.toThrow()
-  })
-
-  it('can().splitBlock() returns false without mutating the document', () => {
-    const editor = createEditor('<p>one</p><p>two</p>')
-
-    editor.commands.setTextSelection({ from: 1, to: 6 })
-
-    expect(editor.can().splitBlock()).toBe(false)
-    expect(editor.getHTML()).toBe('<p>one</p><p>two</p>')
   })
 })

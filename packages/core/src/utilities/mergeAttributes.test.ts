@@ -83,24 +83,19 @@ describe('mergeAttributes', () => {
     })
   })
 
-  it('should handle styles with only property names', () => {
-    const value = mergeAttributes(
-      { style: 'color: red; background-color; font-size: 14px' },
-      { style: 'color: green; font-size;' },
-    )
-
-    expect(value).toEqual({
+  it('should drop malformed style declarations missing a property name or value', () => {
+    expect(
+      mergeAttributes(
+        { style: 'color: red; background-color; font-size: 14px' },
+        { style: 'color: green; font-size;' },
+      ),
+    ).toEqual({
       style: 'color: green; font-size: 14px',
     })
-  })
 
-  it('should handle styles with only values', () => {
-    const value = mergeAttributes(
-      { style: ': red; color: green; : 100px;' },
-      { style: 'margin: 10px' },
-    )
-
-    expect(value).toEqual({
+    expect(
+      mergeAttributes({ style: ': red; color: green; : 100px;' }, { style: 'margin: 10px' }),
+    ).toEqual({
       style: 'color: green; margin: 10px',
     })
   })

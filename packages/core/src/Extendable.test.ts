@@ -582,40 +582,16 @@ describe('extension storage', () => {
         expect(extension.storage).toEqual({ a: 1 })
       })
 
-      it('should be able to be extended', () => {
-        const extension = Extendable.create({
-          addStorage() {
-            return { a: 1 }
-          },
-        }).extend()
-
-        expect(extension.storage).toEqual({ a: 1 })
-      })
-
-      it('should be able to be configured', () => {
-        const extension = Extendable.create({
-          addStorage() {
-            return { a: 1 }
-          },
-        }).configure({
-          anything: 'else',
-        })
-
-        expect(extension.storage).toEqual({ a: 1 })
-      })
-
-      it('should be able to be extended and configured', () => {
-        const extension = Extendable.create({
+      it('should preserve storage across extend and configure', () => {
+        const base = Extendable.create({
           addStorage() {
             return { a: 1 }
           },
         })
-          .extend()
-          .configure({
-            anything: 'else',
-          })
 
-        expect(extension.storage).toEqual({ a: 1 })
+        expect(base.extend().storage).toEqual({ a: 1 })
+        expect(base.configure({ anything: 'else' }).storage).toEqual({ a: 1 })
+        expect(base.extend().configure({ anything: 'else' }).storage).toEqual({ a: 1 })
       })
 
       it('grandchild should overwrite grandparent & parents addStorage', () => {
