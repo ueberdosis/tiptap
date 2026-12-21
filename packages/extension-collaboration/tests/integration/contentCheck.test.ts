@@ -113,10 +113,22 @@ describe('content check with collaboration', () => {
   })
 
   it.each([
-    ['keeps editing when a newer client adds an unset optional link attribute', null, null, true],
-    ['pauses editing when a newer client sets an optional link attribute', null, '123', false],
-    ['pauses editing when a newer client sets a link attribute to null', 'none', null, false],
-  ])('%s', (_name, defaultValue, value, editable) => {
+    [
+      'keeps editing when a newer client adds an unset optional link attribute',
+      null,
+      null,
+      undefined,
+      true,
+    ],
+    [
+      'pauses editing when a newer client sets an optional link attribute',
+      null,
+      '123',
+      '123',
+      false,
+    ],
+    ['pauses editing when a newer client sets a link attribute to null', 'none', null, null, false],
+  ])('%s', (_name, defaultValue, value, stored, editable) => {
     const ydoc = new Y.Doc()
     const TrackedLink = Link.extend({
       addAttributes() {
@@ -144,6 +156,9 @@ describe('content check with collaboration', () => {
       writer.commands.setTextSelection({ from: 1, to: 5 })
       writer.commands.updateAttributes('link', { trackingId: value })
 
+      const paragraph = ydoc.getXmlFragment('default').get(0) as Y.XmlElement
+      const [{ attributes }] = (paragraph.get(0) as Y.XmlText).toDelta()
+      expect(attributes.link.trackingId).toBe(stored)
       expect(onContentError).toHaveBeenCalledTimes(editable ? 0 : 1)
       expect(editor.isEditable).toBe(editable)
     } finally {
