@@ -8,17 +8,24 @@ import { Mark } from '../Mark.js'
 import { Node } from '../Node.js'
 
 describe('Required Attributes', () => {
-  it('should mark node attributes as required when isRequired is true and no default is set', () => {
+  it('should configure required, optional, and validated node attributes', () => {
     const CustomNode = Node.create({
       name: 'customNode',
       addAttributes() {
         return {
           requiredAttr: {
             isRequired: true,
-            // No default value specified
           },
           optionalAttr: {
             default: null,
+          },
+          validatedAttr: {
+            default: null,
+            validate: (value: any) => typeof value === 'string',
+          },
+          strictAttr: {
+            isRequired: true,
+            validate: (value: any) => value !== null,
           },
         }
       },
@@ -28,16 +35,21 @@ describe('Required Attributes', () => {
       extensions: [Document, Paragraph, Text, CustomNode],
     })
 
-    const schema = editor.schema
-    const nodeType = schema.nodes.customNode
+    const attrs = editor.schema.nodes.customNode.spec.attrs!
 
-    // Check that the required attribute does not have a default
-    expect(nodeType.spec.attrs?.requiredAttr).not.toEqual(undefined)
-    expect(nodeType.spec.attrs?.requiredAttr).not.toHaveProperty('default')
+    expect(attrs.requiredAttr).toBeDefined()
+    expect(attrs.requiredAttr).not.toHaveProperty('default')
 
-    // Check that the optional attribute has a default
-    expect(nodeType.spec.attrs?.optionalAttr).not.toEqual(undefined)
-    expect(nodeType.spec.attrs?.optionalAttr).toHaveProperty('default')
+    expect(attrs.optionalAttr).toBeDefined()
+    expect(attrs.optionalAttr).toHaveProperty('default')
+    expect(attrs.optionalAttr).not.toHaveProperty('validate')
+
+    expect(attrs.validatedAttr).toHaveProperty('validate')
+    expect(attrs.validatedAttr.validate).toBeTypeOf('function')
+
+    expect(attrs.strictAttr).toBeDefined()
+    expect(attrs.strictAttr).not.toHaveProperty('default')
+    expect(attrs.strictAttr).toHaveProperty('validate')
   })
 
   it('should mark mark attributes as required when isRequired is true and no default is set', () => {
@@ -110,62 +122,5 @@ describe('Required Attributes', () => {
     expect(nodeType.spec.attrs?.attrWithZero).toHaveProperty('default', 0)
     expect(nodeType.spec.attrs?.attrWithFalse).toHaveProperty('default', false)
     expect(nodeType.spec.attrs?.attrWithUndefined).toHaveProperty('default', undefined)
-  })
-
-  it('should only include validate property when it is defined', () => {
-    const CustomNode = Node.create({
-      name: 'customNode',
-      addAttributes() {
-        return {
-          validatedAttr: {
-            default: null,
-            validate: (value: any) => typeof value === 'string',
-          },
-          nonValidatedAttr: {
-            default: null,
-          },
-        }
-      },
-    })
-
-    const editor = new Editor({
-      extensions: [Document, Paragraph, Text, CustomNode],
-    })
-
-    const schema = editor.schema
-    const nodeType = schema.nodes.customNode
-
-    // Check that the validated attribute has a validate property
-    expect(nodeType.spec.attrs?.validatedAttr).toHaveProperty('validate')
-    expect(nodeType.spec.attrs?.validatedAttr.validate).toBeTypeOf('function')
-
-    // Check that the non-validated attribute does not have a validate property
-    expect(nodeType.spec.attrs?.nonValidatedAttr).not.toHaveProperty('validate')
-  })
-
-  it('should handle attributes with isRequired and validate together', () => {
-    const CustomNode = Node.create({
-      name: 'customNode',
-      addAttributes() {
-        return {
-          strictAttr: {
-            isRequired: true,
-            validate: (value: any) => value !== null,
-          },
-        }
-      },
-    })
-
-    const editor = new Editor({
-      extensions: [Document, Paragraph, Text, CustomNode],
-    })
-
-    const schema = editor.schema
-    const nodeType = schema.nodes.customNode
-
-    // Check that the attribute is required (no default) but has validation
-    expect(nodeType.spec.attrs?.strictAttr).not.toEqual(undefined)
-    expect(nodeType.spec.attrs?.strictAttr).not.toHaveProperty('default')
-    expect(nodeType.spec.attrs?.strictAttr).toHaveProperty('validate')
   })
 })

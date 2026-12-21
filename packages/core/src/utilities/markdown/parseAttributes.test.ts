@@ -44,15 +44,9 @@ describe('parseAttributes', () => {
     })
   })
 
-  it('should parse ids starting with a number', () => {
+  it('should parse ids and classes starting with a number', () => {
     expect(parseAttributes('#2123 .foo')).toEqual({ class: 'foo', id: '2123' })
-  })
-
-  it('should parse ids with a leading number followed by letters', () => {
     expect(parseAttributes('#5hello .foo')).toEqual({ class: 'foo', id: '5hello' })
-  })
-
-  it('should parse classes starting with a number', () => {
     expect(parseAttributes('.2xl #foo')).toEqual({ class: '2xl', id: 'foo' })
   })
 })

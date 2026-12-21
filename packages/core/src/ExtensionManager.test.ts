@@ -398,39 +398,24 @@ describe('transformPastedHTML', () => {
   })
 
   describe('view parameter', () => {
-    it('should pass view parameter to baseTransform', () => {
-      let viewReceived: any = null
+    it('should pass view parameter to baseTransform and handle undefined view', () => {
+      const receivedViews: any[] = []
 
       const editor = new Editor({
         editorProps: {
           transformPastedHTML(html, view) {
-            viewReceived = view
-            return html
-          },
-        },
-        extensions: [Document, Paragraph, Text],
-      })
-
-      editor.view.props.transformPastedHTML?.('<p>test</p>', editor.view)
-
-      expect(viewReceived).toBe(editor.view)
-
-      editor.destroy()
-    })
-
-    it('should work when view parameter is undefined', () => {
-      const editor = new Editor({
-        editorProps: {
-          transformPastedHTML(html, view) {
+            receivedViews.push(view)
             return view ? html : `${html}<!-- no view -->`
           },
         },
         extensions: [Document, Paragraph, Text],
       })
 
-      const result = editor.view.props.transformPastedHTML?.('<p>test</p>')
-
-      expect(result).toContain('<!-- no view -->')
+      expect(editor.view.props.transformPastedHTML?.('<p>test</p>', editor.view)).toBe(
+        '<p>test</p>',
+      )
+      expect(editor.view.props.transformPastedHTML?.('<p>test</p>')).toContain('<!-- no view -->')
+      expect(receivedViews).toEqual([editor.view, undefined])
 
       editor.destroy()
     })

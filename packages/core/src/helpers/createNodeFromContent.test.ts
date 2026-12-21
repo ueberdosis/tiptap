@@ -10,13 +10,8 @@ import { getSchemaByResolvedExtensions } from './getSchemaByResolvedExtensions.j
 describe('createNodeFromContent', () => {
   it('creates a fragment from a schema and HTML content', () => {
     const content = '<p>Example Text</p>'
-
-    const fragment = createNodeFromContent(
-      content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
-    )
-
-    expect(fragment.toJSON()).toEqual([
+    const schema = getSchemaByResolvedExtensions([Document, Paragraph, Text])
+    const expected = [
       {
         type: 'paragraph',
         content: [
@@ -26,31 +21,12 @@ describe('createNodeFromContent', () => {
           },
         ],
       },
-    ])
-  })
+    ]
 
-  it('if `errorOnInvalidContent` is true, creates a fragment from a schema and HTML content', () => {
-    const content = '<p>Example Text</p>'
-
-    const fragment = createNodeFromContent(
-      content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
-      {
-        errorOnInvalidContent: true,
-      },
-    )
-
-    expect(fragment.toJSON()).toEqual([
-      {
-        type: 'paragraph',
-        content: [
-          {
-            type: 'text',
-            text: 'Example Text',
-          },
-        ],
-      },
-    ])
+    expect(createNodeFromContent(content, schema).toJSON()).toEqual(expected)
+    expect(
+      createNodeFromContent(content, schema, { errorOnInvalidContent: true }).toJSON(),
+    ).toEqual(expected)
   })
 
   it('creates a fragment from a schema and JSON content', () => {
@@ -63,51 +39,12 @@ describe('createNodeFromContent', () => {
         },
       ],
     }
+    const schema = getSchemaByResolvedExtensions([Document, Paragraph, Text])
 
-    const fragment = createNodeFromContent(
-      content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
-    )
-
-    expect(fragment.toJSON()).toEqual({
-      type: 'paragraph',
-      content: [
-        {
-          type: 'text',
-          text: 'Example Text',
-        },
-      ],
-    })
-  })
-
-  it('if `errorOnInvalidContent` is true, creates a fragment from a schema and JSON content', () => {
-    const content = {
-      type: 'paragraph',
-      content: [
-        {
-          type: 'text',
-          text: 'Example Text',
-        },
-      ],
-    }
-
-    const fragment = createNodeFromContent(
-      content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
-      {
-        errorOnInvalidContent: true,
-      },
-    )
-
-    expect(fragment.toJSON()).toEqual({
-      type: 'paragraph',
-      content: [
-        {
-          type: 'text',
-          text: 'Example Text',
-        },
-      ],
-    })
+    expect(createNodeFromContent(content, schema).toJSON()).toEqual(content)
+    expect(
+      createNodeFromContent(content, schema, { errorOnInvalidContent: true }).toJSON(),
+    ).toEqual(content)
   })
 
   it('creates a fragment from a schema and JSON array of content', () => {
@@ -131,84 +68,12 @@ describe('createNodeFromContent', () => {
         ],
       },
     ]
+    const schema = getSchemaByResolvedExtensions([Document, Paragraph, Text])
 
-    const fragment = createNodeFromContent(
-      content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
-    )
-
-    expect(fragment.toJSON()).toEqual([
-      {
-        type: 'paragraph',
-        content: [
-          {
-            type: 'text',
-            text: 'Example Text',
-          },
-        ],
-      },
-      {
-        type: 'paragraph',
-        content: [
-          {
-            type: 'text',
-            text: 'More Text',
-          },
-        ],
-      },
-    ])
-  })
-
-  it('if `errorOnInvalidContent` is true, creates a fragment from a schema and JSON array of content', () => {
-    const content = [
-      {
-        type: 'paragraph',
-        content: [
-          {
-            type: 'text',
-            text: 'Example Text',
-          },
-        ],
-      },
-      {
-        type: 'paragraph',
-        content: [
-          {
-            type: 'text',
-            text: 'More Text',
-          },
-        ],
-      },
-    ]
-
-    const fragment = createNodeFromContent(
-      content,
-      getSchemaByResolvedExtensions([Document, Paragraph, Text]),
-      {
-        errorOnInvalidContent: true,
-      },
-    )
-
-    expect(fragment.toJSON()).toEqual([
-      {
-        type: 'paragraph',
-        content: [
-          {
-            type: 'text',
-            text: 'Example Text',
-          },
-        ],
-      },
-      {
-        type: 'paragraph',
-        content: [
-          {
-            type: 'text',
-            text: 'More Text',
-          },
-        ],
-      },
-    ])
+    expect(createNodeFromContent(content, schema).toJSON()).toEqual(content)
+    expect(
+      createNodeFromContent(content, schema, { errorOnInvalidContent: true }).toJSON(),
+    ).toEqual(content)
   })
 
   it('returns empty content when a schema does not have matching node types for JSON content', () => {
