@@ -168,7 +168,7 @@ const updateRetainedAttributes = (element: Y.XmlElement, before: Node, after: No
       continue
     }
 
-    if (isOmittedNodeAttribute(after.type, key, value)) {
+    if (value === undefined || isOmittedNodeAttribute(after.type, key, value)) {
       element.removeAttribute(key)
     } else {
       element.setAttribute(key, value)
