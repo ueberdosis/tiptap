@@ -112,6 +112,45 @@ describe('content check with collaboration', () => {
     expect(editor.getText()).toBe('Link')
   })
 
+  it.each([
+    ['keeps editing when a newer client adds an unset optional link attribute', null, null, true],
+    ['pauses editing when a newer client sets an optional link attribute', null, '123', false],
+    ['pauses editing when a newer client sets a link attribute to null', 'none', null, false],
+  ])('%s', (_name, defaultValue, value, editable) => {
+    const ydoc = new Y.Doc()
+    const TrackedLink = Link.extend({
+      addAttributes() {
+        return { ...this.parent?.(), trackingId: { default: defaultValue } }
+      },
+    })
+    const writer = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        TrackedLink,
+        Text,
+        Collaboration.configure({ document: ydoc }),
+      ],
+    })
+    try {
+      const onContentError = vi.fn()
+      editor = new Editor({
+        extensions: [Document, Paragraph, Link, Text, Collaboration.configure({ document: ydoc })],
+        enableContentCheck: true,
+        onContentError,
+      })
+
+      writer.commands.setContent('<p><a href="https://tiptap.dev">Link</a></p>')
+      writer.commands.setTextSelection({ from: 1, to: 5 })
+      writer.commands.updateAttributes('link', { trackingId: value })
+
+      expect(onContentError).toHaveBeenCalledTimes(editable ? 0 : 1)
+      expect(editor.isEditable).toBe(editable)
+    } finally {
+      writer.destroy()
+    }
+  })
+
   it('stops syncing when the app disables collaboration', () => {
     const { ydoc } = createSharedDocument()
     const destroy = vi.spyOn(ydoc, 'destroy')
