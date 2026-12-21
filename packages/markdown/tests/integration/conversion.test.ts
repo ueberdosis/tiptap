@@ -724,18 +724,10 @@ describe('Markdown Conversion Tests', () => {
           ['Ask @olivia_rhye about it', 'Ask @olivia_rhye about it'],
           ['snake_case_name and v1_2', 'snake_case_name and v1_2'],
           ['日本_語', '日本_語'],
-          ['𐐀_name', '𐐀_name'],
-          ['name_𐐀', 'name_𐐀'],
-          ['𐐀_𐐁', '𐐀_𐐁'],
-          ['𝟘_𝟙', '𝟘_𝟙'],
-          ['𠮷_野', '𠮷_野'],
           ['😀_name', '😀\\_name'],
           ['name_😀', 'name\\_😀'],
-          ['𐐀__𐐁', '𐐀__𐐁'],
-          ['_𐐀 and 𐐁_', '\\_𐐀 and 𐐁\\_'],
           ['_lead and trail_', '\\_lead and trail\\_'],
           ['foo_ _bar', 'foo\\_ \\_bar'],
-          ['a__b', 'a__b'],
         ]
 
         cases.forEach(([text, expected]) => {
@@ -815,30 +807,47 @@ describe('Markdown Conversion Tests', () => {
     })
 
     describe('intraword underscore runs', () => {
-      it.each(['a__b__c', 'a___b', 'v1____2', '日本__語', '𐐀__𐐁', '𝟘___𝟙'])(
-        'preserves the literal run in %s',
-        text => {
-          const json = {
-            type: 'doc',
-            content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
-          }
+      it.each([
+        'a__b',
+        'a__b__c',
+        'a___b',
+        'v1____2',
+        '日本__語',
+        '𐐀_name',
+        'name_𐐀',
+        '𐐀_𐐁',
+        '𐐀__𐐁',
+        '𝟘_𝟙',
+        '𝟘___𝟙',
+        '𠮷_野',
+      ])('preserves the literal run in %s', text => {
+        const json = {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+        }
 
-          expect(markdownManager.serialize(json)).toBe(text)
-          expect(markdownManager.parse(text).content[0].content).toEqual([{ type: 'text', text }])
-        },
-      )
+        expect(markdownManager.serialize(json)).toBe(text)
+        expect(markdownManager.parse(text).content[0].content).toEqual([{ type: 'text', text }])
+      })
 
-      it.each(['__bold__', '___both___', 'a__ __b', 'a__!__b', '😀__b', 'a__😀', '__', 'a__\nb'])(
-        'still escapes runs outside words in %s',
-        text => {
-          const json = {
-            type: 'doc',
-            content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
-          }
+      it.each([
+        '__bold__',
+        '___both___',
+        'a__ __b',
+        'a__!__b',
+        '😀__b',
+        'a__😀',
+        '__',
+        'a__\nb',
+        '_𐐀 and 𐐁_',
+      ])('still escapes runs outside words in %s', text => {
+        const json = {
+          type: 'doc',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+        }
 
-          expect(markdownManager.serialize(json)).toBe(text.replace(/_/g, '\\_'))
-        },
-      )
+        expect(markdownManager.serialize(json)).toBe(text.replace(/_/g, '\\_'))
+      })
 
       it.each([
         ['https://x.example/a__b__c', 'https://x.example/a__b__c'],

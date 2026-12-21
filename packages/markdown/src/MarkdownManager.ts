@@ -38,8 +38,7 @@ import { collectMarkSpanTexts } from './utils/collectMarkSpanTexts.js'
 import { expelMarkWhitespace } from './utils/expelMarkWhitespace.js'
 import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
 
-// Written as an alternation instead of `[\p{L}\p{N}]`: V8 does not match a non-BMP
-// code point when property escapes share a character class that is `$`-anchored.
+// Alternation, not `[\p{L}\p{N}]`: a `$`-anchored class misses non-BMP characters on V8 (Node 26).
 const INTRAWORD_CHARACTER_BEFORE = /(?:\p{L}|\p{N})$/u
 const INTRAWORD_CHARACTER_AFTER = /^(?:\p{L}|\p{N})/u
 
@@ -1216,10 +1215,7 @@ export class MarkdownManager {
       return text
     }
 
-    // Text inside a mark sits next to that mark's delimiters, where an
-    // unescaped intraword underscore run can fuse with them: italic `a__b`
-    // followed by plain `a__b` serialized as `*a__b*a__b`, which reads back as
-    // literal asterisks. Keep the escaping there and relax it only for plain text.
+    // Keep escapes inside marks, their delimiters can pair with "__"
     return this.escapeMarkdownSyntax(encodeHtmlEntities(text), (node.marks ?? []).length === 0)
   }
 
@@ -1231,12 +1227,13 @@ export class MarkdownManager {
    * The set covers the most common inline markdown syntax characters.
    * Characters inside code blocks/code marks are skipped by the caller
    * (`encodeTextForMarkdown`) via the existing `isInsideCode` guard.
+   * With `allowIntrawordUnderscores`, underscore runs between letters or digits stay unescaped.
    */
-  private escapeMarkdownSyntax(text: string, allowIntrawordUnderscores = true): string {
+  private escapeMarkdownSyntax(text: string, allowIntrawordUnderscores: boolean): string {
     return text.replace(/[\\`*[\]~]|_+/g, (characters, offset: number) => {
       const end = offset + characters.length
 
-      // Include both code units of non-BMP letters and digits.
+      // Two code units, so a non-BMP letter or digit next to the run is seen whole.
       if (
         allowIntrawordUnderscores &&
         characters[0] === '_' &&
