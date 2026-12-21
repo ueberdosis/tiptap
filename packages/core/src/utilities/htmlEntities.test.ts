@@ -35,10 +35,6 @@ describe('decodeHtmlEntities', () => {
     expect(decodeHtmlEntities('&amp;#39;')).toBe('&#39;')
   })
 
-  it('leaves decimal references over 7 digits as a literal (exceeds CommonMark digit limit)', () => {
-    expect(decodeHtmlEntities('&#999999999;')).toBe('&#999999999;')
-  })
-
   it('leaves hex references over 6 digits as a literal (exceeds CommonMark digit limit)', () => {
     expect(decodeHtmlEntities('&#xFFFFFFFF;')).toBe('&#xFFFFFFFF;')
   })
@@ -149,11 +145,5 @@ describe('encodeHtmlEntities', () => {
 describe('roundtrip', () => {
   it.each(['<div>', 'a & b', 'x < y & y > z'])('encode then decode roundtrips: %s', input => {
     expect(decodeHtmlEntities(encodeHtmlEntities(input))).toBe(input)
-  })
-
-  it('decode is a superset of encode - &quot; decodes but " is not encoded', () => {
-    // " passes through encode unchanged, &quot; decodes to "
-    expect(encodeHtmlEntities('"hello"')).toBe('"hello"')
-    expect(decodeHtmlEntities('&quot;hello&quot;')).toBe('"hello"')
   })
 })

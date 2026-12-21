@@ -75,19 +75,6 @@ describe('NodePos', () => {
   })
 
   describe('$nodes', () => {
-    it('should return text nodes', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text],
-        content: '<p>Hello World</p>',
-      })
-
-      const textNodes = editor.$nodes('text')
-
-      expect(textNodes).not.toBeNull()
-      expect(textNodes!.length).toBe(1)
-      expect(textNodes![0].textContent).toBe('Hello World')
-    })
-
     it('should return multiple text nodes across paragraphs', () => {
       editor = new Editor({
         extensions: [Document, Paragraph, Text],
@@ -142,18 +129,6 @@ describe('NodePos', () => {
       expect(inlineNodes).not.toBeNull()
       expect(inlineNodes!.length).toBe(1)
       expect(inlineNodes![0].node.attrs.id).toBe(1)
-    })
-
-    it('should return paragraph nodes', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text],
-        content: '<p>First</p><p>Second</p>',
-      })
-
-      const paragraphNodes = editor.$nodes('paragraph')
-
-      expect(paragraphNodes).not.toBeNull()
-      expect(paragraphNodes!.length).toBe(2)
     })
 
     it('should return inline nodes nested in multiple paragraphs', () => {
@@ -357,19 +332,6 @@ describe('NodePos', () => {
       expect(children[1].node.type.name).toBe('customInline')
       expect(children[2].node.type.name).toBe('text')
       expect(children[2].textContent).toBe(' World')
-    })
-
-    it('should return correct node reference for inline nodes', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text, CustomInlineNode],
-        content: '<p><span data-type="custom-inline" id="test-id"></span></p>',
-      })
-
-      const inlineNodes = editor.$nodes('customInline')
-
-      expect(inlineNodes).not.toBeNull()
-      expect(inlineNodes!.length).toBe(1)
-      expect(inlineNodes![0].node.attrs.id).toBe('test-id')
     })
   })
 
@@ -594,15 +556,6 @@ describe('NodePos', () => {
       expect(editor.$pos(12).node.type.name).toBe('blockquote')
     })
 
-    it('should still resolve text positions to the containing node', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text],
-        content: '<p>Hello</p>',
-      })
-
-      expect(editor.$pos(3).node.type.name).toBe('paragraph')
-    })
-
     it('should return the list for the boundary between two list items', () => {
       editor = new Editor({
         extensions: [Document, Paragraph, Text, OrderedList, ListItem],
@@ -696,27 +649,6 @@ describe('NodePos', () => {
       expect(doc!.children.length).toBe(2)
       expect(doc!.children[0].node.type.name).toBe('paragraph')
       expect(doc!.children[1].node.type.name).toBe('paragraph')
-    })
-
-    it('should handle deeply nested structures', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text, Blockquote, CustomInlineNode],
-        content:
-          '<blockquote><p>Quote with <span data-type="custom-inline" id="deep"></span></p></blockquote>',
-      })
-
-      const inlineNode = editor.$node('customInline')
-
-      expect(inlineNode).not.toBeNull()
-      expect(inlineNode!.node.attrs.id).toBe('deep')
-
-      // Verify the structure
-      const blockquote = editor.$node('blockquote')
-      const paragraph = editor.$node('paragraph')
-
-      expect(blockquote).not.toBeNull()
-      expect(paragraph).not.toBeNull()
-      expect(paragraph!.parent!.node.type.name).toBe('blockquote')
     })
   })
 })

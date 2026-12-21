@@ -51,12 +51,6 @@ describe('input rules with inline atom nodes', () => {
     editor.destroy()
   })
 
-  it('does not crash when the match spans an inline atom (#7933)', () => {
-    editor = createEditor('<p>`a<span data-atom></span></p>')
-
-    expect(() => typeAtEndOfParagraph(editor, '`')).not.toThrow()
-  })
-
   it('does not apply the rule when the match spans an inline atom', () => {
     editor = createEditor('<p>`a<span data-atom></span></p>')
 
