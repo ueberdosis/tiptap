@@ -4,6 +4,7 @@ import { Mapping, ReplaceStep } from 'prosemirror-transform'
 import * as Y from 'yjs'
 import type { BindingMetadata } from '../../../types/BindingMetadata.js'
 import { marksToAttributes } from '../conversion/marksToAttributes.js'
+import { isOmittedNodeAttribute } from '../conversion/isOmittedNodeAttribute.js'
 import { normalizePNodeContent } from '../conversion/normalizePNodeContent.js'
 import { equalAttributeValue } from './equalAttributeValue.js'
 import { equalYTypePNode } from './equalYTypePNode.js'
@@ -159,19 +160,15 @@ const planInsertions = (
   return { original, plans }
 }
 
-const updateRetainedAttributes = (
-  element: Y.XmlElement,
-  before: Node['attrs'],
-  after: Node['attrs'],
-) => {
-  const keys = new Set([...Object.keys(before), ...Object.keys(after)])
+const updateRetainedAttributes = (element: Y.XmlElement, before: Node, after: Node) => {
+  const keys = new Set([...Object.keys(before.attrs), ...Object.keys(after.attrs)])
   for (const key of keys) {
-    const value = after[key]
-    if (key === 'ychange' || equalAttributeValue(before[key], value)) {
+    const value = after.attrs[key]
+    if (key === 'ychange' || equalAttributeValue(before.attrs[key], value)) {
       continue
     }
 
-    if (value == null) {
+    if (isOmittedNodeAttribute(after.type, key, value)) {
       element.removeAttribute(key)
     } else {
       element.setAttribute(key, value)
@@ -220,7 +217,7 @@ export const preservePrependedTextblock = (
     }
     insertPChildren(original, 0, prefix, 0, prefix.length, meta)
   }
-  updateRetainedAttributes(original, before.parent.attrs, after.parent.attrs)
+  updateRetainedAttributes(original, before.parent, after.parent)
   meta.mapping.set(original, after.parent)
   for (const { parent, next, additions } of plans) {
     for (const { index, node } of additions) {
