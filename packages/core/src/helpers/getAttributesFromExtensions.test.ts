@@ -7,31 +7,6 @@ import { getAttributesFromExtensions } from './getAttributesFromExtensions.js'
 
 describe('getAttributesFromExtensions', () => {
   describe('node attributes', () => {
-    it('should extract attributes from node extensions', () => {
-      const CustomNode = Node.create({
-        name: 'customNode',
-        addAttributes() {
-          return {
-            foo: {
-              default: 'bar',
-            },
-          }
-        },
-      })
-
-      const attributes = getAttributesFromExtensions([CustomNode])
-
-      expect(attributes).toContainEqual(
-        expect.objectContaining({
-          type: 'customNode',
-          name: 'foo',
-          attribute: expect.objectContaining({
-            default: 'bar',
-          }),
-        }),
-      )
-    })
-
     it('should merge default attribute values', () => {
       const CustomNode = Node.create({
         name: 'customNode',
@@ -47,6 +22,7 @@ describe('getAttributesFromExtensions', () => {
       const attributes = getAttributesFromExtensions([CustomNode])
       const fooAttr = attributes.find(a => a.name === 'foo')
 
+      expect(fooAttr?.type).toBe('customNode')
       expect(fooAttr?.attribute).toMatchObject({
         default: 'bar',
         rendered: true,

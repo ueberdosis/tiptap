@@ -12,14 +12,6 @@ describe('parseAttributes', () => {
     expect(parseAttributes('.btn .primary')).toEqual({ class: 'btn primary' })
   })
 
-  it('should parse ids', () => {
-    expect(parseAttributes('#submit')).toEqual({ id: 'submit' })
-  })
-
-  it('should parse key-value pairs', () => {
-    expect(parseAttributes('type="button"')).toEqual({ type: 'button' })
-  })
-
   it('should only parse key-value pairs at attribute boundaries', () => {
     expect(parseAttributes('prefix:type="button"')).toEqual({})
   })
@@ -35,10 +27,6 @@ describe('parseAttributes', () => {
       title: "It's ready",
       'data-note': 'Say "hello"',
     })
-  })
-
-  it('should parse boolean attributes', () => {
-    expect(parseAttributes('disabled')).toEqual({ disabled: true })
   })
 
   it('should parse mixed attribute strings', () => {

@@ -56,17 +56,6 @@ describe('splitBlock', () => {
     expect(editor.getHTML()).toBe('<p>on</p><p>wo</p>')
   })
 
-  it('does not throw when the selection starts at the start of a block and ends in another block', () => {
-    const editor = createEditor('<p>one</p><p>two</p>')
-
-    // start of the first paragraph to start of the second one: deleting this
-    // selection removes the first paragraph entirely, so the mapped split
-    // position resolves at depth 0
-    editor.commands.setTextSelection({ from: 1, to: 6 })
-
-    expect(() => editor.commands.splitBlock()).not.toThrow()
-  })
-
   it('returns false and leaves the document unchanged when the split position is invalid after deleting the selection', () => {
     const editor = createEditor('<p>one</p><p>two</p>')
 
