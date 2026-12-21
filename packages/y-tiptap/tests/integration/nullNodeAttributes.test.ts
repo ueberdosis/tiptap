@@ -1,6 +1,8 @@
 import { Schema } from 'prosemirror-model'
 import { expect, it, onTestFinished } from 'vite-plus/test'
 import * as Y from 'yjs'
+import { redo, undo } from '@tiptap/y-tiptap'
+import { createCollaboration } from '../utils/createCollaboration.js'
 import { createTestView } from '../utils/createTestView.js'
 
 const schema = new Schema({
@@ -43,6 +45,26 @@ it('syncs a null that replaces a stored value', () => {
 
   expect(element(document).getAttributes()).toEqual({ align: null })
   expect(readFromCopy(document).align).toBe(null)
+})
+
+it('preserves concurrent typing when undoing and redoing a change to null', () => {
+  const docWithParagraph = (align: string | null, text: string) =>
+    schema.node('doc', null, schema.node('paragraph', { align }, schema.text(text)))
+  const initial = docWithParagraph('center', 'Hi')
+  const { alice, bob, sync, expectDocument } = createCollaboration(initial, 1, true)
+
+  alice.dispatch(alice.state.tr.setNodeMarkup(0, undefined, { align: null }))
+  bob.dispatch(bob.state.tr.insertText('!', 3))
+  sync()
+  expectDocument(docWithParagraph(null, 'Hi!'))
+
+  expect(undo(alice.state)).toBe(true)
+  sync()
+  expectDocument(docWithParagraph('center', 'Hi!'))
+
+  expect(redo(alice.state)).toBe(true)
+  sync()
+  expectDocument(docWithParagraph(null, 'Hi!'))
 })
 
 it('syncs a new block whose attribute is null over a non-null default', () => {
