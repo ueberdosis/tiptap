@@ -3,6 +3,7 @@ import type { BindingMetadata } from '../../../types/BindingMetadata.js'
 import type { NormalizedPNodeContent } from '../../../types/NormalizedPNodeContent.js'
 import type { TransactionSource } from '../../../types/TransactionSource.js'
 import * as Y from 'yjs'
+import { canKeepSingleAnchor } from './canKeepSingleAnchor.js'
 import { findMappedChildAnchors } from './findMappedChildAnchors.js'
 import { updateMatchingYChild } from './updateMatchingYChild.js'
 import { reconcileUnanchoredChildren } from './reconcileUnanchoredChildren.js'
@@ -17,7 +18,8 @@ export const reconcileMappedChildren = (
 ) => {
   const anchors = findMappedChildAnchors(yChildren, pChildren, meta)
   if (
-    anchors.length < 2 ||
+    anchors.length === 0 ||
+    (anchors.length === 1 && !canKeepSingleAnchor(anchors[0], yChildren, pChildren, meta)) ||
     !anchors.some(anchor => anchor.yIndex !== anchor.pIndex) ||
     anchors.some(anchor => {
       const pChild = pChildren[anchor.pIndex]

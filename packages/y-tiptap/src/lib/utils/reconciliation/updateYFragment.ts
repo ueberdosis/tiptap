@@ -1,14 +1,12 @@
 import type { BindingMetadata } from '../../../types/BindingMetadata.js'
 import type { TransactionSource } from '../../../types/TransactionSource.js'
 import * as PModel from 'prosemirror-model'
-import * as math from 'lib0/math'
 import { ySyncPluginKey } from '../../plugins/keys.js'
 import * as Y from 'yjs'
 import { createTypeFromTextOrElementNode } from '../conversion/createTypeFromTextOrElementNode.js'
 import { normalizePNodeContent } from '../conversion/normalizePNodeContent.js'
 import { equalYTextPText } from './equalYTextPText.js'
-import { equalYTypePNode } from './equalYTypePNode.js'
-import { mappedIdentity } from './mappedIdentity.js'
+import { matchEdgeChildren } from './matchEdgeChildren.js'
 import { reconcileMappedChildren } from './reconcileMappedChildren.js'
 import { computeChildEqualityFactor } from './computeChildEqualityFactor.js'
 import { updateYElementAttributes } from './updateYElementAttributes.js'
@@ -38,7 +36,6 @@ export const updateYFragment = (
   const pChildCnt = pChildren.length
   const yChildren = yDomFragment.toArray()
   const yChildCnt = yChildren.length
-  const minCnt = math.min(pChildCnt, yChildCnt)
 
   let reconciled = false
 
@@ -57,38 +54,7 @@ export const updateYFragment = (
     return
   }
 
-  let left = 0
-  let right = 0
-
-  for (; left < minCnt; left++) {
-    const leftY = yChildren[left]
-    const leftP = pChildren[left]
-
-    if (mappedIdentity(meta.mapping.get(leftY), leftP)) {
-      continue
-    }
-
-    if (!equalYTypePNode(leftY, leftP, meta.mapping)) {
-      break
-    }
-
-    meta.mapping.set(leftY, leftP)
-  }
-
-  for (; right + left + 1 < minCnt; right++) {
-    const rightY = yChildren[yChildCnt - right - 1]
-    const rightP = pChildren[pChildCnt - right - 1]
-
-    if (mappedIdentity(meta.mapping.get(rightY), rightP)) {
-      continue
-    }
-
-    if (!equalYTypePNode(rightY, rightP, meta.mapping)) {
-      break
-    }
-
-    meta.mapping.set(rightY, rightP)
-  }
+  let { left, right } = matchEdgeChildren(yChildren, pChildren, meta)
 
   y.transact(() => {
     while (yChildCnt - left - right > 0 && pChildCnt - left - right > 0) {
