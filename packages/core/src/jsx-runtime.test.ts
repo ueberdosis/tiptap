@@ -22,13 +22,6 @@ describe('JSX Runtime', () => {
       expect(result).toBe(0)
     })
 
-    it('should handle function components', () => {
-      const Component = (props: any) => ['span', props]
-      const result = h(Component, { class: 'test' })
-
-      expect(result).toEqual(['span', { class: 'test' }])
-    })
-
     it('should keep a function component as a single child', () => {
       const Component = (props: any) => ['span', props]
       const component = h(Component, { class: 'test' })
@@ -51,13 +44,6 @@ describe('JSX Runtime', () => {
       expect(result).toEqual(['div', {}, 'Hello World'])
     })
 
-    it('should render element with single element child', () => {
-      const child = h('span', { children: 'text' })
-      const result = h('div', { children: child })
-
-      expect(result).toEqual(['div', {}, ['span', {}, 'text']])
-    })
-
     it('should render element with single child and attributes', () => {
       const child = h('span', { children: 'text' })
       const result = h('div', { class: 'container', children: child })
@@ -67,41 +53,6 @@ describe('JSX Runtime', () => {
   })
 
   describe('nested sibling rendering', () => {
-    it('should render multiple sibling elements by spreading them', () => {
-      // Simulates JSX: <div><span>A</span><span>B</span></div>
-      const child1 = h('span', { children: 'A' })
-      const child2 = h('span', { children: 'B' })
-      const result = h('div', { children: [child1, child2] })
-
-      // Expected: ["div", {}, ["span", {}, "A"], ["span", {}, "B"]]
-      // NOT: ["div", {}, [["span", {}, "A"], ["span", {}, "B"]]]
-      expect(result).toEqual(['div', {}, ['span', {}, 'A'], ['span', {}, 'B']])
-    })
-
-    it('should render three sibling elements correctly', () => {
-      const child1 = h('span', { children: 'First' })
-      const child2 = h('span', { children: 'Second' })
-      const child3 = h('span', { children: 'Third' })
-      const result = h('div', { children: [child1, child2, child3] })
-
-      expect(result).toEqual([
-        'div',
-        {},
-        ['span', {}, 'First'],
-        ['span', {}, 'Second'],
-        ['span', {}, 'Third'],
-      ])
-    })
-
-    it('should render elements with attributes and multiple children', () => {
-      // Simulates JSX: <div class="container"><span>A</span><span>B</span></div>
-      const child1 = h('span', { children: 'A' })
-      const child2 = h('span', { children: 'B' })
-      const result = h('div', { class: 'container', children: [child1, child2] })
-
-      expect(result).toEqual(['div', { class: 'container' }, ['span', {}, 'A'], ['span', {}, 'B']])
-    })
-
     it('should render nested structures with multiple siblings at each level', () => {
       // Simulates complex nested JSX
       const innerChild1 = h('span', { children: 'Title' })
@@ -138,22 +89,11 @@ describe('JSX Runtime', () => {
   })
 
   describe('edge cases', () => {
-    it('should handle empty children array', () => {
-      const result = h('div', { children: [] })
-
-      expect(result).toEqual(['div', {}])
-    })
-
-    it('should handle undefined children', () => {
-      const result = h('div', { children: undefined })
-
-      expect(result).toEqual(['div', {}])
-    })
-
-    it('should handle null children', () => {
-      const result = h('div', { children: null })
-
-      expect(result).toEqual(['div', {}])
+    it('should omit empty, undefined, and null children', () => {
+      expect(h('div', { children: [] })).toEqual(['div', {}])
+      expect(h('div', { children: undefined })).toEqual(['div', {}])
+      expect(h('div', { children: null })).toEqual(['div', {}])
+      expect(h('div', { children: [null, undefined, null] })).toEqual(['div', {}])
     })
 
     it('should filter out null and undefined from children array', () => {
@@ -162,12 +102,6 @@ describe('JSX Runtime', () => {
       const result = h('div', { children: [child1, null, child2, undefined] })
 
       expect(result).toEqual(['div', {}, ['span', {}, 'A'], ['span', {}, 'B']])
-    })
-
-    it('should handle array with all null/undefined children', () => {
-      const result = h('div', { children: [null, undefined, null] })
-
-      expect(result).toEqual(['div', {}])
     })
   })
 
@@ -180,17 +114,6 @@ describe('JSX Runtime', () => {
       expect(result).toEqual([
         ['span', {}, 'A'],
         ['span', {}, 'B'],
-      ])
-    })
-
-    it('should work with Fragment as a parent component', () => {
-      const child1 = h('div', { children: 'First' })
-      const child2 = h('div', { children: 'Second' })
-      const fragmentResult = Fragment({ children: [child1, child2] })
-
-      expect(fragmentResult).toEqual([
-        ['div', {}, 'First'],
-        ['div', {}, 'Second'],
       ])
     })
 
@@ -224,20 +147,6 @@ describe('JSX Runtime', () => {
   })
 
   describe('content hole (slot) integration', () => {
-    it('should render element with slot (0) as child', () => {
-      const slot = h('slot', {})
-      const result = h('div', { children: slot })
-
-      expect(result).toEqual(['div', {}, 0])
-    })
-
-    it('should render element with attributes and slot', () => {
-      const slot = h('slot', {})
-      const result = h('div', { class: 'content', children: slot })
-
-      expect(result).toEqual(['div', { class: 'content' }, 0])
-    })
-
     it('should handle slot in nested structure', () => {
       const slot = h('slot', {})
       const inner = h('div', { class: 'inner', children: slot })
@@ -248,21 +157,6 @@ describe('JSX Runtime', () => {
   })
 
   describe('mixed content', () => {
-    it('should handle mixed text and element children', () => {
-      const element = h('strong', { children: 'bold' })
-      const result = h('p', { children: [element] })
-
-      expect(result).toEqual(['p', {}, ['strong', {}, 'bold']])
-    })
-
-    it('should handle multiple mixed content types', () => {
-      const bold = h('strong', { children: 'important' })
-      const italic = h('em', { children: 'emphasis' })
-      const result = h('p', { children: [bold, italic] })
-
-      expect(result).toEqual(['p', {}, ['strong', {}, 'important'], ['em', {}, 'emphasis']])
-    })
-
     it('should keep text and element siblings separate', () => {
       const element = jsx('strong', { children: 'bold' })
       const result = jsxs('p', { children: ['text', element] })
@@ -270,11 +164,11 @@ describe('JSX Runtime', () => {
       expect(result).toEqual(['p', {}, 'text', ['strong', {}, 'bold']])
     })
 
-    it('should keep text and slot siblings separate', () => {
+    it('should keep text and slot siblings separate in either order', () => {
       const slot = jsx('slot', {})
-      const result = jsxs('div', { children: ['text', slot] })
 
-      expect(result).toEqual(['div', {}, 'text', 0])
+      expect(jsxs('div', { children: ['text', slot] })).toEqual(['div', {}, 'text', 0])
+      expect(h('div', { children: [0, 'text'] as any })).toEqual(['div', {}, 0, 'text'])
     })
   })
 
@@ -300,24 +194,6 @@ describe('JSX Runtime', () => {
         ['div', { class: 'content' }, 0],
       ])
     })
-
-    it('should handle deeply nested sibling structures', () => {
-      // Level 3
-      const leaf1 = h('span', { children: 'A' })
-      const leaf2 = h('span', { children: 'B' })
-
-      // Level 2
-      const branch = h('div', { class: 'branch', children: [leaf1, leaf2] })
-
-      // Level 1
-      const root = h('div', { class: 'root', children: [branch] })
-
-      expect(root).toEqual([
-        'div',
-        { class: 'root' },
-        ['div', { class: 'branch' }, ['span', {}, 'A'], ['span', {}, 'B']],
-      ])
-    })
   })
 
   describe('JSX boundary handling', () => {
@@ -330,20 +206,6 @@ describe('JSX Runtime', () => {
       const result = h('div', { children })
 
       expect(result).toEqual(['div', {}, ['span', {}, 'A'], ['span', {}, 'B']])
-    })
-
-    it('should handle array starting with 0 as multiple children', () => {
-      const children = [0, 'text'] as any
-      const result = h('div', { children })
-
-      expect(result).toEqual(['div', {}, 0, 'text'])
-    })
-
-    it('should handle single 0 (content hole) as child', () => {
-      // Single 0 is the content hole marker
-      const result = h('div', { children: 0 })
-
-      expect(result).toEqual(['div', {}, 0])
     })
   })
 })

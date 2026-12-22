@@ -112,7 +112,7 @@ describe('createWidgetDecoration', () => {
     renderers.clear()
   })
 
-  it('never pushes props while a transaction is being applied', () => {
+  it('defers prop pushes until the next microtask', async () => {
     editor = createEditor()
     pushes.length = 0
 
@@ -121,13 +121,7 @@ describe('createWidgetDecoration', () => {
     // `create()` runs inside `state.apply`, which must stay pure. The renderer
     // must not be touched until the microtask flush.
     expect(pushes).toEqual([])
-  })
 
-  it('pushes changed props on the next microtask', async () => {
-    editor = createEditor()
-    pushes.length = 0
-
-    editor.commands.insertContentAt(2, 'X')
     await flushWidgetProps()
 
     expect(pushes).toEqual([{ key: 'w-0', props: { size: 6 } }])
@@ -180,23 +174,16 @@ describe('createWidgetDecoration', () => {
     expect(destroyed).toEqual([])
   })
 
-  it('destroys the renderer when a widget is genuinely removed', () => {
-    editor = createEditor('<p>aaa</p><p>bbb</p>')
-    destroyed.length = 0
-
-    editor.commands.setContent('<p>aaa</p>')
-
-    expect(destroyed).toEqual(['w-1'])
-  })
-
-  it('forwards the user destroy callback once the widget is gone', () => {
+  it('destroys the renderer and forwards the user destroy callback when a widget is removed', () => {
     const seen: Node[] = []
 
     editor = createEditor('<p>aaa</p><p>bbb</p>', node => seen.push(node))
+    destroyed.length = 0
     seen.length = 0
 
     editor.commands.setContent('<p>aaa</p>')
 
+    expect(destroyed).toEqual(['w-1'])
     expect(seen).toHaveLength(1)
   })
 

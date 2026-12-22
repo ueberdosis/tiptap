@@ -44,6 +44,9 @@ describe('stale editor.state warning', () => {
     editor.commands.insertContent('c')
 
     expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('`editor.state` was read while decoration `create()` was running'),
+    )
 
     editor.destroy()
   })
@@ -86,7 +89,12 @@ describe('stale editor.state warning', () => {
   })
 
   it('does not warn for reads outside the apply window', () => {
-    const editor = createEditor({ create: () => [] })
+    const editor = createEditor({
+      create: ({ state }) => {
+        void state.doc.content.size
+        return []
+      },
+    })
 
     warn.mockClear()
     editor.commands.insertContent('x')

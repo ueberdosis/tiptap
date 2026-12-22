@@ -12,14 +12,6 @@ describe('parseAttributes', () => {
     expect(parseAttributes('.btn .primary')).toEqual({ class: 'btn primary' })
   })
 
-  it('should parse ids', () => {
-    expect(parseAttributes('#submit')).toEqual({ id: 'submit' })
-  })
-
-  it('should parse key-value pairs', () => {
-    expect(parseAttributes('type="button"')).toEqual({ type: 'button' })
-  })
-
   it('should only parse key-value pairs at attribute boundaries', () => {
     expect(parseAttributes('prefix:type="button"')).toEqual({})
   })
@@ -37,10 +29,6 @@ describe('parseAttributes', () => {
     })
   })
 
-  it('should parse boolean attributes', () => {
-    expect(parseAttributes('disabled')).toEqual({ disabled: true })
-  })
-
   it('should parse mixed attribute strings', () => {
     expect(parseAttributes('.btn #submit disabled type="button"')).toEqual({
       class: 'btn',
@@ -56,15 +44,9 @@ describe('parseAttributes', () => {
     })
   })
 
-  it('should parse ids starting with a number', () => {
+  it('should parse ids and classes starting with a number', () => {
     expect(parseAttributes('#2123 .foo')).toEqual({ class: 'foo', id: '2123' })
-  })
-
-  it('should parse ids with a leading number followed by letters', () => {
     expect(parseAttributes('#5hello .foo')).toEqual({ class: 'foo', id: '5hello' })
-  })
-
-  it('should parse classes starting with a number', () => {
     expect(parseAttributes('.2xl #foo')).toEqual({ class: '2xl', id: 'foo' })
   })
 })
