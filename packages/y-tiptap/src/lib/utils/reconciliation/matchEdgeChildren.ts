@@ -43,7 +43,7 @@ export const matchEdgeChildren = (
   }
 
   while (
-    left + right + 1 < count &&
+    left + right < count &&
     matchChild(yChildren.length - right - 1, pChildren.length - right - 1)
   ) {
     right += 1

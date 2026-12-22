@@ -330,6 +330,18 @@ const cases: [string, Node, Edit, Edit, Node][] = [
     doc(img('a'), p('ab'), p('cXde')),
   ],
   [
+    'renumbered: move the sibling between empty text',
+    doc(img('a'), p('', '1'), p('', '2')),
+    state =>
+      state.tr
+        .setNodeAttribute(1, 'src', '1')
+        .setNodeAttribute(3, 'src', '2')
+        .delete(0, 1)
+        .insert(2, state.doc.child(0)),
+    state => state.tr.insertText('X', 4),
+    doc(p('', '1'), img('a'), p('X', '2')),
+  ],
+  [
     'text: repeated node before, type',
     doc(p('ab')),
     state => state.tr.insert(0, [p('n'), state.doc.child(0)]),
