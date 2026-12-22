@@ -26,8 +26,8 @@ export const ySyncPlugin = (
 ) => {
   let initialContentChanged = false
   const binding = new ProsemirrorBinding(yXmlFragment, mapping, onInvalidContent)
-  // With onInvalidContent, an emptied fragment stays empty until the document changes
-  const shouldWritePlaceholder = () =>
+  // Keep an emptied fragment empty so redo survives
+  const shouldWriteEmptyDocument = () =>
     initialContentChanged && (onInvalidContent === undefined || yXmlFragment.length > 0)
   const localChanges = new WeakMap<Node, readonly Transaction[]>()
   const rememberLocalChange = (transaction: Transaction, remote: boolean) => {
@@ -162,7 +162,7 @@ export const ySyncPlugin = (
 
             // Avoid writing the schema's placeholder document before shared content arrives.
             if (
-              shouldWritePlaceholder() ||
+              shouldWriteEmptyDocument() ||
               view.state.doc.content.findDiffStart(emptyDocument.content) !== null
             ) {
               initialContentChanged = true

@@ -2,7 +2,7 @@ import { Editor } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test'
 import * as Y from 'yjs'
 
 import Collaboration from '@tiptap/extension-collaboration'
@@ -63,6 +63,35 @@ describe('content check with collaboration', () => {
 
     expect(editor.getText()).toBe('')
     expect(ydoc.getXmlFragment('default').length).toBe(0)
+    expect(editor.isEditable).toBe(true)
+    expect(onContentError).not.toHaveBeenCalled()
+  })
+
+  it('keeps both editors editable when a collaborator deletes everything', () => {
+    const writerDocument = new Y.Doc()
+    const readerDocument = new Y.Doc()
+    const onContentError = vi.fn()
+    const createEditor = (ydoc: Y.Doc) =>
+      new Editor({
+        element: document.createElement('div'),
+        extensions: [Document, Paragraph, Text, Collaboration.configure({ document: ydoc })],
+        enableContentCheck: true,
+        onContentError,
+      })
+
+    writerDocument.on('update', (update: Uint8Array) => Y.applyUpdate(readerDocument, update))
+    editor = createEditor(writerDocument)
+    const reader = createEditor(readerDocument)
+    onTestFinished(() => reader.destroy())
+
+    editor.commands.insertContent('Hello')
+    expect(reader.getText()).toBe('Hello')
+    const sharedContent = writerDocument.getXmlFragment('default')
+    writerDocument.transact(() => sharedContent.delete(0, sharedContent.length))
+
+    expect(readerDocument.getXmlFragment('default').length).toBe(0)
+    expect(reader.getText()).toBe('')
+    expect(reader.isEditable).toBe(true)
     expect(editor.isEditable).toBe(true)
     expect(onContentError).not.toHaveBeenCalled()
   })

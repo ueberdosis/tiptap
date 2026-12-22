@@ -6,59 +6,72 @@ import { redo, undo, ySyncPlugin, ySyncPluginKey, yUndoPlugin } from '@tiptap/y-
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import * as Y from 'yjs'
 
-const schema = new Schema({ nodes, marks })
+const paragraphSchema = new Schema({ nodes, marks })
+const titledSchema = new Schema({ nodes: { ...nodes, doc: { content: 'heading block*' } }, marks })
+
+interface ClientOptions {
+  schema?: Schema
+  editable?: boolean
+  keepInvalidContent?: boolean
+}
+
+const clients: { document: Y.Doc; view: EditorView }[] = []
+
+afterEach(() => {
+  clients.forEach(({ document, view }) => {
+    view.destroy()
+    document.destroy()
+  })
+  clients.length = 0
+})
+
+const createClient = ({
+  schema = paragraphSchema,
+  editable = true,
+  keepInvalidContent = true,
+}: ClientOptions = {}) => {
+  const document = new Y.Doc()
+  const fragment = document.getXmlFragment('prosemirror')
+  const onInvalidContent = vi.fn()
+  const view = new EditorView(null, {
+    editable: () => editable,
+    state: EditorState.create({
+      schema,
+      plugins: [
+        ySyncPlugin(fragment, keepInvalidContent ? { onInvalidContent } : {}),
+        yUndoPlugin(),
+      ],
+    }),
+  })
+  const client = { document, fragment, onInvalidContent, view }
+
+  clients.push(client)
+
+  return client
+}
+
+const connect = (first: Y.Doc, second: Y.Doc) => {
+  const forward = (source: Y.Doc, target: Y.Doc) =>
+    source.on('update', (update: Uint8Array, origin: unknown) => {
+      if (origin !== 'remote') Y.applyUpdate(target, update, 'remote')
+    })
+
+  forward(first, second)
+  forward(second, first)
+}
+
+const expectEmptyAndEditable = (
+  { fragment, onInvalidContent, view }: ReturnType<typeof createClient>,
+  placeholder = 'doc(paragraph)',
+) => {
+  expect(fragment.length).toBe(0)
+  expect(view.state.doc.toString()).toBe(placeholder)
+  expect(view.editable).toBe(true)
+  expect(ySyncPluginKey.getState(view.state)?.binding.invalidContentError).toBeNull()
+  expect(onInvalidContent).not.toHaveBeenCalled()
+}
 
 describe('emptied shared content with onInvalidContent', () => {
-  const clients: { document: Y.Doc; view: EditorView }[] = []
-
-  afterEach(() => {
-    clients.forEach(({ document, view }) => {
-      view.destroy()
-      document.destroy()
-    })
-    clients.length = 0
-  })
-
-  const createClient = (editable = true) => {
-    const document = new Y.Doc()
-    const fragment = document.getXmlFragment('prosemirror')
-    const onInvalidContent = vi.fn()
-    const view = new EditorView(null, {
-      editable: () => editable,
-      state: EditorState.create({
-        schema,
-        plugins: [ySyncPlugin(fragment, { onInvalidContent }), yUndoPlugin()],
-      }),
-    })
-    const client = { document, fragment, onInvalidContent, view }
-
-    clients.push(client)
-
-    return client
-  }
-
-  const connect = (first: Y.Doc, second: Y.Doc) => {
-    const forward = (source: Y.Doc, target: Y.Doc) =>
-      source.on('update', (update: Uint8Array, origin: unknown) => {
-        if (origin !== 'remote') Y.applyUpdate(target, update, 'remote')
-      })
-
-    forward(first, second)
-    forward(second, first)
-  }
-
-  const expectEmptyAndEditable = ({
-    fragment,
-    onInvalidContent,
-    view,
-  }: ReturnType<typeof createClient>) => {
-    expect(fragment.length).toBe(0)
-    expect(view.state.doc.toString()).toBe('doc(paragraph)')
-    expect(view.editable).toBe(true)
-    expect(ySyncPluginKey.getState(view.state)?.binding.invalidContentError).toBeNull()
-    expect(onInvalidContent).not.toHaveBeenCalled()
-  }
-
   it('stays editable after undoing the first edit', () => {
     const client = createClient()
     const { fragment, view } = client
@@ -93,28 +106,51 @@ describe('emptied shared content with onInvalidContent', () => {
     expect(first.view.editable).toBe(true)
   })
 
-  it('writes nothing and keeps redo until the next edit', () => {
+  it('stays editable and writes nothing when a collaborator deletes everything', () => {
     const client = createClient()
     const { document, fragment, view } = client
-    const onUpdate = vi.fn()
+    const paragraph = new Y.XmlElement('paragraph')
 
-    view.dispatch(view.state.tr.insertText('Hello', 1))
-    undo(view.state)
+    paragraph.insert(0, [new Y.XmlText('Body')])
+    document.transact(() => fragment.insert(0, [paragraph]), 'remote')
+    expect(view.state.doc.toString()).toBe('doc(paragraph("Body"))')
+    document.transact(() => fragment.delete(0), 'remote')
+    const onUpdate = vi.fn()
     document.on('update', onUpdate)
-    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1)))
+    view.dispatch(view.state.tr.setMeta('test', true))
 
     expectEmptyAndEditable(client)
     expect(onUpdate).not.toHaveBeenCalled()
-
-    redo(view.state)
-
-    expect(fragment.toString()).toBe('<paragraph>Hello</paragraph>')
-    expect(view.state.doc.toString()).toBe('doc(paragraph("Hello"))')
   })
+
+  it.each([
+    ['a paragraph', paragraphSchema, 'doc(paragraph)', '<paragraph>Hello</paragraph>'],
+    ['a required heading', titledSchema, 'doc(heading)', '<heading level="1">Hello</heading>'],
+  ])(
+    'writes nothing and keeps redo until the next edit with %s',
+    (_name, schema, placeholder, restored) => {
+      const client = createClient({ schema })
+      const { document, fragment, view } = client
+      const onUpdate = vi.fn()
+
+      view.dispatch(view.state.tr.insertText('Hello', 1))
+      undo(view.state)
+      document.on('update', onUpdate)
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1)))
+
+      expectEmptyAndEditable(client, placeholder)
+      expect(onUpdate).not.toHaveBeenCalled()
+
+      redo(view.state)
+
+      expect(fragment.toString()).toBe(restored)
+      expect(view.state.doc.childCount).toBe(1)
+    },
+  )
 
   it('does not write from a read-only client', () => {
     const writer = createClient()
-    const reader = createClient(false)
+    const reader = createClient({ editable: false })
     const onReaderUpdate = vi.fn()
 
     connect(writer.document, reader.document)
@@ -125,6 +161,7 @@ describe('emptied shared content with onInvalidContent', () => {
 
     expect(onReaderUpdate).not.toHaveBeenCalled()
     expect(writer.fragment.length).toBe(0)
+    expect(reader.view.state.doc.toString()).toBe('doc(paragraph)')
     expect(reader.onInvalidContent).not.toHaveBeenCalled()
   })
 
@@ -143,15 +180,27 @@ describe('emptied shared content with onInvalidContent', () => {
     expect(onInvalidContent).toHaveBeenCalledOnce()
     expect(fragment.length).toBe(0)
   })
+
+  it('reports invalid content that arrives after the content was emptied', () => {
+    const client = createClient()
+    const { document, fragment, onInvalidContent, view } = client
+
+    view.dispatch(view.state.tr.insertText('Hello', 1))
+    undo(view.state)
+    expectEmptyAndEditable(client)
+
+    document.transact(() => fragment.insert(0, [new Y.XmlElement('unknown')]), 'remote')
+
+    expect(view.editable).toBe(false)
+    expect(onInvalidContent).toHaveBeenCalledOnce()
+    expect(fragment.toString()).toBe('<unknown></unknown>')
+  })
 })
 
 describe('emptied shared content without onInvalidContent', () => {
-  it('writes the placeholder back on the next transaction', () => {
-    const document = new Y.Doc()
-    const fragment = document.getXmlFragment('prosemirror')
-    const view = new EditorView(null, {
-      state: EditorState.create({ schema, plugins: [ySyncPlugin(fragment), yUndoPlugin()] }),
-    })
+  it('keeps the existing write-back behavior', () => {
+    // Known issue: redo after this write duplicates the first block, see #9101
+    const { fragment, view } = createClient({ keepInvalidContent: false })
 
     view.dispatch(view.state.tr.insertText('Hello', 1))
     undo(view.state)
@@ -159,8 +208,5 @@ describe('emptied shared content without onInvalidContent', () => {
 
     view.dispatch(view.state.tr.setMeta('test', true))
     expect(fragment.toString()).toBe('<paragraph></paragraph>')
-
-    view.destroy()
-    document.destroy()
   })
 })

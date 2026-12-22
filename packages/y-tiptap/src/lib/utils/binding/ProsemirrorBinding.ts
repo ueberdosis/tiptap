@@ -187,10 +187,8 @@ export class ProsemirrorBinding {
     const content = PModel.Fragment.from(fragmentContent)
     const { topNodeType } = this.view.state.schema
 
-    // An empty fragment has nothing to lose, so the editor shows its placeholder document
-    const isPlaceholder = this.type.length === 0
-
-    if (this.reportInvalidContent && !isPlaceholder && !topNodeType.validContent(content)) {
+    // An empty fragment is a new document, not invalid content
+    if (this.reportInvalidContent && this.type.length > 0 && !topNodeType.validContent(content)) {
       this.reportInvalidContent(new RangeError('Shared content does not fit the document schema'))
     }
 
