@@ -102,19 +102,6 @@ describe('changedRanges updates', () => {
     editor.destroy()
   })
 
-  it('still does a full create on forced updateDecorations()', () => {
-    const { extension, create } = incrementalExtension()
-    const editor = createEditor(extension, '<p>aaa</p><p>bbb</p>')
-
-    expect(create).toHaveBeenCalledTimes(1)
-
-    editor.commands.updateDecorations()
-
-    expect(create).toHaveBeenCalledTimes(2)
-
-    editor.destroy()
-  })
-
   it('does not call createInRange when shouldUpdate returns false (maps only)', () => {
     const create = vi.fn(({ state }) => scan(state, 0, state.doc.content.size))
     const createInRange = vi.fn(({ state, from, to }) => scan(state, from, to))
@@ -144,7 +131,7 @@ describe('changedRanges updates', () => {
     editor.destroy()
   })
 
-  it('forced updateDecorations(name) runs full create for that extension only, never createInRange', () => {
+  it('forced updateDecorations() and updateDecorations(name) run full create, never createInRange', () => {
     const createA = vi.fn(({ state }) => scan(state, 0, state.doc.content.size))
     const createInRangeA = vi.fn(({ state, from, to }) => scan(state, from, to))
     const createB = vi.fn(({ state }) => scan(state, 0, state.doc.content.size))
@@ -176,6 +163,12 @@ describe('changedRanges updates', () => {
     expect(createA.mock.calls.length).toBe(aCreate + 1) // full rebuild for the named extension
     expect(createInRangeA.mock.calls.length).toBe(aRange) // never the incremental path
     expect(createB.mock.calls.length).toBe(bCreate) // the other extension is untouched
+
+    editor.commands.updateDecorations()
+
+    expect(createA.mock.calls.length).toBe(aCreate + 2)
+    expect(createInRangeA.mock.calls.length).toBe(aRange)
+    expect(createB.mock.calls.length).toBe(bCreate + 1)
 
     editor.destroy()
   })
@@ -221,37 +214,12 @@ describe('changedRanges updates', () => {
     editor.destroy()
   })
 
-  it('warns when createInRange returns a decoration anchored outside the range', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const create = vi.fn(({ state }) => scan(state, 0, state.doc.content.size))
-    // Buggy createInRange: always returns a decoration anchored at position 1,
-    // regardless of the requested range — violating the incremental contract.
-    const createInRange = vi.fn(() => [
-      Decoration.Inline(1, 2, { class: 'oops' }, { source: 'oops' }),
-    ])
-    const extension = Extension.create({
-      name: 'deco',
-      addDecorations: () => ({ update: 'changedRanges', create, createInRange }),
-    })
-
-    const editor = createEditor(extension, '<p>aaa</p><p>bbb</p>')
-
-    // Edit the second paragraph so the changed range starts well past position 1.
-    editor.commands.insertContentAt(8, 'x')
-
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('outside the requested range'))
-    expect(getDecorations(editor).some(d => d.spec.source === 'oops')).toBe(false)
-
-    warn.mockRestore()
-    editor.destroy()
-  })
-
-  it('warns once per editor, not once per process, for out-of-range decorations', () => {
+  it('warns once per editor and drops out-of-range decorations from createInRange', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const outOfRange = () => ({
       update: 'changedRanges' as const,
       create: () => [],
-      createInRange: () => [Decoration.Inline(1, 2, { class: 'oops' })],
+      createInRange: () => [Decoration.Inline(1, 2, { class: 'oops' }, { source: 'oops' })],
     })
     const extension = Extension.create({ name: 'deco', addDecorations: outOfRange })
     const countWarnings = () =>
@@ -261,6 +229,7 @@ describe('changedRanges updates', () => {
     const first = createEditor(extension, '<p>aaa</p><p>bbb</p>')
 
     first.commands.insertContentAt(8, 'x')
+    expect(getDecorations(first).some(d => d.spec.source === 'oops')).toBe(false)
     // Same extension name, so a module-level dedupe set would silence this.
     first.commands.insertContentAt(9, 'y')
     expect(countWarnings()).toBe(1)

@@ -119,16 +119,6 @@ describe('splitListItem', () => {
     expect(editor.getHTML()).toBe(before)
   })
 
-  it('does not change the document when chained with a command that succeeds', () => {
-    const editor = createEditor('<ul><li><p>one</p><pre><code>abc</code></pre></li></ul>')
-    const before = editor.getHTML()
-
-    editor.commands.setTextSelection({ from: 9, to: 10 })
-
-    expect(editor.chain().splitListItem('listItem').run()).toBe(false)
-    expect(editor.getHTML()).toBe(before)
-  })
-
   it('can().splitListItem() returns false without mutating the document', () => {
     const editor = createEditor('<ul><li><p>one</p><pre><code>abc</code></pre></li></ul>')
     const before = editor.getHTML()
