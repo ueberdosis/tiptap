@@ -297,6 +297,39 @@ const cases: [string, Node, Edit, Edit, Node][] = [
     doc(p('', '1'), p('aXb', '2'), p('mid'), p('cd', '3')),
   ],
   [
+    'renumbered: node on top of quotes',
+    doc(quote(null, p('ab', '1')), img('a'), quote(null, p('cd', '2'))),
+    state =>
+      state.tr.setNodeAttribute(8, 'src', '3').setNodeAttribute(1, 'src', '2').insert(0, img('n')),
+    state => state.tr.insertText('X', 3),
+    doc(img('n'), quote(null, p('aXb', '2')), img('a'), quote(null, p('cd', '3'))),
+  ],
+  [
+    'renumbered: nodes on top of empty text',
+    doc(p('', '1'), img('a'), p('', '2')),
+    state =>
+      state.tr
+        .setNodeAttribute(3, 'src', '3')
+        .setNodeAttribute(0, 'src', '2')
+        .insert(0, [img('n'), p('new', '1')]),
+    state => state.tr.insertText('hello', 1),
+    doc(img('n'), p('new', '1'), p('hello', '2'), img('a'), p('', '3')),
+  ],
+  [
+    'several changes: move above, type below the sibling',
+    doc(img('a'), img('b'), p('abc')),
+    state => state.tr.insertText('d', 6).insert(2, img('a')).delete(0, 1),
+    state => state.tr.insertText('X', 4),
+    doc(img('b'), img('a'), p('aXbcd')),
+  ],
+  [
+    'several changes: move text below the sibling, type below it',
+    doc(p('ab'), img('a'), p('cd')),
+    state => state.tr.insertText('e', 8).insert(5, p('ab')).delete(0, 4),
+    state => state.tr.insertText('X', 7),
+    doc(img('a'), p('ab'), p('cXde')),
+  ],
+  [
     'text: repeated node before, type',
     doc(p('ab')),
     state => state.tr.insert(0, [p('n'), state.doc.child(0)]),

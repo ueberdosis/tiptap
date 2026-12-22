@@ -6,6 +6,7 @@ import * as Y from 'yjs'
 import { canKeepSingleAnchor } from './canKeepSingleAnchor.js'
 import { findMappedChildAnchors } from './findMappedChildAnchors.js'
 import { updateMatchingYChild } from './updateMatchingYChild.js'
+import { reconcileChildRange } from './reconcileChildRange.js'
 import { reconcileUnanchoredChildren } from './reconcileUnanchoredChildren.js'
 
 export const reconcileMappedChildren = (
@@ -18,9 +19,8 @@ export const reconcileMappedChildren = (
 ) => {
   const anchors = findMappedChildAnchors(yChildren, pChildren, meta)
   if (
-    anchors.length === 0 ||
-    (anchors.length === 1 && !canKeepSingleAnchor(anchors[0], yChildren, pChildren, meta)) ||
     !anchors.some(anchor => anchor.yIndex !== anchor.pIndex) ||
+    (anchors.length === 1 && !canKeepSingleAnchor(anchors[0], yChildren, pChildren, meta)) ||
     anchors.some(anchor => {
       const pChild = pChildren[anchor.pIndex]
       return !(
@@ -31,6 +31,19 @@ export const reconcileMappedChildren = (
   ) {
     return false
   }
+
+  if (anchors.length === 1) {
+    const [anchor] = anchors
+    const yBefore = yChildren.slice(0, anchor.yIndex)
+    const pBefore = pChildren.slice(0, anchor.pIndex)
+    const yAfter = yChildren.slice(anchor.yIndex + 1)
+    const pAfter = pChildren.slice(anchor.pIndex + 1)
+
+    reconcileChildRange(y, yDomFragment, yBefore, pBefore, 0, meta, updateFragment)
+    reconcileChildRange(y, yDomFragment, yAfter, pAfter, anchor.pIndex + 1, meta, updateFragment)
+    return true
+  }
+
   let yIndex = 0
   let pIndex = 0
   for (const anchor of anchors) {

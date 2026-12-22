@@ -5,17 +5,13 @@ import type * as PModel from 'prosemirror-model'
 import * as Y from 'yjs'
 import { normalizePNodeContent } from '../conversion/normalizePNodeContent.js'
 import { countMappedEdges } from './countMappedEdges.js'
+import { ytextTrans } from './ytextTrans.js'
 
 // Text received from another user is not mapped, so it is compared by value
-const getYContent = (yNode: Y.XmlElement | Y.XmlHook | Y.XmlText, meta: BindingMetadata) =>
-  yNode instanceof Y.XmlText
-    ? yNode
-        .toDelta()
-        .map((run: { insert: unknown }) => run.insert)
-        .join('')
-    : meta.mapping.get(yNode)
+const getComparableY = (yNode: Y.XmlElement | Y.XmlHook | Y.XmlText, meta: BindingMetadata) =>
+  yNode instanceof Y.XmlText ? ytextTrans(yNode).str : meta.mapping.get(yNode)
 
-const getPContent = (content: PModel.Node | PModel.Node[]) =>
+const getComparableP = (content: PModel.Node | PModel.Node[]) =>
   Array.isArray(content) ? content.map(node => node.text).join('') : content
 
 const hasOtherKnownContent = (
@@ -28,7 +24,7 @@ const hasOtherKnownContent = (
 
   pChildren.forEach((pChild, index) => {
     if (index !== anchor.pIndex && !Array.isArray(pChild)) {
-      normalizePNodeContent(pChild).forEach(content => known.add(getPContent(content)))
+      normalizePNodeContent(pChild).forEach(content => known.add(getComparableP(content)))
     }
   })
 
@@ -36,11 +32,11 @@ const hasOtherKnownContent = (
     yChild =>
       yChild !== anchor.yChild &&
       yChild instanceof Y.XmlElement &&
-      yChild.toArray().some(yNode => known.has(getYContent(yNode, meta))),
+      yChild.toArray().some(yNode => known.has(getComparableY(yNode, meta))),
   )
 }
 
-/** Checks if splitting the children at their only unchanged child keeps all known content. */
+/** Checks if the only unchanged child can split its siblings without separating known content. */
 export const canKeepSingleAnchor = (
   anchor: MappedChildAnchor,
   yChildren: (Y.XmlElement<{ [key: string]: string }> | Y.XmlHook | Y.XmlText)[],
