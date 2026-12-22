@@ -5,7 +5,7 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from './Editor.js'
 
@@ -186,5 +186,77 @@ describe('can', () => {
 
     expect(capturedOuterDispatch).toBe(undefined)
     expect(capturedInnerDispatch).toBe(undefined)
+  })
+})
+
+describe('commands called inside a command callback', () => {
+  let editor: Editor
+
+  beforeEach(() => {
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [Document, Paragraph, Text, Bold],
+      content: '<p><strong>word</strong></p>',
+    })
+  })
+
+  afterEach(() => {
+    editor.destroy()
+  })
+
+  it('see marks changed by an earlier command', () => {
+    editor
+      .chain()
+      .setTextSelection({ from: 1, to: 5 })
+      .command(({ commands }) => {
+        commands.unsetBold()
+
+        return commands.toggleBold()
+      })
+      .run()
+
+    expect(editor.getHTML()).toBe('<p><strong>word</strong></p>')
+  })
+
+  it('see stored marks changed by an earlier command', () => {
+    editor
+      .chain()
+      .setTextSelection(5)
+      .command(({ commands }) => {
+        commands.unsetBold()
+
+        return commands.toggleBold()
+      })
+      .insertContent('!')
+      .run()
+
+    expect(editor.isActive('bold')).toBe(true)
+  })
+
+  it('see a selection changed by an earlier command', () => {
+    editor.commands.setContent('<p><strong>bold</strong> plain</p>')
+
+    editor
+      .chain()
+      .setTextSelection({ from: 1, to: 5 })
+      .command(({ commands }) => {
+        commands.setTextSelection({ from: 6, to: 11 })
+
+        return commands.toggleBold()
+      })
+      .run()
+
+    expect(editor.getHTML()).toBe('<p><strong>bold</strong> <strong>plain</strong></p>')
+  })
+
+  it('do not change the document in a dry run', () => {
+    const canRun = editor.can().command(({ commands }) => {
+      commands.unsetBold()
+
+      return commands.toggleBold()
+    })
+
+    expect(canRun).toBe(true)
+    expect(editor.getHTML()).toBe('<p><strong>word</strong></p>')
   })
 })

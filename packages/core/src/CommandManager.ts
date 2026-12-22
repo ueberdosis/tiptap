@@ -182,6 +182,8 @@ export class CommandManager {
   public buildProps(tr: Transaction, shouldDispatch = true): CommandProps {
     const { rawCommands, editor, state } = this
     const { view } = editor
+    // Earlier nested commands may have changed the transaction
+    const buildNestedProps = () => this.buildProps(tr, shouldDispatch)
 
     const props: CommandProps = {
       tr,
@@ -197,7 +199,7 @@ export class CommandManager {
       get commands() {
         return Object.fromEntries(
           Object.entries(rawCommands).map(([name, command]) => {
-            return [name, (...args: never[]) => command(...args)(props)]
+            return [name, (...args: never[]) => command(...args)(buildNestedProps())]
           }),
         ) as unknown as SingleCommands
       },
