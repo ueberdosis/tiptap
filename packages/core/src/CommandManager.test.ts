@@ -5,9 +5,10 @@ import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { Editor } from './Editor.js'
+import type { CommandProps } from './types.js'
 
 describe('can', () => {
   let editor: Editor
@@ -250,13 +251,17 @@ describe('commands called inside a command callback', () => {
   })
 
   it('do not change the document in a dry run', () => {
+    const nestedCommand = vi.fn((_props: CommandProps) => true)
     const canRun = editor.can().command(({ commands }) => {
       commands.unsetBold()
+      commands.command(nestedCommand)
 
       return commands.toggleBold()
     })
 
     expect(canRun).toBe(true)
+    expect(nestedCommand).toHaveBeenCalledOnce()
+    expect(nestedCommand.mock.calls[0][0].dispatch).toBeUndefined()
     expect(editor.getHTML()).toBe('<p><strong>word</strong></p>')
   })
 })
