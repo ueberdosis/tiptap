@@ -5,6 +5,31 @@ import { Plugin } from '@tiptap/pm/state'
 import { characterCountPluginKey } from './characterCountPluginKey.js'
 import { hasCharacterLimit } from './hasCharacterLimit.js'
 
+// Doc positions don't map 1:1 to text offsets: block boundaries add positions
+// without adding counted characters. Binary search for the position where the
+// counted text reaches the limit, instead of subtracting raw position counts.
+function findTrimFromPosition(
+  doc: PMNode,
+  limit: number,
+  textCounter: (text: string) => number,
+): number {
+  let low = 0
+  let high = doc.content.size
+
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2)
+    const text = doc.textBetween(0, mid, undefined, ' ')
+
+    if (textCounter(text) <= limit) {
+      low = mid
+    } else {
+      high = mid - 1
+    }
+  }
+
+  return low
+}
+
 export interface CharacterCountOptions {
   /**
    * The maximum number of characters that should be allowed. Defaults to `0`.
@@ -162,17 +187,22 @@ export const CharacterCount = Extension.create<CharacterCountOptions, CharacterC
 
           const limit = characterCountPluginKey.getState(newState)?.limit
           const autoTrim = this.options.autoTrim
+          const mode = this.options.mode
 
           if (!hasCharacterLimit(limit) || autoTrim === false) {
             return
           }
 
-          const initialContentSize = this.storage.characters({ node: newState.doc })
+          const initialContentSize = this.storage.characters({ node: newState.doc, mode })
 
           if (initialContentSize > limit) {
-            const over = initialContentSize - limit
-            const from = 0
-            const to = over
+            const to = newState.doc.content.size
+            // nodeSize includes the doc's own open/close tokens, so this can be off by
+            // a couple of positions; pre-existing limitation, not specific to this path.
+            const from =
+              mode === 'nodeSize'
+                ? Math.max(0, to - (initialContentSize - limit))
+                : findTrimFromPosition(newState.doc, limit, this.options.textCounter)
 
             console.warn(
               `[CharacterCount] Initial content exceeded limit of ${limit} characters. Content was automatically trimmed.`,
