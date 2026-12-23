@@ -541,6 +541,60 @@ export class MarkdownManager {
 
   private lastParseResult: JSONContent | JSONContent[] | null = null
 
+  private taskParagraphEnd(lines: string[], opening: MarkdownToken) {
+    if (opening.type !== 'text' && opening.type !== 'paragraph') {
+      return 1
+    }
+
+    // Check indented block markers even when Marked treats them as wrapped text.
+    const length = Math.min(lines.length, (opening.text ?? '').split('\n').length)
+    const lexer = this.createTokenizerHelpers(this.activeParseLexer ?? this.createLexer())
+    for (let index = 1; index < length; index += 1) {
+      const line = lines[index].trimStart()
+      if (!line || !lexer.isParagraphContinuation?.(line)) {
+        return index
+      }
+    }
+    return length
+  }
+
+  private parseNestedTaskBlocks(lines: string[]) {
+    const nonEmpty = lines.filter(line => line.trim())
+    if (!nonEmpty.length) {
+      return []
+    }
+
+    // Marked has already removed the list indent from an indented code block.
+    if (!lines[0].trim() && nonEmpty[0].startsWith('    ')) {
+      return this.markedInstance.lexer(`${lines.join('\n')}\n`)
+    }
+
+    const indent = nonEmpty.reduce((min, line) => Math.min(min, line.search(/\S/)), Infinity)
+    const content = lines
+      .map(line => line.slice(indent))
+      .join('\n')
+      .trim()
+    return this.markedInstance.lexer(`${content}\n`)
+  }
+
+  private parseTaskContent(item: MarkdownToken) {
+    const raw = item.raw || item.text || ''
+    const label = raw.split('\n', 1)[0].replace(/^\s*[-+*]\s+\[[ xX]\]\s*/, '')
+    const lines = (item.text ?? raw).split('\n')
+    const [first, second] = item.tokens ?? []
+    const opening = first?.type === 'checkbox' ? second : first
+    const end = this.taskParagraphEnd(lines, opening ?? {})
+    const paragraph = lines.slice(1, end).map(line => line.trimStart())
+    if (label) {
+      paragraph.unshift(label)
+    }
+
+    return {
+      mainContent: paragraph.join('\n'),
+      nestedTokens: this.parseNestedTaskBlocks(lines.slice(end)),
+    }
+  }
+
   /**
    * Parse a list token, handling mixed bullet and task list items by splitting them into separate lists.
    * This ensures that consecutive task items and bullet items are grouped and parsed as separate list nodes.
@@ -578,47 +632,7 @@ export class MarkdownManager {
       let processedItem = item
 
       if (isTask) {
-        // Transform list_item into taskItem token
-        const raw = item.raw || item.text || ''
-
-        // Split raw content by lines to separate main content from nested
-        const lines = raw.split('\n')
-
-        // Extract main content from the first line
-        const firstLineMatch = lines[0].match(/^\s*[-+*]\s+\[([ xX])\]\s+(.*)$/)
-        const mainContent = firstLineMatch ? firstLineMatch[2] : ''
-
-        // Parse nested content from remaining lines
-        let nestedTokens: MarkdownToken[] = []
-        if (lines.length > 1) {
-          // Join all lines after the first
-          const nestedRaw = lines.slice(1).join('\n')
-
-          // Only parse if there's actual content
-          if (nestedRaw.trim()) {
-            // Find minimum indentation of non-empty lines
-            const nestedLines = lines.slice(1)
-            const nonEmptyLines = nestedLines.filter(line => line.trim())
-            if (nonEmptyLines.length > 0) {
-              const minIndent = Math.min(
-                ...nonEmptyLines.map(line => line.length - line.trimStart().length),
-              )
-              // Remove common indentation while preserving structure
-              const trimmedLines = nestedLines.map(line => {
-                if (!line.trim()) {
-                  return '' // Keep empty lines
-                }
-                return line.slice(minIndent)
-              })
-              const nestedContent = trimmedLines.join('\n').trim()
-              // Use the lexer to parse nested content
-              if (nestedContent) {
-                // Use the full lexer pipeline to ensure inline tokens are populated
-                nestedTokens = this.markedInstance.lexer(`${nestedContent}\n`)
-              }
-            }
-          }
-        }
+        const { mainContent, nestedTokens } = this.parseTaskContent(item)
 
         processedItem = {
           type: 'taskItem',
