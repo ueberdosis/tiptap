@@ -13,6 +13,7 @@ import type { Component, PropType, Ref } from 'vue'
 import { defineComponent, provide, ref } from 'vue'
 
 import type { Editor } from './Editor.js'
+import { ownPropDeclarations } from './utils/ownPropDeclarations.js'
 import { VueRenderer } from './VueRenderer.js'
 
 export const nodeViewProps = {
@@ -156,8 +157,16 @@ class VueNodeView extends NodeView<Component, Editor, VueNodeViewRendererOptions
 
     const extendedComponent = defineComponent({
       extends: { ...this.component },
-      props: Object.keys(props),
+      props: {
+        ...ownPropDeclarations(this.component),
+        ...Object.fromEntries(Object.keys(props).map(name => [name, null])),
+      },
       template: (this.component as any).template,
+      // Builds with the Options API disabled ignore `extends`
+      render: (this.component as any).render,
+      components: (this.component as any).components,
+      directives: (this.component as any).directives,
+      emits: (this.component as any).emits,
       setup: reactiveProps => {
         provide('onDragStart', onDragStart)
         provide('decorationClasses', this.decorationClasses)
