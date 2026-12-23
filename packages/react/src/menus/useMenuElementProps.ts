@@ -226,6 +226,35 @@ function applyStyleProperty(element: HTMLDivElement, styleName: string, value: s
   element.style.setProperty(toStylePropertyName(styleName), toStyleValue(styleName, value))
 }
 
+function applyAttribute(element: HTMLDivElement, key: string, value: unknown) {
+  const attributeName = toAttributeName(key)
+
+  if (value == null || value === false) {
+    if (isDirectPropertyKey(key)) {
+      clearDirectProperty(element, key)
+    }
+
+    element.removeAttribute(attributeName)
+    return
+  }
+
+  if (value === true) {
+    if (isDirectPropertyKey(key)) {
+      setDirectProperty(element, key, true)
+    }
+
+    element.setAttribute(attributeName, '')
+    return
+  }
+
+  if (isDirectPropertyKey(key)) {
+    setDirectProperty(element, key, value)
+    return
+  }
+
+  element.setAttribute(attributeName, String(value))
+}
+
 function syncAttributes(
   element: HTMLDivElement,
   prevProps: MenuElementProps,
@@ -233,50 +262,24 @@ function syncAttributes(
 ) {
   const allKeys = new Set([...Object.keys(prevProps), ...Object.keys(nextProps)])
 
-  allKeys.forEach(key => {
+  // Not `.forEach()`: minifiers can drop a call chained onto `new Set()`
+  for (const key of allKeys) {
     if (
       ATTRIBUTE_EXCLUSIONS.has(key) ||
       !isForwardedAttributeKey(key) ||
       isEventProp(key, prevProps[key as keyof MenuElementProps]) ||
       isEventProp(key, nextProps[key as keyof MenuElementProps])
     ) {
-      return
+      continue
     }
 
     const prevValue = prevProps[key as keyof MenuElementProps]
     const nextValue = nextProps[key as keyof MenuElementProps]
 
-    if (prevValue === nextValue) {
-      return
+    if (prevValue !== nextValue) {
+      applyAttribute(element, key, nextValue)
     }
-
-    const attributeName = toAttributeName(key)
-
-    if (nextValue == null || nextValue === false) {
-      if (isDirectPropertyKey(key)) {
-        clearDirectProperty(element, key)
-      }
-
-      element.removeAttribute(attributeName)
-      return
-    }
-
-    if (nextValue === true) {
-      if (isDirectPropertyKey(key)) {
-        setDirectProperty(element, key, true)
-      }
-
-      element.setAttribute(attributeName, '')
-      return
-    }
-
-    if (isDirectPropertyKey(key)) {
-      setDirectProperty(element, key, nextValue)
-      return
-    }
-
-    element.setAttribute(attributeName, String(nextValue))
-  })
+  }
 }
 
 function syncClassName(element: HTMLDivElement, prevClassName?: string, nextClassName?: string) {
@@ -301,21 +304,22 @@ function syncStyles(
   const currentStyle = nextStyle ?? {}
   const allStyleNames = new Set([...Object.keys(previousStyle), ...Object.keys(currentStyle)])
 
-  allStyleNames.forEach(styleName => {
+  // Not `.forEach()`, see `syncAttributes`
+  for (const styleName of allStyleNames) {
     const prevValue = previousStyle[styleName as keyof CSSProperties]
     const nextValue = currentStyle[styleName as keyof CSSProperties]
 
     if (prevValue === nextValue) {
-      return
+      continue
     }
 
     if (nextValue == null) {
       removeStyleProperty(element, styleName)
-      return
+      continue
     }
 
     applyStyleProperty(element, styleName, nextValue as string | number)
-  })
+  }
 }
 
 function syncEventListeners(
