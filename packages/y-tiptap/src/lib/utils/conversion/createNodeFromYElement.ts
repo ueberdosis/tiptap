@@ -6,6 +6,7 @@ import { isVisible } from '../binding/isVisible.js'
 import { deleteMapping } from '../binding/deleteMapping.js'
 import { projectedMappings } from '../binding/projectedMappings.js'
 
+import { checkAttributes } from './checkAttributes.js'
 import { getContentSnapshot } from './getContentSnapshot.js'
 import { createTextNodesFromYText } from './createTextNodesFromYText.js'
 import { deleteYType } from './deleteYType.js'
@@ -55,6 +56,19 @@ const getYChange = (
   }
 
   return undefined
+}
+
+const getNodeAttributes = (
+  el: Y.XmlElement,
+  contentSnapshot?: Y.Snapshot,
+  snapshot?: Y.Snapshot,
+  prevSnapshot?: Y.Snapshot,
+  computeYChange?: ComputeYChange,
+) => {
+  const attrs: Record<string, unknown> = el.getAttributes(contentSnapshot)
+  const ychange = snapshot ? getYChange(el, snapshot, prevSnapshot, computeYChange) : undefined
+  if (ychange !== undefined) attrs.ychange = ychange
+  return attrs
 }
 
 const setProjectedNode = (meta: BindingMetadata, el: Y.XmlElement, node: PModel.Node) => {
@@ -129,11 +143,10 @@ export const createNodeFromYElement = (
   }
   getSnapshotChildren(el, snapshot, prevSnapshot, contentSnapshot).forEach(createChildren)
   try {
-    const attrs: Record<string, unknown> = el.getAttributes(contentSnapshot)
-    const ychange = snapshot ? getYChange(el, snapshot, prevSnapshot, computeYChange) : undefined
-    if (ychange !== undefined) attrs.ychange = ychange
-
+    const attrs = getNodeAttributes(el, contentSnapshot, snapshot, prevSnapshot, computeYChange)
     let node = schema.node(el.nodeName, attrs, children)
+    if (isLive && meta.reportInvalidContent) checkAttributes(attrs, node)
+
     if (cachedSingleNode?.eq(node)) {
       node = cachedSingleNode
     }
