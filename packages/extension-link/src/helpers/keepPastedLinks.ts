@@ -1,14 +1,9 @@
 import { getMarksBetween, PasteRule } from '@tiptap/core'
 import type { MarkType, Node as ProseMirrorNode } from '@tiptap/pm/model'
 
-// Only used where no DOM parser exists. It stops at a `>` inside a quoted
-// attribute value, so the DOM check below is preferred.
+// Without a DOM parser. Misses links with `>` in an earlier attribute
 const HTML_LINK_FALLBACK_REGEX = /<a\s[^>]*\bhref\s*=/i
 
-/**
- * Whether the HTML contains a link.
- * Parses the HTML, so attribute values that contain `>` or quotes don't hide a link.
- */
 function containsLink(html: string): boolean {
   if (typeof DOMParser === 'undefined') {
     return HTML_LINK_FALLBACK_REGEX.test(html)
@@ -17,9 +12,7 @@ function containsLink(html: string): boolean {
   return new DOMParser().parseFromString(html, 'text/html').querySelector('a[href]') !== null
 }
 
-// One paste runs the handler once per matched URL, and every call sees the same
-// DataTransfer. Remember the answer per DataTransfer so the HTML is parsed once
-// per paste or drop, not once per match.
+// Parse the HTML once per paste or drop, not once per match
 const linkCache = new WeakMap<DataTransfer, boolean>()
 
 function transferContainsLink(transfer: DataTransfer | null | undefined): boolean {
@@ -41,11 +34,7 @@ function transferContainsLink(transfer: DataTransfer | null | undefined): boolea
   return result
 }
 
-/**
- * Whether every position between `from` and `to` carries a link mark.
- * A link with inline formatting is split into several text nodes, so the link
- * marks are checked together instead of looking for one mark that spans the range.
- */
+// Inline formatting splits a link into several ranges, so check them together
 function isCoveredByLinks(doc: ProseMirrorNode, type: MarkType, from: number, to: number): boolean {
   const linkRanges = getMarksBetween(from, to, doc)
     .filter(item => item.mark.type === type)
@@ -68,34 +57,18 @@ function isCoveredByLinks(doc: ProseMirrorNode, type: MarkType, from: number, to
   return false
 }
 
-/**
- * Wraps a paste rule so it leaves links alone that were pasted or dropped as HTML.
- *
- * Pasted HTML like `<a href="https://example.com/LICENSE.md">LICENSE.md</a>` is already
- * parsed into a link mark when the paste rules run. Without this, the link text is
- * matched as a URL of its own and the `href` from the HTML gets replaced. Paste rules
- * also run on drop, where the HTML comes from the drag's `dataTransfer`.
- */
+// Pasted or dropped HTML links already have their `href`, so don't match their text again
 export function keepPastedLinks(rule: PasteRule, type: MarkType): PasteRule {
   return new PasteRule({
     find: rule.find,
     handler: props => {
-      const { match, pasteEvent, dropEvent, range, state } = props
-
-      // Markdown links and plain text pastes are always handled by the rule.
-      if (match.data?.markdown) {
-        return rule.handler(props)
-      }
+      const { pasteEvent, dropEvent, range, state } = props
 
       const hasHtmlLink =
         transferContainsLink(pasteEvent?.clipboardData) ||
         transferContainsLink(dropEvent?.dataTransfer)
 
-      if (!hasHtmlLink) {
-        return rule.handler(props)
-      }
-
-      if (isCoveredByLinks(state.doc, type, range.from, range.to)) {
+      if (hasHtmlLink && isCoveredByLinks(state.doc, type, range.from, range.to)) {
         return
       }
 

@@ -126,6 +126,16 @@ describe('pasting HTML links', () => {
         expect(editor!.getHTML()).not.toContain('href="http://example.com"')
       })
 
+      it('keeps the href when the link text is Markdown link syntax', () => {
+        createEditor(linkOptions)
+
+        const text = 'See [docs](https://example.com)'
+
+        pasteHTML(editor!, `<a href="https://tiptap.dev/docs">${text}</a>`, text)
+
+        expect(getLinks(editor!)).toEqual([{ href: 'https://tiptap.dev/docs', text }])
+      })
+
       it('links a plain URL that is only partly inside a pasted link', () => {
         createEditor(linkOptions)
 
