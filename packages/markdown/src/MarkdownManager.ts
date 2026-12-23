@@ -35,7 +35,9 @@ import {
   wrapInMarkdownBlock,
 } from './utils.js'
 import { collectMarkSpanTexts } from './utils/collectMarkSpanTexts.js'
+import { escapeClosingHashes } from './utils/escapeClosingHashes.js'
 import { expelMarkWhitespace } from './utils/expelMarkWhitespace.js'
+import { joinMarkdownPieces } from './utils/joinMarkdownPieces.js'
 import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
 
 /**
@@ -1202,16 +1204,20 @@ export class MarkdownManager {
    * Also backslash-escape markdown-significant characters in non-code text to
    * prevent them from being misinterpreted as formatting delimiters.
    */
-  private encodeTextForMarkdown(text: string, node: JSONContent, parentNode?: JSONContent): string {
-    const isInsideCode =
-      (parentNode?.type != null && this.codeTypes.has(parentNode.type)) ||
-      (node.marks || []).some(m => this.codeTypes.has(typeof m === 'string' ? m : m.type))
-
-    if (isInsideCode) {
+  private encodeTextForMarkdown(node: JSONContent, parentNode?: JSONContent): string {
+    const text = node.text || ''
+    if (this.isInsideCode(node, parentNode)) {
       return text
     }
 
     return this.escapeMarkdownSyntax(encodeHtmlEntities(text))
+  }
+
+  private isInsideCode(node: JSONContent, parentNode?: JSONContent): boolean {
+    return (
+      (parentNode?.type != null && this.codeTypes.has(parentNode.type)) ||
+      (node.marks || []).some(m => this.codeTypes.has(typeof m === 'string' ? m : m.type))
+    )
   }
 
   /**
@@ -1237,7 +1243,7 @@ export class MarkdownManager {
     // if node is a text node, we simply return it's text content
     // marks are handled at the array level in renderNodesWithMarkBoundaries
     if (node.type === 'text') {
-      return this.encodeTextForMarkdown(node.text || '', node, parentNode)
+      return this.encodeTextForMarkdown(node, parentNode)
     }
 
     if (!node.type) {
@@ -1328,8 +1334,8 @@ export class MarkdownManager {
     separator = '',
     level = 0,
   ): string {
-    const result = new Map<number, string>()
     const pieces = expelMarkWhitespace(nodes)
+    const rendered: string[] = []
     const activeMarks: Map<string, any> = new Map()
     const reopenWithHtmlOnNextOpen = new Set<string>()
     const markOpeningModes = new Map<string, 'markdown' | 'html'>()
@@ -1343,7 +1349,7 @@ export class MarkdownManager {
       }
 
       if (node.type === 'text') {
-        let textContent = this.encodeTextForMarkdown(node.text || '', node, parentNode)
+        let textContent = this.encodeTextForMarkdown(node, parentNode)
         const currentMarks = new Map((node.marks || []).map(mark => [mark.type, mark]))
 
         // Find marks that need to be closed and opened
@@ -1471,7 +1477,7 @@ export class MarkdownManager {
           markOpeningModes.delete(markType)
         })
 
-        result.set(index, (result.get(index) ?? '') + leadingWhitespace + textContent)
+        rendered[i] = leadingWhitespace + textContent
       } else {
         // For non-text nodes, close all active marks before rendering, then reopen after
         // Only reopen marks that the node itself carries — marks don't skip over inline atoms.
@@ -1521,11 +1527,10 @@ export class MarkdownManager {
                 )
               })
 
-        result.set(index, beforeMarkdown + nodeContent + afterMarkdown)
+        rendered[i] = beforeMarkdown + nodeContent + afterMarkdown
       }
     })
 
-    const rendered = Array.from(result.values())
     // A literal "!" directly before a link would be reparsed as an image, so escape it
     if (separator === '') {
       let previous = -1
@@ -1543,7 +1548,13 @@ export class MarkdownManager {
       })
     }
 
-    const markdown = rendered.join(separator)
+    const markdown = joinMarkdownPieces(rendered, pieces, parentNode, separator, node =>
+      this.isInsideCode(node, parentNode),
+    )
+    if (parentNode?.type === 'heading') {
+      return escapeClosingHashes(markdown, this.markedInstance.defaults.pedantic)
+    }
+
     if (parentNode?.type === 'paragraph' && /^(?: {4}| {0,3}\t)/.test(markdown)) {
       const firstContent = pieces.find(({ node }) => node.type !== 'text' || node.text?.trim())
       if (firstContent?.node.marks?.length) {
