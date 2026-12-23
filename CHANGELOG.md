@@ -1,5 +1,13 @@
 # Releases
 
+## v3.35.4
+
+### @tiptap/extension-list
+
+#### Patch Changes
+
+- c0f203b: Code blocks inside ordered list items no longer gain a leading space each time Markdown is parsed, and are no longer dropped when they follow another paragraph in the item.
+
 ## v3.35.3
 
 ### @tiptap/core

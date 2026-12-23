@@ -1,5 +1,9 @@
 # @tiptap/markdown
 
+## 3.35.4
+
+No changes in this release.
+
 ## 3.35.3
 
 ### Patch Changes
