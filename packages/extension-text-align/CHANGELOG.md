@@ -1,5 +1,13 @@
 # Change Log
 
+## 4.0.0-next.0
+
+### Patch Changes
+
+- 17ec9ff: Prevent extra CSS declarations from being rendered from editor content.
+- 643792f: Reduce bundle size by targeting ES2022. Environments without ES2022 syntax support must transpile the packages.
+- 51ee078: Make cut, focus, math, list, and text alignment commands respect earlier changes in the same command chain.
+
 ## 3.30.3
 
 ### Patch Changes

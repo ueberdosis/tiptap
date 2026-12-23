@@ -1,5 +1,13 @@
 # @tiptap/extension-table-of-contents
 
+## 4.0.0-next.0
+
+### Patch Changes
+
+- 0c62b27: Skip table of contents updates until the editor is mounted.
+- 643792f: Reduce bundle size by targeting ES2022. Environments without ES2022 syntax support must transpile the packages.
+- 9b7a83c: A heading after a skipped heading level now stays under the closest earlier heading with a lower level, so `<h1>A</h1><h3>B</h3><h2>C</h2>` lists C at level 2, not next to A.
+
 ## 3.30.3
 
 ### Patch Changes
