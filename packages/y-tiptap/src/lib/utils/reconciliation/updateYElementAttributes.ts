@@ -1,7 +1,21 @@
 import { hasProperty } from 'lib0/object'
-import type { Node } from 'prosemirror-model'
+import type { Mark, Node } from 'prosemirror-model'
 import type { XmlElement } from 'yjs'
+import { elementMarksAttribute } from '../conversion/elementMarksAttribute.js'
 import { equalAttributeValue } from './equalAttributeValue.js'
+import { equalElementMarks } from './equalElementMarks.js'
+
+const updateYElementMarks = (element: XmlElement, marks: readonly Mark[], stored: unknown) => {
+  if (equalElementMarks(stored, marks)) return
+  if (marks.length) {
+    element.setAttribute(
+      elementMarksAttribute,
+      marks.map(mark => mark.toJSON()),
+    )
+  } else {
+    element.removeAttribute(elementMarksAttribute)
+  }
+}
 
 export const updateYElementAttributes = (element: XmlElement, node: Node, mapped?: Node) => {
   const previous = element.getAttributes()
@@ -34,8 +48,10 @@ export const updateYElementAttributes = (element: XmlElement, node: Node, mapped
   }
 
   for (const key in previous) {
-    if (attrs[key] === undefined) {
+    if (attrs[key] === undefined && key !== elementMarksAttribute) {
       element.removeAttribute(key)
     }
   }
+
+  updateYElementMarks(element, node.marks, previous[elementMarksAttribute])
 }
