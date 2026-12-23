@@ -2,6 +2,7 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view'
 
 import { getColStyleDeclaration } from './utilities/colStyle.js'
+import { getColumnWidth } from './utilities/getColumnWidth.js'
 
 export function updateColumns(
   node: PMNode,
@@ -21,8 +22,7 @@ export function updateColumns(
       const { colspan, colwidth } = row.child(i).attrs
 
       for (let j = 0; j < colspan; j += 1, col += 1) {
-        const hasWidth =
-          overrideCol === col ? overrideValue : ((colwidth && colwidth[j]) as number | undefined)
+        const hasWidth = getColumnWidth(colwidth, j, col, overrideCol, overrideValue)
         const cssWidth = hasWidth ? `${hasWidth}px` : ''
 
         totalWidth += hasWidth || cellMinWidth
@@ -124,7 +124,8 @@ export class TableView implements NodeView {
   }
 
   update(node: PMNode) {
-    if (node.type !== this.node.type) {
+    // Recreate the view to apply changed table attributes.
+    if (!node.sameMarkup(this.node)) {
       return false
     }
 

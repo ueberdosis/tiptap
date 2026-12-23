@@ -1,3 +1,4 @@
+import { Node } from '@tiptap/core'
 import { TableKit } from '@tiptap/extension-table'
 import StarterKit from '@tiptap/starter-kit'
 import { renderToMarkdown } from './markdown.js'
@@ -14,6 +15,37 @@ describe('static render json to string (no prosemirror)', () => {
       extensions: [StarterKit, TableKit],
     })
     expect(md).toBe('')
+  })
+
+  it('normalizes line breaks in image alt text', () => {
+    const Image = Node.create({
+      name: 'image',
+      group: 'block',
+      atom: true,
+      addAttributes() {
+        return {
+          src: { default: null },
+          alt: { default: null },
+        }
+      },
+    })
+
+    for (const alt of ['line one\nline two', 'line one\r\nline two']) {
+      const md = renderToMarkdown({
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'image',
+              attrs: { src: 'https://example.com/image.jpg', alt },
+            },
+          ],
+        },
+        extensions: [StarterKit, Image],
+      })
+
+      expect(md).toContain('![line one line two](https://example.com/image.jpg)')
+    }
   })
 
   it('should render empty paragraph', () => {
@@ -399,6 +431,29 @@ describe('static render json to string (no prosemirror)', () => {
       extensions: [StarterKit, TableKit],
     })
     expect(md).toBe('\n> First\n> \n> Second\n')
+  })
+
+  it('should render a heading with multiple marked text nodes without commas', () => {
+    const json = {
+      type: 'doc',
+      content: [
+        {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [
+            { type: 'text', text: 'Hello ' },
+            { type: 'text', text: 'bold', marks: [{ type: 'bold' }] },
+            { type: 'text', text: ' and ' },
+            { type: 'text', text: 'it', marks: [{ type: 'italic' }] },
+          ],
+        },
+      ],
+    }
+    const md = renderToMarkdown({
+      content: json,
+      extensions: [StarterKit],
+    })
+    expect(md).toBe('## Hello **bold** and _it_\n')
   })
 
   it('accepts staticEditorOptions.textDirection without crashing', () => {
