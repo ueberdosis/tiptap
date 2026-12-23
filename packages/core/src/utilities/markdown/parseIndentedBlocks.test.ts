@@ -29,4 +29,27 @@ describe('parseIndentedBlocks', () => {
     expect(result?.items).toHaveLength(2)
     expect(result?.raw).toBe('- [ ] first\n- [ ] second')
   })
+
+  it('requires indentation by default even for paragraph text', () => {
+    const result = parseIndentedBlocks('- [ ] first\n  continued\noutside', config, {
+      ...lexer,
+      isParagraphContinuation: () => true,
+    })
+
+    expect(result?.raw).toBe('- [ ] first\n  continued\n')
+    expect(result?.items[0].mainContent).toBe('first\ncontinued')
+  })
+
+  it('does not modify extracted data for a single line', () => {
+    const result = parseIndentedBlocks(
+      '- [ ] first',
+      {
+        ...config,
+        extractItemData: match => Object.freeze(config.extractItemData(match)),
+      },
+      lexer,
+    )
+
+    expect(result?.items[0].mainContent).toBe('first')
+  })
 })
