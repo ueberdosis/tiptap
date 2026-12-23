@@ -304,12 +304,50 @@ export const yCursorPlugin = (
       }
       const onFocusChange = () => updateCursorInfo(view)
 
+      // Redraw cleared carets once the sync mapping is fresh after a local block edit.
+      const redrawClearedCursors = (editorView: EditorView, prevState: EditorState) => {
+        if (editorView.state.doc === prevState.doc) {
+          return
+        }
+
+        const ystate = getMappableSyncState(editorView.state)
+
+        if (ystate === null || ystate.isChangeOrigin) {
+          return
+        }
+
+        const decorations = yCursorPluginKey.getState(editorView.state)
+
+        if (decorations == null || decorations.find().length > 0) {
+          return
+        }
+
+        let hasRemoteCursor = false
+
+        awareness.getStates().forEach((awarenessState, clientId) => {
+          if (
+            awarenessState &&
+            awarenessState.cursor != null &&
+            awarenessStateFilter(ystate.doc.clientID, clientId, awarenessState)
+          ) {
+            hasRemoteCursor = true
+          }
+        })
+
+        if (hasRemoteCursor) {
+          setMeta(editorView, yCursorPluginKey, { awarenessUpdated: true })
+        }
+      }
+
       awareness.on('change', awarenessListener)
       view.dom.addEventListener('focusin', onFocusChange)
       view.dom.addEventListener('focusout', onFocusChange)
 
       return {
-        update: updateCursorInfo,
+        update: (editorView, prevState) => {
+          redrawClearedCursors(editorView, prevState)
+          updateCursorInfo(editorView)
+        },
         destroy: () => {
           view.dom.removeEventListener('focusin', onFocusChange)
           view.dom.removeEventListener('focusout', onFocusChange)
