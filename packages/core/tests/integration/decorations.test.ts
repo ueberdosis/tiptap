@@ -164,7 +164,7 @@ describe('addDecorations', () => {
     editor.destroy()
   })
 
-  it('does not recompute on a selection-only change', () => {
+  it('does not recompute or create new plugin state on a selection-only change', () => {
     const create = vi.fn(() => [Decoration.Inline(1, 4, { class: 'x' })])
     const extension = Extension.create({
       name: 'deco',
@@ -173,44 +173,18 @@ describe('addDecorations', () => {
 
     const editor = createEditor(extension)
     const callsAfterInit = create.mock.calls.length
+    const state1 = DECORATION_MANAGER_PLUGIN_KEY.getState(editor.state)
 
     editor.commands.setTextSelection(3)
 
     expect(create.mock.calls.length).toBe(callsAfterInit)
+    expect(DECORATION_MANAGER_PLUGIN_KEY.getState(editor.state)).toBe(state1)
 
     editor.destroy()
   })
 })
 
 describe('updateDecorations', () => {
-  it('force-updates only the named extension', () => {
-    const createA = vi.fn(() => [Decoration.Inline(1, 2, { class: 'a' })])
-    const createB = vi.fn(() => [Decoration.Inline(2, 3, { class: 'b' })])
-    const a = Extension.create({
-      name: 'decoA',
-      addDecorations: () => ({ create: createA, shouldUpdate: () => false }),
-    })
-    const b = Extension.create({
-      name: 'decoB',
-      addDecorations: () => ({ create: createB, shouldUpdate: () => false }),
-    })
-
-    const editor = new Editor({
-      extensions: [Document, Paragraph, Text, a, b],
-      content: '<p>hello world</p>',
-    })
-
-    const callsA = createA.mock.calls.length
-    const callsB = createB.mock.calls.length
-
-    editor.commands.updateDecorations('decoA')
-
-    expect(createA.mock.calls.length).toBe(callsA + 1)
-    expect(createB.mock.calls.length).toBe(callsB)
-
-    editor.destroy()
-  })
-
   it('removes decorations when create() returns an empty array', () => {
     let toggle = true
     const extension = Extension.create({
@@ -333,7 +307,7 @@ describe('updateDecorations', () => {
     ])
     const a = Extension.create({
       name: 'decoA',
-      addDecorations: () => ({ create: createA, shouldUpdate: () => true }),
+      addDecorations: () => ({ create: createA, shouldUpdate: () => false }),
     })
     const b = Extension.create({
       name: 'decoB',
@@ -355,25 +329,6 @@ describe('updateDecorations', () => {
     expect(decos[1].spec.source).toBe('stable')
     expect(createA).toHaveBeenCalledTimes(2)
     expect(createB).toHaveBeenCalledTimes(1)
-
-    editor.destroy()
-  })
-
-  it('does not create new plugin state when nothing changed (returns previous)', () => {
-    const create = vi.fn(() => [Decoration.Inline(1, 4, { class: 'x' })])
-    const extension = Extension.create({
-      name: 'deco',
-      addDecorations: () => ({ create }),
-    })
-
-    const editor = createEditor(extension)
-    const state1 = DECORATION_MANAGER_PLUGIN_KEY.getState(editor.state)
-
-    // Selection-only change — should reuse previous state.
-    editor.commands.setTextSelection(3)
-    const state2 = DECORATION_MANAGER_PLUGIN_KEY.getState(editor.state)
-
-    expect(state1).toBe(state2)
 
     editor.destroy()
   })

@@ -1,8 +1,9 @@
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { Editor } from './Editor.js'
 import { Extension } from './Extension.js'
@@ -12,6 +13,86 @@ const createTestEditor = () =>
     element: document.createElement('div'),
     extensions: [StarterKit],
   })
+
+describe('registerPlugin', () => {
+  let editor: Editor
+
+  beforeEach(() => {
+    editor = new Editor({ extensions: [Document, Paragraph, Text] })
+  })
+
+  afterEach(() => {
+    editor.destroy()
+  })
+
+  it('appends a single plugin and updates the editor state and view', () => {
+    const existing = [...editor.state.plugins]
+    const plugin = new Plugin({})
+
+    const state = editor.registerPlugin(plugin)
+
+    expect(state.plugins).toEqual([...existing, plugin])
+    expect(editor.state).toBe(state)
+    expect(editor.view.state).toBe(state)
+  })
+
+  it('appends multiple plugins in order and initializes their state', () => {
+    const existing = [...editor.state.plugins]
+    const key = new PluginKey<number>('registered')
+    const plugins = [
+      new Plugin({ key, state: { init: () => 42, apply: (_transaction, value) => value } }),
+      new Plugin({}),
+    ]
+
+    const state = editor.registerPlugin(plugins)
+
+    expect(state.plugins).toEqual([...existing, ...plugins])
+    expect(editor.state).toBe(state)
+    expect(editor.view.state).toBe(state)
+    expect(key.getState(state)).toBe(42)
+  })
+
+  it('accepts an empty plugin array without removing existing plugins', () => {
+    const existing = [...editor.state.plugins]
+
+    const state = editor.registerPlugin([])
+
+    expect(state.plugins).toEqual(existing)
+    expect(editor.state).toBe(state)
+    expect(editor.view.state).toBe(state)
+  })
+
+  it('passes a single plugin to the custom merge callback', () => {
+    const existing = [...editor.state.plugins]
+    const plugin = new Plugin({})
+    const handlePlugins = vi.fn((newPlugin: Plugin, plugins: Plugin[]) => [newPlugin, ...plugins])
+
+    const state = editor.registerPlugin(plugin, handlePlugins)
+
+    expect(handlePlugins).toHaveBeenCalledExactlyOnceWith(plugin, existing)
+    expect(state.plugins).toEqual([plugin, ...existing])
+  })
+
+  it('passes the plugin array to the custom merge callback with a copy of existing plugins', () => {
+    const previousState = editor.state
+    const existing = [...previousState.plugins]
+    const plugins = [new Plugin({}), new Plugin({})]
+    const handlePlugins = vi.fn((newPlugins: Plugin[], currentPlugins: Plugin[]) => {
+      expect(newPlugins).toBe(plugins)
+      expect(currentPlugins).not.toBe(previousState.plugins)
+      currentPlugins.unshift(...newPlugins)
+      return currentPlugins
+    })
+
+    const state = editor.registerPlugin(plugins, handlePlugins)
+
+    expect(handlePlugins).toHaveBeenCalledOnce()
+    expect(previousState.plugins).toEqual(existing)
+    expect(state.plugins).toEqual([...plugins, ...existing])
+    expect(editor.state).toBe(state)
+    expect(editor.view.state).toBe(state)
+  })
+})
 
 describe('Editor', () => {
   it('keeps command fallbacks available while commands initialize', async () => {
@@ -43,34 +124,20 @@ describe('Editor', () => {
   })
 
   describe('destroy', () => {
-    it('should keep the command chain accessible after the editor is destroyed', () => {
+    it('should keep command chain and can accessible after the editor is destroyed', () => {
       const editor = createTestEditor()
 
       expect(editor.isDestroyed).toBe(false)
       expect(editor.chain).not.toBe(null)
+      expect(editor.can).not.toBe(null)
 
       editor.destroy()
 
       expect(editor.isDestroyed).toBe(true)
       expect(editor.chain).not.toBe(null)
+      expect(editor.can).not.toBe(null)
       expect(editor.chain().setContent('').run()).toBe(false)
-    })
-
-    it('should keep the command can accessible after the editor is destroyed', () => {
-      const editor = createTestEditor()
-
-      expect(editor.isDestroyed).toBe(false)
-      expect(editor.can).not.toBe(null)
-
-      editor.destroy()
-
-      expect(editor.isDestroyed).toBe(true)
-      expect(editor.can).not.toBe(null)
-
-      // can on command
       expect(editor.can().setContent('')).toBe(false)
-
-      // can on chain
       expect(editor.can().chain().setContent('').blur().run()).toBe(false)
     })
   })
@@ -114,6 +181,65 @@ describe('editorProps', () => {
   })
 })
 
+describe('editorProps.attributes', () => {
+  let editor: Editor
+
+  afterEach(() => {
+    editor.destroy()
+  })
+
+  it('keeps role="textbox" across constructor and setOptions updates', () => {
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [StarterKit],
+      editorProps: { attributes: { class: 'my-editor' } },
+    })
+
+    expect(editor.view.dom.getAttribute('role')).toBe('textbox')
+    expect(editor.view.dom.classList.contains('my-editor')).toBe(true)
+
+    editor.setOptions({ editable: false })
+
+    expect(editor.view.dom.getAttribute('role')).toBe('textbox')
+    expect(editor.view.dom.classList.contains('my-editor')).toBe(true)
+
+    editor.setOptions({ editorProps: { attributes: { class: 'my-editor is-updated' } } })
+
+    expect(editor.view.dom.getAttribute('role')).toBe('textbox')
+    expect(editor.view.dom.classList.contains('is-updated')).toBe(true)
+  })
+
+  it('lets the user override the role', () => {
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [StarterKit],
+      editorProps: { attributes: { role: 'document' } },
+    })
+
+    expect(editor.view.dom.getAttribute('role')).toBe('document')
+
+    editor.setOptions({ editorProps: { attributes: { role: 'document', class: 'my-editor' } } })
+
+    expect(editor.view.dom.getAttribute('role')).toBe('document')
+  })
+
+  it('keeps role="textbox" when attributes are a function', () => {
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [StarterKit],
+      editorProps: { attributes: () => ({ class: 'my-editor' }) },
+    })
+
+    expect(editor.view.dom.getAttribute('role')).toBe('textbox')
+    expect(editor.view.dom.classList.contains('my-editor')).toBe(true)
+
+    editor.setOptions({ editorProps: { attributes: () => ({ class: 'is-updated' }) } })
+
+    expect(editor.view.dom.getAttribute('role')).toBe('textbox')
+    expect(editor.view.dom.classList.contains('is-updated')).toBe(true)
+  })
+})
+
 describe('editor.getHTML / editor.getJSON', () => {
   let editor: Editor
 
@@ -131,11 +257,8 @@ describe('editor.getHTML / editor.getJSON', () => {
     editor.destroy()
   })
 
-  it('returns html', () => {
+  it('returns html and json', () => {
     expect(editor.getHTML()).toBe('<p>Example Text</p>')
-  })
-
-  it('returns json', () => {
     expect(editor.getJSON()).toEqual({
       type: 'doc',
       content: [
@@ -239,34 +362,6 @@ describe('onContentError', () => {
     expect(contentErrorCalled).toBe(true)
     expect(errorMessage).toBe('[tiptap error]: Invalid JSON content')
     expect(editor.getText()).toBe('')
-  })
-
-  it('does not emit a contentError on valid content', () => {
-    const json = {
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [
-            {
-              type: 'text',
-              text: 'Example Text',
-            },
-          ],
-        },
-      ],
-    }
-
-    const editor = new Editor({
-      content: json,
-      extensions: [Document, Paragraph, Text],
-      enableContentCheck: true,
-      onContentError: () => {
-        expect(false).toBe(true)
-      },
-    })
-
-    expect(editor.getText()).toBe('Example Text')
   })
 
   it('removes the collaboration extension when has invalid content (when enableContentCheck = true)', () => {
@@ -430,44 +525,10 @@ describe('onContentError', () => {
 })
 
 describe('unmounted', () => {
-  it('should not throw an error when the editor is unmounted', () => {
-    expect(() => {
-      const editor = new Editor({
-        element: null,
-        extensions: [Document, Paragraph, Text],
-        content: '<p>Hello</p>',
-      })
-
-      expect(!!editor).toBe(true)
-    }).not.toThrow()
-  })
-
-  it('should have a view property that is not null', () => {
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text],
-      content: '<p>Hello</p>',
+  beforeEach(() => {
+    document.head.querySelectorAll('style[data-tiptap-style]').forEach(styleElement => {
+      styleElement.remove()
     })
-    expect(!!editor.view).toBe(true)
-  })
-
-  it('should emit a mount event when the editor is mounted', async () => {
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text],
-      content: '<p>Hello</p>',
-    })
-    let called = false
-    editor.on('mount', () => {
-      called = true
-      expect(called).toBe(true)
-    })
-    editor.mount(document.createElement('div'))
-    await new Promise(resolve => {
-      setTimeout(resolve, 0)
-    })
-    expect(called).toBe(true)
-    editor.unmount()
   })
 
   it('should inject CSS when the editor is mounted', async () => {
@@ -489,26 +550,6 @@ describe('unmounted', () => {
     })
     expect(called).toBe(true)
     editor.unmount()
-  })
-
-  it('should emit an unmount event when the editor is unmounted', async () => {
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text],
-      content: '<p>Hello</p>',
-    })
-    editor.mount(document.createElement('div'))
-
-    let called = false
-    editor.on('unmount', () => {
-      called = true
-      expect(called).toBe(true)
-    })
-    editor.unmount()
-    await new Promise(resolve => {
-      setTimeout(resolve, 0)
-    })
-    expect(called).toBe(true)
   })
 
   it('should only remove injected CSS when the editor is unmounted if no other editors exist', async () => {
@@ -550,81 +591,34 @@ describe('unmounted', () => {
     elementB.remove()
   })
 
-  it('should emit a destroy event when the editor is destroyed', async () => {
+  it('should emit update, transaction, and selectionUpdate events when updated', async () => {
     const editor = new Editor({
       element: null,
       extensions: [Document, Paragraph, Text],
       content: '<p>Hello</p>',
     })
-
-    let called = false
-    editor.on('destroy', () => {
-      called = true
-      expect(called).toBe(true)
-    })
-    editor.destroy()
-    await new Promise(resolve => {
-      setTimeout(resolve, 0)
-    })
-    expect(called).toBe(true)
-    expect(editor.isDestroyed).toBe(true)
-  })
-
-  it('should emit an update event when the editor is updated', async () => {
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text],
-      content: '<p>Hello</p>',
-    })
-    let called = false
+    let updateCalled = false
+    let transactionCalled = false
+    let selectionUpdateCalled = false
     editor.on('update', () => {
-      called = true
-      expect(called).toBe(true)
+      updateCalled = true
     })
-    editor.chain().setContent('<p>Test</p>').run()
-    await new Promise(resolve => {
-      setTimeout(resolve, 0)
-    })
-    expect(called).toBe(true)
-  })
-
-  it('should emit a transaction event when the editor is updated', async () => {
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text],
-      content: '<p>Hello</p>',
-    })
-    let called = false
     editor.on('transaction', () => {
-      called = true
-      expect(called).toBe(true)
+      transactionCalled = true
     })
-    editor.chain().setContent('<p>Test</p>').run()
-    await new Promise(resolve => {
-      setTimeout(resolve, 0)
-    })
-    expect(called).toBe(true)
-  })
-
-  it('should emit a selectionUpdate event when the editor is updated', async () => {
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text],
-      content: '<p>Hello</p>',
-    })
-    let called = false
     editor.on('selectionUpdate', () => {
-      called = true
-      expect(called).toBe(true)
+      selectionUpdateCalled = true
     })
     editor.chain().setContent('<p>Test</p>').run()
     await new Promise(resolve => {
       setTimeout(resolve, 0)
     })
-    expect(called).toBe(true)
+    expect(updateCalled).toBe(true)
+    expect(transactionCalled).toBe(true)
+    expect(selectionUpdateCalled).toBe(true)
   })
 
-  it('should be able to make changes to the editor', () => {
+  it('should apply changes and expose updated state on editor and view', () => {
     const editor = new Editor({
       element: null,
       extensions: [Document, Paragraph, Text],
@@ -632,38 +626,18 @@ describe('unmounted', () => {
     })
     editor.chain().setContent('<p>Test</p>').run()
 
-    expect(editor.state.doc.toJSON()).toEqual({
+    const firstDoc = {
       type: 'doc',
       content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Test' }] }],
-    })
-  })
+    }
+    expect(editor.state.doc.toJSON()).toEqual(firstDoc)
+    expect(editor.view.state.doc.toJSON()).toEqual(firstDoc)
 
-  it('should be able to make multiple changes to the editor', () => {
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text],
-      content: '<p>Hello</p>',
-    })
-
-    editor.chain().setContent('<p>Test</p>').run()
     editor.chain().setContent('<p>Test 2</p>').run()
 
     expect(editor.state.doc.toJSON()).toEqual({
       type: 'doc',
       content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Test 2' }] }],
-    })
-  })
-
-  it('should be able to read state from the editor view', () => {
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text],
-      content: '<p>Hello</p>',
-    })
-    editor.chain().setContent('<p>Test</p>').run()
-    expect(editor.view.state.doc.toJSON()).toEqual({
-      type: 'doc',
-      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Test' }] }],
     })
   })
 

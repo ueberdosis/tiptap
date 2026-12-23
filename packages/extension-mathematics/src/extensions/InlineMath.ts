@@ -142,10 +142,10 @@ export const InlineMath = Node.create<InlineMathOptions>({
     return {
       insertInlineMath:
         options =>
-        ({ editor, tr }) => {
+        ({ tr }) => {
           const latex = options.latex
 
-          const from = options?.pos ?? editor.state.selection.from
+          const from = options?.pos ?? tr.selection.from
 
           if (!latex) {
             return false
@@ -157,9 +157,9 @@ export const InlineMath = Node.create<InlineMathOptions>({
 
       deleteInlineMath:
         options =>
-        ({ editor, tr }) => {
-          const pos = options?.pos ?? editor.state.selection.$from.pos
-          const node = editor.state.doc.nodeAt(pos)
+        ({ tr }) => {
+          const pos = options?.pos ?? tr.selection.from
+          const node = tr.doc.nodeAt(pos)
 
           if (!node || node.type.name !== this.name) {
             return false
@@ -171,15 +171,10 @@ export const InlineMath = Node.create<InlineMathOptions>({
 
       updateInlineMath:
         options =>
-        ({ editor, tr }) => {
+        ({ tr }) => {
           const latex = options?.latex
-          let pos = options?.pos
-
-          if (pos === undefined) {
-            pos = editor.state.selection.$from.pos
-          }
-
-          const node = editor.state.doc.nodeAt(pos)
+          const pos = options?.pos ?? tr.selection.from
+          const node = tr.doc.nodeAt(pos)
 
           if (!node || node.type.name !== this.name) {
             return false

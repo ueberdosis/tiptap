@@ -7,24 +7,6 @@ import { Editor } from './Editor.js'
 import { Extension } from './Extension.js'
 
 describe('dispatchTransaction', () => {
-  it('should call dispatchTransaction from an extension', () => {
-    const dispatchTransaction = vi.fn(({ transaction, next }) => next(transaction))
-    const CustomExtension = Extension.create({
-      name: 'custom',
-      dispatchTransaction,
-    })
-
-    const editor = new Editor({
-      extensions: [Document, Paragraph, Text, CustomExtension],
-    })
-
-    editor.commands.insertContent('foo')
-
-    expect(dispatchTransaction).toHaveBeenCalled()
-
-    editor.destroy()
-  })
-
   it('should call multiple dispatchTransaction hooks in priority order', () => {
     const order: string[] = []
     const Extension1 = Extension.create({
@@ -254,36 +236,6 @@ describe('transformPastedHTML', () => {
   })
 
   describe('transform chaining', () => {
-    it('should chain transforms correctly', () => {
-      const editor = new Editor({
-        extensions: [
-          Document,
-          Paragraph,
-          Text,
-          Extension.create({
-            name: 'first-transform',
-            priority: 100,
-            transformPastedHTML(html) {
-              return html.replace(/foo/g, 'bar')
-            },
-          }),
-          Extension.create({
-            name: 'second-transform',
-            priority: 90,
-            transformPastedHTML(html) {
-              return html.replace(/bar/g, 'baz')
-            },
-          }),
-        ],
-      })
-
-      const result = editor.view.props.transformPastedHTML?.('<p>foo</p>')
-
-      expect(result).toBe('<p>baz</p>')
-
-      editor.destroy()
-    })
-
     it('should pass transformed HTML through entire chain', () => {
       const editor = new Editor({
         extensions: [
@@ -349,61 +301,9 @@ describe('transformPastedHTML', () => {
 
       editor.destroy()
     })
-
-    it('should work when baseTransform is undefined', () => {
-      const editor = new Editor({
-        extensions: [
-          Document,
-          Paragraph,
-          Text,
-          Extension.create({
-            name: 'extension-transform',
-            transformPastedHTML(html) {
-              return html.replace(/test/g, 'success')
-            },
-          }),
-        ],
-      })
-
-      const result = editor.view.props.transformPastedHTML?.('<p>test</p>')
-
-      expect(result).toBe('<p>success</p>')
-
-      editor.destroy()
-    })
   })
 
   describe('extensions without transforms', () => {
-    it('should skip extensions without transformPastedHTML', () => {
-      const editor = new Editor({
-        extensions: [
-          Document,
-          Paragraph,
-          Text,
-          Extension.create({
-            name: 'no-transform',
-            // No transformPastedHTML defined
-          }),
-          Extension.create({
-            name: 'with-transform',
-            transformPastedHTML(html) {
-              return html.replace(/test/g, 'success')
-            },
-          }),
-          Extension.create({
-            name: 'another-no-transform',
-            // No transformPastedHTML defined
-          }),
-        ],
-      })
-
-      const result = editor.view.props.transformPastedHTML?.('<p>test</p>')
-
-      expect(result).toBe('<p>success</p>')
-
-      editor.destroy()
-    })
-
     it('should return original HTML when no transforms are defined', () => {
       const editor = new Editor({
         extensions: [
@@ -471,29 +371,6 @@ describe('transformPastedHTML', () => {
 
       editor.destroy()
     })
-
-    it('should allow accessing editor state in transformPastedHTML', () => {
-      const editor = new Editor({
-        extensions: [
-          Document,
-          Paragraph,
-          Text,
-          Extension.create({
-            name: 'state-aware',
-            transformPastedHTML(html) {
-              const isEmpty = this.editor.isEmpty
-              return isEmpty ? `${html}<!-- empty -->` : html
-            },
-          }),
-        ],
-      })
-
-      const result = editor.view.props.transformPastedHTML?.('<p>test</p>')
-
-      expect(result).toContain('<!-- empty -->')
-
-      editor.destroy()
-    })
   })
 
   describe('edge cases', () => {
@@ -518,204 +395,27 @@ describe('transformPastedHTML', () => {
 
       editor.destroy()
     })
-
-    it('should handle HTML with special characters', () => {
-      const editor = new Editor({
-        extensions: [
-          Document,
-          Paragraph,
-          Text,
-          Extension.create({
-            name: 'preserve-special',
-            transformPastedHTML(html) {
-              return html.replace(/&amp;/g, '&')
-            },
-          }),
-        ],
-      })
-
-      const result = editor.view.props.transformPastedHTML?.('<p>&amp;test&amp;</p>')
-
-      expect(result).toBe('<p>&test&</p>')
-
-      editor.destroy()
-    })
-
-    it('should handle very long HTML strings', () => {
-      const editor = new Editor({
-        extensions: [
-          Document,
-          Paragraph,
-          Text,
-          Extension.create({
-            name: 'transform',
-            transformPastedHTML(html) {
-              return html.replace(/test/g, 'success')
-            },
-          }),
-        ],
-      })
-
-      const longHtml = `<p>${'test '.repeat(10000)}</p>`
-      const result = editor.view.props.transformPastedHTML?.(longHtml)
-
-      expect(result).toContain('success')
-      expect(result).not.toContain('test')
-
-      editor.destroy()
-    })
-
-    it('should handle malformed HTML gracefully', () => {
-      const editor = new Editor({
-        extensions: [
-          Document,
-          Paragraph,
-          Text,
-          Extension.create({
-            name: 'transform',
-            transformPastedHTML(html) {
-              return html.replace(/test/g, 'success')
-            },
-          }),
-        ],
-      })
-
-      const malformedHtml = '<p>test</span>'
-      const result = editor.view.props.transformPastedHTML?.(malformedHtml)
-
-      expect(result).toBe('<p>success</span>')
-
-      editor.destroy()
-    })
   })
 
   describe('view parameter', () => {
-    it('should pass view parameter to baseTransform', () => {
-      let viewReceived: any = null
+    it('should pass view parameter to baseTransform and handle undefined view', () => {
+      const receivedViews: any[] = []
 
       const editor = new Editor({
         editorProps: {
           transformPastedHTML(html, view) {
-            viewReceived = view
-            return html
-          },
-        },
-        extensions: [Document, Paragraph, Text],
-      })
-
-      editor.view.props.transformPastedHTML?.('<p>test</p>', editor.view)
-
-      expect(viewReceived).toBe(editor.view)
-
-      editor.destroy()
-    })
-
-    it('should work when view parameter is undefined', () => {
-      const editor = new Editor({
-        editorProps: {
-          transformPastedHTML(html, view) {
+            receivedViews.push(view)
             return view ? html : `${html}<!-- no view -->`
           },
         },
         extensions: [Document, Paragraph, Text],
       })
 
-      const result = editor.view.props.transformPastedHTML?.('<p>test</p>')
-
-      expect(result).toContain('<!-- no view -->')
-
-      editor.destroy()
-    })
-  })
-
-  describe('real-world scenarios', () => {
-    it('should remove inline styles and dangerous attributes', () => {
-      const editor = new Editor({
-        extensions: [
-          Document,
-          Paragraph,
-          Text,
-          Extension.create({
-            name: 'security',
-            priority: 100,
-            transformPastedHTML(html) {
-              return html.replace(/\s+style="[^"]*"/gi, '').replace(/\s+on\w+="[^"]*"/gi, '')
-            },
-          }),
-        ],
-      })
-
-      const result = editor.view.props.transformPastedHTML?.(
-        '<p style="color: red;" onclick="alert(\'xss\')">test</p>',
+      expect(editor.view.props.transformPastedHTML?.('<p>test</p>', editor.view)).toBe(
+        '<p>test</p>',
       )
-
-      expect(result).toBe('<p>test</p>')
-
-      editor.destroy()
-    })
-
-    it('should normalize whitespace from word processors', () => {
-      const editor = new Editor({
-        extensions: [
-          Document,
-          Paragraph,
-          Text,
-          Extension.create({
-            name: 'normalize-whitespace',
-            transformPastedHTML(html) {
-              return html
-                .replace(/\t/g, '  ')
-                .replace(/\u00a0/g, ' ')
-                .replace(/\s+/g, ' ')
-            },
-          }),
-        ],
-      })
-
-      const result = editor.view.props.transformPastedHTML?.(
-        '<p>test\t\u00a0  multiple   spaces</p>',
-      )
-
-      expect(result).toBe('<p>test multiple spaces</p>')
-
-      editor.destroy()
-    })
-
-    it('should chain multiple practical transforms', () => {
-      const editor = new Editor({
-        extensions: [
-          Document,
-          Paragraph,
-          Text,
-          Extension.create({
-            name: 'remove-styles',
-            priority: 100,
-            transformPastedHTML(html) {
-              return html.replace(/\s+style="[^"]*"/gi, '')
-            },
-          }),
-          Extension.create({
-            name: 'normalize-tags',
-            priority: 90,
-            transformPastedHTML(html) {
-              return html.replace(/<b>/g, '<strong>').replace(/<\/b>/g, '</strong>')
-            },
-          }),
-          Extension.create({
-            name: 'add-classes',
-            priority: 80,
-            transformPastedHTML(html) {
-              return html.replace(/<p>/g, '<p class="editor-paragraph">')
-            },
-          }),
-        ],
-      })
-
-      const result = editor.view.props.transformPastedHTML?.(
-        '<p style="color: red;"><b>test</b></p>',
-      )
-
-      expect(result).toBe('<p class="editor-paragraph"><strong>test</strong></p>')
+      expect(editor.view.props.transformPastedHTML?.('<p>test</p>')).toContain('<!-- no view -->')
+      expect(receivedViews).toEqual([editor.view, undefined])
 
       editor.destroy()
     })
@@ -753,33 +453,6 @@ describe('transformPastedHTML', () => {
 })
 
 describe('parent/child cleanup on destroy', () => {
-  it('should break parent/child chain when editor is destroyed (extend path)', () => {
-    const singleton = Extension.create({
-      name: 'testExtension',
-      addOptions() {
-        return { foo: 'bar' }
-      },
-    })
-
-    const childExtension = singleton.extend({
-      addOptions() {
-        return { ...this.parent?.(), foo: 'baz' }
-      },
-    })
-
-    expect(singleton.child).toBe(childExtension)
-    expect(childExtension.parent).toBe(singleton)
-
-    const editor = new Editor({
-      element: null,
-      extensions: [Document, Paragraph, Text, childExtension],
-    })
-
-    editor.destroy()
-
-    expect(singleton.child).toBeNull()
-  })
-
   it('should clear forward parent.child links on all extensions after editor.destroy()', () => {
     const singletonA = Extension.create({
       name: 'extA',

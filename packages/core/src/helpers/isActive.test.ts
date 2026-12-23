@@ -15,74 +15,27 @@ describe('isActive', () => {
     editor = null
   })
 
-  it('should check the current node', () => {
+  it('should check active and non-existent nodes', () => {
     editor = new Editor({
       extensions: [Document, Paragraph, Text],
     })
 
     expect(editor.isActive('paragraph')).toBe(true)
-  })
-
-  it('should check non-existent nodes', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text],
-    })
-
     expect(editor.isActive('doesNotExist')).toBe(false)
   })
 
-  it('should check the current mark for correct values', () => {
+  it('should check the current mark for exact, regex, multiple, and non-matching attributes', () => {
     editor = new Editor({
       extensions: [Document, Paragraph, Text, TextStyle, FontFamily, Color],
       content: `
-        <p><span style="font-family: Inter">text</span></p>
+        <p><span style="font-family: Inter; color: red">text</span></p>
       `,
     })
 
     expect(editor.isActive('textStyle', { fontFamily: 'Inter' })).toBe(true)
-  })
-
-  it('should check the current mark for false values', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, TextStyle, FontFamily, Color],
-      content: `
-        <p><span style="font-family: Inter; color: red">text</span></p>
-      `,
-    })
-
     expect(editor.isActive('textStyle', { fontFamily: 'Comic Sans' })).toBe(false)
-  })
-
-  it('should check the current mark for any values', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, TextStyle, FontFamily],
-      content: `
-        <p><span style="font-family: Inter; color: red">text</span></p>
-      `,
-    })
-
     expect(editor.isActive('textStyle', { fontFamily: /.*/ })).toBe(true)
-  })
-
-  it('should check the current mark for correct values (multiple)', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, TextStyle, FontFamily, Color],
-      content: `
-        <p><span style="font-family: Inter; color: red">text</span></p>
-      `,
-    })
-
     expect(editor.isActive('textStyle', { fontFamily: 'Inter', color: 'red' })).toBe(true)
-  })
-
-  it('should check the current mark for false values (multiple)', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, TextStyle, FontFamily, Color],
-      content: `
-        <p><span style="font-family: Inter; color: red">text</span></p>
-      `,
-    })
-
     expect(editor.isActive('textStyle', { fontFamily: 'Inter', color: 'green' })).toBe(false)
   })
 

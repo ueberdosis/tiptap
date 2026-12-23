@@ -6,6 +6,7 @@ import {
   callOrReturn,
   findParentNodeClosestToPos,
   getExtensionField,
+  isValidCSSStyleValue,
   mergeAttributes,
   Node,
 } from '@tiptap/core'
@@ -303,7 +304,11 @@ export const Table = Node.create<TableOptions>({
         return userStyles
       }
 
-      return tableWidth ? `width: ${tableWidth}` : `min-width: ${tableMinWidth}`
+      if (isValidCSSStyleValue(tableWidth)) {
+        return `width: ${tableWidth}`
+      }
+
+      return isValidCSSStyleValue(tableMinWidth) ? `min-width: ${tableMinWidth}` : ''
     }
 
     const table: DOMOutputSpec = [
@@ -604,7 +609,8 @@ export const Table = Node.create<TableOptions>({
               handleWidth: this.options.handleWidth,
               cellMinWidth: this.options.cellMinWidth,
               defaultCellMinWidth: this.options.cellMinWidth,
-              View: this.options.View,
+              // Let Tiptap render the table attributes.
+              View: null,
               lastColumnResizable: this.options.lastColumnResizable,
             }),
           ]
@@ -617,13 +623,9 @@ export const Table = Node.create<TableOptions>({
   },
 
   addNodeView() {
-    // When resizable, the columnResizing plugin registers its own NodeView.
-    // We only register one here for the non-resizable case so that
-    // <colgroup> stays in sync with column changes (issue #7015).
-    const isResizable = this.options.resizable && this.editor.isEditable
     const View = this.options.View
 
-    if (isResizable || !View) {
+    if (!View) {
       return null
     }
 
