@@ -148,6 +148,8 @@ export const ySyncPlugin = (
 
       return {
         update: (_, previousState) => {
+          binding.schedulePendingFlush()
+
           const pluginState = getSyncPluginState(view.state)
 
           if (pluginState.snapshot == null && pluginState.prevSnapshot == null) {
