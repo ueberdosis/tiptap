@@ -81,7 +81,13 @@ export class ProsemirrorBinding {
         this.beforeTransactionSelection === null &&
         this.prosemirrorView != null
       ) {
-        this.beforeTransactionSelection = getRelativeSelection(this, this.view.state)
+        // Yjs emits this event before its transaction try/finally. A throw here would leave the
+        // document inside the transaction, so it would stop emitting updates and observer events.
+        try {
+          this.beforeTransactionSelection = getRelativeSelection(this, this.view.state)
+        } catch (error) {
+          console.warn('Could not capture the selection before a Yjs transaction', error)
+        }
       }
     }
     this.afterAllTransactions = () => {
