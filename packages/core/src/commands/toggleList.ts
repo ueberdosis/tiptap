@@ -201,7 +201,25 @@ export const toggleList: RawCommands['toggleList'] =
       ) {
         return chain()
           .command(() => {
-            tr.setNodeMarkup(currentList.pos, listType)
+            tr.setNodeMarkup(currentList.pos, listType, currentList.node.attrs)
+
+            currentList.node.descendants((node, offset) => {
+              if (
+                node.type === listType ||
+                !isList(node.type.name, extensions) ||
+                !listType.validContent(node.content)
+              ) {
+                return
+              }
+
+              const pos = currentList.pos + 1 + offset
+              const $pos = tr.doc.resolve(pos)
+              const index = $pos.index()
+
+              if ($pos.parent.canReplaceWith(index, index + 1, listType)) {
+                tr.setNodeMarkup(pos, listType, node.attrs)
+              }
+            })
 
             return true
           })
