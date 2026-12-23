@@ -41,6 +41,9 @@ jobs:
       - name: Check package exports
         run: vp run check:package-exports
 
+      - name: Check Vue menu declarations
+        run: vp run check:vue-types
+
   check-linting-formatting:
     name: Check linting & formatting
     runs-on: ubuntu-latest

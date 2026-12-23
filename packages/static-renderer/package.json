@@ -79,9 +79,6 @@
       "require": "./dist/pm/markdown/index.cjs"
     }
   },
-  "scripts": {
-    "build": "vp pack"
-  },
   "devDependencies": {
     "@tiptap/core": "workspace:^",
     "@tiptap/pm": "workspace:^",

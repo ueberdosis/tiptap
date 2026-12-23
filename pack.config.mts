@@ -1,4 +1,21 @@
+import type { UserConfig } from 'vite-plus'
 import type { OutExtensionFactory, PackUserConfig } from 'vite-plus/pack'
+
+export const buildTask = {
+  command: 'vp pack',
+  // Build workspace declarations before resolving dependency types.
+  dependsOn: [{ task: 'build', from: ['dependencies', 'devDependencies', 'peerDependencies'] }],
+} satisfies NonNullable<NonNullable<UserConfig['run']>['tasks']>[string]
+
+export const menuBuildTask = {
+  ...buildTask,
+  // Vite+ leaves optional menu dependencies out of the build order.
+  dependsOn: [
+    ...buildTask.dependsOn,
+    '@tiptap/extension-bubble-menu#build',
+    '@tiptap/extension-floating-menu#build',
+  ],
+}
 
 /**
  * Shared output extension mapping that matches tsup's naming so the
@@ -18,7 +35,8 @@ export const tsupCompatibleExtensions: OutExtensionFactory = ({ format }) => {
  * Base pack config for a single-entry package, matching the old tsup config.
  */
 export const basePackConfig = (): PackUserConfig => ({
-  tsconfig: '../../tsconfig.build.json',
+  // Each package has its own build tsconfig so tsgo emits declarations only for its sources.
+  tsconfig: './tsconfig.build.json',
   outDir: 'dist',
   dts: { sourcemap: true },
   clean: true,

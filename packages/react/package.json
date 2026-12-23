@@ -47,9 +47,6 @@
       "require": "./dist/menus/index.cjs"
     }
   },
-  "scripts": {
-    "build": "vp pack"
-  },
   "dependencies": {
     "@types/use-sync-external-store": "^0.0.6",
     "fast-equals": "^5.3.3",

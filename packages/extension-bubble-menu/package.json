@@ -39,9 +39,6 @@
       "require": "./dist/index.cjs"
     }
   },
-  "scripts": {
-    "build": "vp pack"
-  },
   "dependencies": {
     "@floating-ui/dom": "^1.0.0"
   },
