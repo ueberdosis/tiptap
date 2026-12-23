@@ -98,6 +98,18 @@ function escapePipesInCellText(text: string) {
   return text.replace(/\\.|\|/g, match => (match === '|' ? '\\|' : match))
 }
 
+
+function cellDisplayWidth(value: string): number {
+  let width = 0
+  for (const char of value) {
+    if (/\p{Mark}/u.test(char)) continue
+    width += /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/u.test(char)
+      ? 2
+      : 1
+  }
+  return width
+}
+
 export function renderTableToMarkdown(
   node: JSONContent,
   h: MarkdownRendererHelpers,
@@ -158,7 +170,7 @@ export function renderTableToMarkdown(
   rows.forEach(r => {
     for (let i = 0; i < columnCount; i += 1) {
       const cell = r[i]?.text || ''
-      const len = cell.length
+      const len = cellDisplayWidth(cell)
       if (len > colWidths[i]) {
         colWidths[i] = len
       }
@@ -169,7 +181,7 @@ export function renderTableToMarkdown(
     }
   })
 
-  const pad = (s: string, width: number) => s + ' '.repeat(Math.max(0, width - s.length))
+  const pad = (s: string, width: number) => s + ' '.repeat(Math.max(0, width - cellDisplayWidth(s)))
 
   const headerRow = rows[0]
   const hasHeader = headerRow.some(c => c.isHeader)
