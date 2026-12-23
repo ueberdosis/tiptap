@@ -70,6 +70,9 @@ declare module '@tiptap/core' {
   }
 }
 
+const normalizeAlt = (alt: unknown): string | null =>
+  alt == null ? null : String(alt).replace(/[\r\n]+/g, ' ')
+
 /**
  * Matches an image to a ![image](src "title") on input.
  */
@@ -108,6 +111,10 @@ export const Image = Node.create<ImageOptions>({
       },
       alt: {
         default: null,
+        parseHTML: element => normalizeAlt(element.getAttribute('alt')),
+        renderHTML: attributes => ({
+          alt: normalizeAlt(attributes.alt),
+        }),
       },
       title: {
         default: null,
@@ -137,13 +144,13 @@ export const Image = Node.create<ImageOptions>({
     return helpers.createNode('image', {
       src: token.href,
       title: token.title,
-      alt: token.text,
+      alt: normalizeAlt(token.text),
     })
   },
 
   renderMarkdown: node => {
     const src = node.attrs?.src ?? ''
-    const alt = node.attrs?.alt ?? ''
+    const alt = normalizeAlt(node.attrs?.alt) ?? ''
     const title = String(node.attrs?.title ?? '').replace(/["\\]/g, '\\$&')
 
     return title ? `![${alt}](${src} "${title}")` : `![${alt}](${src})`
@@ -306,9 +313,11 @@ export const Image = Node.create<ImageOptions>({
       setImage:
         options =>
         ({ commands }) => {
+          const { alt, ...attributes } = options
+
           return commands.insertContent({
             type: this.name,
-            attrs: options,
+            attrs: alt === undefined ? attributes : { ...attributes, alt: normalizeAlt(alt) },
           })
         },
     }
