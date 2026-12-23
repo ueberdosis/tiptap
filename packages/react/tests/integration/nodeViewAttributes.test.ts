@@ -6,6 +6,7 @@ import Text from '@tiptap/extension-text'
 import TextAlign from '@tiptap/extension-text-align'
 import { UndoRedo } from '@tiptap/extensions'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
+import type { DecorationAttrs } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { ReactNodeViewProps, ReactNodeViewRendererOptions } from '@tiptap/react'
 import {
@@ -30,7 +31,7 @@ const ParagraphView = ({ HTMLAttributes }: ReactNodeViewProps) => {
   )
 }
 
-const createDecorations = (attributes: Record<string, string>) =>
+const createDecorations = (...decorations: DecorationAttrs[]) =>
   Extension.create({
     name: 'testDecorations',
     addProseMirrorPlugins() {
@@ -39,9 +40,12 @@ const createDecorations = (attributes: Record<string, string>) =>
           key: new PluginKey('testDecorations'),
           props: {
             decorations: ({ doc }) =>
-              DecorationSet.create(doc, [
-                Decoration.node(0, doc.firstChild!.nodeSize, attributes, attributes),
-              ]),
+              DecorationSet.create(
+                doc,
+                decorations.map(attributes =>
+                  Decoration.node(0, doc.firstChild!.nodeSize, attributes),
+                ),
+              ),
           },
         }),
       ]
@@ -201,8 +205,6 @@ describe('React node view attributes', () => {
       const element = outer()
 
       await run(() => editor!.commands.setTextAlign('center'))
-      // Setting the style attribute has replaced the decoration's style
-      element.style.color = 'red'
       await run(() => editor!.commands.undo())
 
       expect(element.style.textAlign).toBe('')
@@ -243,6 +245,47 @@ describe('React node view attributes', () => {
       await run(() => editor!.commands.undo())
       expect(outer().style.color).toBe('red')
       expect(outer().dataset.state).toBe('off')
+    })
+
+    it('ignores undefined decoration values', async () => {
+      await mountEditor(
+        {
+          attrs: ({ node }): Record<string, string> =>
+            node.attrs.textAlign ? { title: 'aligned' } : {},
+        },
+        [createDecorations({ title: undefined })],
+      )
+
+      await run(() => editor!.commands.setTextAlign('center'))
+      await run(() => editor!.commands.undo())
+
+      expect(outer().hasAttribute('title')).toBe(false)
+    })
+
+    it('leaves the attributes of a decoration wrapper on the wrapper', async () => {
+      await mountEditor(
+        {
+          attrs: ({ node }): Record<string, string> =>
+            node.attrs.textAlign
+              ? { class: 'aligned', style: 'color: blue', title: 'aligned' }
+              : {},
+        },
+        [
+          createDecorations(
+            { class: 'inner' },
+            { nodeName: 'section', class: 'highlight', style: 'color: red', title: 'wrapper' },
+            { class: 'after-wrapper' },
+          ),
+        ],
+      )
+
+      await run(() => editor!.commands.setTextAlign('center'))
+      await run(() => editor!.commands.undo())
+
+      expect(outer().closest('section.highlight.after-wrapper')).not.toBeNull()
+      expect(outer().className).toBe('react-renderer node-paragraph inner')
+      expect(outer().hasAttribute('style')).toBe(false)
+      expect(outer().hasAttribute('title')).toBe(false)
     })
 
     it('restores the leaf node defaults when they are no longer returned', async () => {

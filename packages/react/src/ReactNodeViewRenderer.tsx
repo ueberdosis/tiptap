@@ -449,7 +449,11 @@ export class ReactNodeView<
     }
 
     // @ts-ignore - ProseMirror does not expose the attributes of a decoration
-    return [defaults, ...this.decorations.map(decoration => decoration.type.attrs ?? {})]
+    const decorations = this.decorations.map(decoration => decoration.type.attrs ?? {})
+    // From the first nodeName on, decorations apply to an outer wrapper
+    const wrapperIndex = decorations.findIndex(attrs => attrs.nodeName)
+
+    return [defaults, ...(wrapperIndex < 0 ? decorations : decorations.slice(0, wrapperIndex))]
   }
 
   /**

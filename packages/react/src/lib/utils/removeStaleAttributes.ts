@@ -7,8 +7,8 @@ interface StaleAttributesOptions {
   fallbacks: Attributes[]
 }
 
-function splitClasses(className = '') {
-  return className.split(/\s+/).filter(Boolean)
+function splitClasses(className?: string | null) {
+  return (className ?? '').split(/\s+/).filter(Boolean)
 }
 
 function parseStyle(style: string) {
@@ -20,24 +20,20 @@ function parseStyle(style: string) {
 
 function removeStyle(element: HTMLElement, style: string, fallbacks: Attributes[]) {
   const stale = parseStyle(style)
-  const fallback = parseStyle(fallbacks.map(attrs => attrs.style ?? '').join(';'))
 
   Array.from(stale).forEach(property => {
     // Keep values that something else has replaced
     if (
-      element.style.getPropertyValue(property) !== stale.getPropertyValue(property) ||
-      element.style.getPropertyPriority(property) !== stale.getPropertyPriority(property)
+      element.style.getPropertyValue(property) === stale.getPropertyValue(property) &&
+      element.style.getPropertyPriority(property) === stale.getPropertyPriority(property)
     ) {
-      return
+      element.style.removeProperty(property)
     }
-
-    element.style.removeProperty(property)
-    element.style.setProperty(
-      property,
-      fallback.getPropertyValue(property),
-      fallback.getPropertyPriority(property),
-    )
   })
+
+  // Remaining styles come last, so they win over the fallbacks
+  const fallback = fallbacks.map(attrs => attrs.style ?? '').join(';')
+  element.style.cssText = `${fallback};${element.style.cssText}`
 
   if (!element.style.length) {
     element.removeAttribute('style')
@@ -60,7 +56,7 @@ function removeAttribute(
     return
   }
 
-  const fallback = fallbacks.filter(attrs => name in attrs).at(-1)
+  const fallback = fallbacks.filter(attrs => attrs[name] != null).at(-1)
 
   if (fallback) {
     element.setAttribute(name, fallback[name])
