@@ -346,11 +346,15 @@ function syncEventListeners(
   return nextListeners
 }
 
-export function useMenuElementProps(element: HTMLDivElement, props: MenuElementProps) {
+export function useMenuElementProps(element: HTMLDivElement | null, props: MenuElementProps) {
   const previousPropsRef = useRef<MenuElementProps>({})
   const listenersRef = useRef<EventListenerEntry[]>([])
 
   useIsomorphicLayoutEffect(() => {
+    if (!element) {
+      return
+    }
+
     const previousProps = previousPropsRef.current
 
     syncClassName(element, previousProps.className, props.className)

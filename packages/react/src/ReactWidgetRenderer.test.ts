@@ -8,6 +8,7 @@ import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { EditorContent } from './EditorContent.js'
+import { EditorView } from './EditorView.js'
 import { ReactWidgetRenderer } from './ReactWidgetRenderer.js'
 
 import { UndoRedo } from '@tiptap/extensions'
@@ -230,7 +231,9 @@ function createMountedEditor(content: string, extension: Extension) {
     extensions: [Document, Paragraph, Text, extension],
     content,
   })
-  const mounted = render(React.createElement(EditorContent, { editor }))
+  const mounted = render(
+    React.createElement(EditorView, { editor }, React.createElement(EditorContent)),
+  )
 
   return { editor, ...mounted }
 }
@@ -363,7 +366,9 @@ describe('ReactWidgetRenderer', () => {
         ],
       },
     })
-    const mounted = render(React.createElement(EditorContent, { editor }))
+    const mounted = render(
+      React.createElement(EditorView, { editor }, React.createElement(EditorContent)),
+    )
 
     active = editor
     unmount = mounted.unmount

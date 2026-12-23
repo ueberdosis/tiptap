@@ -2,6 +2,7 @@ import { createWidgetDecoration } from '@tiptap/core'
 import type { Editor, WidgetDecoration, WidgetDecorationOptions } from '@tiptap/core'
 import type { ComponentType } from 'react'
 
+import type { EditorWithContentComponent } from './Editor.js'
 import { ReactRenderer } from './ReactRenderer.js'
 
 /**
@@ -87,9 +88,13 @@ export function ReactWidgetRenderer<P extends Record<string, any> = object>(
         props: renderProps,
       }),
     materialize: renderer => {
-      // Re-register the portal on every materialization so the editor's
-      // content component is available even on late first renders.
-      renderer.render()
+      const contentComponent = (editor as EditorWithContentComponent).contentComponent
+      const isRegistered = Boolean(contentComponent?.getSnapshot()[renderer.id])
+
+      // Only render when first materialized or after the content component remounts.
+      if (!renderer.reactElement || !isRegistered) {
+        renderer.render()
+      }
 
       return renderer.element
     },

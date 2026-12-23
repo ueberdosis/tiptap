@@ -1,5 +1,7 @@
-import { render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import React from 'react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { DragHandle } from './DragHandle.js'
@@ -101,5 +103,39 @@ describe('DragHandle', () => {
     expect(element.className).toBe('drag-handle-updated')
     expect(editor.registerPlugin.mock.calls.length).toBe(registerCount)
     expect(editor.unregisterPlugin.mock.calls.length).toBe(unregisterCount)
+  })
+
+  it('hydrates cleanly without recoverable errors when rendered before sibling content', async () => {
+    const editor = createEditor()
+    const recoverableErrors: unknown[] = []
+
+    const tree = React.createElement(
+      'div',
+      null,
+      React.createElement(DragHandle, {
+        editor: editor as never,
+        children: React.createElement('button', { type: 'button' }, 'Drag'),
+      } as never),
+      React.createElement('p', null, 'Editor content'),
+    )
+
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(tree)
+    document.body.appendChild(container)
+
+    let root: ReturnType<typeof hydrateRoot> | null = null
+    await act(async () => {
+      root = hydrateRoot(container, tree, {
+        onRecoverableError: error => recoverableErrors.push(error),
+      })
+    })
+
+    expect(recoverableErrors).toEqual([])
+    const element = dragHandlePluginMock.mock.calls.at(-1)?.[0].element as HTMLDivElement
+    expect(element.textContent).toContain('Drag')
+
+    await act(async () => {
+      root?.unmount()
+    })
   })
 })

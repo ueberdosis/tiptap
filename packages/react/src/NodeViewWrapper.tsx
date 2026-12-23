@@ -7,21 +7,25 @@ export interface NodeViewWrapperProps {
   as?: React.ElementType
 }
 
-export const NodeViewWrapper: React.FC<NodeViewWrapperProps> = React.forwardRef((props, ref) => {
-  const { onDragStart } = useReactNodeView()
-  const Tag = props.as || 'div'
+export const NodeViewWrapper: React.FC<NodeViewWrapperProps> = React.forwardRef(
+  ({ as: Tag = 'div', onDragStart: userOnDragStart, style, ...rest }, ref) => {
+    const { onDragStart } = useReactNodeView()
 
-  return (
-    // @ts-ignore
-    <Tag
-      {...props}
-      ref={ref}
-      data-node-view-wrapper=""
-      onDragStart={onDragStart}
-      style={{
-        whiteSpace: 'normal',
-        ...props.style,
-      }}
-    />
-  )
-})
+    return (
+      // @ts-ignore
+      <Tag
+        {...rest}
+        ref={ref}
+        data-node-view-wrapper=""
+        onDragStart={(event: any) => {
+          onDragStart?.(event)
+          userOnDragStart?.(event)
+        }}
+        style={{
+          whiteSpace: 'normal',
+          ...style,
+        }}
+      />
+    )
+  },
+)

@@ -1,7 +1,9 @@
 import type { Editor } from '@tiptap/core'
 import { circularDeepEqual } from 'fast-equals'
-import { useDebugValue, useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useDebugValue, useEffect, useLayoutEffect, useState } from 'react'
 import { useSyncExternalStoreWithSelector } from 'use-sync-external-store/shim/with-selector.js'
+
+import { useEditorContext } from './Context.js'
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
@@ -15,87 +17,95 @@ export type UseEditorStateOptions<
   TEditor extends Editor | null = Editor | null,
 > = {
   /**
-   * The editor instance.
+   * The editor instance. When omitted, reads from the nearest `<EditorView>`.
    */
-  editor: TEditor
+  editor?: TEditor
   /**
    * A selector function to determine the value to compare for re-rendering.
    */
   selector: (context: EditorStateSnapshot<TEditor>) => TSelectorResult
   /**
-   * A custom equality function to determine if the editor should re-render.
+   * A custom equality function to determine if the component should re-render.
    * @default `circularDeepEqual` from `fast-equals`
    */
   equalityFn?: (a: TSelectorResult, b: TSelectorResult | null) => boolean
 }
 
-/**
- * To synchronize the editor instance with the component state,
- * we need to create a separate instance that is not affected by the component re-renders.
- */
 class EditorStateManager<TEditor extends Editor | null = Editor | null> {
   private transactionNumber = 0
 
-  private lastTransactionNumber = 0
+  private committedEditor: Editor | null
 
-  private lastSnapshot: EditorStateSnapshot<TEditor>
+  private snapshots = new WeakMap<Editor, EditorStateSnapshot<TEditor>>()
 
-  private editor: TEditor
+  private nullSnapshot: EditorStateSnapshot<TEditor>
 
   private subscribers = new Set<() => void>()
 
   constructor(initialEditor: TEditor) {
-    this.editor = initialEditor
-    this.lastSnapshot = { editor: initialEditor, transactionNumber: 0 }
+    this.committedEditor = initialEditor
+    this.nullSnapshot = { editor: null as TEditor, transactionNumber: 0 }
+
+    if (initialEditor) {
+      this.snapshots.set(initialEditor, { editor: initialEditor, transactionNumber: 0 })
+    }
 
     this.getSnapshot = this.getSnapshot.bind(this)
-    this.getServerSnapshot = this.getServerSnapshot.bind(this)
     this.watch = this.watch.bind(this)
     this.subscribe = this.subscribe.bind(this)
   }
 
-  /**
-   * Get the current editor instance.
-   */
-  getSnapshot(): EditorStateSnapshot<TEditor> {
-    if (this.transactionNumber === this.lastTransactionNumber) {
-      return this.lastSnapshot
+  getSnapshot(editor: TEditor): EditorStateSnapshot<TEditor> {
+    if (!editor) {
+      return this.nullSnapshot
     }
-    this.lastTransactionNumber = this.transactionNumber
-    this.lastSnapshot = { editor: this.editor, transactionNumber: this.transactionNumber }
-    return this.lastSnapshot
+
+    let snapshot = this.snapshots.get(editor)
+
+    if (!snapshot) {
+      snapshot = { editor, transactionNumber: 0 }
+      this.snapshots.set(editor, snapshot)
+    }
+
+    return snapshot
   }
 
-  /**
-   * Always disable the editor on the server-side.
-   */
-  getServerSnapshot(): EditorStateSnapshot<null> {
-    return { editor: null, transactionNumber: 0 }
+  private bumpSnapshot(editor: Editor | null) {
+    this.transactionNumber += 1
+
+    if (editor) {
+      this.snapshots.set(editor, {
+        editor: editor as TEditor,
+        transactionNumber: this.transactionNumber,
+      })
+    } else {
+      this.nullSnapshot = {
+        editor: null as TEditor,
+        transactionNumber: this.transactionNumber,
+      }
+    }
   }
 
-  /**
-   * Subscribe to the editor instance's changes.
-   */
   subscribe(callback: () => void): () => void {
     this.subscribers.add(callback)
+
     return () => {
       this.subscribers.delete(callback)
     }
   }
 
-  /**
-   * Watch the editor instance for changes.
-   */
   watch(nextEditor: Editor | null): undefined | (() => void) {
-    this.editor = nextEditor as TEditor
+    const editorChanged = this.committedEditor !== nextEditor
 
-    if (this.editor) {
-      /**
-       * This will force a re-render when the editor state changes.
-       * This is to support things like `editor.can().toggleBold()` in components that `useEditor`.
-       * This could be more efficient, but it's a good trade-off for now.
-       */
-      // Changes can emit both events, so notify only once
+    this.committedEditor = nextEditor
+
+    if (editorChanged) {
+      this.bumpSnapshot(nextEditor)
+      this.subscribers.forEach(callback => callback())
+    }
+
+    if (nextEditor) {
+      // Changes can emit both `transaction` and `update`, so notify only once
       let lastTransaction: unknown
       const fn = (props?: { transaction?: unknown }) => {
         if (props?.transaction !== undefined && props.transaction === lastTransaction) {
@@ -103,17 +113,16 @@ class EditorStateManager<TEditor extends Editor | null = Editor | null> {
         }
         lastTransaction = props?.transaction
 
-        this.transactionNumber += 1
+        this.bumpSnapshot(nextEditor)
         this.subscribers.forEach(callback => callback())
       }
 
-      const currentEditor = this.editor
+      nextEditor.on('transaction', fn)
+      nextEditor.on('update', fn)
 
-      currentEditor.on('transaction', fn)
-      currentEditor.on('update', fn)
       return () => {
-        currentEditor.off('transaction', fn)
-        currentEditor.off('update', fn)
+        nextEditor.off('transaction', fn)
+        nextEditor.off('update', fn)
       }
     }
 
@@ -122,64 +131,60 @@ class EditorStateManager<TEditor extends Editor | null = Editor | null> {
 }
 
 /**
- * This hook allows you to watch for changes on the editor instance.
- * It will allow you to select a part of the editor state and re-render the component when it changes.
+ * Subscribe to a slice of editor state and re-render only when the selected value changes.
+ * @param options Selector configuration and optional explicit `editor` instance.
+ * @returns The memoized result returned by `options.selector`.
  * @example
  * ```tsx
- * const editor = useEditor({...options})
- * const { currentSelection } = useEditorState({
- *  editor,
- *  selector: snapshot => ({ currentSelection: snapshot.editor.state.selection }),
+ * const isBold = useEditorState({
+ *   selector: ({ editor }) => editor?.isActive('bold') ?? false,
  * })
+ * ```
  */
 export function useEditorState<TSelectorResult>(
-  options: UseEditorStateOptions<TSelectorResult, Editor>,
+  options: UseEditorStateOptions<TSelectorResult, Editor> & { editor: Editor },
 ): TSelectorResult
+
 /**
- * This hook allows you to watch for changes on the editor instance.
- * It will allow you to select a part of the editor state and re-render the component when it changes.
+ * Subscribe to a slice of editor state and re-render only when the selected value changes.
+ * @param options Selector configuration and optional explicit `editor` instance.
+ * @returns The memoized result returned by `options.selector`.
  * @example
  * ```tsx
- * const editor = useEditor({...options})
- * const { currentSelection } = useEditorState({
- *  editor,
- *  selector: snapshot => ({ currentSelection: snapshot.editor.state.selection }),
+ * const isBold = useEditorState({
+ *   selector: ({ editor }) => editor?.isActive('bold') ?? false,
  * })
+ * ```
  */
 export function useEditorState<TSelectorResult>(
   options: UseEditorStateOptions<TSelectorResult, Editor | null>,
-): TSelectorResult | null
+): TSelectorResult
 
-/**
- * This hook allows you to watch for changes on the editor instance.
- * It will allow you to select a part of the editor state and re-render the component when it changes.
- * @example
- * ```tsx
- * const editor = useEditor({...options})
- * const { currentSelection } = useEditorState({
- *  editor,
- *  selector: snapshot => ({ currentSelection: snapshot.editor.state.selection }),
- * })
- */
 export function useEditorState<TSelectorResult>(
   options:
-    | UseEditorStateOptions<TSelectorResult, Editor>
+    | (UseEditorStateOptions<TSelectorResult, Editor> & { editor: Editor })
     | UseEditorStateOptions<TSelectorResult, Editor | null>,
-): TSelectorResult | null {
-  const [editorStateManager] = useState(() => new EditorStateManager(options.editor))
+): TSelectorResult {
+  const { editor: contextEditor } = useEditorContext()
+  const resolvedEditor = options.editor === undefined ? contextEditor : options.editor
+  const [editorStateManager] = useState(() => new EditorStateManager(resolvedEditor))
 
-  // Using the `useSyncExternalStore` hook to sync the editor instance with the component state
+  const getSnapshot = useCallback(
+    () => editorStateManager.getSnapshot(resolvedEditor),
+    [editorStateManager, resolvedEditor],
+  )
+
   const selectedState = useSyncExternalStoreWithSelector(
     editorStateManager.subscribe,
-    editorStateManager.getSnapshot,
-    editorStateManager.getServerSnapshot,
+    getSnapshot,
+    getSnapshot,
     options.selector as UseEditorStateOptions<TSelectorResult, Editor | null>['selector'],
     options.equalityFn ?? circularDeepEqual,
   )
 
   useIsomorphicLayoutEffect(() => {
-    return editorStateManager.watch(options.editor)
-  }, [options.editor, editorStateManager])
+    return editorStateManager.watch(resolvedEditor)
+  }, [resolvedEditor, editorStateManager])
 
   useDebugValue(selectedState)
 

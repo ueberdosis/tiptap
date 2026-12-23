@@ -9,6 +9,7 @@ import React, { useEffect, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { EditorContent } from './EditorContent.js'
+import { EditorView } from './EditorView.js'
 import { NodeViewContent } from './NodeViewContent.js'
 import { NodeViewWrapper } from './NodeViewWrapper.js'
 import { ReactNodeViewRenderer } from './ReactNodeViewRenderer.js'
@@ -225,7 +226,9 @@ const flushMicrotasks = async () => {
 }
 
 const renderEditor = async (editor: Editor) => {
-  const result = render(React.createElement(EditorContent, { editor }))
+  const result = render(
+    React.createElement(EditorView, { editor }, React.createElement(EditorContent)),
+  )
 
   await flushMicrotasks()
 
@@ -445,13 +448,10 @@ describe('ReactNodeViewRenderer', () => {
     editor.destroy()
   })
 
-  it('resolves getPos to undefined while the view desc is detached mid-update', async () => {
+  it('keeps resolving getPos accurately even if pmViewDesc children are mutated', async () => {
     const editor = createEditorWithContainers()
     const { container } = await renderEditor(editor)
 
-    // Recreate the state ProseMirror's view tree goes through while it
-    // updates: the desc has a parent but is not in parent.children yet.
-    // getPos then walks past the end of the children array and throws.
     const desc = (container.querySelector('.react-renderer') as any).pmViewDesc
     const siblings = desc.parent.children
 
@@ -467,7 +467,7 @@ describe('ReactNodeViewRenderer', () => {
     siblings.unshift(desc)
 
     expect(renderErrors).toEqual([])
-    expect(renderedPositions).toEqual([undefined])
+    expect(renderedPositions).toEqual([0])
 
     editor.destroy()
   })
@@ -537,7 +537,7 @@ describe('ReactNodeViewRenderer', () => {
         )
       }, [])
 
-      return React.createElement(EditorContent, { editor })
+      return React.createElement(EditorView, { editor }, React.createElement(EditorContent))
     }
 
     const { container } = render(React.createElement(Example))
@@ -551,34 +551,123 @@ describe('ReactNodeViewRenderer', () => {
     editor.destroy()
   })
 
-  it('keeps the editor intact when a component throws after node views are replaced', async () => {
+  it('keeps the editor intact when an error boundary catches a throwing node view', async () => {
     const editor = createEditorWithContainers()
-    await renderEditor(editor)
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let caughtError: unknown
 
-    // Make container "a" throw on its next render and give it a pending update.
+    class ErrorBoundary extends React.Component<
+      { children: React.ReactNode },
+      { hasError: boolean }
+    > {
+      state = { hasError: false }
+
+      static getDerivedStateFromError() {
+        return { hasError: true }
+      }
+
+      componentDidCatch(error: Error) {
+        caughtError = error
+      }
+
+      render() {
+        return this.state.hasError
+          ? React.createElement('div', null, 'fallback')
+          : this.props.children
+      }
+    }
+
+    render(
+      React.createElement(
+        ErrorBoundary,
+        null,
+        React.createElement(EditorView, { editor }, React.createElement(EditorContent)),
+      ),
+    )
+    await flushMicrotasks()
+
     beforeReplace = () => {
       explodingIds.add('a')
       bumpHandles.get('a')?.()
     }
 
-    let clickError: unknown
+    expect(() => clickReplace('b')).not.toThrow()
+    await flushMicrotasks()
 
-    try {
-      clickReplace('b')
-    } catch (error) {
-      clickError = error
-    }
+    expect(caughtError).toBeInstanceOf(Error)
+    expect((caughtError as Error).message).toBe('render bomb in container a')
 
-    await expect(flushMicrotasks()).rejects.toThrow('render bomb in container a')
-
-    // The render error must not propagate into the ProseMirror transaction.
-    expect(clickError).toBeUndefined()
-
-    // The ProseMirror transaction must complete even though a component render threw.
+    // The ProseMirror transaction still completes even when a sibling component throws.
     expect(editor.state.doc.firstChild?.attrs.id).toBe('fresh')
     expect(
       editor.commands.insertContentAt(editor.state.doc.content.size, { type: 'paragraph' }),
     ).toBe(true)
+
+    errorSpy.mockRestore()
+    editor.destroy()
+  })
+
+  it('resets drag state after mouseup on a draggable node view handle', async () => {
+    const DraggableComponent = () =>
+      React.createElement(
+        NodeViewWrapper,
+        null,
+        React.createElement('span', { 'data-drag-handle': '', 'data-testid': 'handle' }, 'Drag'),
+      )
+
+    const DraggableNode = Node.create({
+      name: 'draggableWidget',
+      group: 'block',
+      atom: true,
+      draggable: true,
+      parseHTML: () => [{ tag: 'draggable-widget' }],
+      renderHTML: () => ['draggable-widget'],
+      addNodeView: () => ReactNodeViewRenderer(DraggableComponent),
+    })
+
+    const editor = new Editor({
+      extensions: [Document, Paragraph, Text, DraggableNode],
+      content: '<draggable-widget></draggable-widget>',
+    })
+
+    const { container } = await renderEditor(editor)
+    const outer = container.querySelector('.node-draggableWidget') as HTMLElement & {
+      pmViewDesc?: { spec?: { stopEvent?: (event: Event) => boolean } }
+    }
+    const handle = container.querySelector('[data-testid="handle"]') as HTMLElement
+
+    const spec = outer.pmViewDesc?.spec
+    expect(spec?.stopEvent).toBeTypeOf('function')
+
+    const mousedown = new MouseEvent('mousedown', { bubbles: true })
+    Object.defineProperty(mousedown, 'target', { value: handle })
+    // Mousedown on a drag handle sets isDragging = true and lets ProseMirror handle it (returns false).
+    expect(spec?.stopEvent?.(mousedown)).toBe(false)
+
+    // Mouseup on document must reset the shared isDraggingRef back to false.
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+
+    const dragEvent = new Event('dragstart', { bubbles: true, cancelable: true })
+    Object.defineProperty(dragEvent, 'target', { value: outer })
+    expect(spec?.stopEvent?.(dragEvent)).toBe(false)
+    expect(dragEvent.defaultPrevented).toBe(true)
+
+    editor.destroy()
+  })
+
+  it('does not duplicate ProseMirror-selectednode class on selected node views', async () => {
+    const editor = createEditorWithWidget()
+    const { container } = await renderEditor(editor)
+
+    editor.commands.setNodeSelection(5)
+    await flushAnimationFrame()
+
+    const widget = container.querySelector('.node-widget')!
+    const selectedClasses = widget.className
+      .split(/\s+/)
+      .filter(name => name === 'ProseMirror-selectednode')
+
+    expect(selectedClasses).toEqual(['ProseMirror-selectednode'])
 
     editor.destroy()
   })
