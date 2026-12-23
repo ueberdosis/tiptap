@@ -61,4 +61,32 @@ describe('Android native Backspace', () => {
       expect(editor.state.selection.from).toBe(33)
     },
   )
+
+  it('reconciles native deletion when domObserver is stopped on an external view', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, TextExtension],
+      content: '<p>First paragraph</p><p>Second paragraph</p>',
+    })
+    document.body.append(editor.view.dom)
+    editor.commands.setTextSelection(34)
+    editor.view.focus()
+
+    const domObserver = (editor.view as any).domObserver
+    domObserver.stop()
+    domObserver.queue = []
+    domObserver.started = false
+
+    const text = editor.view.dom.lastElementChild!.firstChild as Text
+    text.deleteData(15, 1)
+    document.getSelection()!.collapse(text, 15)
+    editor.view.dom.dispatchEvent(
+      new InputEvent('input', {
+        inputType: 'deleteContentBackward',
+        bubbles: true,
+      }),
+    )
+
+    expect(editor.getText()).toBe('First paragraph\n\nSecond paragrap')
+    expect(editor.state.selection.from).toBe(33)
+  })
 })

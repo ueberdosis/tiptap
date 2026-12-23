@@ -14,7 +14,29 @@ export function createAndroidDeletePlugin() {
           }
 
           const { domObserver } = view as EditorView & {
-            domObserver: { forceFlush: () => void; flush: () => void }
+            domObserver: {
+              started?: boolean
+              queue?: Array<{
+                type: string
+                target: Node
+                addedNodes?: Node[]
+                removedNodes?: Node[]
+              }>
+              forceFlush: () => void
+              flush: () => void
+            }
+          }
+
+          // External views that disable MutationObserver still need the mutated target queued.
+          if (!domObserver.started && Array.isArray(domObserver.queue)) {
+            const target = view.domSelection()?.anchorNode
+            if (target && view.dom.contains(target)) {
+              domObserver.queue.push(
+                target.nodeType === 3
+                  ? { type: 'characterData', target }
+                  : { type: 'childList', target, addedNodes: [], removedNodes: [] },
+              )
+            }
           }
 
           // Reconcile native deletion before the delayed focus handler restores the caret.

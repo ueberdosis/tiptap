@@ -1,7 +1,7 @@
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
 import { Node } from '../Node.js'
@@ -53,13 +53,25 @@ const CodeBlock = Node.create({
   },
 })
 
-const createEditor = (content: string) =>
-  new Editor({
+const editors: Editor[] = []
+
+const createEditor = (content: string) => {
+  const editor = new Editor({
     extensions: [Document, Paragraph, Text, BulletList, ListItem, CodeBlock],
     content,
   })
 
+  editors.push(editor)
+
+  return editor
+}
+
 describe('splitListItem', () => {
+  afterEach(() => {
+    while (editors.length > 0) {
+      editors.pop()?.destroy()
+    }
+  })
   it('splits a list item at the cursor', () => {
     const editor = createEditor('<ul><li><p>onetwo</p></li></ul>')
 

@@ -1,7 +1,10 @@
+import { AttrStep } from '@tiptap/pm/transform'
 import type { ViewMutationRecord } from '@tiptap/pm/view'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { createViewMutationTestContext } from '../tests/utils/createViewMutationTestContext.js'
+import { Editor } from './Editor.js'
+import { Node } from './Node.js'
 import { NodeView } from './NodeView.js'
 import type { NodeViewRendererProps } from './types.js'
 
@@ -153,5 +156,65 @@ describe('NodeView ignoreMutation without contentDOM', () => {
     } as unknown as ViewMutationRecord
 
     expect(nodeView.ignoreMutation(mutation)).toBe(true)
+  })
+})
+
+describe('NodeView updateAttributes and deleteNode', () => {
+  it('updates attributes via AttrStep and deletes the node', () => {
+    const Doc = Node.create({ name: 'doc', topNode: true, content: 'block+' })
+    const Paragraph = Node.create({
+      name: 'paragraph',
+      group: 'block',
+      content: 'text*',
+      parseHTML: () => [{ tag: 'p' }],
+      renderHTML: () => ['p', 0],
+    })
+    const Text = Node.create({ name: 'text' })
+
+    class AtomNodeView extends NodeView<null> {
+      private readonly element = document.createElement('div')
+
+      override get dom(): HTMLElement {
+        return this.element
+      }
+    }
+
+    const steps: unknown[] = []
+    let capturedView: NodeView<null> | null = null
+
+    const Counter = Node.create({
+      name: 'counter',
+      group: 'block',
+      atom: true,
+      addAttributes: () => ({ count: { default: 0 } }),
+      parseHTML: () => [{ tag: 'counter-node' }],
+      renderHTML: () => ['counter-node'],
+      addNodeView() {
+        return props => {
+          const view = new AtomNodeView(null, props)
+          capturedView = view
+          return view
+        }
+      },
+    })
+
+    const editor = new Editor({
+      extensions: [Doc, Paragraph, Text, Counter],
+      content: '<counter-node></counter-node><p>after</p>',
+      onTransaction: ({ transaction }) => {
+        steps.push(...transaction.steps)
+      },
+    })
+
+    expect(capturedView).not.toBeNull()
+
+    capturedView!.updateAttributes({ count: 3 })
+    expect(editor.state.doc.firstChild?.attrs.count).toBe(3)
+    expect(steps.some(step => step instanceof AttrStep)).toBe(true)
+
+    capturedView!.deleteNode()
+    expect(editor.state.doc.firstChild?.type.name).toBe('paragraph')
+
+    editor.destroy()
   })
 })
