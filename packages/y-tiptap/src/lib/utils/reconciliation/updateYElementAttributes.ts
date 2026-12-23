@@ -1,6 +1,7 @@
 import { hasProperty } from 'lib0/object'
 import type { Node } from 'prosemirror-model'
 import type { XmlElement } from 'yjs'
+import { isOmittedNodeAttribute } from '../conversion/isOmittedNodeAttribute.js'
 import { equalAttributeValue } from './equalAttributeValue.js'
 
 export const updateYElementAttributes = (element: XmlElement, node: Node, mapped?: Node) => {
@@ -9,7 +10,7 @@ export const updateYElementAttributes = (element: XmlElement, node: Node, mapped
 
   for (const key in attrs) {
     const value = attrs[key]
-    if (value === null) {
+    if (isOmittedNodeAttribute(node.type, key, value)) {
       element.removeAttribute(key)
       continue
     }

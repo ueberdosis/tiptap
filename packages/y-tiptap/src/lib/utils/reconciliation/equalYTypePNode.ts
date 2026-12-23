@@ -14,11 +14,16 @@ const equalYElementAttrs = (
   allowMissingDefaults?: boolean,
 ) => {
   const stored: Record<string, unknown> = element.getAttributes()
-  if (allowMissingDefaults) {
-    for (const [key, spec] of Object.entries(node.type.spec.attrs ?? {})) {
-      if (spec.default != null && hasProperty(spec, 'default') && !hasProperty(stored, key)) {
-        stored[key] = spec.default
-      }
+  for (const [key, spec] of Object.entries(node.type.spec.attrs ?? {})) {
+    if (hasProperty(stored, key)) {
+      continue
+    }
+    // A missing key reads back as the default, not as null
+    if (node.attrs[key] === null && spec.default !== null) {
+      return false
+    }
+    if (allowMissingDefaults && spec.default != null) {
+      stored[key] = spec.default
     }
   }
   return equalAttrs(stored, node.attrs)
