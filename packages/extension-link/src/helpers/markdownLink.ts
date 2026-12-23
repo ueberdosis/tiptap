@@ -1,22 +1,28 @@
 import type { InputRuleMatch, PasteRuleMatch } from '@tiptap/core'
-import { InputRule, markInputRule, markPasteRule, PasteRule } from '@tiptap/core'
+import {
+  decodeHtmlEntities,
+  InputRule,
+  markInputRule,
+  markPasteRule,
+  PasteRule,
+} from '@tiptap/core'
 import type { MarkType } from '@tiptap/pm/model'
 
 /**
  * Matches a Markdown link with an optional quoted title.
  * for ex: [Tiptap](https://tiptap.dev) or [Tiptap](https://tiptap.dev "some title")
- * the URL may also contain one level of balanced parentheses, as in CommonMark
+ * the URL may also contain one level of balanced parentheses and backslash escapes, as in CommonMark
  * (titles accept curly quotes too, the Typography extension swaps them in while typing)
  * the title delimiters must come in matching pairs
  */
 const MARKDOWN_LINK_INPUT_REGEX =
-  /\[([^[\]]+)\]\(((?:[^\s()]|\([^\s()]*\))+)(?:\s+(?:(["'])(.*?)\3|“(.*?)”|‘(.*?)’))?\)$/
+  /\[([^[\]]+)\]\(((?:\\\S|[^\s()\\]|\((?:\\\S|[^\s()\\])*\))+)(?:\s+(?:(["'])(.*?)\3|“(.*?)”|‘(.*?)’))?\)$/
 
 /**
  * Same as the input regex but global, to find every Markdown link in pasted text.
  */
 const MARKDOWN_LINK_PASTE_REGEX =
-  /\[([^[\]]+)\]\(((?:[^\s()]|\([^\s()]*\))+)(?:\s+(?:(["'])(.*?)\3|“(.*?)”|‘(.*?)’))?\)/g
+  /\[([^[\]]+)\]\(((?:\\\S|[^\s()\\]|\((?:\\\S|[^\s()\\])*\))+)(?:\s+(?:(["'])(.*?)\3|“(.*?)”|‘(.*?)’))?\)/g
 
 export interface MarkdownLinkRuleConfig {
   type: MarkType
@@ -82,6 +88,19 @@ function isInsideCodeSpan(text: string, matchIndex: number): boolean {
   return openRunLength > 0
 }
 
+/**
+ * Decodes a Markdown link destination the way `parseMarkdown` does: backslash
+ * escapes of ASCII punctuation and entity references, in one pass so an escaped
+ * `\&amp;` stays a literal `&amp;`. This undoes the escaping `renderMarkdown`
+ * applies, so serialized links paste back with the same href.
+ */
+function decodeMarkdownLinkDestination(destination: string): string {
+  return destination.replace(
+    /\\([!-/:-@[-`{-~])|&(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|lt|gt|quot|amp);/g,
+    (match, escaped: string | undefined) => escaped ?? decodeHtmlEntities(match),
+  )
+}
+
 function isConvertibleLink(
   text: string,
   match: RegExpMatchArray,
@@ -99,7 +118,7 @@ function isConvertibleLink(
     return false
   }
 
-  return !!linkText.trim() && isAllowedHref(href)
+  return !!linkText.trim() && isAllowedHref(decodeMarkdownLinkDestination(href))
 }
 
 function toRuleMatch(match: RegExpMatchArray): InputRuleMatch & PasteRuleMatch {
@@ -112,7 +131,7 @@ function toRuleMatch(match: RegExpMatchArray): InputRuleMatch & PasteRuleMatch {
     text: linkSyntax,
     replaceWith: linkText,
     data: {
-      href,
+      href: decodeMarkdownLinkDestination(href),
       // an empty title ("") counts as no title, as in CommonMark
       title: title || null,
       markdown: true,
