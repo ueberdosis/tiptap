@@ -226,16 +226,43 @@ function applyStyleProperty(element: HTMLDivElement, styleName: string, value: s
   element.style.setProperty(toStylePropertyName(styleName), toStyleValue(styleName, value))
 }
 
+function applyAttribute(element: HTMLDivElement, key: string, value: unknown) {
+  const attributeName = toAttributeName(key)
+
+  if (value == null || value === false) {
+    if (isDirectPropertyKey(key)) {
+      clearDirectProperty(element, key)
+    }
+
+    element.removeAttribute(attributeName)
+    return
+  }
+
+  if (value === true) {
+    if (isDirectPropertyKey(key)) {
+      setDirectProperty(element, key, true)
+    }
+
+    element.setAttribute(attributeName, '')
+    return
+  }
+
+  if (isDirectPropertyKey(key)) {
+    setDirectProperty(element, key, value)
+    return
+  }
+
+  element.setAttribute(attributeName, String(value))
+}
+
 function syncAttributes(
   element: HTMLDivElement,
   prevProps: MenuElementProps,
   nextProps: MenuElementProps,
 ) {
-  // Iterate with `for...of` instead of chaining `.forEach()` onto the `Set`.
-  // Bundlers inline the `Set` and mark it as pure, and some minifiers then
-  // treat the whole chained call as pure and remove it from production builds.
   const allKeys = new Set([...Object.keys(prevProps), ...Object.keys(nextProps)])
 
+  // Not `.forEach()`: minifiers can drop a call chained onto `new Set()`
   for (const key of allKeys) {
     if (
       ATTRIBUTE_EXCLUSIONS.has(key) ||
@@ -249,36 +276,9 @@ function syncAttributes(
     const prevValue = prevProps[key as keyof MenuElementProps]
     const nextValue = nextProps[key as keyof MenuElementProps]
 
-    if (prevValue === nextValue) {
-      continue
+    if (prevValue !== nextValue) {
+      applyAttribute(element, key, nextValue)
     }
-
-    const attributeName = toAttributeName(key)
-
-    if (nextValue == null || nextValue === false) {
-      if (isDirectPropertyKey(key)) {
-        clearDirectProperty(element, key)
-      }
-
-      element.removeAttribute(attributeName)
-      continue
-    }
-
-    if (nextValue === true) {
-      if (isDirectPropertyKey(key)) {
-        setDirectProperty(element, key, true)
-      }
-
-      element.setAttribute(attributeName, '')
-      continue
-    }
-
-    if (isDirectPropertyKey(key)) {
-      setDirectProperty(element, key, nextValue)
-      continue
-    }
-
-    element.setAttribute(attributeName, String(nextValue))
   }
 }
 
@@ -302,9 +302,9 @@ function syncStyles(
 ) {
   const previousStyle = prevStyle ?? {}
   const currentStyle = nextStyle ?? {}
-  // See `syncAttributes` for why this uses `for...of` instead of `.forEach()`.
   const allStyleNames = new Set([...Object.keys(previousStyle), ...Object.keys(currentStyle)])
 
+  // Not `.forEach()`, see `syncAttributes`
   for (const styleName of allStyleNames) {
     const prevValue = previousStyle[styleName as keyof CSSProperties]
     const nextValue = currentStyle[styleName as keyof CSSProperties]
