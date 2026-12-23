@@ -61,16 +61,14 @@ function continuesParagraph(line: string, blockTokens: (src: string) => any[]) {
 /** Joins paragraph continuation lines and leaves nested blocks for separate parsing. */
 function parseContinuation(
   mainContent: string,
-  nestedContent: string,
+  lines: string[],
   lexer: {
     blockTokens: (src: string) => any[]
     isParagraphContinuation?: (line: string) => boolean
   },
 ) {
-  const lines = nestedContent.split('\n')
   const isContinuation =
     lexer.isParagraphContinuation ?? (line => continuesParagraph(line, lexer.blockTokens))
-  // Number of leading lines to merge into the opening paragraph.
   let continuationLength = 0
 
   for (const line of lines) {
@@ -88,6 +86,39 @@ function parseContinuation(
     ].join('\n'),
     nestedContent: lines.slice(continuationLength).join('\n'),
   }
+}
+
+function readLine(src: string, start: number) {
+  const end = src.indexOf('\n', start)
+  return src.slice(start, end === -1 ? undefined : end)
+}
+
+function readNestedLines(src: string, start: number, indentLevel: number) {
+  const lines: string[] = []
+  let offset = start
+  let end = start
+  let nestedLineCount = 0
+
+  while (offset < src.length) {
+    const line = readLine(src, offset)
+    const indent = line.search(/\S/)
+
+    if (indent !== -1 && indent <= indentLevel) {
+      break
+    }
+
+    lines.push(line)
+    offset += line.length + 1
+
+    // Keep blank lines only if more nested content follows.
+    if (indent !== -1) {
+      end = offset
+      nestedLineCount = lines.length
+    }
+  }
+
+  lines.length = nestedLineCount
+  return { lines, end }
 }
 
 /**
@@ -141,87 +172,37 @@ export function parseIndentedBlocks(
       raw: string
     }
   | undefined {
-  const lines = src.split('\n')
   const items: ParsedBlock[] = []
-  let totalRaw = ''
-  let i = 0
   const baseIndentSize = config.baseIndentSize || 2
+  let offset = 0
 
-  while (i < lines.length) {
-    const currentLine = lines[i]
-    const itemMatch = currentLine.match(config.itemPattern)
+  while (offset <= src.length) {
+    const line = readLine(src, offset)
+    const itemMatch = line.match(config.itemPattern)
 
     if (!itemMatch) {
-      // Not a matching item - stop if we have items, otherwise this isn't our block type
-      if (items.length > 0) {
+      if (items.length > 0 || line.trim()) {
         break
-      } else if (currentLine.trim() === '') {
-        i += 1
-        totalRaw = `${totalRaw}${currentLine}\n`
-        continue
-      } else {
-        return undefined
       }
+
+      offset += line.length + 1
+      continue
     }
 
     const itemData = config.extractItemData(itemMatch)
     const { indentLevel, mainContent } = itemData
-    totalRaw = `${totalRaw}${currentLine}\n`
-
-    // Collect content for this item (including nested items)
-    const itemContent = [mainContent] // Start with the main text
-    i += 1
-
-    // Look ahead for nested content (indented more than current item)
-    while (i < lines.length) {
-      const nextLine = lines[i]
-
-      if (nextLine.trim() === '') {
-        // Empty line - might be end of nested content
-        const nextNonEmptyIndex = lines.slice(i + 1).findIndex(l => l.trim() !== '')
-        if (nextNonEmptyIndex === -1) {
-          // No more content
-          break
-        }
-
-        const nextNonEmpty = lines[i + 1 + nextNonEmptyIndex]
-        const nextIndent = nextNonEmpty.match(/^(\s*)/)?.[1]?.length || 0
-
-        if (nextIndent > indentLevel) {
-          // Nested content continues after empty line
-          itemContent.push(nextLine)
-          totalRaw = `${totalRaw}${nextLine}\n`
-          i += 1
-          continue
-        } else {
-          // End of nested content
-          break
-        }
-      }
-
-      const nextIndent = nextLine.match(/^(\s*)/)?.[1]?.length || 0
-
-      if (nextIndent > indentLevel) {
-        // This is nested content for the current item
-        itemContent.push(nextLine)
-        totalRaw = `${totalRaw}${nextLine}\n`
-        i += 1
-      } else {
-        // Same or less indentation - this belongs to parent level
-        break
-      }
-    }
-
-    // Parse nested content if present
+    const { lines: nestedContent, end } = readNestedLines(
+      src,
+      offset + line.length + 1,
+      indentLevel,
+    )
+    offset = end
     let nestedTokens: any[] | undefined
-    const nestedContent = itemContent.slice(1)
 
     if (nestedContent.length > 0) {
       const continuation = parseContinuation(
         mainContent,
-        nestedContent
-          .map(nestedLine => dedentLine(nestedLine, indentLevel + baseIndentSize))
-          .join('\n'),
+        nestedContent.map(nestedLine => dedentLine(nestedLine, indentLevel + baseIndentSize)),
         lexer,
       )
       itemData.mainContent = continuation.mainContent
@@ -237,9 +218,7 @@ export function parseIndentedBlocks(
       }
     }
 
-    // Create the token using the provided factory function
-    const token = config.createToken(itemData, nestedTokens)
-    items.push(token)
+    items.push(config.createToken(itemData, nestedTokens))
   }
 
   if (items.length === 0) {
@@ -248,6 +227,6 @@ export function parseIndentedBlocks(
 
   return {
     items,
-    raw: totalRaw.slice(0, src.length),
+    raw: src.slice(0, offset),
   }
 }
