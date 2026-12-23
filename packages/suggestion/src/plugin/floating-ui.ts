@@ -123,6 +123,7 @@ export function createMount({
     }
 
     let positioned = false
+    let unmounted = false
 
     // Mount the popup into the container (default `document.body`) unless the
     // consumer already placed it in the DOM themselves — in which case we leave
@@ -147,6 +148,10 @@ export function createMount({
         strategy: config.strategy,
         middleware: config.middleware,
       }).then(({ x, y, placement, strategy }) => {
+        if (unmounted) {
+          return
+        }
+
         if (options.onPosition) {
           options.onPosition({ x, y, placement: placement as SuggestionPlacement, strategy })
           return
@@ -190,6 +195,11 @@ export function createMount({
     }
 
     return () => {
+      if (unmounted) {
+        return
+      }
+      unmounted = true
+
       cleanupAutoUpdate()
 
       if (onOutsidePointerDown) {
