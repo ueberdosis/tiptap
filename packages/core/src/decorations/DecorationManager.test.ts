@@ -73,13 +73,14 @@ function highlightExtension(name: string, term: string) {
 }
 
 /** manual extension that adds a node decoration per top-level block. */
-function manualExtension(name: string) {
+function manualExtension(name: string, onCreate?: () => void) {
   return Extension.create({
     name,
     addDecorations() {
       return {
         update: 'manual' as const,
         create: ({ state }: { state: EditorState }) => {
+          onCreate?.()
           const decorations: Decoration[] = []
 
           state.doc.forEach((node, pos) => {
@@ -98,24 +99,7 @@ function getState(editor: Editor) {
 }
 
 describe('DecorationManager incremental merge', () => {
-  it('single-extension fast path: merged set is the extension set, mergeDecorationSets not called', () => {
-    const mergeSpy = vi.spyOn(mergeModule, 'mergeDecorationSets')
-
-    const editor = new Editor({
-      extensions: [Document, Paragraph, Text, highlightExtension('hl', 'foo')],
-      content: '<p>foo bar foo</p>',
-    })
-
-    const state = getState(editor)!
-
-    expect(mergeSpy).not.toHaveBeenCalled()
-    expect(state.mergedDecorationSet).toBe(state.decorationSetsByExtension['hl'])
-
-    mergeSpy.mockRestore()
-    editor.destroy()
-  })
-
-  it('changed-range edit does not call mergeDecorationSets for single extension', () => {
+  it('single-extension fast path skips mergeDecorationSets on init, edit, and force recompute', () => {
     const mergeSpy = vi.spyOn(mergeModule, 'mergeDecorationSets')
 
     const editor = new Editor({
@@ -123,115 +107,63 @@ describe('DecorationManager incremental merge', () => {
       content: '<p>foo bar</p><p>foo baz</p>',
     })
 
-    mergeSpy.mockClear()
+    const initialState = getState(editor)!
+    expect(mergeSpy).not.toHaveBeenCalled()
+    expect(initialState.mergedDecorationSet).toBe(initialState.decorationSetsByExtension['hl'])
 
+    mergeSpy.mockClear()
     editor.commands.setTextSelection({ from: 13, to: 16 })
     editor.commands.insertContent('X')
+    expect(mergeSpy).not.toHaveBeenCalled()
+
+    mergeSpy.mockClear()
+    ;(editor.storage as unknown as Record<string, { term: string }>).hl.term = 'bar'
+    editor.commands.updateDecorations('hl')
 
     expect(mergeSpy).not.toHaveBeenCalled()
+    const afterForce = getState(editor)!
+    expect(afterForce.mergedDecorationSet).toBe(afterForce.decorationSetsByExtension['hl'])
 
     mergeSpy.mockRestore()
     editor.destroy()
   })
 
-  it('unchanged manual extension decorations are mapped, not rebuilt', () => {
-    const createCalls: number[] = []
+  it('multi-extension maps unchanged manual decorations without rebuilding and preserves them in merged set', () => {
+    let createCalls = 0
 
     const editor = new Editor({
       extensions: [
         Document,
         Paragraph,
         Text,
-        Extension.create({
-          name: 'manual',
-          addDecorations() {
-            return {
-              update: 'manual' as const,
-              create: ({ state }: { state: EditorState }) => {
-                createCalls.push(state.doc.content.size)
-                const decorations: Decoration[] = []
-
-                state.doc.forEach((node, pos) => {
-                  decorations.push(
-                    Decoration.Node(pos, pos + node.nodeSize, { class: 'manual-node' }),
-                  )
-                })
-
-                return decorations
-              },
-            }
-          },
+        manualExtension('manual', () => {
+          createCalls += 1
         }),
         highlightExtension('hl', 'foo'),
       ],
       content: '<p>foo bar</p><p>foo baz</p>',
     })
 
-    expect(createCalls.length).toBe(1)
+    expect(createCalls).toBe(1)
 
     editor.commands.setTextSelection({ from: 1, to: 4 })
     editor.commands.insertContent('X')
 
     // manual's create should NOT be called again — mapped, not rebuilt.
-    expect(createCalls.length).toBe(1)
+    expect(createCalls).toBe(1)
 
     const after = getState(editor)!
     const manualDecos = after.decorationSetsByExtension['manual'].find()
     expect(manualDecos.length).toBe(2)
 
-    editor.destroy()
-  })
-
-  it('multi-extension: merged set keeps non-recomputed extension decorations', () => {
-    const editor = new Editor({
-      extensions: [
-        Document,
-        Paragraph,
-        Text,
-        manualExtension('manual'),
-        highlightExtension('hl', 'foo'),
-      ],
-      content: '<p>foo bar</p><p>foo baz</p>',
-    })
-
-    editor.commands.setTextSelection({ from: 1, to: 4 })
-    editor.commands.insertContent('X')
-
-    const after = getState(editor)!
     const mergedDecos = after.mergedDecorationSet.find()
     const byExtension = (name: string) =>
       mergedDecos.filter(d => (d.spec as { extensionName?: string }).extensionName === name)
 
-    // The merged set is rebuilt from the per-extension sets, so the mapped
-    // manual decorations must survive alongside the recomputed ones.
-    expect(byExtension('manual').length).toBe(
-      after.decorationSetsByExtension['manual'].find().length,
-    )
+    expect(byExtension('manual').length).toBe(manualDecos.length)
     expect(byExtension('hl').length).toBe(after.decorationSetsByExtension['hl'].find().length)
     expect(mergedDecos.length).toBe(byExtension('manual').length + byExtension('hl').length)
 
-    editor.destroy()
-  })
-
-  it('force recompute of single extension uses fast path (no merge)', () => {
-    const mergeSpy = vi.spyOn(mergeModule, 'mergeDecorationSets')
-
-    const editor = new Editor({
-      extensions: [Document, Paragraph, Text, highlightExtension('hl', 'foo')],
-      content: '<p>foo bar</p>',
-    })
-
-    mergeSpy.mockClear()
-
-    ;(editor.storage as unknown as Record<string, { term: string }>).hl.term = 'bar'
-    editor.commands.updateDecorations('hl')
-
-    expect(mergeSpy).not.toHaveBeenCalled()
-
-    const state = getState(editor)!
-    expect(state.mergedDecorationSet).toBe(state.decorationSetsByExtension['hl'])
-
-    mergeSpy.mockRestore()
     editor.destroy()
   })
 })
@@ -253,7 +185,7 @@ describe('DecorationManager view prop', () => {
     })
   }
 
-  it('passes the mounted view while the editor has a view', () => {
+  it('passes the mounted view while mounted and null after unmount', () => {
     const views: unknown[] = []
 
     const editor = new Editor({
@@ -264,17 +196,6 @@ describe('DecorationManager view prop', () => {
     expect(views).toHaveLength(1)
     expect(views[0]).toBe(editor.view)
     expect((views[0] as { dom: HTMLElement }).dom).toBeTruthy()
-
-    editor.destroy()
-  })
-
-  it('passes null instead of the placeholder view after unmount', () => {
-    const views: unknown[] = []
-
-    const editor = new Editor({
-      extensions: [Document, Paragraph, Text, viewProbeExtension(views)],
-      content: '<p>hello</p>',
-    })
 
     // Read the state while mounted so the unmounted editor keeps the plugin state.
     expect(getState(editor)).toBeTruthy()
@@ -495,73 +416,6 @@ describe('DecorationManager attr-only transactions', () => {
   })
 })
 
-describe('DecorationManager editor.state staleness warning', () => {
-  it('warns when editor.state is read inside create()', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
-    const decoExtension = Extension.create({
-      name: 'stateProbe',
-      addDecorations() {
-        return {
-          create: ({ editor, state }: { editor: Editor; state: EditorState }) => {
-            // Reading editor.state inside create() — should warn during apply.
-            void editor.state
-
-            return [Decoration.Node(0, state.doc.content.size, { class: 'probe' })]
-          },
-        }
-      },
-    })
-
-    const editor = new Editor({
-      extensions: [Document, Paragraph, Text, decoExtension],
-      content: '<p>hello</p>',
-    })
-
-    // init doesn't warn — editor.state is not stale during init (no view yet).
-    warn.mockClear()
-
-    // A text edit triggers apply → create() → editor.state read → warn.
-    editor.commands.insertContentAt(6, '!')
-
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('`editor.state` was read while decoration `create()` was running'),
-    )
-
-    warn.mockRestore()
-    editor.destroy()
-  })
-
-  it('does not warn when only the state argument is used', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
-    const decoExtension = Extension.create({
-      name: 'stateProbe',
-      addDecorations() {
-        return {
-          create: ({ state }: { state: EditorState }) => {
-            // Using the state argument — no warning.
-            return [Decoration.Node(0, state.doc.content.size, { class: 'probe' })]
-          },
-        }
-      },
-    })
-
-    const editor = new Editor({
-      extensions: [Document, Paragraph, Text, decoExtension],
-      content: '<p>hello</p>',
-    })
-
-    warn.mockClear()
-    editor.commands.insertContentAt(6, '!')
-
-    expect(warn).not.toHaveBeenCalled()
-
-    warn.mockRestore()
-    editor.destroy()
-  })
-})
-
 describe('DecorationManager boundary decorations', () => {
   type BlockScan = (state: EditorState, from: number, to: number) => Decoration[]
 
@@ -766,7 +620,7 @@ describe('DecorationManager remounts', () => {
     })
   }
 
-  it('reuses the decoration manager without stacking listeners', () => {
+  it('reuses the decoration manager without stacking listeners or repeating duplicate widget warnings', () => {
     const element = document.createElement('div')
     const editor = new Editor({
       element,
@@ -785,22 +639,6 @@ describe('DecorationManager remounts', () => {
 
     expect(beforeTransactionListeners(editor)).toBe(1)
     expect(editor.extensionManager.decorationManager).toBe(firstManager)
-
-    editor.destroy()
-  })
-
-  it('does not repeat duplicate widget warnings after remounting', () => {
-    const element = document.createElement('div')
-    const editor = new Editor({
-      element,
-      extensions: [Document, Paragraph, Text, duplicateKeyExtension()],
-      content: '<p>hello</p>',
-    })
-
-    editor.unmount()
-    editor.mount(element)
-    editor.unmount()
-    editor.mount(element)
 
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 

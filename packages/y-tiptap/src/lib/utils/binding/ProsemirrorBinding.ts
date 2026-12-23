@@ -24,6 +24,7 @@ import { getRelativeSelection } from '../positions/getRelativeSelection.js'
 import { createNodeFromYElement } from '../conversion/createNodeFromYElement.js'
 import { mergeNextYText } from '../conversion/mergeNextYText.js'
 import { updateYFragment } from '../reconciliation/updateYFragment.js'
+import { preservePrependedTextblock } from '../reconciliation/preservePrependedTextblock.js'
 import { deleteMapping } from './deleteMapping.js'
 import { projectedMappings } from './projectedMappings.js'
 import { replaceChangedChildren } from './replaceChangedChildren.js'
@@ -649,7 +650,7 @@ export class ProsemirrorBinding {
     return tr
   }
 
-  _prosemirrorChanged(doc: PModel.Node) {
+  _prosemirrorChanged(doc: PModel.Node, changes?: readonly Transaction[]) {
     if (this._invalidContentError !== null) return
 
     // Never diff against shared content that holds changes not shown yet
@@ -659,7 +660,9 @@ export class ProsemirrorBinding {
     if (syncState.snapshot != null || syncState.prevSnapshot != null) return
 
     this.doc.transact(() => {
-      updateYFragment(this.doc, this.type, doc, this)
+      if (!changes || !preservePrependedTextblock(this.type, doc, changes, this)) {
+        updateYFragment(this.doc, this.type, doc, this)
+      }
       this.hasSharedContent ||= this.type.length > 0
 
       this.beforeTransactionSelection = getRelativeSelection(this, this.view.state)

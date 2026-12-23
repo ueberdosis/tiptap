@@ -31,7 +31,7 @@ export const createTextNodesFromYText = (
   } catch (error) {
     if (meta.reportInvalidContent) {
       meta.reportInvalidContent(toError(error))
-    } else {
+    } else if (snapshot === undefined && prevSnapshot === undefined) {
       deleteYType(text)
     }
     return null

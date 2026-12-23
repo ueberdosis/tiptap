@@ -3,7 +3,7 @@ import '../types.js'
 import { mergeAttributes, Node } from '@tiptap/core'
 
 import { createAlignAttribute } from '../utils/parseAlign.js'
-import { parseColwidth } from '../utils/parseColwidth.js'
+import { createColwidthAttribute } from '../utils/createColwidthAttribute.js'
 import { fillEmptyCellContent, isEmptyCellElement } from '../utils/fillEmptyCellContent.js'
 import { omitDefaultSpanAttribute } from '../utils/omitDefaultSpanAttribute.js'
 
@@ -39,10 +39,7 @@ export const TableHeader = Node.create<TableHeaderOptions>({
       rowspan: {
         default: 1,
       },
-      colwidth: {
-        default: null,
-        parseHTML: parseColwidth,
-      },
+      colwidth: createColwidthAttribute(),
       align: createAlignAttribute(),
     }
   },
