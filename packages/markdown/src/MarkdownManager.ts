@@ -21,8 +21,9 @@ import {
   marksEqual,
   sortExtensions,
 } from '@tiptap/core'
-import { type Lexer, type Token, type TokenizerExtension, type TokenizerThis, marked } from 'marked'
+import type { Lexer, Token, TokenizerExtension, TokenizerThis, marked } from 'marked'
 
+import { createMarkedInstance } from './createMarkedInstance.js'
 import {
   closeMarksBeforeNode,
   extractAbsorbedBlankLines,
@@ -77,7 +78,7 @@ export class MarkdownManager {
     indentation?: { style?: 'space' | 'tab'; size?: number }
     extensions: AnyExtension[]
   }) {
-    this.markedInstance = options?.marked ?? marked
+    this.markedInstance = options?.marked ?? createMarkedInstance()
     this.indentStyle = options?.indentation?.style ?? 'space'
     this.indentSize = options?.indentation?.size ?? 2
     this.baseExtensions = options?.extensions || []
@@ -996,6 +997,11 @@ export class MarkdownManager {
 
     if (!html.trim()) {
       return null
+    }
+
+    // Preserve comment-only markup that DOM parsing would discard.
+    if (/^\s*(?:<!--(?:(?!-->)[\s\S])*-->\s*)+$/.test(html)) {
+      return this.htmlAsLiteralText(html, !!token.block)
     }
 
     // If the HTML would parse to nothing meaningful, keep the original

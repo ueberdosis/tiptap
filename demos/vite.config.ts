@@ -90,6 +90,11 @@ export default defineConfig({
     port: 3000,
   },
 
+  optimizeDeps: {
+    // Scan dynamically imported React demos up front to avoid mid-load reloads.
+    entries: ['**/index.html', 'setup/react.ts', 'src/*/*/*React/index.{jsx,tsx}'],
+  },
+
   build: {
     rolldownOptions: {
       input: fg.sync('./**/index.html', {

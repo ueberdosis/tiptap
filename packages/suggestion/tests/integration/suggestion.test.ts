@@ -243,6 +243,54 @@ describe('suggestion dismissal', () => {
     editor.destroy()
   })
 
+  it('ignores keydown events during IME composition and still dismisses on a regular Escape', async () => {
+    const onKeyDown = vi.fn(({ event }: { event: KeyboardEvent }) => event.key === 'Escape')
+    const MentionExtension = Extension.create({
+      name: 'mention-escape-composing',
+      addProseMirrorPlugins() {
+        return [
+          Suggestion({
+            editor: this.editor,
+            char: '@',
+            items: () => [],
+            render: () => ({ onKeyDown }),
+          }),
+        ]
+      },
+    })
+
+    const editor = new Editor({
+      extensions: [StarterKit, MentionExtension],
+      content: '<p></p>',
+    })
+
+    editor.chain().insertContent('@foo').run()
+    await Promise.resolve()
+
+    const composingEscape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      isComposing: true,
+      cancelable: true,
+    })
+    const handled = editor.view.someProp('handleKeyDown', f => f(editor.view, composingEscape))
+    await Promise.resolve()
+
+    expect(handled).toBeFalsy()
+    expect(composingEscape.defaultPrevented).toBe(false)
+    expect(onKeyDown).not.toHaveBeenCalled()
+    expect(editor.view.dom.querySelector('.suggestion')).not.toBeNull()
+
+    editor.view.someProp('handleKeyDown', f =>
+      f(editor.view, new KeyboardEvent('keydown', { key: 'Escape' })),
+    )
+    await Promise.resolve()
+
+    expect(onKeyDown).toHaveBeenCalledTimes(1)
+    expect(editor.view.dom.querySelector('.suggestion')).toBeNull()
+
+    editor.destroy()
+  })
+
   it('keeps the suggestion decoration removed while dismissal is being preserved', async () => {
     const { editor } = setup({ allowSpaces: true })
 

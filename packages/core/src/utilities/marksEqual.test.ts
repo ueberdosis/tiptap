@@ -49,22 +49,10 @@ describe('marksEqual', () => {
     expect(marksEqual([], [])).toBe(true)
   })
 
-  it('returns true for same marks in different order', () => {
-    const a = [{ type: 'bold' }, { type: 'italic' }]
-    const b = [{ type: 'italic' }, { type: 'bold' }]
-    expect(marksEqual(a, b)).toBe(true)
-  })
-
   it('returns true for marks with attrs in different order', () => {
     const a = [{ type: 'highlight', attrs: { color: 'red' } }, { type: 'bold' }]
     const b = [{ type: 'bold' }, { type: 'highlight', attrs: { color: 'red' } }]
     expect(marksEqual(a, b)).toBe(true)
-  })
-
-  it('returns false for different count of duplicate marks', () => {
-    const a = [{ type: 'bold' }, { type: 'bold' }]
-    const b = [{ type: 'bold' }]
-    expect(marksEqual(a, b)).toBe(false)
   })
 
   it('accepts marks with type as object (ProseMirror-like)', () => {

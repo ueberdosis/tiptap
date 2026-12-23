@@ -1,5 +1,16 @@
 # Change Log
 
+## 3.35.3
+
+### Patch Changes
+
+- e391586: Mount React node views with content faster on large documents in Chrome.
+- 82b0e3f: Mounting or removing React node views no longer copies every registered portal for each node view. Documents with thousands of React node views load and update faster.
+
+## 3.35.2
+
+No changes in this release.
+
 ## 3.35.1
 
 No changes in this release.

@@ -75,7 +75,7 @@ export type MarkdownExtensionOptions = {
 
   /**
    * Use a custom version of `marked` for markdown parsing and serialization.
-   * If not provided, the default `marked` instance will be used.
+   * Defaults to an editor-local parser initialized from the current `marked` defaults.
    */
   marked?: typeof marked
 

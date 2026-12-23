@@ -40,11 +40,14 @@ function getDragHandleRanges(
 ): SelectionRange[] {
   const { doc } = editor.view.state
 
-  // In nested mode with known context, use the pre-calculated position
-  // This prevents recalculation issues when mouse position shifts during drag start
-  if (nestedOptions?.enabled && dragContext?.node && dragContext.pos >= 0) {
+  // The handle can overlap blocks other than the one it targets.
+  if (dragContext?.node && dragContext.pos >= 0) {
     const nodeStart = dragContext.pos
-    const nodeEnd = dragContext.pos + dragContext.node.nodeSize
+    const nodeEnd = nodeStart + dragContext.node.nodeSize
+
+    if (nodeEnd > doc.content.size) {
+      return []
+    }
 
     return [
       {
@@ -54,7 +57,6 @@ function getDragHandleRanges(
     ]
   }
 
-  // Fallback: recalculate from mouse position (used in non-nested mode)
   const result = findElementNextToCoords({
     editor,
     x: event.clientX,

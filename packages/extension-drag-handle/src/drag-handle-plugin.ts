@@ -185,9 +185,6 @@ export const DragHandlePlugin = ({
 
   function onDragStart(e: DragEvent) {
     onElementDragStart?.(e)
-    // Push this to the end of the event cue
-    // Fixes bug where incorrect drag pos is returned if drag handle has position: absolute
-    // Pass the current node context to avoid recalculation issues during drag start
     dragHandler(
       e,
       editor,

@@ -45,12 +45,13 @@ describe('unsetAllMarks', () => {
     })
 
     editor.commands.selectAll()
+    expect(editor.can().unsetAllMarks()).toBe(true)
     editor.commands.unsetAllMarks()
 
     expect(editor.getHTML()).toBe('<p><span data-annotation="true">hello</span></p>')
   })
 
-  it('returns true for can() when the selection only has non-clearable marks (no-op)', () => {
+  it('returns true for can() when the selection only has non-clearable marks', () => {
     editor = new Editor({
       extensions: [Document, Paragraph, Text, Annotation],
       content: '<p><span data-annotation="true">hello</span></p>',
@@ -59,17 +60,7 @@ describe('unsetAllMarks', () => {
     editor.commands.selectAll()
 
     expect(editor.can().unsetAllMarks()).toBe(true)
-  })
-
-  it('returns true for can() when the selection has clearable marks', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold, Annotation],
-      content: '<p><span data-annotation="true"><strong>hello</strong></span></p>',
-    })
-
-    editor.commands.selectAll()
-
-    expect(editor.can().unsetAllMarks()).toBe(true)
+    expect(editor.can().unsetAllMarks({ ignoreClearable: true })).toBe(true)
   })
 
   it('removes all marks including non-clearable ones with ignoreClearable option', () => {
@@ -82,17 +73,6 @@ describe('unsetAllMarks', () => {
     editor.commands.unsetAllMarks({ ignoreClearable: true })
 
     expect(editor.getHTML()).toBe('<p>hello</p>')
-  })
-
-  it('returns true for can() with ignoreClearable even with only non-clearable marks', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, Annotation],
-      content: '<p><span data-annotation="true">hello</span></p>',
-    })
-
-    editor.commands.selectAll()
-
-    expect(editor.can().unsetAllMarks({ ignoreClearable: true })).toBe(true)
   })
 
   it('allows explicit unsetMark on non-clearable marks', () => {

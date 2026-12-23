@@ -1,5 +1,13 @@
 # @tiptap/extension-find-and-replace
 
+## 3.35.3
+
+No changes in this release.
+
+## 3.35.2
+
+No changes in this release.
+
 ## 3.35.1
 
 No changes in this release.

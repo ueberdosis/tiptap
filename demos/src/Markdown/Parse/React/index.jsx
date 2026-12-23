@@ -1,4 +1,5 @@
 import Image from '@tiptap/extension-image'
+import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { TableKit } from '@tiptap/extension-table'
 import { Markdown } from '@tiptap/markdown'
 import { EditorContent, useEditor } from '@tiptap/react'
@@ -14,6 +15,10 @@ This document demonstrates which Markdown constructs are parsed and preserved wh
 
 Headings (H1, H2, H3...) are preserved when ${'`'}StarterKit${'`'} is enabled.
 
+## Week of <!-- date -->
+
+HTML comments in Markdown are preserved as literal text.
+
 ## Lists
 
 - Unordered list item A
@@ -22,6 +27,10 @@ Headings (H1, H2, H3...) are preserved when ${'`'}StarterKit${'`'} is enabled.
 
 1. Ordered item 1
 2. Ordered item 2
+
+### Checklist
+
+- [ ] Buy milk
 
 ## Code
 
@@ -58,7 +67,14 @@ Feel free to click "Parse Markdown" or upload a \`.md\` file to test parsing wit
 
 export default () => {
   const editor = useEditor({
-    extensions: [Markdown, StarterKit, Image, TableKit.configure({ table: { cellMinWidth: 150 } })],
+    extensions: [
+      Markdown,
+      StarterKit,
+      Image,
+      TaskList,
+      TaskItem,
+      TableKit.configure({ table: { cellMinWidth: 150 } }),
+    ],
     content: `
       <p>In this demo you can parse Markdown content into Tiptap on the client-side via <code>@tiptap/markdown</code>.</p>
       <p>Click the button above or use your own markdown file to test it out.</p>

@@ -101,6 +101,28 @@ describe('UniqueID collaboration handling', () => {
     vi.useRealTimers()
   })
 
+  it('uses the configured attribute and generator for a prepended paragraph', () => {
+    const editor = createEditor()
+    try {
+      editor.commands.setContent({
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            attrs: { [ATTR]: 'original' },
+            content: [{ type: 'text', text: 'target' }],
+          },
+        ],
+      })
+      editor.commands.setTextSelection(1)
+
+      expect(editor.view.pasteHTML('<p>First</p><p>Prefix</p>')).toBe(true)
+      expect(getParagraphIds(editor)).toEqual(['test-id-1', 'original'])
+    } finally {
+      editor.destroy()
+    }
+  })
+
   it('does not assign IDs immediately when collaboration extension is present without provider', () => {
     const editor = createEditor({ withCollaboration: true })
 
