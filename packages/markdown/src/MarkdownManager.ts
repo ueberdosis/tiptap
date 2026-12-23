@@ -755,6 +755,14 @@ export class MarkdownManager {
     return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   }
 
+  private collapseSoftBreaks(text: string): string {
+    if (!text.includes('\n')) {
+      return text
+    }
+
+    return text.replace(/[ \t\n]+/g, whitespace => (whitespace.includes('\n') ? ' ' : whitespace))
+  }
+
   /**
    * Parse inline tokens (bold, italic, links, etc.) into text nodes with marks.
    * This is the complex part that handles mark nesting and boundaries.
@@ -771,7 +779,7 @@ export class MarkdownManager {
         // Create text node – decode HTML entities so that e.g. `&lt;` displays as `<` in the editor
         result.push({
           type: 'text',
-          text: decodeHtmlEntities(token.text || ''),
+          text: decodeHtmlEntities(this.collapseSoftBreaks(token.text || '')),
         })
       } else if (token.type === 'escape') {
         // Backslash-escaped character: produce a text node with the escaped character
@@ -964,7 +972,7 @@ export class MarkdownManager {
       case 'text':
         return {
           type: 'text',
-          text: decodeHtmlEntities(token.text || ''),
+          text: decodeHtmlEntities(this.collapseSoftBreaks(token.text || '')),
         }
 
       case 'html':
@@ -1211,7 +1219,9 @@ export class MarkdownManager {
       return text
     }
 
-    return this.escapeMarkdownSyntax(encodeHtmlEntities(text))
+    const encoded = encodeHtmlEntities(text).replace(/\r/g, '&#13;').replace(/\n/g, '&#10;')
+
+    return this.escapeMarkdownSyntax(encoded)
   }
 
   /**
