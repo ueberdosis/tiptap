@@ -1,5 +1,14 @@
 <template>
-  <div class="overflow-hidden antialiased rounded-lg">
+  <iframe
+    v-if="embed"
+    ref="frame"
+    class="block w-full h-screen border-0 bg-transparent"
+    :src="currentIframeUrl"
+    :key="currentIframeUrl"
+    :title="name"
+    @load="onFrameLoad"
+  />
+  <div class="overflow-hidden antialiased rounded-lg" v-else>
     <div class="px-3 py-1 bg-black flex items-center gap-0.5">
       <button
         v-for="(language, index) in sortedTabs"
@@ -20,66 +29,33 @@
         <demo-frame :src="currentIframeUrl" :key="currentIframeUrl" />
       </div>
 
-      <div class="text-white bg-black" v-if="!hideSource && currentFile">
-        <div class="flex overflow-x-auto">
-          <div class="flex flex-auto px-4 border-b-2 border-gray-800">
-            <button
-              class="inline-flex relative mr-4 py-2 pb-[calc(0.3rem + 2px)] mb-[-2px] border-b-2 border-transparent font-mono text-sm whitespace-nowrap"
-              :class="[
-                !showDebug && currentFile.content === file.content
-                  ? 'text-white border-white font-bold'
-                  : 'text-gray-400',
-              ]"
-              v-for="(file, index) in source"
-              :key="index"
-              @click="setFile(file.name)"
-            >
-              {{ file.name }}
-            </button>
-
-            <button
-              v-if="debugJSON"
-              class="inline-flex relative py-2 pb-[calc(0.3rem + 2px)] mb-[-2px] border-b-2 border-transparent font-mono text-sm ml-auto"
-              :class="[showDebug ? 'text-white border-white font-bold' : 'text-gray-400']"
-              @click="showDebug = !showDebug"
-            >
-              Inspect
-            </button>
-          </div>
-        </div>
-
-        <div class="overflow-dark overflow-auto max-h-[500px] relative text-white">
-          <shiki
-            class="p-4 overflow-visible"
-            :language="debugJSON && showDebug ? 'js' : getFileExtension(currentFile.name)"
-            :code="debugJSON && showDebug ? debugJSON : currentFile.content"
-          />
-        </div>
-
-        <div class="flex justify-between px-4 py-2 text-gray-400 border-t border-gray-800 text-md">
-          <a
-            class="flex-shrink min-w-0 overflow-hidden overflow-ellipsis whitespace-nowrap"
-            :href="currentIframeUrl"
-          >
-            {{ name }}/{{ currentTab }}
-          </a>
-          <a class="pl-4 whitespace-nowrap" :href="githubUrl" target="_blank"> Edit on GitHub → </a>
-        </div>
-      </div>
+      <demo-source
+        v-if="!hideSource && currentFile"
+        :files="source"
+        :file="currentFile"
+        :debug-json="debugJSON"
+        :href="currentIframeUrl"
+        :label="`${name}/${currentTab}`"
+        :github-url="githubUrl"
+        @select="setFile"
+      />
     </div>
   </div>
 </template>
 
 <script>
 import { getDebugJSON } from '@tiptap/core'
+import { markRaw } from 'vue'
 
+import { applyTheme } from '../setup/helper.js'
 import DemoFrame from './DemoFrame.vue'
-import Shiki from './Shiki.vue'
+import DemoSource from './DemoSource.vue'
+import { pageMessages, post, postDocument, usesCollaboration, watchSize } from './embed.js'
 
 export default {
   components: {
     DemoFrame,
-    Shiki,
+    DemoSource,
   },
 
   props: {
@@ -102,13 +78,18 @@ export default {
       currentFile: null,
       tabOrder: ['React', 'Vue', 'Svelte', 'JS'],
       debugJSON: null,
-      showDebug: false,
+      editor: null,
+      theme: null,
+      pendingContent: null,
+      postTimeout: null,
     }
   },
 
   computed: {
     currentIframeUrl() {
-      return `/src/${this.name}/${this.currentTab}/`
+      const search = new URL(this.$route.fullPath, window.location.origin).search
+
+      return `/src/${this.name}/${this.currentTab}/${search}`
     },
 
     firstTabSelected() {
@@ -131,6 +112,11 @@ export default {
       return this.query.inline || false
     },
 
+    // The demo alone, filling the frame: the embedding page sets its size and shows the code.
+    embed() {
+      return this.query.embed || false
+    },
+
     hideSource() {
       return this.query.hideSource || false
     },
@@ -148,11 +134,14 @@ export default {
     },
   },
 
-  methods: {
-    getFileExtension(name) {
-      return name.split('.').pop()
+  watch: {
+    // The old demo is gone. A document that comes now waits for the new demo's editor.
+    currentIframeUrl() {
+      this.editor = null
     },
+  },
 
+  methods: {
     setTab(name, persist = true) {
       this.currentTab = name
 
@@ -162,17 +151,22 @@ export default {
     },
 
     setFile(name) {
-      this.showDebug = false
       this.currentFile = this.source.find(item => item.name === name)
     },
 
     onSource(event) {
       this.sources[this.currentTab] = event.detail
       this.setFile(this.source[0].name)
+      post('source', { tab: this.currentTab, files: event.detail })
     },
 
     onEditor(event) {
       const editor = event.detail
+      // The last edit is posted after a delay, and the reader may have switched by then
+      const tab = this.currentTab
+
+      // Raw: an editor behind a Vue proxy refuses its own transactions
+      this.editor = editor && markRaw(editor)
 
       if (!editor) {
         this.debugJSON = null
@@ -180,11 +174,52 @@ export default {
         return
       }
 
+      // A theme that came while the demo was loading
+      applyTheme(this.$refs.frame?.contentDocument, this.theme)
+      this.restoreContent()
       this.debugJSON = JSON.stringify(getDebugJSON(editor.state.doc), null, '  ')
+      postDocument(tab, editor)
 
       editor.on('update', () => {
         this.debugJSON = JSON.stringify(getDebugJSON(editor.state.doc), null, '  ')
+
+        clearTimeout(this.postTimeout)
+        this.postTimeout = setTimeout(() => postDocument(tab, editor), 250)
       })
+    },
+
+    // A document the page kept from the other framework's demo; a collaborative demo keeps its own.
+    restoreContent() {
+      if (!this.editor || !this.pendingContent || usesCollaboration(this.editor)) {
+        return
+      }
+
+      this.editor.commands.setContent(this.pendingContent, { emitUpdate: false })
+      this.pendingContent = null
+    },
+
+    // The demo's height, for a page that sizes its frame to the demo
+    onFrameLoad() {
+      // A theme that came while the demo was loading, also for a demo without an editor
+      applyTheme(this.$refs.frame.contentDocument, this.theme)
+      this.stopSize?.()
+      this.stopSize = watchSize(this.$refs.frame, size => post('height', size))
+    },
+
+    postReady() {
+      post('ready', { tabs: this.sortedTabs.map(({ name }) => name), tab: this.currentTab })
+    },
+
+    setTheme({ theme }) {
+      this.theme = theme
+      applyTheme(document, theme)
+      applyTheme(this.$refs.frame?.contentDocument, theme)
+    },
+
+    setContent({ json }) {
+      // Raw, so no Vue proxies end up in the document
+      this.pendingContent = json && markRaw(json)
+      this.restoreContent()
     },
 
     fromString(value) {
@@ -213,19 +248,35 @@ export default {
   },
 
   mounted() {
-    // TODO: load language from url params
-    const intitialTab =
-      localStorage.tab && this.tabs.some(tab => tab.name === localStorage.tab)
-        ? localStorage.tab
-        : this.sortedTabs[0]?.name
+    // `?tab=Vue` from the page first, then the tab this browser chose last
+    const intitialTab = [this.query.tab, localStorage.tab].find(name =>
+      this.tabs.some(tab => tab.name === name),
+    )
 
-    this.setTab(intitialTab, false)
+    this.setTab(intitialTab ?? this.sortedTabs[0]?.name, false)
+    applyTheme(document, this.query.theme)
 
     window.document.addEventListener('editor', this.onEditor, false)
     window.document.addEventListener('source', this.onSource, false)
+    window.addEventListener('message', this.onMessage, false)
+
+    this.postReady()
+  },
+
+  created() {
+    this.stopSize = null
+    // The page may start listening after this preview loaded: it says hello, and gets `ready` again
+    this.onMessage = pageMessages({
+      hello: () => this.postReady(),
+      theme: message => this.setTheme(message),
+      content: message => this.setContent(message),
+    })
   },
 
   beforeUnmount() {
+    this.stopSize?.()
+    clearTimeout(this.postTimeout)
+    window.removeEventListener('message', this.onMessage)
     window.document.removeEventListener('editor', this.onEditor)
     window.document.removeEventListener('source', this.onSource)
   },
