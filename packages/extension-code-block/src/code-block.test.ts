@@ -10,6 +10,39 @@ const pressArrowUp = (editor: Editor) => {
   editor.view.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', code: 'ArrowUp' }))
 }
 
+describe('CodeBlock HTML parsing', () => {
+  let editor: Editor
+
+  afterEach(() => {
+    editor?.destroy()
+  })
+
+  const codeBlockText = (content: string) => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, CodeBlock],
+      content,
+    })
+
+    return editor.getJSON().content?.[0].content?.[0].text
+  }
+
+  it('drops the final newline that renderers put inside a code element', () => {
+    expect(codeBlockText('<pre><code>def a():\n    print("b")\n</code></pre>')).toBe(
+      'def a():\n    print("b")',
+    )
+  })
+
+  it('keeps inner newlines', () => {
+    expect(codeBlockText('<pre><code>first\nsecond\nthird</code></pre>')).toBe(
+      'first\nsecond\nthird',
+    )
+  })
+
+  it('drops only one trailing newline', () => {
+    expect(codeBlockText('<pre><code>a\n\n</code></pre>')).toBe('a\n')
+  })
+})
+
 describe('CodeBlock ArrowUp exit', () => {
   let editor: Editor
 
