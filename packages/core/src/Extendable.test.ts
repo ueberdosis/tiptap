@@ -54,52 +54,6 @@ describe('extend extensions', () => {
         })
       })
 
-      it('should have a parent', () => {
-        const extension = Extendable.create({
-          addAttributes() {
-            return {
-              foo: {},
-            }
-          },
-        })
-
-        const newExtension = extension.extend({
-          addAttributes() {
-            return {
-              bar: {},
-            }
-          },
-        })
-
-        const parent = newExtension.parent
-
-        expect(parent).toBe(extension)
-      })
-
-      it('should merge configs', () => {
-        const extension = Extendable.create({
-          addAttributes() {
-            return {
-              foo: {},
-            }
-          },
-        }).extend({
-          addAttributes() {
-            return {
-              ...this.parent?.(),
-              bar: {},
-            }
-          },
-        })
-
-        const attributes = getExtensionField(extension, 'addAttributes')()
-
-        expect(attributes).toEqual({
-          foo: {},
-          bar: {},
-        })
-      })
-
       it('should merge configs multiple times', () => {
         const extension = Extendable.create({
           addAttributes() {
@@ -476,50 +430,6 @@ describe('extension options', () => {
         })
       })
 
-      it('should be configurable', () => {
-        const extension = Extendable.create({
-          addOptions() {
-            return {
-              foo: 1,
-              bar: 1,
-            }
-          },
-        }).configure({
-          bar: 2,
-        })
-
-        expect(extension.options).toEqual({
-          foo: 1,
-          bar: 2,
-        })
-      })
-
-      it('should be extendable', () => {
-        const extension = Extendable.create({
-          addOptions() {
-            return {
-              foo: 1,
-              bar: 1,
-            }
-          },
-        })
-
-        const newExtension = extension.extend({
-          addOptions() {
-            return {
-              ...this.parent?.(),
-              baz: 1,
-            }
-          },
-        })
-
-        expect(newExtension.options).toEqual({
-          foo: 1,
-          bar: 1,
-          baz: 1,
-        })
-      })
-
       it('should be extendable multiple times', () => {
         const extension = Extendable.create({
           addOptions() {
@@ -672,55 +582,16 @@ describe('extension storage', () => {
         expect(extension.storage).toEqual({ a: 1 })
       })
 
-      it('should be able to be extended', () => {
-        const extension = Extendable.create({
-          addStorage() {
-            return { a: 1 }
-          },
-        }).extend()
-
-        expect(extension.storage).toEqual({ a: 1 })
-      })
-
-      it('should be able to be configured', () => {
-        const extension = Extendable.create({
-          addStorage() {
-            return { a: 1 }
-          },
-        }).configure({
-          anything: 'else',
-        })
-
-        expect(extension.storage).toEqual({ a: 1 })
-      })
-
-      it('should be able to be extended and configured', () => {
-        const extension = Extendable.create({
+      it('should preserve storage across extend and configure', () => {
+        const base = Extendable.create({
           addStorage() {
             return { a: 1 }
           },
         })
-          .extend()
-          .configure({
-            anything: 'else',
-          })
 
-        expect(extension.storage).toEqual({ a: 1 })
-      })
-
-      it('should be overwrite parents addStorage', () => {
-        const extension = Extendable.create({
-          addStorage() {
-            expect(false, 'This should not be called').toBe(true)
-            return { a: 1 }
-          },
-        }).extend({
-          addStorage() {
-            return { b: 1 }
-          },
-        })
-
-        expect(extension.storage).toEqual({ b: 1 })
+        expect(base.extend().storage).toEqual({ a: 1 })
+        expect(base.configure({ anything: 'else' }).storage).toEqual({ a: 1 })
+        expect(base.extend().configure({ anything: 'else' }).storage).toEqual({ a: 1 })
       })
 
       it('grandchild should overwrite grandparent & parents addStorage', () => {

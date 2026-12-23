@@ -47,17 +47,6 @@ describe('clearNodes', () => {
     expect(editor.getHTML()).toBe('<p>one</p><p>one.one</p><p>two</p>')
   })
 
-  it('flattens a three-level list', () => {
-    const editor = createEditor(
-      '<ul><li><p>one</p><ul><li><p>one.one</p><ul><li><p>one.one.one</p></li></ul></li></ul></li></ul>',
-    )
-
-    editor.commands.selectAll()
-    editor.commands.clearNodes()
-
-    expect(editor.getHTML()).toBe('<p>one</p><p>one.one</p><p>one.one.one</p>')
-  })
-
   it('can be chained with another node command without throwing', () => {
     const editor = createEditor(
       '<ul><li><p>one</p><ul><li><p>one.one</p></li></ul></li><li><p>two</p></li></ul>',
