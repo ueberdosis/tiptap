@@ -9,6 +9,8 @@ import { projectedMappings } from '../binding/projectedMappings.js'
 import { getContentSnapshot } from './getContentSnapshot.js'
 import { createTextNodesFromYText } from './createTextNodesFromYText.js'
 import { deleteYType } from './deleteYType.js'
+import { fillRequiredContent } from './fillRequiredContent.js'
+import { hasDeletedChild } from './hasDeletedChild.js'
 import { mergeNextYText } from './mergeNextYText.js'
 import { toError } from './toError.js'
 
@@ -133,7 +135,10 @@ export const createNodeFromYElement = (
     const ychange = snapshot ? getYChange(el, snapshot, prevSnapshot, computeYChange) : undefined
     if (ychange !== undefined) attrs.ychange = ychange
 
-    let node = schema.node(el.nodeName, attrs, children)
+    // Other invalid content is still reported, and without content checks still deleted
+    const fill = isLive && !hasSkippedChild && meta.reportInvalidContent && hasDeletedChild(el)
+    const drawn = fill ? fillRequiredContent(schema.nodes[el.nodeName], children) : children
+    let node = schema.node(el.nodeName, attrs, drawn)
     if (cachedSingleNode?.eq(node)) {
       node = cachedSingleNode
     }

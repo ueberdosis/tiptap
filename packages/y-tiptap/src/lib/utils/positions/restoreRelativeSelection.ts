@@ -1,9 +1,11 @@
 import type { RelativeSelection } from '../../../types/RelativeSelection.js'
 import type { Transaction } from 'prosemirror-state'
 import * as PModel from 'prosemirror-model'
+import * as Y from 'yjs'
 import { AllSelection, Selection, TextSelection, NodeSelection } from 'prosemirror-state'
 import { findAbsolutePositionAfterStructuralChange } from './findAbsolutePositionAfterStructuralChange.js'
 import { isMisresolvedAfterStructuralChange } from './isMisresolvedAfterStructuralChange.js'
+import { isFillerCaret } from './isFillerCaret.js'
 import { relativePositionToAbsolutePosition } from './relativePositionToAbsolutePosition.js'
 import { restoreRelativeBookmark } from './restoreRelativeBookmark.js'
 import type { ProsemirrorBinding } from '../binding/ProsemirrorBinding.js'
@@ -13,8 +15,15 @@ const recoverSelectionEndpoint = (
   oldDoc: PModel.Node,
   oldAbs: number | null | undefined,
   resolved: number | null,
+  relPos: Y.RelativePosition,
+  doc: Y.Doc,
 ) => {
   if (oldAbs == null || oldAbs < 0 || oldAbs > oldDoc.content.size) {
+    return resolved
+  }
+  // A filled line has no text to search for, so trust the Yjs position
+  const type = Y.createAbsolutePositionFromRelativePosition(relPos, doc)?.type
+  if (resolved !== null && isFillerCaret(relPos, type)) {
     return resolved
   }
   const misresolved =
@@ -80,9 +89,18 @@ export const restoreRelativeSelection = (
       )
       if (oldDoc != null) {
         const collapsed = relSel.absAnchor === relSel.absHead && anchor === head
-        anchor = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absAnchor, anchor)
+        anchor = recoverSelectionEndpoint(
+          tr.doc,
+          oldDoc,
+          relSel.absAnchor,
+          anchor,
+          relSel.anchor,
+          binding.doc,
+        )
         // A collapsed caret has one endpoint: check it once.
-        head = collapsed ? anchor : recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head)
+        head = collapsed
+          ? anchor
+          : recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head, relSel.head, binding.doc)
       }
       anchor ??= head
       head ??= anchor

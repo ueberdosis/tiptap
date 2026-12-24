@@ -6,6 +6,7 @@ import * as Y from 'yjs'
 import { Node } from 'prosemirror-model'
 import * as error from 'lib0/error'
 import { createRelativePosition } from './createRelativePosition.js'
+import { getFillerSize } from './getFillerSize.js'
 
 /** Converts a ProseMirror position to a Yjs relative position. */
 export const absolutePositionToRelativePosition = (
@@ -38,9 +39,14 @@ export const absolutePositionToRelativePosition = (
     } else {
       const mapped = mapping.get(n)
       const pNodeSize = mapped instanceof Node ? mapped.nodeSize : 0
+      const filler = getFillerSize(n, mapped)
+      const inFiller = pos > 0 && (pos <= filler || (n._length === 0 && pos < pNodeSize))
+      if (filler > 0 && inFiller && n._item !== null) {
+        return new Y.RelativePosition(n._item.id, null, null, -1)
+      }
       if (n._first !== null && pos < pNodeSize) {
         n = getYType(n._first)
-        pos--
+        pos -= 1 + filler
       } else {
         if (pos === 1 && n._length === 0 && pNodeSize > 1) {
           return new Y.RelativePosition(
