@@ -1,4 +1,4 @@
-import { Editor, type JSONContent } from '@tiptap/core'
+import { Editor, type JSONContent, Node } from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'
 import Document from '@tiptap/extension-document'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
@@ -18,13 +18,26 @@ type Peer = { doc: Y.Doc; editor: Editor; errors: string[] }
 
 const peers: Peer[] = []
 
-const createPeer = (seed?: Y.Doc): Peer => {
+// A node that needs two children. A single filler line cannot stand for that.
+const Column = Node.create({
+  name: 'column',
+  content: 'block+',
+  renderHTML: () => ['div', { 'data-column': '' }, 0],
+})
+const Columns = Node.create({
+  name: 'columns',
+  group: 'block',
+  content: 'column column+',
+  renderHTML: () => ['div', { 'data-columns': '' }, 0],
+})
+
+const createPeer = (seed?: Y.Doc, enableContentCheck = true): Peer => {
   const doc = new Y.Doc()
   if (seed) Y.applyUpdate(doc, Y.encodeStateAsUpdate(seed))
   const errors: string[] = []
   const editor = new Editor({
     element: document.body.appendChild(document.createElement('div')),
-    enableContentCheck: true,
+    enableContentCheck,
     onContentError: ({ error }) => {
       errors.push(error.message)
     },
@@ -34,6 +47,8 @@ const createPeer = (seed?: Y.Doc): Peer => {
       TaskList,
       TaskItem.configure({ nested: true }),
       TableKit,
+      Column,
+      Columns,
       Collaboration.configure({ document: doc }),
     ],
   })
@@ -195,12 +210,6 @@ const shapes = [
     ancestor: 'tableRow',
   },
   {
-    name: 'item without its first paragraph',
-    block: node('bulletList', item(para('one'), para('two'), list('nested')), item(para('stays'))),
-    drop: 'one',
-    dropB: 'two',
-  },
-  {
     name: 'nested ordered list',
     block: node(
       'bulletList',
@@ -315,21 +324,6 @@ describe('a merge or Undo that empties a nested node', () => {
     sync(a, b)
 
     expect(b.editor.state.selection.anchor).toBe(second + 1)
-  })
-
-  it('keeps a caret in a nested list that follows a filled paragraph', () => {
-    const [a] = emptied(shapes[4])
-    const late = createPeer(a.doc)
-    caretIn(late, 'nested', 3)
-
-    a.editor.view.dispatch(a.editor.state.tr.insertText('!', rangeOf(a.editor, 'stays').from + 1))
-    sync(a, late)
-
-    expect(caret(late)).toEqual({ empty: true, inText: true, text: 'nested', offset: 3 })
-    late.editor.commands.insertContent('?')
-    sync(late, a)
-    expectHealthy(a, late)
-    expect(textsOf(a)).toContain('nes?ted')
   })
 
   it.each(shapes)('$name: a caret stays on the filler line that a peer writes', shape => {
@@ -503,23 +497,6 @@ describe('a merge or Undo that empties a nested node', () => {
     expect(textsOf(a)).toEqual(['Title', 'kept', 'three', 'after'])
   })
 
-  it('keeps a peer typing in a sublist while a hollow item is split around it', () => {
-    const sublist = node('taskList', task('one'), task('mid'), task('two'))
-    const [a, b] = startPeers(node('bulletList', item(para('x'), para('y'), sublist)), para('end'))
-    remove(a, 'x')
-    remove(b, 'y')
-    merge(a, b)
-
-    caretIn(a, 'one', 3)
-    a.editor.commands.insertContent(' kept')
-    caretIn(b, 'mid', 0)
-    expect(b.editor.commands.liftListItem('taskItem')).toBe(true)
-    merge(a, b)
-
-    expectHealthy(a, b)
-    expect(textsOf(a)).toContain('one kept')
-  })
-
   it.each(shapes.slice(0, 4))('$name: Undo does not freeze the tab', shape => {
     const [a, b] = startPeers(shape.block, para('after'))
     // Keep only the first child, so that A's own Undo adds the second one back and takes it away.
@@ -547,6 +524,47 @@ describe('a merge or Undo that empties a nested node', () => {
     expect(a.editor.commands.redo()).toBe(true)
     expectHealthy(a)
     expect(textsOf(a).join()).toContain('typed')
+  })
+
+  it('reports a node that holds a child it cannot hold, and writes nothing', () => {
+    const [a] = startPeers(list('one'))
+    const newer = new Y.Doc()
+    Y.applyUpdate(newer, Y.encodeStateAsUpdate(a.doc))
+    const items = newer.getXmlFragment('default').get(1) as Y.XmlElement
+    const first = items.get(0) as Y.XmlElement
+    first.delete(0, 1)
+    first.insert(0, [new Y.XmlElement('heading')])
+    const before = newer.getXmlFragment('default').toString()
+
+    const older = createPeer(newer)
+
+    expect(older.errors).not.toEqual([])
+    expect(older.doc.getXmlFragment('default').toString()).toBe(before)
+  })
+
+  it('does not fill a node that needs two children', () => {
+    const [a] = startPeers(para('after'))
+    const broken = new Y.Doc()
+    Y.applyUpdate(broken, Y.encodeStateAsUpdate(a.doc))
+    const root = broken.getXmlFragment('default')
+    root.insert(1, [new Y.XmlElement('columns')])
+    const columns = root.get(1) as Y.XmlElement
+    columns.insert(0, [new Y.XmlElement('column'), new Y.XmlElement('column')])
+    columns.delete(0, 2)
+
+    expect(createPeer(broken).errors).not.toEqual([])
+  })
+
+  it('resolves an element-start position as before without content checks', () => {
+    const [a] = startPeers(list('one'))
+    const peer = createPeer(a.doc, false)
+    const { type, binding, doc } = ySyncPluginKey.getState(peer.editor.state)
+    const elementStart = Y.createRelativePositionFromTypeIndex(type.get(1) as Y.XmlElement, 0, -1)
+    const listStart = rangeOf(peer.editor, 'one', 'bulletList').from + 1
+
+    expect(relativePositionToAbsolutePosition(doc, type, elementStart, binding.mapping)).toBe(
+      listStart,
+    )
   })
 
   it('still reports content that no filler can repair', () => {

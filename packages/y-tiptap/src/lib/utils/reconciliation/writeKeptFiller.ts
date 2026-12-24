@@ -17,8 +17,9 @@ export const writeKeptFiller = (
   if (!(yType instanceof Y.XmlElement) || !(drawn instanceof PModel.Node) || drawn.inlineContent) {
     return
   }
-  const size = drawn.childCount - yType._length
-  if (size <= 0 || countUntouchedFiller(yType, node) > 0) return
+  // Filler exists only in an element with no child
+  const size = drawn.childCount
+  if (yType._length > 0 || size === 0 || countUntouchedFiller(yType, node) > 0) return
 
   const filler = drawn.content.content.slice(0, size)
   if (!filler.every((child, index) => index < node.childCount && child.eq(node.child(index))))
