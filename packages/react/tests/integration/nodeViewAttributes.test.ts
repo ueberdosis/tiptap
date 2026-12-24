@@ -288,7 +288,10 @@ describe('React node view attributes', () => {
       expect(outer().hasAttribute('title')).toBe(false)
     })
 
-    it('restores the leaf node defaults when they are no longer returned', async () => {
+    it.each<Record<string, string>>([
+      { contenteditable: 'true', draggable: 'true' },
+      { contentEditable: 'false', Draggable: 'true' },
+    ])('restores the leaf node defaults when %o is no longer returned', async attributes => {
       const Leaf = Node.create({
         name: 'leaf',
         group: 'block',
@@ -298,8 +301,7 @@ describe('React node view attributes', () => {
         renderHTML: () => ['hr'],
         addNodeView: () =>
           ReactNodeViewRenderer(() => React.createElement(NodeViewWrapper), {
-            attrs: ({ node }): Record<string, string> =>
-              node.attrs.locked ? { contenteditable: 'true', draggable: 'true' } : {},
+            attrs: ({ node }): Record<string, string> => (node.attrs.locked ? attributes : {}),
           }),
       })
       await mountEditor({}, [Leaf], '<hr>')
@@ -309,6 +311,36 @@ describe('React node view attributes', () => {
       expect(editor!.state.doc.firstChild!.attrs.locked).toBe(false)
       expect(outer().getAttribute('contenteditable')).toBe('false')
       expect(outer().hasAttribute('draggable')).toBe(false)
+    })
+
+    it('ignores the case of attribute names', async () => {
+      await mountEditor(
+        {
+          attrs: ({ node }): Record<string, string> =>
+            node.attrs.textAlign
+              ? { Class: 'aligned', Style: 'color: blue', tabindex: '1', Title: 'aligned' }
+              : {},
+        },
+        [
+          createDecorations({
+            class: 'decorated',
+            style: 'color: red',
+            tabIndex: '0',
+            title: 'deco',
+          }),
+        ],
+      )
+
+      const element = outer()
+
+      await run(() => editor!.commands.setTextAlign('center'))
+      expect(element.className).toBe('aligned')
+
+      await run(() => editor!.commands.undo())
+      expect(element.className).toBe('react-renderer node-paragraph decorated')
+      expect(element.style.color).toBe('red')
+      expect(element.getAttribute('tabindex')).toBe('0')
+      expect(element.title).toBe('deco')
     })
 
     it('keeps a value that something else has overwritten', async () => {

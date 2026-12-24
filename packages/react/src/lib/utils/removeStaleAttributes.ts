@@ -56,10 +56,13 @@ function removeAttribute(
     return
   }
 
-  const fallback = fallbacks.filter(attrs => attrs[name] != null).at(-1)
+  const fallback = fallbacks
+    .flatMap(attrs => Object.entries(attrs))
+    .filter(([key, fallbackValue]) => key.toLowerCase() === name && fallbackValue != null)
+    .at(-1)
 
   if (fallback) {
-    element.setAttribute(name, fallback[name])
+    element.setAttribute(name, fallback[1])
   } else {
     element.removeAttribute(name)
   }
@@ -73,10 +76,13 @@ export function removeStaleAttributes(
   element: HTMLElement,
   { previous, next, fallbacks }: StaleAttributesOptions,
 ) {
-  Object.entries(previous).forEach(([name, value]) => {
-    if (name in next) {
+  Object.entries(previous).forEach(([key, value]) => {
+    if (key in next) {
       return
     }
+
+    // HTML attribute names are case-insensitive
+    const name = key.toLowerCase()
 
     if (name === 'style') {
       removeStyle(element, String(value), fallbacks)
