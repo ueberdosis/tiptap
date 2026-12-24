@@ -48,18 +48,6 @@ describe('toggleList', () => {
 
     editor.commands.selectAll()
 
-    expect(editor.commands.toggleOrderedList()).toBe(true)
-    expect(editor.getHTML()).toBe('<ol><li><p>Plans</p></li><li><p>a</p></li></ol>')
-  })
-
-  it('keeps can() false when clearNodes + wrapInList fails and true when it succeeds', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Heading, Text, BulletList, OrderedList, ListItem],
-      content: '<p>Plans</p><p>a</p>',
-    })
-
-    editor.commands.selectAll()
-
     expect(editor.can().toggleOrderedList()).toBe(true)
     expect(editor.commands.toggleOrderedList()).toBe(true)
     expect(editor.getHTML()).toBe('<ol><li><p>Plans</p></li><li><p>a</p></li></ol>')
