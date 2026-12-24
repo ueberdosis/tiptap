@@ -651,4 +651,42 @@ describe('BubbleMenuView focusout handling', () => {
     editor.view.dom.remove()
     editor.destroy()
   })
+
+  it('destroys once when removing the menu fires focusout', () => {
+    computePositionMock.mockResolvedValue({
+      x: 0,
+      y: 0,
+      strategy: 'absolute',
+      placement: 'top',
+      middlewareData: {},
+    })
+
+    const editor = createEditor('<p>Hello world</p>')
+    const onDestroy = vi.fn()
+    const menuElement = document.createElement('div')
+    const removeElement = menuElement.remove.bind(menuElement)
+
+    document.body.appendChild(editor.view.dom)
+
+    const view = createBubbleMenuView(editor, {
+      element: menuElement,
+      shouldShow: () => true,
+      options: { onDestroy },
+    })
+
+    view.show()
+
+    vi.spyOn(menuElement, 'remove').mockImplementation(() => {
+      menuElement.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }))
+      removeElement()
+    })
+
+    editor.view.dom.remove()
+    editor.destroy()
+    view.destroy()
+
+    expect(onDestroy).toHaveBeenCalledTimes(1)
+
+    computePositionMock.mockReset()
+  })
 })

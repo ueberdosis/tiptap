@@ -744,9 +744,10 @@ export class BubbleMenuView implements PluginView {
   }
 
   destroy() {
+    // Prevent a nested destroy when hiding a focused menu fires focusout
+    this.element.removeEventListener('focusout', this.focusoutHandler)
     this.hide()
     this.element.removeEventListener('mousedown', this.mousedownHandler, { capture: true })
-    this.element.removeEventListener('focusout', this.focusoutHandler)
     this.view.dom.removeEventListener('dragstart', this.dragstartHandler)
     window.removeEventListener('resize', this.resizeHandler)
     this.scrollTarget.removeEventListener('scroll', this.resizeHandler)
