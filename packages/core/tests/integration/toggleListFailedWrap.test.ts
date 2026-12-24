@@ -27,6 +27,7 @@ describe('toggleList with a schema that needs a heading first', () => {
     command => {
       createEditor()
 
+      expect(editor.can()[command]()).toBe(false)
       expect(editor.commands[command]()).toBe(false)
       expect(editor.getHTML()).toBe(content)
     },

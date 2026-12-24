@@ -268,7 +268,7 @@ export const toggleList: RawCommands['toggleList'] =
       }
     }
 
-    // A failed wrap must not leave the nodes cleared
+    // A failed wrap must not leave the nodes cleared. can() changes nothing, so it skips the dry run.
     const canWrapAfterClear = () =>
       new CommandManager({
         editor,
@@ -279,7 +279,7 @@ export const toggleList: RawCommands['toggleList'] =
         .wrapInList(listType, attributes)
         .run()
 
-    if (!can().wrapInList(listType, attributes) && !canWrapAfterClear()) {
+    if (dispatch && !can().wrapInList(listType, attributes) && !canWrapAfterClear()) {
       return false
     }
 
