@@ -1,9 +1,10 @@
 import { Fragment } from '@tiptap/pm/model'
 import type { Node as ProseMirrorNode, NodeType } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
-import { TextSelection } from '@tiptap/pm/state'
+import { EditorState, TextSelection } from '@tiptap/pm/state'
 import { canJoin } from '@tiptap/pm/transform'
 
+import { CommandManager } from '../CommandManager.js'
 import { findParentNode } from '../helpers/findParentNode.js'
 import { getNodeType } from '../helpers/getNodeType.js'
 import { isList } from '../helpers/isList.js'
@@ -265,6 +266,21 @@ export const toggleList: RawCommands['toggleList'] =
             .run()
         }
       }
+    }
+
+    // A failed wrap must not leave the nodes cleared
+    const canWrapAfterClear = () =>
+      new CommandManager({
+        editor,
+        state: EditorState.create({ doc: tr.doc, selection: tr.selection }),
+      })
+        .createChain()
+        .clearNodes()
+        .wrapInList(listType, attributes)
+        .run()
+
+    if (!can().wrapInList(listType, attributes) && !canWrapAfterClear()) {
+      return false
     }
 
     if (!keepMarks || !marks || !dispatch) {
