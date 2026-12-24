@@ -30,7 +30,7 @@ export function createPlaceholderPlugin({ editor, options }: CreatePluginOptions
     placeholder: placeholderSettingsPluginKey.getState(state) ?? options.placeholder,
   })
 
-  const useResolvedPath = options.showOnlyCurrent && !options.includeChildren
+  const useResolvedPath = options.showOnlyCurrent
 
   return new Plugin({
     key: PLUGIN_KEY,

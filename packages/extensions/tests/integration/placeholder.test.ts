@@ -669,6 +669,46 @@ describe('extension-placeholder: showOnlyCurrent with includeChildren', () => {
     editor = null
   })
 
+  it('skips the full document scan when mounting with a nested cursor', () => {
+    const scan = vi.spyOn(PMNode.prototype, 'nodesBetween')
+    try {
+      editor = new Editor({
+        extensions: [
+          Document,
+          Paragraph,
+          Text,
+          BulletList,
+          ListItem,
+          Placeholder.configure({ showOnlyCurrent: true, includeChildren: true }),
+        ],
+        content: '<ul><li><p></p></li></ul>' + '<p>text</p>'.repeat(20),
+      })
+
+      const size = editor.state.doc.content.size
+      expect(editor.view.dom.querySelector('li p')?.hasAttribute('data-placeholder')).toBe(true)
+      expect(scan.mock.calls.some(([from, to]) => from === 0 && to === size)).toBe(false)
+    } finally {
+      scan.mockRestore()
+    }
+  })
+
+  it('keeps the placeholder when selecting a nested paragraph node', () => {
+    editor = new Editor({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        BulletList,
+        ListItem,
+        Placeholder.configure({ showOnlyCurrent: true, includeChildren: true }),
+      ],
+      content: '<ul><li><p></p></li></ul>',
+    })
+
+    editor.commands.setNodeSelection(2)
+    expect(editor.view.dom.querySelector('li p')?.hasAttribute('data-placeholder')).toBe(true)
+  })
+
   it('moves placeholder when cursor moves between empty textblocks', () => {
     editor = new Editor({
       extensions: [

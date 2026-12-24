@@ -157,7 +157,7 @@ function updateDecorationsInRanges({
 
 /**
  * Creates the incremental `StateField<DecorationSet>` used by the slow path
- * (`showOnlyCurrent: false` or `includeChildren: true`).
+ * (`showOnlyCurrent: false`).
  *
  * Decorations are mapped through each transaction and only recomputed for
  * top-level blocks touched by document or selection changes.

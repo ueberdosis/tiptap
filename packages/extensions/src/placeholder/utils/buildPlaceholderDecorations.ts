@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
 import { isNodeEmpty } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
 import type { Selection } from '@tiptap/pm/state'
 import type { Decoration } from '@tiptap/pm/view'
 import { DecorationSet } from '@tiptap/pm/view'
@@ -77,6 +77,16 @@ export function scanRangeForDecorations({
   return decorations
 }
 
+function resolveCurrentBlock(resolved: ResolvedPos, includeChildren: boolean) {
+  // AllSelection starts before the first block.
+  if (resolved.depth === 0) {
+    return { node: resolved.nodeAfter, nodeStart: resolved.pos }
+  }
+
+  const depth = includeChildren ? resolved.depth : 1
+  return { node: resolved.node(depth), nodeStart: resolved.before(depth) }
+}
+
 /**
  * Builds the placeholder decorations for the current document state.
  * @param options.editor - The editor instance.
@@ -109,18 +119,11 @@ export function buildPlaceholderDecorations({
   const decorations: Decoration[] = []
   const isEmptyDoc = editor.isEmpty
 
-  const useResolvedPath = options.showOnlyCurrent && !options.includeChildren
+  const resolved = doc.resolve(anchor)
+  const atBoundary = options.includeChildren && !resolved.parent.isTextblock
 
-  if (useResolvedPath) {
-    const resolved = doc.resolve(anchor)
-
-    // When the selection spans the whole document (e.g. an `AllSelection`
-    // after Cmd+A), the anchor resolves to the document level (depth 0). In
-    // that case the relevant textblock is the node directly after the
-    // position rather than an ancestor. otherwise the placeholder would
-    // disappear after selecting all and deleting.
-    const node = resolved.depth > 0 ? resolved.node(1) : resolved.nodeAfter
-    const nodeStart = resolved.depth > 0 ? resolved.before(1) : anchor
+  if (options.showOnlyCurrent && !atBoundary) {
+    const { node, nodeStart } = resolveCurrentBlock(resolved, options.includeChildren)
 
     if (node && node.type.isTextblock && isNodeEmpty(node)) {
       const hasAnchor = anchor >= nodeStart && anchor <= nodeStart + node.nodeSize
@@ -154,8 +157,9 @@ export function buildPlaceholderDecorations({
         dataAttribute,
         doc,
         selection,
-        from: 0,
-        to: doc.content.size,
+        // Both neighbors can touch the anchor at a block boundary.
+        from: options.showOnlyCurrent ? Math.max(0, anchor - 1) : 0,
+        to: options.showOnlyCurrent ? Math.min(doc.content.size, anchor + 1) : doc.content.size,
       }),
     )
   }
