@@ -1,10 +1,10 @@
 import type { BubbleMenuPluginProps } from '@tiptap/extension-bubble-menu'
 import { BubbleMenuPlugin } from '@tiptap/extension-bubble-menu'
 import { PluginKey } from '@tiptap/pm/state'
-import type { PropType } from 'vue'
+import type { HTMLAttributes, PropType, VNode } from 'vue'
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
-export const BubbleMenu = defineComponent({
+const BubbleMenuComponent = defineComponent({
   name: 'BubbleMenu',
 
   inheritAttrs: false,
@@ -108,3 +108,11 @@ export const BubbleMenu = defineComponent({
     return () => h('div', { ref: root, ...attrs }, slots.default?.())
   },
 })
+
+type BubbleMenuProps = InstanceType<typeof BubbleMenuComponent>['$props']
+
+// The menu spreads `attrs` onto its root element. Declaring them on the props
+// type keeps them available under vue-tsc strictTemplates (#8658).
+export const BubbleMenu = BubbleMenuComponent as unknown as (
+  props: BubbleMenuProps & HTMLAttributes,
+) => VNode
