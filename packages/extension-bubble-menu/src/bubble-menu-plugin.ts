@@ -667,6 +667,9 @@ export class BubbleMenuView implements PluginView {
       return
     }
 
+    // Prevent a nested hide when removal fires focusout
+    this.isVisible = false
+
     this.element.style.visibility = 'hidden'
     this.element.style.opacity = '0'
     // remove from the parent element
@@ -675,8 +678,6 @@ export class BubbleMenuView implements PluginView {
     if (this.floatingUIOptions.onHide) {
       this.floatingUIOptions.onHide()
     }
-
-    this.isVisible = false
   }
 
   /**
