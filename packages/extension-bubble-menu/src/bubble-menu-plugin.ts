@@ -173,6 +173,8 @@ export class BubbleMenuView implements PluginView {
 
   private compositionEndTimer: number | undefined
 
+  private preventHideTimer: number | undefined
+
   private isVisible = false
 
   private scrollTarget: HTMLElement | Window = window
@@ -404,6 +406,7 @@ export class BubbleMenuView implements PluginView {
     }
 
     this.element.addEventListener('mousedown', this.mousedownHandler, { capture: true })
+    this.element.addEventListener('focusout', this.focusoutHandler)
     this.view.dom.addEventListener('dragstart', this.dragstartHandler)
     this.editor.on('focus', this.focusHandler)
     this.editor.on('blur', this.blurHandler)
@@ -422,6 +425,10 @@ export class BubbleMenuView implements PluginView {
 
   mousedownHandler = () => {
     this.preventHide = true
+    clearTimeout(this.preventHideTimer)
+    this.preventHideTimer = window.setTimeout(() => {
+      this.preventHide = false
+    }, 0)
   }
 
   dragstartHandler = () => {
@@ -469,6 +476,7 @@ export class BubbleMenuView implements PluginView {
 
     if (this.preventHide) {
       this.preventHide = false
+      clearTimeout(this.preventHideTimer)
 
       return
     }
@@ -479,6 +487,36 @@ export class BubbleMenuView implements PluginView {
 
     if (event?.relatedTarget === this.editor.view.dom) {
       return
+    }
+
+    this.hide()
+  }
+
+  focusoutHandler = (event: FocusEvent) => {
+    if (this.editor.isDestroyed) {
+      this.destroy()
+      return
+    }
+
+    const relatedTarget = event.relatedTarget as Node | null
+    const isMovingInside = Boolean(
+      relatedTarget &&
+      (this.element.contains(relatedTarget) || this.editor.view.dom.contains(relatedTarget)),
+    )
+
+    if (isMovingInside) {
+      this.preventHide = false
+      clearTimeout(this.preventHideTimer)
+      return
+    }
+
+    if (this.preventHide) {
+      this.preventHide = false
+      clearTimeout(this.preventHideTimer)
+
+      if (!relatedTarget) {
+        return
+      }
     }
 
     this.hide()
@@ -622,9 +660,15 @@ export class BubbleMenuView implements PluginView {
   }
 
   hide() {
+    this.preventHide = false
+    clearTimeout(this.preventHideTimer)
+
     if (!this.isVisible) {
       return
     }
+
+    // Prevent a nested hide when removal fires focusout
+    this.isVisible = false
 
     this.element.style.visibility = 'hidden'
     this.element.style.opacity = '0'
@@ -634,8 +678,6 @@ export class BubbleMenuView implements PluginView {
     if (this.floatingUIOptions.onHide) {
       this.floatingUIOptions.onHide()
     }
-
-    this.isVisible = false
   }
 
   /**
@@ -702,6 +744,8 @@ export class BubbleMenuView implements PluginView {
   }
 
   destroy() {
+    // Prevent a nested destroy when hiding a focused menu fires focusout
+    this.element.removeEventListener('focusout', this.focusoutHandler)
     this.hide()
     this.element.removeEventListener('mousedown', this.mousedownHandler, { capture: true })
     this.view.dom.removeEventListener('dragstart', this.dragstartHandler)
@@ -712,6 +756,7 @@ export class BubbleMenuView implements PluginView {
     this.editor.off('transaction', this.transactionHandler)
     this.view.dom.removeEventListener('compositionend', this.compositionEndHandler)
     clearTimeout(this.compositionEndTimer)
+    clearTimeout(this.preventHideTimer)
     clearTimeout(this.updateDebounceTimer)
 
     if (this.floatingUIOptions.onDestroy) {

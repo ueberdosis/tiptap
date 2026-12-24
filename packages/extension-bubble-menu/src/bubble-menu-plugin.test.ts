@@ -401,3 +401,292 @@ describe('BubbleMenuView IME composition', () => {
     editor.destroy()
   })
 })
+
+describe('BubbleMenuView focusout handling', () => {
+  it('hides the menu when focus leaves the menu to an outside element', () => {
+    computePositionMock.mockResolvedValue({
+      x: 0,
+      y: 0,
+      strategy: 'absolute',
+      placement: 'top',
+      middlewareData: {},
+    })
+
+    const editor = createEditor('<p>Hello world</p>')
+    const onHide = vi.fn()
+    const menuElement = document.createElement('div')
+    const menuButton = document.createElement('button')
+    const outsideInput = document.createElement('input')
+
+    menuElement.appendChild(menuButton)
+    document.body.appendChild(editor.view.dom)
+    document.body.appendChild(outsideInput)
+
+    const view = createBubbleMenuView(editor, {
+      element: menuElement,
+      shouldShow: () => true,
+      options: { onHide },
+    })
+
+    view.show()
+
+    // Clicking inside the menu suppresses the editor blur once.
+    menuElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    view.blurHandler({ event: new FocusEvent('blur', { relatedTarget: menuButton }) })
+    expect(onHide).not.toHaveBeenCalled()
+
+    // Moving focus from the menu to an element outside both the menu and editor hides the menu.
+    menuElement.dispatchEvent(new FocusEvent('focusout', { relatedTarget: outsideInput }))
+    expect(onHide).toHaveBeenCalledTimes(1)
+
+    computePositionMock.mockReset()
+    view.destroy()
+    editor.view.dom.remove()
+    editor.destroy()
+    outsideInput.remove()
+  })
+
+  it('keeps the menu visible when focus moves within the menu or back to the editor', () => {
+    computePositionMock.mockResolvedValue({
+      x: 0,
+      y: 0,
+      strategy: 'absolute',
+      placement: 'top',
+      middlewareData: {},
+    })
+
+    const editor = createEditor('<p>Hello world</p>')
+    const onHide = vi.fn()
+    const menuElement = document.createElement('div')
+    const firstButton = document.createElement('button')
+    const secondButton = document.createElement('button')
+    const editorChild = document.createElement('span')
+
+    menuElement.append(firstButton, secondButton)
+    editor.view.dom.appendChild(editorChild)
+    document.body.appendChild(editor.view.dom)
+
+    const view = createBubbleMenuView(editor, {
+      element: menuElement,
+      shouldShow: () => true,
+      options: { onHide },
+    })
+
+    view.show()
+
+    menuElement.dispatchEvent(new FocusEvent('focusout', { relatedTarget: secondButton }))
+    menuElement.dispatchEvent(new FocusEvent('focusout', { relatedTarget: editor.view.dom }))
+    menuElement.dispatchEvent(new FocusEvent('focusout', { relatedTarget: editorChild }))
+    expect(onHide).not.toHaveBeenCalled()
+
+    menuElement.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }))
+    expect(onHide).toHaveBeenCalledTimes(1)
+
+    computePositionMock.mockReset()
+    view.destroy()
+    editor.view.dom.remove()
+    editor.destroy()
+  })
+
+  it('removes the focusout listener on destroy', () => {
+    const editor = createEditor('<p>Hello world</p>')
+    const menuElement = document.createElement('div')
+
+    const view = createBubbleMenuView(editor, { element: menuElement })
+    const hideSpy = vi.spyOn(view, 'hide')
+
+    view.destroy()
+    hideSpy.mockClear()
+
+    menuElement.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }))
+    expect(hideSpy).not.toHaveBeenCalled()
+
+    editor.destroy()
+  })
+
+  it('hides immediately when focus moves outside after a non-blurring menu mousedown', () => {
+    computePositionMock.mockResolvedValue({
+      x: 0,
+      y: 0,
+      strategy: 'absolute',
+      placement: 'top',
+      middlewareData: {},
+    })
+
+    const editor = createEditor('<p>Hello world</p>')
+    const onHide = vi.fn()
+    const menuElement = document.createElement('div')
+    const outsideInput = document.createElement('input')
+
+    document.body.appendChild(editor.view.dom)
+    document.body.appendChild(outsideInput)
+
+    const view = createBubbleMenuView(editor, {
+      element: menuElement,
+      shouldShow: () => true,
+      options: { onHide },
+    })
+
+    view.show()
+
+    // mousedown inside the menu without an accompanying blur/focusout leaves preventHide pending.
+    menuElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    menuElement.dispatchEvent(new FocusEvent('focusout', { relatedTarget: outsideInput }))
+    expect(onHide).toHaveBeenCalledTimes(1)
+
+    computePositionMock.mockReset()
+    view.destroy()
+    editor.view.dom.remove()
+    editor.destroy()
+    outsideInput.remove()
+  })
+
+  it('clears a stale preventHide flag on the next tick so a later null-target focusout hides the menu', async () => {
+    computePositionMock.mockResolvedValue({
+      x: 0,
+      y: 0,
+      strategy: 'absolute',
+      placement: 'top',
+      middlewareData: {},
+    })
+
+    const editor = createEditor('<p>Hello world</p>')
+    const onHide = vi.fn()
+    const menuElement = document.createElement('div')
+
+    document.body.appendChild(editor.view.dom)
+
+    const view = createBubbleMenuView(editor, {
+      element: menuElement,
+      shouldShow: () => true,
+      options: { onHide },
+    })
+
+    view.show()
+
+    menuElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await new Promise(resolve => {
+      setTimeout(resolve, 0)
+    })
+
+    menuElement.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }))
+    expect(onHide).toHaveBeenCalledTimes(1)
+
+    computePositionMock.mockReset()
+    view.destroy()
+    editor.view.dom.remove()
+    editor.destroy()
+  })
+
+  it('keeps the menu visible on a synchronous null-target focusout right after menu mousedown', () => {
+    computePositionMock.mockResolvedValue({
+      x: 0,
+      y: 0,
+      strategy: 'absolute',
+      placement: 'top',
+      middlewareData: {},
+    })
+
+    const editor = createEditor('<p>Hello world</p>')
+    const onHide = vi.fn()
+    const menuElement = document.createElement('div')
+
+    document.body.appendChild(editor.view.dom)
+
+    const view = createBubbleMenuView(editor, {
+      element: menuElement,
+      shouldShow: () => true,
+      options: { onHide },
+    })
+
+    view.show()
+
+    menuElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    menuElement.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }))
+    expect(onHide).not.toHaveBeenCalled()
+
+    computePositionMock.mockReset()
+    view.destroy()
+    editor.view.dom.remove()
+    editor.destroy()
+  })
+
+  it('hides once when removing the menu fires focusout', () => {
+    computePositionMock.mockResolvedValue({
+      x: 0,
+      y: 0,
+      strategy: 'absolute',
+      placement: 'top',
+      middlewareData: {},
+    })
+
+    const editor = createEditor('<p>Hello world</p>')
+    const onHide = vi.fn()
+    const menuElement = document.createElement('div')
+    const removeElement = menuElement.remove.bind(menuElement)
+
+    document.body.appendChild(editor.view.dom)
+
+    const view = createBubbleMenuView(editor, {
+      element: menuElement,
+      shouldShow: () => true,
+      options: { onHide },
+    })
+
+    view.show()
+
+    // Browsers fire focusout while removing an element that contains focus.
+    const removeSpy = vi.spyOn(menuElement, 'remove').mockImplementation(() => {
+      menuElement.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }))
+      removeElement()
+    })
+
+    view.hide()
+
+    expect(removeSpy).toHaveBeenCalledTimes(1)
+    expect(onHide).toHaveBeenCalledTimes(1)
+
+    computePositionMock.mockReset()
+    view.destroy()
+    editor.view.dom.remove()
+    editor.destroy()
+  })
+
+  it('destroys once when removing the menu fires focusout', () => {
+    computePositionMock.mockResolvedValue({
+      x: 0,
+      y: 0,
+      strategy: 'absolute',
+      placement: 'top',
+      middlewareData: {},
+    })
+
+    const editor = createEditor('<p>Hello world</p>')
+    const onDestroy = vi.fn()
+    const menuElement = document.createElement('div')
+    const removeElement = menuElement.remove.bind(menuElement)
+
+    document.body.appendChild(editor.view.dom)
+
+    const view = createBubbleMenuView(editor, {
+      element: menuElement,
+      shouldShow: () => true,
+      options: { onDestroy },
+    })
+
+    view.show()
+
+    vi.spyOn(menuElement, 'remove').mockImplementation(() => {
+      menuElement.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }))
+      removeElement()
+    })
+
+    editor.view.dom.remove()
+    editor.destroy()
+    view.destroy()
+
+    expect(onDestroy).toHaveBeenCalledTimes(1)
+
+    computePositionMock.mockReset()
+  })
+})

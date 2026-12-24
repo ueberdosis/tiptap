@@ -16,6 +16,7 @@
         <input type="checkbox" :checked="isEditable" @change="() => (isEditable = !isEditable)" />
         Editable
       </label>
+      <input type="text" placeholder="Focus here to hide the menu" />
     </div>
 
     <bubble-menu
