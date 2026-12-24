@@ -13,6 +13,7 @@ import { fillRequiredContent } from './fillRequiredContent.js'
 import { hasDeletedChild } from './hasDeletedChild.js'
 import { mergeNextYText } from './mergeNextYText.js'
 import { toError } from './toError.js'
+import { filledElements } from '../positions/isFillerCaret.js'
 
 const isAbsentFromSnapshots = (
   type: Y.XmlElement | Y.XmlText | Y.XmlHook,
@@ -135,9 +136,11 @@ export const createNodeFromYElement = (
     const ychange = snapshot ? getYChange(el, snapshot, prevSnapshot, computeYChange) : undefined
     if (ychange !== undefined) attrs.ychange = ychange
 
-    // Other invalid content is still reported, and without content checks still deleted
-    const fill = isLive && !hasSkippedChild && meta.reportInvalidContent && hasDeletedChild(el)
-    const drawn = fill ? fillRequiredContent(schema.nodes[el.nodeName], children) : children
+    // Only a node that deletes emptied is filled. Other invalid content is still reported.
+    const fill = isLive && meta.reportInvalidContent && el.length === 0 && hasDeletedChild(el)
+    const filler = fill ? fillRequiredContent(schema.nodes[el.nodeName]) : []
+    if (filler.length > 0) filledElements.add(el)
+    const drawn = filler.length > 0 ? filler : children
     let node = schema.node(el.nodeName, attrs, drawn)
     if (cachedSingleNode?.eq(node)) {
       node = cachedSingleNode

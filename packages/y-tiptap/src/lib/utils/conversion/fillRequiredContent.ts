@@ -6,10 +6,10 @@ const withRequiredCell = (node: PModel.Node) =>
     ? node.type.create(null, node.type.contentMatch.defaultType?.createAndFill())
     : node
 
-/** Adds the children a merge or undo left out, in front of the others, for the view only. */
-export const fillRequiredContent = (type: PModel.NodeType | undefined, children: PModel.Node[]) => {
-  const content = PModel.Fragment.from(children)
-  if (!type || type.validContent(content)) return children
-  const fill = type.contentMatch.fillBefore(content, true)
-  return fill === null ? children : fill.content.map(withRequiredCell).concat(children)
+/** The one child that makes an emptied node valid again, drawn in the view only. */
+export const fillRequiredContent = (type: PModel.NodeType | undefined): PModel.Node[] => {
+  if (!type || type.validContent(PModel.Fragment.empty)) return []
+  const fill = type.contentMatch.fillBefore(PModel.Fragment.empty, true)
+  // A node that needs two or more children stays invalid, so the error is reported
+  return fill?.childCount === 1 ? [withRequiredCell(fill.child(0))] : []
 }
