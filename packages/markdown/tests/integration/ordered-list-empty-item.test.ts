@@ -35,4 +35,25 @@ describe('Empty ordered list items', () => {
       '1. a\n2. \n3. c',
     )
   })
+
+  it('gives an ordered list item that only holds a nested list a leading paragraph', () => {
+    const doc = markdownManager.parse('1. A\n2. \n   1. B')
+
+    expect(doc.content?.[0]?.content?.[1]).toEqual({
+      type: 'listItem',
+      content: [
+        { type: 'paragraph', content: [] },
+        {
+          type: 'orderedList',
+          content: [
+            {
+              type: 'listItem',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'B' }] }],
+            },
+          ],
+        },
+      ],
+    })
+    expect(markdownManager.serialize(doc)).toBe('1. A\n2. \n   1. B')
+  })
 })
