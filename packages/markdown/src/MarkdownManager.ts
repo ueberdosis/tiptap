@@ -15,12 +15,13 @@ import {
   decodeHtmlEntities,
   encodeHtmlEntities,
   flattenExtensions,
-  generateJSON,
+  elementFromString,
   getExtensionField,
   getSchema,
   marksEqual,
   sortExtensions,
 } from '@tiptap/core'
+import { DOMParser, type Schema } from '@tiptap/pm/model'
 import type { Lexer, Marked, Token, TokenizerExtension, TokenizerThis, marked } from 'marked'
 
 import { createMarkedInstance } from './createMarkedInstance.js'
@@ -69,6 +70,8 @@ export class MarkdownManager {
   private schemaParseDomTagsCache: Set<string> | null = null
   /** Lazy cache of the names of the schema's inline node types. */
   private inlineNodeTypesCache: Set<string> | null = null
+  /** Lazy cache of the schema used to parse HTML tokens (baseExtensions never change). */
+  private htmlParseSchemaCache: Schema | null = null
 
   /**
    * Create a MarkdownManager.
@@ -990,6 +993,11 @@ export class MarkdownManager {
     }
   }
 
+  private getHTMLParser() {
+    this.htmlParseSchemaCache ??= getSchema(this.baseExtensions)
+    return DOMParser.fromSchema(this.htmlParseSchemaCache)
+  }
+
   /**
    * Parse an HTML token from marked into JSONContent using the registered
    * extensions' `parseHTML` rules. Falls back to literal text when the HTML
@@ -1018,14 +1026,13 @@ export class MarkdownManager {
       return this.htmlAsLiteralText(html, !!token.block)
     }
 
-    // generateJSON requires window.DOMParser – treat recognized HTML as literal on the server
+    // HTML parsing requires window.DOMParser – treat recognized HTML as literal on the server
     if (typeof window === 'undefined' || typeof window.DOMParser === 'undefined') {
       return this.htmlAsLiteralText(html, !!token.block)
     }
 
-    // Use generateJSON to parse the HTML using extensions' parseHTML rules
     try {
-      const parsed = generateJSON(html, this.baseExtensions)
+      const parsed = this.getHTMLParser().parse(elementFromString(html)).toJSON()
 
       // If the result is a doc node, extract its content
       if (parsed.type === 'doc' && parsed.content) {
