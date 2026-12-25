@@ -2,8 +2,10 @@ import Blockquote from '@tiptap/extension-blockquote'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { describe, expect, it } from 'vite-plus/test'
 
+import { createDocument } from './createDocument.js'
 import { createNodeFromContent } from './createNodeFromContent.js'
 import { getSchemaByResolvedExtensions } from './getSchemaByResolvedExtensions.js'
 
@@ -114,6 +116,40 @@ describe('createNodeFromContent', () => {
         errorOnInvalidContent: true,
       })
     }).toThrow('[tiptap error]: Invalid HTML content')
+  })
+
+  describe('table wrapper elements with `errorOnInvalidContent`', () => {
+    const schema = getSchemaByResolvedExtensions([
+      Document,
+      Paragraph,
+      Text,
+      Table,
+      TableRow,
+      TableCell,
+      TableHeader,
+    ])
+
+    it.each([
+      '<table><tbody><tr><td><p>cell</p></td></tr></tbody></table>',
+      '<table><thead><tr><th>h</th></tr></thead><tbody><tr><td><p>b</p></td></tr></tbody><tfoot><tr><td><p>f</p></td></tr></tfoot></table>',
+      '<table><colgroup><col style="min-width: 25px;"></colgroup><tbody><tr><td><p>cell</p></td></tr></tbody></table>',
+    ])('accepts valid table HTML %s', content => {
+      expect(createDocument(content, schema, {}, { errorOnInvalidContent: true }).toJSON()).toEqual(
+        createDocument(content, schema, {}, { errorOnInvalidContent: false }).toJSON(),
+      )
+      expect(
+        createNodeFromContent(content, schema, { errorOnInvalidContent: true }).toJSON(),
+      ).toEqual(createNodeFromContent(content, schema, { errorOnInvalidContent: false }).toJSON())
+    })
+
+    it('still rejects unknown elements nested inside a table', () => {
+      const content =
+        '<table><tbody><tr><td><p><non-existing-node-type>x</non-existing-node-type></p></td></tr></tbody></table>'
+
+      expect(() => {
+        createNodeFromContent(content, schema, { errorOnInvalidContent: true })
+      }).toThrow('[tiptap error]: Invalid HTML content')
+    })
   })
 
   it('if `errorOnInvalidContent` is true, will throw an error when a schema does not have matching node types for JSON content', () => {
