@@ -1,5 +1,5 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
-import type { DecorationSet } from '@tiptap/pm/view'
+import type { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 import { createDecorationWidget } from './utils/create-decoration-widget.js'
 
@@ -34,23 +34,20 @@ export class InvisibleNode {
   }
 
   createDecoration(from: number, to: number, doc: PMNode, decorations: DecorationSet) {
-    let newDecorations = decorations
+    const outdated: Decoration[] = []
+    const added = new Map<number, Decoration>()
 
     doc.nodesBetween(from, to, (node, pos) => {
       if (this.test(node)) {
-        const decorationPosition = this.position(node, pos)
-        const oldDecorations = newDecorations.find(
-          decorationPosition,
-          decorationPosition,
-          spec => spec.key === this.type,
-        )
+        const position = this.position(node, pos)
 
-        newDecorations = newDecorations
-          .remove(oldDecorations)
-          .add(doc, [createDecorationWidget(decorationPosition, this.type, this.content)])
+        outdated.push(...decorations.find(position, position, spec => spec.key === this.type))
+        added.set(position, createDecorationWidget(position, this.type, this.content))
       }
     })
-    return newDecorations
+
+    // Change the set once, as every change copies it
+    return decorations.remove(outdated).add(doc, [...added.values()])
   }
 
   test(value: PMNode) {

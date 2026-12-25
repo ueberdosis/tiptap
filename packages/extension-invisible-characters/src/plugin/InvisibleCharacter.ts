@@ -28,17 +28,16 @@ export class InvisibleCharacter {
   }
 
   createDecoration(from: number, to: number, doc: PMNode, decorations: DecorationSet) {
-    const textContent = textBetween(from, to, doc)
+    const added = textBetween(from, to, doc).flatMap(({ pos, text }) =>
+      text
+        .split('')
+        .flatMap((char, i) =>
+          this.test(char) ? [createDecorationWidget(pos + i, this.type, this.content)] : [],
+        ),
+    )
 
-    return textContent.reduce((oldDecorations, currentPosition) => {
-      return currentPosition.text.split('').reduce((innerDecorations, char, i) => {
-        return this.test(char)
-          ? innerDecorations.add(doc, [
-              createDecorationWidget(currentPosition.pos + i, this.type, this.content),
-            ])
-          : innerDecorations
-      }, oldDecorations)
-    }, decorations)
+    // Change the set once, as every change copies it
+    return decorations.add(doc, added)
   }
 
   test(value: string) {
