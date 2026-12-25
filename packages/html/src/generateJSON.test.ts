@@ -3,6 +3,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import TextAlign from '@tiptap/extension-text-align'
 import { generateJSON } from './generateJSON.js'
+import { generateJSON as generateServerJSON } from './server/generateJSON.js'
 import { describe, expect, it } from 'vite-plus/test'
 
 describe('generateJSON', () => {
@@ -78,5 +79,13 @@ describe('generateJSON', () => {
     expect(json.content).toBeDefined()
     // The paragraph content should be parsed correctly
     expect(json.content.some((node: any) => node.type === 'paragraph')).toBe(true)
+  })
+
+  it('matches server and browser generateJSON output for leading <noscript> content', () => {
+    const html = '<noscript>x</noscript>'
+    const browserJson = generateJSON(html, [Document, Paragraph, Text])
+    const serverJson = generateServerJSON(html, [Document, Paragraph, Text])
+
+    expect(serverJson).toEqual(browserJson)
   })
 })
