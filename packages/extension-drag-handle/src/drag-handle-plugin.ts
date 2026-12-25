@@ -183,6 +183,53 @@ export const DragHandlePlugin = ({
     })
   }
 
+  function updateOuterTarget(view: EditorView) {
+    // Get domNode from (new) position.
+    let domNode = view.nodeDOM(currentNodePos) as HTMLElement
+
+    // Since old element could have been wrapped, we need to find
+    // the outer node and take its position and node data.
+    domNode = getOuterDomNode(view, domNode)
+
+    // Skip if domNode is editor dom.
+    if (domNode === view.dom) {
+      return
+    }
+
+    // We only want `Element`.
+    if (domNode?.nodeType !== 1) {
+      return
+    }
+
+    const domNodePos = view.posAtDOM(domNode, 0)
+    const outerNode = getOuterNode(editor.state.doc, domNodePos)
+    const outerNodePos = getOuterNodePos(editor.state.doc, domNodePos) // TODO: needed?
+
+    currentNode = outerNode
+    currentNodePos = outerNodePos
+
+    // Memorize relative position to retrieve absolute position in case of collaboration
+    currentNodeRelPos = getRelativePos(view.state, currentNodePos)
+
+    onNodeChange?.({ editor, node: currentNode, pos: currentNodePos })
+
+    repositionDragHandle(domNode as Element)
+  }
+
+  function updateNestedTarget(view: EditorView) {
+    const node = view.state.doc.nodeAt(currentNodePos)
+    const dom = view.nodeDOM(currentNodePos)
+
+    if (!node || !(dom instanceof HTMLElement)) {
+      return
+    }
+
+    currentNode = node
+    currentNodeRelPos = getRelativePos(view.state, currentNodePos)
+    onNodeChange?.({ editor, node, pos: currentNodePos })
+    repositionDragHandle(dom)
+  }
+
   function onDragStart(e: DragEvent) {
     onElementDragStart?.(e)
     dragHandler(
@@ -211,6 +258,12 @@ export const DragHandlePlugin = ({
     onElementDragEnd?.(e)
     activeDragRange = null
     hideHandle()
+
+    // Let the next hover show the handle on the same node
+    currentNode = null
+    currentNodePos = -1
+    onNodeChange?.({ editor, node: null, pos: -1 })
+
     if (element) {
       element.style.pointerEvents = 'auto'
       element.dataset.dragging = 'false'
@@ -388,36 +441,12 @@ export const DragHandlePlugin = ({
               return
             }
 
-            // Get domNode from (new) position.
-            let domNode = view.nodeDOM(currentNodePos) as HTMLElement
-
-            // Since old element could have been wrapped, we need to find
-            // the outer node and take its position and node data.
-            domNode = getOuterDomNode(view, domNode)
-
-            // Skip if domNode is editor dom.
-            if (domNode === view.dom) {
+            if (nestedOptions?.enabled) {
+              updateNestedTarget(view)
               return
             }
 
-            // We only want `Element`.
-            if (domNode?.nodeType !== 1) {
-              return
-            }
-
-            const domNodePos = view.posAtDOM(domNode, 0)
-            const outerNode = getOuterNode(editor.state.doc, domNodePos)
-            const outerNodePos = getOuterNodePos(editor.state.doc, domNodePos) // TODO: needed?
-
-            currentNode = outerNode
-            currentNodePos = outerNodePos
-
-            // Memorize relative position to retrieve absolute position in case of collaboration
-            currentNodeRelPos = getRelativePos(view.state, currentNodePos)
-
-            onNodeChange?.({ editor, node: currentNode, pos: currentNodePos })
-
-            repositionDragHandle(domNode as Element)
+            updateOuterTarget(view)
           },
 
           // TODO: Kills even on hot reload
