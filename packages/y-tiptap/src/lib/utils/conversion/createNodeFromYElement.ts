@@ -9,11 +9,9 @@ import { projectedMappings } from '../binding/projectedMappings.js'
 import { getContentSnapshot } from './getContentSnapshot.js'
 import { createTextNodesFromYText } from './createTextNodesFromYText.js'
 import { deleteYType } from './deleteYType.js'
-import { fillRequiredContent } from './fillRequiredContent.js'
-import { hasDeletedChild } from './hasDeletedChild.js'
+import { fillEmptiedElement } from './fillEmptiedElement.js'
 import { mergeNextYText } from './mergeNextYText.js'
 import { toError } from './toError.js'
-import { filledElements } from '../positions/isFillerCaret.js'
 
 const isAbsentFromSnapshots = (
   type: Y.XmlElement | Y.XmlText | Y.XmlHook,
@@ -136,11 +134,7 @@ export const createNodeFromYElement = (
     const ychange = snapshot ? getYChange(el, snapshot, prevSnapshot, computeYChange) : undefined
     if (ychange !== undefined) attrs.ychange = ychange
 
-    // Only a node that deletes emptied is filled. Other invalid content is still reported.
-    const fill = isLive && meta.reportInvalidContent && el.length === 0 && hasDeletedChild(el)
-    const filler = fill ? fillRequiredContent(schema.nodes[el.nodeName]) : []
-    if (filler.length > 0) filledElements.add(el)
-    const drawn = filler.length > 0 ? filler : children
+    const drawn = fillEmptiedElement(el, children, schema, isLive, meta.reportInvalidContent)
     let node = schema.node(el.nodeName, attrs, drawn)
     if (cachedSingleNode?.eq(node)) {
       node = cachedSingleNode
