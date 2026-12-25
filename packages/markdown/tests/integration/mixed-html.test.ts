@@ -204,4 +204,34 @@ describe('Underline Markdown', () => {
       expect(manager.parse(manager.serialize(doc))).toEqual(doc)
     },
   )
+
+  it('parses markdown emphasis inside inline HTML spans and preserves outer HTML marks', () => {
+    const mdManager = new MarkdownManager({
+      extensions: [Document, Paragraph, Text, Bold, Italic],
+    })
+
+    const spanDoc = mdManager.parse('<span>a **b** c</span>')
+    expect(spanDoc.content).toEqual([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'a ' },
+          { type: 'text', text: 'b', marks: [{ type: 'bold' }] },
+          { type: 'text', text: ' c' },
+        ],
+      },
+    ])
+
+    const emDoc = mdManager.parse('<em>a **b** c</em>')
+    expect(emDoc.content).toEqual([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'a ', marks: [{ type: 'italic' }] },
+          { type: 'text', text: 'b', marks: [{ type: 'bold' }, { type: 'italic' }] },
+          { type: 'text', text: ' c', marks: [{ type: 'italic' }] },
+        ],
+      },
+    ])
+  })
 })
