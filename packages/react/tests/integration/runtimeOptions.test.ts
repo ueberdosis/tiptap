@@ -56,4 +56,91 @@ describe('useEditor runtime options', () => {
     expect(latest).toHaveBeenCalledTimes(1)
     expect(warn).not.toHaveBeenCalled()
   })
+
+  it('does not write to the view when a re-render passes equal editorProps', () => {
+    const handleKeyDown = () => false
+    const { result, rerender } = renderHook(() =>
+      useEditor({
+        extensions: [StarterKit],
+        editorProps: { attributes: { class: 'prose' }, handleKeyDown },
+      }),
+    )
+    const editor = result.current!
+    render(React.createElement(EditorContent, { editor }))
+    const setProps = vi.spyOn(editor.view, 'setProps')
+    const updateState = vi.spyOn(editor.view, 'updateState')
+
+    rerender()
+    rerender()
+
+    expect(setProps).not.toHaveBeenCalled()
+    expect(updateState).not.toHaveBeenCalled()
+  })
+
+  it('adds an attribute that a re-render starts to pass', () => {
+    const { result, rerender } = renderHook(
+      ({ attributes }) => useEditor({ extensions: [StarterKit], editorProps: { attributes } }),
+      { initialProps: { attributes: { class: 'prose' } as Record<string, string> } },
+    )
+    const editor = result.current!
+    render(React.createElement(EditorContent, { editor }))
+
+    rerender({ attributes: { class: 'prose', title: 'Notes' } })
+
+    expect(editor.view.dom.getAttribute('title')).toBe('Notes')
+  })
+
+  it('removes an attribute that a re-render no longer passes', () => {
+    const { result, rerender } = renderHook(
+      ({ attributes }) => useEditor({ extensions: [StarterKit], editorProps: { attributes } }),
+      {
+        initialProps: { attributes: { class: 'prose', title: 'Notes' } as Record<string, string> },
+      },
+    )
+    const editor = result.current!
+    render(React.createElement(EditorContent, { editor }))
+    expect(editor.view.dom.getAttribute('title')).toBe('Notes')
+
+    rerender({ attributes: { class: 'prose' } })
+
+    expect(editor.view.dom.hasAttribute('title')).toBe(false)
+  })
+
+  it('uses the latest handler when a re-render passes a new one', () => {
+    const original = vi.fn(() => true)
+    const replacement = vi.fn(() => true)
+    const { result, rerender } = renderHook(
+      ({ handleKeyDown }) =>
+        useEditor({
+          extensions: [StarterKit],
+          editorProps: { attributes: { class: 'prose' }, handleKeyDown },
+        }),
+      { initialProps: { handleKeyDown: original } },
+    )
+    const editor = result.current!
+    render(React.createElement(EditorContent, { editor }))
+
+    rerender({ handleKeyDown: replacement })
+    editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))
+
+    expect(original).not.toHaveBeenCalled()
+    expect(replacement).toHaveBeenCalledTimes(1)
+  })
+
+  it('uses the latest attributes function when a re-render passes a new one', () => {
+    const { result, rerender } = renderHook(
+      ({ className }) =>
+        useEditor({
+          extensions: [StarterKit],
+          editorProps: { attributes: () => ({ class: className }) },
+        }),
+      { initialProps: { className: 'original' } },
+    )
+    const editor = result.current!
+    render(React.createElement(EditorContent, { editor }))
+
+    rerender({ className: 'updated' })
+
+    expect(editor.view.dom.classList.contains('updated')).toBe(true)
+  })
 })
