@@ -1,15 +1,17 @@
+import type * as Y from 'yjs'
 import type { AbsolutePosition } from 'yjs'
 
 import type { ProsemirrorMapping } from '../../../types/ProsemirrorMapping.js'
 import { getYType } from './getYType.js'
 import { getYTypeSize } from './getYTypeSize.js'
+import { getFillerSize } from './getFillerSize.js'
 
 export function getYContentOffset(
   type: AbsolutePosition['type'],
   index: number,
   mapping: ProsemirrorMapping,
 ): number | null {
-  let offset = 0
+  let offset = getFillerSize(type, mapping.get(type as Y.XmlElement))
   let childIndex = 0
   let item = type._first
 

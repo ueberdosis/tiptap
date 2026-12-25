@@ -2,7 +2,7 @@ import type { ProsemirrorMapping } from '../../../types/ProsemirrorMapping.js'
 import { getYParent } from './getYParent.js'
 import * as Y from 'yjs'
 import { getParentOffset } from './getParentOffset.js'
-import { getYContentOffset } from './getYContentOffset.js'
+import { getCaretContentOffset } from './getCaretContentOffset.js'
 import { isMisresolvedTextPosition } from './isMisresolvedTextPosition.js'
 
 /** Resolves a Yjs relative position, returning null when it cannot be mapped. */
@@ -26,7 +26,7 @@ export const relativePositionToAbsolutePosition = (
   if (type.constructor === Y.XmlText) {
     pos = decodedPos.index
   } else if (!type._item?.deleted) {
-    const offset = getYContentOffset(type, decodedPos.index, mapping)
+    const offset = getCaretContentOffset(relPos, decodedPos, mapping)
 
     if (offset === null) {
       return null
