@@ -58,7 +58,12 @@ export class ExtensionManager {
     this.baseExtensions = extensions
     this.extensions = resolveExtensions(extensions, this.extensionStorages)
     this.hasSchemaSpec = editor.options.schemaSpec !== undefined
-    this.schema = getSchemaByResolvedExtensions(this.extensions, editor, editor.options.schemaSpec)
+    this.schema = getSchemaByResolvedExtensions(
+      this.extensions,
+      editor,
+      editor.options.schemaSpec,
+      this.extensionStorages,
+    )
     this.setupExtensions()
   }
 
@@ -261,7 +266,7 @@ export class ExtensionManager {
    * @returns An array of attributes
    */
   get attributes() {
-    const attributes = getAttributesFromExtensions(this.extensions)
+    const attributes = getAttributesFromExtensions(this.extensions, this.extensionStorages)
 
     return this.hasSchemaSpec ? getSchemaAttributes(attributes, this.schema) : attributes
   }
@@ -491,6 +496,7 @@ export class ExtensionManager {
 
     this.extensions = []
     this.baseExtensions = []
+    this.extensionStorages.clear()
     this.decorationManager = null
     this.schema = null as any
     this.editor = null as any

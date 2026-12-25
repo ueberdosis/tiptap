@@ -2,7 +2,7 @@ import type { MarkSpec, NodeSpec, TagParseRule } from '@tiptap/pm/model'
 import type { SchemaSpec } from '@tiptap/pm/model'
 
 import type { Editor, MarkConfig, NodeConfig } from '../index.js'
-import type { AnyConfig, ExtensionAttribute, Extensions } from '../types.js'
+import type { AnyConfig, ExtensionAttribute, Extensions, Storage } from '../types.js'
 import { callOrReturn } from '../utilities/callOrReturn.js'
 import { isEmptyObject } from '../utilities/isEmptyObject.js'
 import { getAttributesFromExtensions } from './getAttributesFromExtensions.js'
@@ -60,20 +60,20 @@ function buildAttributeSpec(
 export function getSchemaSpecByResolvedExtensions(
   extensions: Extensions,
   editor?: Editor,
-  allAttributes: ExtensionAttribute[] = getAttributesFromExtensions(extensions),
+  allAttributes?: ExtensionAttribute[],
+  storages?: Map<Extensions[number], Storage>,
 ) {
   const { nodeExtensions, markExtensions } = splitExtensions(extensions)
   const topNode = nodeExtensions.find(extension => getExtensionField(extension, 'topNode'))?.name
+  const attributes = allAttributes ?? getAttributesFromExtensions(extensions, storages)
 
   const nodes: Record<string, NodeSpec> = Object.fromEntries(
     nodeExtensions.map(extension => {
-      const extensionAttributes = allAttributes.filter(
-        attribute => attribute.type === extension.name,
-      )
+      const extensionAttributes = attributes.filter(attribute => attribute.type === extension.name)
       const context = {
         name: extension.name,
         options: extension.options,
-        storage: extension.storage,
+        storage: storages?.get(extension) ?? extension.storage,
         editor,
       }
 
@@ -165,13 +165,11 @@ export function getSchemaSpecByResolvedExtensions(
 
   const marks: Record<string, MarkSpec> = Object.fromEntries(
     markExtensions.map(extension => {
-      const extensionAttributes = allAttributes.filter(
-        attribute => attribute.type === extension.name,
-      )
+      const extensionAttributes = attributes.filter(attribute => attribute.type === extension.name)
       const context = {
         name: extension.name,
         options: extension.options,
-        storage: extension.storage,
+        storage: storages?.get(extension) ?? extension.storage,
         editor,
       }
 

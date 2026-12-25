@@ -437,6 +437,36 @@ describe('transformPastedHTML', () => {
       firstEditor.destroy()
       secondEditor.destroy()
     })
+
+    it('should expose storage changed in addExtensions to schema callbacks', () => {
+      const StorageSchemaExtension = Extension.create<Record<string, never>, { label: string }>({
+        name: 'storageSchemaExtension',
+        addStorage() {
+          return { label: 'initial' }
+        },
+        addExtensions() {
+          this.storage.label = 'updated'
+          return []
+        },
+        addGlobalAttributes() {
+          return [
+            {
+              types: ['paragraph'],
+              attributes: {
+                label: { default: this.storage.label },
+              },
+            },
+          ]
+        },
+      })
+
+      const editor = new Editor({
+        extensions: [Document, Paragraph, Text, StorageSchemaExtension],
+      })
+
+      expect(editor.schema.nodes.paragraph.spec.attrs?.label.default).toBe('updated')
+      editor.destroy()
+    })
   })
 
   describe('edge cases', () => {
