@@ -1,16 +1,17 @@
 import { Fragment } from '@tiptap/pm/model'
 import type { Node as ProseMirrorNode, NodeType } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
-import { EditorState, TextSelection } from '@tiptap/pm/state'
+import { TextSelection } from '@tiptap/pm/state'
 import { canJoin } from '@tiptap/pm/transform'
 
-import { CommandManager } from '../CommandManager.js'
 import { findParentNode } from '../helpers/findParentNode.js'
 import { getNodeType } from '../helpers/getNodeType.js'
 import { isList } from '../helpers/isList.js'
 import type { RawCommands } from '../types.js'
+import { canClearAndWrap } from './utils/canClearAndWrap.js'
 import { convertListItems } from './utils/convertListItems.js'
 import { findNodePosition } from './utils/findNodePosition.js'
+import { findSoleListAtRoot } from './utils/findSoleListAtRoot.js'
 
 /**
  * Normalise a list type attribute for comparison.
@@ -149,17 +150,7 @@ export const toggleList: RawCommands['toggleList'] =
 
     // Treat a sole top-level list selected with Ctrl/Cmd+A as the active list,
     // since findParentNode cannot detect it from the document root.
-    const isAllSelection = selection.from === 0 && selection.to === state.doc.content.size
-    const topLevelNodes = state.doc.content.content
-    const soleTopLevelNode = topLevelNodes.length === 1 ? topLevelNodes[0] : null
-    const allSelectionList =
-      isAllSelection && soleTopLevelNode && isList(soleTopLevelNode.type.name, extensions)
-        ? {
-            node: soleTopLevelNode,
-            pos: 0,
-            depth: 0,
-          }
-        : null
+    const allSelectionList = findSoleListAtRoot(state.doc, selection, extensions)
 
     const currentList = parentList ?? allSelectionList
 
@@ -170,7 +161,7 @@ export const toggleList: RawCommands['toggleList'] =
     if ((isInsideExistingList || hasWholeDocSelectedList) && currentList) {
       // remove list
       if (currentList.node.type === listType) {
-        if (isAllSelection && hasWholeDocSelectedList) {
+        if (hasWholeDocSelectedList) {
           return chain()
             .command(({ tr: trx, dispatch: disp }) => {
               // Move the root AllSelection into the list before lifting it.
@@ -268,18 +259,12 @@ export const toggleList: RawCommands['toggleList'] =
       }
     }
 
-    // A failed wrap must not leave the nodes cleared. can() changes nothing, so it skips the dry run.
-    const canWrapAfterClear = () =>
-      new CommandManager({
-        editor,
-        state: EditorState.create({ doc: tr.doc, selection: tr.selection }),
-      })
-        .createChain()
-        .clearNodes()
-        .wrapInList(listType, attributes)
-        .run()
-
-    if (dispatch && !can().wrapInList(listType, attributes) && !canWrapAfterClear()) {
+    // can() changes nothing, so it skips the dry run.
+    if (
+      dispatch &&
+      !can().wrapInList(listType, attributes) &&
+      !canClearAndWrap(editor, tr, listType, attributes)
+    ) {
       return false
     }
 
