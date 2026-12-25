@@ -1,3 +1,4 @@
+import { Schema } from 'prosemirror-model'
 import { assert, describe, it } from 'vite-plus/test'
 import { findSameTextblockPosition } from '../../src/lib/utils/positions/findSameTextblockPosition.js'
 import { schema } from '../utils/testSchema.js'
@@ -38,5 +39,21 @@ describe('findSameTextblockPosition', () => {
 
   it('gives up when the text of the line changed', () => {
     assert.strictEqual(findSameTextblockPosition(doc('one'), doc('ones'), 2), null)
+  })
+
+  // An inline node can hold a block, such as a footnote. That textblock sits inside another one.
+  it('gives up for a textblock inside another textblock', () => {
+    const nested = new Schema({
+      nodes: {
+        doc: { content: 'paragraph+' },
+        paragraph: { content: 'inline*' },
+        footnote: { inline: true, group: 'inline', content: 'paragraph' },
+        text: { group: 'inline' },
+      },
+    })
+    const note = nested.node('footnote', null, nested.node('paragraph', null, nested.text('note')))
+    const oldDoc = nested.node('doc', null, nested.node('paragraph', null, note))
+
+    assert.strictEqual(findSameTextblockPosition(oldDoc, oldDoc, 4), null)
   })
 })

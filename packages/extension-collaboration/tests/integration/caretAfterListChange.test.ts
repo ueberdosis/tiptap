@@ -62,6 +62,20 @@ const createPair = async (content: string) => {
   return { local, remote, remoteDoc, localDoc }
 }
 
+// Without these checks, a command or a sync that does nothing would leave the caret in place too.
+const applyPeerChange = (
+  { local, remote, localDoc, remoteDoc }: Awaited<ReturnType<typeof createPair>>,
+  change: (editor: Editor) => void,
+) => {
+  const before = remote.getJSON()
+
+  change(remote)
+  sync(remoteDoc, localDoc)
+
+  expect(remote.getJSON()).not.toEqual(before)
+  expect(local.getJSON()).toEqual(remote.getJSON())
+}
+
 describe('caret after a remote list change', () => {
   afterEach(() => {
     editors.splice(0).forEach(editor => editor.destroy())
@@ -75,14 +89,13 @@ describe('caret after a remote list change', () => {
     ['switches to an ordered list', FLAT, 'one', editor => editor.commands.toggleOrderedList()],
     ['switches to a task list', FLAT, 'one', editor => editor.commands.toggleTaskList()],
   ])('stays on its line when a peer %s', async (_, content, peerLine, change) => {
-    const { local, remote, localDoc, remoteDoc } = await createPair(content)
+    const pair = await createPair(content)
 
-    setCaretAfter(local, 'two')
-    setCaretAfter(remote, peerLine)
-    change(remote)
-    sync(remoteDoc, localDoc)
+    setCaretAfter(pair.local, 'two')
+    setCaretAfter(pair.remote, peerLine)
+    applyPeerChange(pair, change)
 
-    const { $head } = local.state.selection
+    const { $head } = pair.local.state.selection
 
     expect($head.parent.textContent).toBe('two')
     expect($head.parentOffset).toBe(3)
@@ -90,15 +103,14 @@ describe('caret after a remote list change', () => {
 
   it('stays on its own line when two lines have the same text', async () => {
     const content = `<ul>${item('same')}${item('same')}</ul><h2>After</h2>`
-    const { local, remote, localDoc, remoteDoc } = await createPair(content)
+    const pair = await createPair(content)
 
     // The end of the second "same".
-    local.commands.setTextSelection(local.state.doc.firstChild!.nodeSize - 3)
-    remote.commands.setTextSelection(3)
-    remote.commands.toggleOrderedList()
-    sync(remoteDoc, localDoc)
+    pair.local.commands.setTextSelection(pair.local.state.doc.firstChild!.nodeSize - 3)
+    pair.remote.commands.setTextSelection(3)
+    applyPeerChange(pair, editor => editor.commands.toggleOrderedList())
 
-    const { $head } = local.state.selection
+    const { $head } = pair.local.state.selection
 
     expect($head.index(0)).toBe(0)
     expect($head.index(1)).toBe(1)
@@ -108,13 +120,14 @@ describe('caret after a remote list change', () => {
   // One peer step can remove a typed marker and change the list type together.
   it('stays on its line when a peer also removes text above it', async () => {
     const content = `<ul>${item('1. one')}${item('two')}</ul><h2>After</h2>`
-    const { local, remote, localDoc, remoteDoc } = await createPair(content)
+    const pair = await createPair(content)
 
-    setCaretAfter(local, 'two')
-    remote.chain().deleteRange({ from: 3, to: 6 }).setTextSelection(3).toggleOrderedList().run()
-    sync(remoteDoc, localDoc)
+    setCaretAfter(pair.local, 'two')
+    applyPeerChange(pair, editor =>
+      editor.chain().deleteRange({ from: 3, to: 6 }).setTextSelection(3).toggleOrderedList().run(),
+    )
 
-    const { $head } = local.state.selection
+    const { $head } = pair.local.state.selection
 
     expect($head.parent.textContent).toBe('two')
     expect($head.parentOffset).toBe(3)

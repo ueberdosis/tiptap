@@ -24,6 +24,8 @@ export const findSameTextblockPosition = (
   if (before.length !== after.length) return null
 
   const index = before.findIndex(block => block.start === $pos.start())
+  // A textblock inside another textblock, as in an inline footnote, is not collected.
+  if (index < 0) return null
   const isSame = (block: (typeof before)[number], i: number) => block.node.eq(after[i].node)
   // The line keeps its place only when all lines above it, or all lines below it, are unchanged.
   const unchangedAbove = before.slice(0, index + 1).every(isSame)
