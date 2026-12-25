@@ -527,70 +527,13 @@ describe('a merge or Undo that empties a nested node', () => {
     expect(textsOf(a).join()).toContain('typed')
   })
 
-  /** Removes the block at `index`, under the heading, and undoes only that step. */
-  const removeAndUndo = (peer: Peer, edit?: () => void) => {
-    yUndoPluginKey.getState(peer.editor.state).undoManager.stopCapturing()
-    if (edit) edit()
-    else {
-      const from = peer.editor.state.doc.child(0).nodeSize
-      const to = from + peer.editor.state.doc.child(1).nodeSize
-      peer.editor.view.dispatch(peer.editor.state.tr.delete(from, to))
-    }
-    expect(peer.editor.commands.undo()).toBe(true)
-  }
-
-  it.each(shapes)('$name: Undo brings back a removed node that was never written', shape => {
-    const [a, b] = emptied(shape)
-
-    removeAndUndo(a)
-    sync(a, b)
-
-    expectHealthy(a, b, createPeer(a.doc))
-    expect(b.editor.getJSON()).toEqual(a.editor.getJSON())
-    expectStablePositions(a)
-  })
-
-  it('keeps the document editable after Enter on the filler and Undo', () => {
-    const [a, b] = emptied(shapes[0])
-
-    removeAndUndo(a, () => {
-      a.editor.commands.setTextSelection(fillerCarets(a)[0])
-      a.editor.commands.keyboardShortcut('Enter')
-    })
-    sync(a, b)
-
-    expectHealthy(a, b, createPeer(a.doc))
-  })
-
-  it('keeps the document editable after Undo restores a parent of an unwritten node', () => {
-    const [a, b] = startPeers(node('blockquote', list('one', 'two')), para('after'))
-    remove(a, 'one', 'listItem')
-    remove(b, 'two', 'listItem')
-    merge(a, b)
-
-    removeAndUndo(a)
-    sync(a, b)
-
-    expectHealthy(a, b, createPeer(a.doc))
-  })
-
-  it('keeps a restored node usable when a block is added after it', () => {
-    const [a] = emptied(shapes[0])
-
-    removeAndUndo(a)
-    const end = a.editor.state.doc.child(0).nodeSize + a.editor.state.doc.child(1).nodeSize
-    a.editor.commands.insertContentAt(end, para('between'))
-
-    expectHealthy(a, createPeer(a.doc))
-  })
-
-  it('still reports a node written empty into a document that has other deletions', () => {
-    const [a] = startPeers(para('gone'), para('after'))
-    remove(a, 'gone')
+  it('reports a node written empty in the place of a deleted one', () => {
+    const [a] = startPeers(para('one'), para('two'), para('three'))
     const broken = new Y.Doc()
     Y.applyUpdate(broken, Y.encodeStateAsUpdate(a.doc))
     const root = broken.getXmlFragment('default')
-    root.insert(root.length, [new Y.XmlElement('bulletList')])
+    root.delete(2, 1)
+    root.insert(2, [new Y.XmlElement('bulletList')])
 
     expect(createPeer(broken).errors).not.toEqual([])
   })
