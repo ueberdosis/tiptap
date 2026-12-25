@@ -2,6 +2,7 @@ import type { RelativeSelection } from '../../../types/RelativeSelection.js'
 import type { Transaction } from 'prosemirror-state'
 import * as PModel from 'prosemirror-model'
 import { AllSelection, Selection, TextSelection, NodeSelection } from 'prosemirror-state'
+import { findSameTextblockPosition } from './findSameTextblockPosition.js'
 import { findAbsolutePositionAfterStructuralChange } from './findAbsolutePositionAfterStructuralChange.js'
 import { isMisresolvedAfterStructuralChange } from './isMisresolvedAfterStructuralChange.js'
 import { relativePositionToAbsolutePosition } from './relativePositionToAbsolutePosition.js'
@@ -24,8 +25,10 @@ const recoverSelectionEndpoint = (
   if (!misresolved) {
     return resolved
   }
-  const recovered = findAbsolutePositionAfterStructuralChange(oldDoc, newDoc, oldAbs)
-  return recovered !== null ? recovered : resolved
+  const recovered =
+    findAbsolutePositionAfterStructuralChange(oldDoc, newDoc, oldAbs) ??
+    findSameTextblockPosition(oldDoc, newDoc, oldAbs)
+  return recovered ?? resolved
 }
 export const restoreRelativeSelection = (
   tr: Transaction,
