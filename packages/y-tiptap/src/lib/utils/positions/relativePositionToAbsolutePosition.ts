@@ -2,10 +2,8 @@ import type { ProsemirrorMapping } from '../../../types/ProsemirrorMapping.js'
 import { getYParent } from './getYParent.js'
 import * as Y from 'yjs'
 import { getParentOffset } from './getParentOffset.js'
-import { getYContentOffset } from './getYContentOffset.js'
+import { getCaretContentOffset } from './getCaretContentOffset.js'
 import { isMisresolvedTextPosition } from './isMisresolvedTextPosition.js'
-import { isFillerCaret } from './isFillerCaret.js'
-import { getFirstTextOffset } from './getFirstTextOffset.js'
 
 /** Resolves a Yjs relative position, returning null when it cannot be mapped. */
 export const relativePositionToAbsolutePosition = (
@@ -28,11 +26,7 @@ export const relativePositionToAbsolutePosition = (
   if (type.constructor === Y.XmlText) {
     pos = decodedPos.index
   } else if (!type._item?.deleted) {
-    // The filled line stays the target, also after someone wrote it to Yjs
-    const filled = isFillerCaret(relPos, type) ? mapping.get(type as Y.XmlElement) : undefined
-    const offset =
-      (filled && !Array.isArray(filled) ? getFirstTextOffset(filled) : null) ??
-      getYContentOffset(type, decodedPos.index, mapping)
+    const offset = getCaretContentOffset(relPos, decodedPos, mapping)
 
     if (offset === null) {
       return null
