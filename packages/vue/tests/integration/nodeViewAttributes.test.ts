@@ -12,7 +12,7 @@ import {
   NodeViewWrapper,
   VueNodeViewRenderer,
 } from '@tiptap/vue'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { App } from 'vue'
 import { createApp, defineComponent, h, nextTick } from 'vue'
 
@@ -90,6 +90,18 @@ describe('Vue node view HTMLAttributes prop', () => {
     await run(() => editor!.commands.insertContentAt(1, 'Oh '))
     expect(received.length).toBeGreaterThan(renders)
     expect(received.at(-1)).toBe(before)
+  })
+
+  it('does not resolve the attribute definitions again', async () => {
+    await mountEditor()
+    const addGlobalAttributes = vi.spyOn(
+      editor!.extensionManager.extensions.find(({ name }) => name === 'textAlign')!.config,
+      'addGlobalAttributes',
+    )
+
+    await run(() => editor!.commands.setTextAlign('center'))
+    expect(wrapper().dataset.align).toBe('text-align: center')
+    expect(addGlobalAttributes).not.toHaveBeenCalled()
   })
 
   it('is current when a custom update option skipped the attribute change', async () => {

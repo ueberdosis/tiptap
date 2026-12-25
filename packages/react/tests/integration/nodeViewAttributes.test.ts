@@ -16,7 +16,7 @@ import {
   ReactNodeViewRenderer,
 } from '@tiptap/react'
 import React from 'react'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 let editor: Editor | undefined
 let received: Record<string, any>[] = []
@@ -132,7 +132,51 @@ describe('React node view attributes', () => {
     })
   })
 
+  it('resolves and renders attributes once when many node views change', async () => {
+    const addGlobalAttributes = vi.fn()
+    const renderHTML = vi.fn((attributes: Record<string, any>) => ({
+      'data-mark': attributes.mark,
+    }))
+    const Marked = Extension.create({
+      name: 'marked',
+      addGlobalAttributes() {
+        addGlobalAttributes()
+        return [{ types: ['paragraph'], attributes: { mark: { default: null, renderHTML } } }]
+      },
+    })
+    await mountEditor(
+      { attrs: ({ HTMLAttributes }) => HTMLAttributes },
+      [Marked],
+      '<p>One</p><p>Two</p><p>Three</p>',
+    )
+    addGlobalAttributes.mockClear()
+    renderHTML.mockClear()
+
+    await run(() => {
+      editor!.commands.selectAll()
+      editor!.commands.updateAttributes('paragraph', { mark: 'yes' })
+    })
+
+    expect(editor!.view.dom.querySelectorAll('[data-mark="yes"]')).toHaveLength(3)
+    expect(addGlobalAttributes).not.toHaveBeenCalled()
+    expect(renderHTML).toHaveBeenCalledTimes(3)
+  })
+
   describe('attrs option', () => {
+    it('does not pass changes made by the function on to the component', async () => {
+      await mountEditor({
+        attrs: ({ HTMLAttributes }) => {
+          const attributes = HTMLAttributes
+          delete attributes.style
+          return attributes
+        },
+      })
+
+      await run(() => editor!.commands.setTextAlign('center'))
+      expect(wrapper().dataset.align).toBe('text-align: center')
+      expect(outer().hasAttribute('style')).toBe(false)
+    })
+
     const passThrough: Partial<ReactNodeViewRendererOptions> = {
       attrs: ({ HTMLAttributes }) => HTMLAttributes,
     }

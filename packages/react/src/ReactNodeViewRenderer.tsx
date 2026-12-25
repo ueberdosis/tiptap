@@ -465,10 +465,11 @@ export class ReactNodeView<
       let attrsObj: Record<string, string> = {}
 
       if (typeof this.options.attrs === 'function') {
-        const extensionAttributes = this.editor.extensionManager.attributes
-        const HTMLAttributes = getRenderedAttributes(this.node, extensionAttributes)
-
-        attrsObj = this.options.attrs({ node: this.node, HTMLAttributes })
+        // Copy, so the function cannot change the component's prop
+        attrsObj = this.options.attrs({
+          node: this.node,
+          HTMLAttributes: { ...this.HTMLAttributes },
+        })
       } else {
         attrsObj = this.options.attrs
       }
