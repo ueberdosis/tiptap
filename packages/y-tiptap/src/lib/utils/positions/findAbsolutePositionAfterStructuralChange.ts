@@ -91,7 +91,7 @@ export const findAbsolutePositionAfterStructuralChange = (
       return byAttrs
     }
   }
-  return findByPredicate(
+  const prefixMatch = findByPredicate(
     child =>
       sameTypeAndAttrs(child) &&
       oldText !== '' &&
@@ -99,4 +99,48 @@ export const findAbsolutePositionAfterStructuralChange = (
       (oldText.startsWith(child.textContent) || child.textContent.startsWith(oldText)),
     true,
   )
+  if (prefixMatch !== null) {
+    return prefixMatch
+  }
+  // When a container wrapper changes (e.g. bulletList <-> orderedList, indent/outdent, or
+  // unwrapping a list item), locate the inner textblock by its type and text across depths.
+  if ($oldPos.depth > 1 && $oldPos.parent.isTextblock && $oldPos.parent.textContent !== '') {
+    const targetBlockPos = $oldPos.before($oldPos.depth)
+    const targetBlockType = $oldPos.parent.type
+    const targetBlockText = $oldPos.parent.textContent
+    let occurrence = 0
+    let totalOld = 0
+    oldDoc.descendants((node, nodePos) => {
+      if (
+        node.isTextblock &&
+        node.type === targetBlockType &&
+        node.textContent === targetBlockText
+      ) {
+        totalOld++
+        if (nodePos <= targetBlockPos) occurrence++
+      }
+      return !node.isTextblock
+    })
+    let matchCount = 0
+    let matchPos = -1
+    let matchBlock: Node | null = null
+    newDoc.descendants((node, nodePos) => {
+      if (
+        node.isTextblock &&
+        node.type === targetBlockType &&
+        node.textContent === targetBlockText
+      ) {
+        matchCount++
+        if (matchCount === occurrence) {
+          matchPos = nodePos
+          matchBlock = node
+        }
+      }
+      return !node.isTextblock
+    })
+    if (matchBlock !== null && matchCount === totalOld) {
+      return matchPos + 1 + Math.min($oldPos.parentOffset, (matchBlock as Node).content.size)
+    }
+  }
+  return null
 }
