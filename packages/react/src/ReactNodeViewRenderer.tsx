@@ -14,6 +14,7 @@ import { createElement, createRef, memo } from 'react'
 import { captureDOMSelection } from './captureDOMSelection.js'
 import type { EditorWithContentComponent } from './Editor.js'
 import { getTextSelectionAncestorPositions } from './lib/utils/getTextSelectionAncestorPositions.js'
+import { removeStaleAttributes } from './lib/utils/removeStaleAttributes.js'
 import { getReactNodeViewSelectionTracker } from './ReactNodeViewSelectionTracker.js'
 import { ReactRenderer } from './ReactRenderer.js'
 import type { ReactNodeViewProps } from './types.js'
@@ -51,6 +52,7 @@ export interface ReactNodeViewRendererOptions extends NodeViewRendererOptions {
   /**
    * Attributes that should be applied to the element wrapping the React component.
    * If this is a function, it will be called each time the node view is updated.
+   * Attributes it no longer returns are removed.
    * If this is an object, it will be applied once when the node view is mounted.
    */
   attrs?:
@@ -81,6 +83,11 @@ export class ReactNodeView<
   private currentPos: number | undefined
 
   private nodeSelected = false
+
+  // No initializers here: they would overwrite the values set in mount()
+  private baseClassName: string | undefined
+
+  private appliedAttributes: Record<string, string> | undefined
 
   /**
    * Fires on editor updates when trackNodeViewPosition is enabled.
@@ -238,6 +245,8 @@ export class ReactNodeView<
       className: `node-${this.node.type.name} ${className}`.trim(),
     })
 
+    this.baseClassName = this.renderer.element.className
+
     getReactNodeViewSelectionTracker(this.editor).register(this)
     this.updateElementAttributes()
     this.currentPos = this.getPos()
@@ -290,6 +299,11 @@ export class ReactNodeView<
       return false
     }
 
+    // Keep the reference while attributes are unchanged
+    if (!node.hasMarkup(this.node.type, this.node.attrs, node.marks)) {
+      this.HTMLAttributes = getRenderedAttributes(node, this.editor.extensionManager.attributes)
+    }
+
     if (typeof this.options.update === 'function') {
       const oldNode = this.node
       const oldDecorations = this.decorations
@@ -299,6 +313,8 @@ export class ReactNodeView<
       this.decorations = decorations
       this.innerDecorations = innerDecorations
       this.currentPos = this.getPos()
+
+      const { HTMLAttributes } = this
 
       return this.options.update({
         oldNode,
@@ -313,6 +329,7 @@ export class ReactNodeView<
             decorations,
             innerDecorations,
             extension: this.extensionWithSyncedStorage,
+            HTMLAttributes,
           }),
       })
     }
@@ -345,6 +362,7 @@ export class ReactNodeView<
       decorations,
       innerDecorations,
       extension: this.extensionWithSyncedStorage,
+      HTMLAttributes: this.HTMLAttributes,
     }
 
     if (this.options.trackNodeViewPosition) {
@@ -418,6 +436,26 @@ export class ReactNodeView<
     this.contentDOMElement = null
   }
 
+  private getFallbackAttributes(): Record<string, string>[] {
+    const defaults: Record<string, string> = { class: this.baseClassName ?? '' }
+
+    // ProseMirror sets these on leaf nodes only once
+    if (this.node.isLeaf) {
+      defaults.contenteditable = 'false'
+
+      if (this.node.type.spec.draggable) {
+        defaults.draggable = 'true'
+      }
+    }
+
+    // @ts-ignore - ProseMirror does not expose the attributes of a decoration
+    const decorations = this.decorations.map(decoration => decoration.type.attrs ?? {})
+    // From the first nodeName on, decorations apply to an outer wrapper
+    const wrapperIndex = decorations.findIndex(attrs => attrs.nodeName)
+
+    return [defaults, ...(wrapperIndex < 0 ? decorations : decorations.slice(0, wrapperIndex))]
+  }
+
   /**
    * Update the attributes of the top-level element that holds the React component.
    * Applying the attributes defined in the `attrs` option.
@@ -427,15 +465,22 @@ export class ReactNodeView<
       let attrsObj: Record<string, string> = {}
 
       if (typeof this.options.attrs === 'function') {
-        const extensionAttributes = this.editor.extensionManager.attributes
-        const HTMLAttributes = getRenderedAttributes(this.node, extensionAttributes)
-
-        attrsObj = this.options.attrs({ node: this.node, HTMLAttributes })
+        // Copy, so the function cannot change the component's prop
+        attrsObj = this.options.attrs({
+          node: this.node,
+          HTMLAttributes: { ...this.HTMLAttributes },
+        })
       } else {
         attrsObj = this.options.attrs
       }
 
+      removeStaleAttributes(this.renderer.element, {
+        previous: this.appliedAttributes ?? {},
+        next: attrsObj,
+        fallbacks: this.getFallbackAttributes(),
+      })
       this.renderer.updateAttributes(attrsObj)
+      this.appliedAttributes = { ...attrsObj }
     }
   }
 }
