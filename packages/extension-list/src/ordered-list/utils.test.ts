@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { parsePlainTextOrderedListPaste } from './utils.js'
+import {
+  buildNestedStructure,
+  collectOrderedListItems,
+  parsePlainTextOrderedListPaste,
+} from './utils.js'
 
 describe('plain-text paste detection', () => {
   it('detects single-line lowercase alpha paste', () => {
@@ -101,5 +105,39 @@ describe('plain-text paste detection', () => {
     const result = parsePlainTextOrderedListPaste('a. Item 1\nc. Item 3')
 
     expect(result).toBeNull()
+  })
+})
+
+describe('ordered list item block splitting', () => {
+  const createStubLexer = () => ({
+    inlineTokens: (src: string) => [{ type: 'text', raw: src, text: src }],
+    blockTokens: (src: string) => [{ type: 'table', raw: src }],
+  })
+
+  it('splits a pipe table immediately following ordered list item text into block tokens', () => {
+    const [items] = collectOrderedListItems([
+      '1. abc',
+      '   | A | B |',
+      '   | --- | --- |',
+      '   | x | y |',
+    ])
+    const nested = buildNestedStructure(items, 0, createStubLexer()) as Array<{
+      tokens: Array<{ type: string; raw?: string }>
+    }>
+
+    expect(nested).toHaveLength(1)
+    expect(nested[0].tokens.map(token => token.type)).toEqual(['paragraph', 'table'])
+    expect(nested[0].tokens[0].raw).toBe('abc')
+    expect(nested[0].tokens[1].raw).toBe('| A | B |\n| --- | --- |\n| x | y |')
+  })
+
+  it('keeps invalid pipe text without a delimiter row inside the paragraph', () => {
+    const [items] = collectOrderedListItems(['1. abc', '   | A | B |', '   | not | a delimiter |'])
+    const nested = buildNestedStructure(items, 0, createStubLexer()) as Array<{
+      tokens: Array<{ type: string }>
+    }>
+
+    expect(nested).toHaveLength(1)
+    expect(nested[0].tokens.map(token => token.type)).toEqual(['paragraph'])
   })
 })
