@@ -9,6 +9,10 @@ import { relativePositionToAbsolutePosition } from './relativePositionToAbsolute
 import { restoreRelativeBookmark } from './restoreRelativeBookmark.js'
 import type { ProsemirrorBinding } from '../binding/ProsemirrorBinding.js'
 
+const findMovedPosition = (oldDoc: PModel.Node, newDoc: PModel.Node, oldAbs: number) =>
+  findAbsolutePositionAfterStructuralChange(oldDoc, newDoc, oldAbs) ??
+  findSameTextblockPosition(oldDoc, newDoc, oldAbs)
+
 const recoverSelectionEndpoint = (
   newDoc: PModel.Node,
   oldDoc: PModel.Node,
@@ -25,10 +29,7 @@ const recoverSelectionEndpoint = (
   if (!misresolved) {
     return resolved
   }
-  const recovered =
-    findAbsolutePositionAfterStructuralChange(oldDoc, newDoc, oldAbs) ??
-    findSameTextblockPosition(oldDoc, newDoc, oldAbs)
-  return recovered ?? resolved
+  return findMovedPosition(oldDoc, newDoc, oldAbs) ?? resolved
 }
 export const restoreRelativeSelection = (
   tr: Transaction,
