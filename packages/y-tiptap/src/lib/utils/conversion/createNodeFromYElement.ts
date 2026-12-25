@@ -9,6 +9,7 @@ import { projectedMappings } from '../binding/projectedMappings.js'
 import { getContentSnapshot } from './getContentSnapshot.js'
 import { createTextNodesFromYText } from './createTextNodesFromYText.js'
 import { deleteYType } from './deleteYType.js'
+import { fillEmptiedElement } from './fillEmptiedElement.js'
 import { mergeNextYText } from './mergeNextYText.js'
 import { toError } from './toError.js'
 
@@ -133,7 +134,8 @@ export const createNodeFromYElement = (
     const ychange = snapshot ? getYChange(el, snapshot, prevSnapshot, computeYChange) : undefined
     if (ychange !== undefined) attrs.ychange = ychange
 
-    let node = schema.node(el.nodeName, attrs, children)
+    const drawn = fillEmptiedElement(el, children, schema, isLive, meta.reportInvalidContent)
+    let node = schema.node(el.nodeName, attrs, drawn)
     if (cachedSingleNode?.eq(node)) {
       node = cachedSingleNode
     }
