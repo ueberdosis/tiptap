@@ -62,7 +62,7 @@ const createPair = async (content: string) => {
   return { local, remote, remoteDoc, localDoc }
 }
 
-// Without these checks, a command or a sync that does nothing would leave the caret in place too.
+// A change that does nothing must not pass.
 const applyPeerChange = (
   { local, remote, localDoc, remoteDoc }: Awaited<ReturnType<typeof createPair>>,
   change: (editor: Editor) => void,
@@ -117,7 +117,6 @@ describe('caret after a remote list change', () => {
     expect($head.parentOffset).toBe(4)
   })
 
-  // One peer step can remove a typed marker and change the list type together.
   it('stays on its line when a peer also removes text above it', async () => {
     const content = `<ul>${item('1. one')}${item('two')}</ul><h2>After</h2>`
     const pair = await createPair(content)

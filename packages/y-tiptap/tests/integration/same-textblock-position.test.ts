@@ -25,7 +25,6 @@ describe('findSameTextblockPosition', () => {
     assert.strictEqual(findSameTextblockPosition(doc('one', '1.two'), doc('one', 'two'), 2), 2)
   })
 
-  // The caret is in the first "a". It moved to the end, so the other "a" now has its place in order.
   it('gives up when a line moved past an equal line', () => {
     const oldDoc = doc('todo', 'a', 'title', 'a')
     const newDoc = doc('todo', 'title', 'a', 'a')
@@ -41,7 +40,6 @@ describe('findSameTextblockPosition', () => {
     assert.strictEqual(findSameTextblockPosition(doc('one'), doc('ones'), 2), null)
   })
 
-  // An inline node can hold a block, such as a footnote. That textblock sits inside another one.
   it('gives up for a textblock inside another textblock', () => {
     const nested = new Schema({
       nodes: {
