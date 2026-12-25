@@ -35,6 +35,8 @@ export class ExtensionManager {
 
   private readonly hasSchemaSpec: boolean
 
+  private readonly extensionStorages = new Map<Extensions[number], Storage>()
+
   /**
    * A flattened and sorted array of all extensions
    */
@@ -54,9 +56,14 @@ export class ExtensionManager {
   constructor(extensions: Extensions, editor: Editor) {
     this.editor = editor
     this.baseExtensions = extensions
-    this.extensions = resolveExtensions(extensions)
+    this.extensions = resolveExtensions(extensions, this.extensionStorages)
     this.hasSchemaSpec = editor.options.schemaSpec !== undefined
-    this.schema = getSchemaByResolvedExtensions(this.extensions, editor, editor.options.schemaSpec)
+    this.schema = getSchemaByResolvedExtensions(
+      this.extensions,
+      editor,
+      editor.options.schemaSpec,
+      this.extensionStorages,
+    )
     this.setupExtensions()
   }
 
@@ -259,7 +266,7 @@ export class ExtensionManager {
    * @returns An array of attributes
    */
   get attributes() {
-    const attributes = getAttributesFromExtensions(this.extensions)
+    const attributes = getAttributesFromExtensions(this.extensions, this.extensionStorages)
 
     return this.hasSchemaSpec ? getSchemaAttributes(attributes, this.schema) : attributes
   }
@@ -489,6 +496,7 @@ export class ExtensionManager {
 
     this.extensions = []
     this.baseExtensions = []
+    this.extensionStorages.clear()
     this.decorationManager = null
     this.schema = null as any
     this.editor = null as any
@@ -502,7 +510,10 @@ export class ExtensionManager {
     const extensions = this.extensions
     // re-initialize the extension storage object instance
     this.editor.extensionStorage = Object.fromEntries(
-      extensions.map(extension => [extension.name, extension.storage]),
+      extensions.map(extension => [
+        extension.name,
+        this.extensionStorages.get(extension) ?? extension.storage,
+      ]),
     ) as unknown as Storage
 
     extensions.forEach(extension => {

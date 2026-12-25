@@ -1,13 +1,24 @@
 import type { MarkConfig, NodeConfig } from '../index.js'
-import type { AnyConfig, Attribute, Attributes, ExtensionAttribute, Extensions } from '../types.js'
+import type {
+  AnyConfig,
+  Attribute,
+  Attributes,
+  ExtensionAttribute,
+  Extensions,
+  Storage,
+} from '../types.js'
 import { getExtensionField } from './getExtensionField.js'
 import { splitExtensions } from './splitExtensions.js'
 
 /**
  * Get a list of all extension attributes defined in `addAttribute` and `addGlobalAttribute`.
  * @param extensions List of extensions
+ * @param storages Storage instances keyed by extension instance
  */
-export function getAttributesFromExtensions(extensions: Extensions): ExtensionAttribute[] {
+export function getAttributesFromExtensions(
+  extensions: Extensions,
+  storages?: Map<Extensions[number], Storage>,
+): ExtensionAttribute[] {
   const extensionAttributes: ExtensionAttribute[] = []
   const { nodeExtensions, markExtensions } = splitExtensions(extensions)
   const nodeAndMarkExtensions = [...nodeExtensions, ...markExtensions]
@@ -30,7 +41,7 @@ export function getAttributesFromExtensions(extensions: Extensions): ExtensionAt
     const context = {
       name: extension.name,
       options: extension.options,
-      storage: extension.storage,
+      storage: storages?.get(extension) ?? extension.storage,
       extensions: nodeAndMarkExtensions,
     }
 
@@ -80,7 +91,7 @@ export function getAttributesFromExtensions(extensions: Extensions): ExtensionAt
     const context = {
       name: extension.name,
       options: extension.options,
-      storage: extension.storage,
+      storage: storages?.get(extension) ?? extension.storage,
     }
 
     const addAttributes = getExtensionField<
