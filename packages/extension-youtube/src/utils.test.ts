@@ -204,11 +204,11 @@ describe('YouTube /v/ URL handling', () => {
     expect(result).toBe('https://www.youtube.com/embed/EkRHhOCdZjw?autoplay=1')
   })
 
-  it('ignores /v/ inside a query string', () => {
-    const result = getEmbedUrlFromYoutubeUrl({
-      url: 'https://www.youtube.com/playlist?foo=/v/EkRHhOCdZjw&list=PL123',
-      controls: true,
-    })
+  it.each([
+    'https://www.youtube.com/playlist?foo=/v/EkRHhOCdZjw&list=PL123',
+    'https://www.youtube.com/playlist?foo=youtube.com/v/EkRHhOCdZjw&list=PL123',
+  ])('ignores /v/ inside the query string of %s', url => {
+    const result = getEmbedUrlFromYoutubeUrl({ url, controls: true })
 
     expect(result).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=PL123')
   })
