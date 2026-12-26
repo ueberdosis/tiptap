@@ -183,3 +183,24 @@ describe('missing URLs', () => {
     expect(getEmbedUrlFromYoutubeUrl({ url: null as unknown as string })).toBe(null)
   })
 })
+
+describe('YouTube /v/ URL handling', () => {
+  it('generates an embed URL for a /v/ URL', () => {
+    const result = getEmbedUrlFromYoutubeUrl({
+      url: 'https://www.youtube.com/v/EkRHhOCdZjw',
+      controls: true,
+    })
+
+    expect(result).toBe('https://www.youtube.com/embed/EkRHhOCdZjw')
+  })
+
+  it('applies options to a /v/ URL with a query string', () => {
+    const result = getEmbedUrlFromYoutubeUrl({
+      url: 'https://www.youtube.com/v/EkRHhOCdZjw?version=3',
+      controls: true,
+      autoplay: true,
+    })
+
+    expect(result).toBe('https://www.youtube.com/embed/EkRHhOCdZjw?autoplay=1')
+  })
+})
