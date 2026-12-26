@@ -35,6 +35,7 @@ import {
   wrapInMarkdownBlock,
 } from './utils.js'
 import { collectMarkSpanTexts } from './utils/collectMarkSpanTexts.js'
+import { dedentTaskBlocks } from './utils/dedentTaskBlocks.js'
 import { expelMarkWhitespace } from './utils/expelMarkWhitespace.js'
 import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
 
@@ -558,29 +559,11 @@ export class MarkdownManager {
     return length
   }
 
-  private parseNestedTaskBlocks(lines: string[]) {
-    const nonEmpty = lines.filter(line => line.trim())
-    if (!nonEmpty.length) {
-      return []
-    }
-
-    // Marked has already removed the list indent from an indented code block.
-    if (!lines[0].trim() && nonEmpty[0].startsWith('    ')) {
-      return this.markedInstance.lexer(`${lines.join('\n')}\n`)
-    }
-
-    const indent = nonEmpty.reduce((min, line) => Math.min(min, line.search(/\S/)), Infinity)
-    const content = lines
-      .map(line => line.slice(indent))
-      .join('\n')
-      .trim()
-    return this.markedInstance.lexer(`${content}\n`)
-  }
-
   private parseTaskContent(item: MarkdownToken) {
-    const raw = item.raw || item.text || ''
-    const label = raw.split('\n', 1)[0].replace(/^\s*[-+*]\s+\[[ xX]\]\s*/, '')
-    const lines = (item.text ?? raw).split('\n')
+    // Marked expands tabs in item.text, including inside code.
+    const text = item.text ?? ''
+    const lines = (item.raw || text).split('\n')
+    const label = lines[0].replace(/^\s*[-+*]\s+\[[ xX]\]\s*/, '')
     const [first, second] = item.tokens ?? []
     const opening = first?.type === 'checkbox' ? second : first
     const end = this.taskParagraphEnd(lines, opening ?? {})
@@ -589,9 +572,11 @@ export class MarkdownManager {
       paragraph.unshift(label)
     }
 
+    const markedLines = text.split('\n')
+    const nested = dedentTaskBlocks(lines.slice(end), markedLines.slice(end))
     return {
       mainContent: paragraph.join('\n'),
-      nestedTokens: this.parseNestedTaskBlocks(lines.slice(end)),
+      nestedTokens: nested ? this.markedInstance.lexer(`${nested}\n`) : [],
     }
   }
 

@@ -22,6 +22,17 @@ This demo showcases **bidirectional** markdown support in Tiptap with extended f
 - [ ] This task wraps onto a second line
       aligned with the checkbox text.
 
+### Mixed lists
+
+- Import checklist
+- [ ] Check the tab-separated values
+  in this sample:
+      ~~~tsv
+      name\tcount
+      Apples\t3
+      ~~~
+  - [x] Verify the column names
+
 <h2>HTML Support</h2>
 
 <p>Markdown support comes with additional HTML support so your content can be easily parsed as well, even if not in Markdown format.</p>

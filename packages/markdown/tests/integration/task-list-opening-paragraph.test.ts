@@ -1,3 +1,4 @@
+import { Code } from '@tiptap/extension-code'
 import { CodeBlock } from '@tiptap/extension-code-block'
 import { Document } from '@tiptap/extension-document'
 import { HardBreak } from '@tiptap/extension-hard-break'
@@ -13,6 +14,7 @@ describe('Task opening paragraphs', () => {
     Document,
     Paragraph,
     Text,
+    Code,
     CodeBlock,
     HardBreak,
     BulletList,
@@ -73,6 +75,49 @@ describe('Task opening paragraphs', () => {
     ])
   })
 
+  it.each([
+    ['\t  ', 'code'],
+    ['  \t  ', '  code'],
+    ['      \t', '\tcode'],
+  ])('distinguishes code indentation from literal tabs: %j', (indent, expected) => {
+    const doc = manager.parse(`- plain\n- [ ] First\n\n${indent}code\n  - child`)
+
+    expect(doc.content?.[1].content?.[0].content).toMatchObject([
+      { type: 'paragraph', content: [{ text: 'First' }] },
+      { type: 'codeBlock', content: [{ text: expected }] },
+      { type: 'bulletList' },
+    ])
+  })
+
+  it('leaves a setext underline outside the opening task label', () => {
+    const doc = manager.parse('- plain\n- [ ] First\n  ---')
+
+    expect(doc.content?.[1].content?.[0].content?.[0]).toEqual({
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'First' }],
+    })
+  })
+
+  it.each([
+    ['      text', 'paragraph', 'text'],
+    ['        code', 'codeBlock', 'code'],
+  ])('respects a tab after the list marker before %j', (line, type, text) => {
+    const doc = manager.parse(`- plain\n-\t[ ] first\n\n${line}`)
+    expect(doc.content?.[1].content?.[0].content?.[1]).toMatchObject({ type, content: [{ text }] })
+  })
+
+  it.each([
+    ['  paragraph\nlazy', 'paragraph', 'paragraph\nlazy'],
+    ['  ~~~\n  \tx\n  ~~~', 'codeBlock', '\tx'],
+  ])('keeps content after an indented code block: %j', (block, type, text) => {
+    const doc = manager.parse(`- plain\n- [ ] first\n\n      code\n\n${block}`)
+    expect(doc.content?.[1].content?.[0].content).toMatchObject([
+      { type: 'paragraph', content: [{ text: 'first' }] },
+      { type: 'codeBlock', content: [{ text: 'code' }] },
+      { type, content: [{ text }] },
+    ])
+  })
+
   it.each(['\u00a0', '\u3000'])('keeps the label after a %j separator in a mixed list', space => {
     const doc = manager.parse(`- plain\n- [x]${space}hello`)
 
@@ -108,7 +153,65 @@ describe('Task opening paragraphs', () => {
     const code = doc.content?.[1].content?.[0].content?.[1]
 
     expect(code?.type).toBe('codeBlock')
-    expect(code?.content?.[0].text?.trim()).toBe('echo')
+    expect(code?.content?.[0].text).toBe('echo')
+    if (nested.endsWith('- child')) {
+      expect(doc.content?.[1].content?.[0].content?.[2]).toMatchObject({
+        type: 'bulletList',
+        content: [{ content: [{ content: [{ text: 'child' }] }] }],
+      })
+    }
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+  })
+
+  it.each([
+    [2, '~~~'],
+    [4, '```'],
+    [6, '~~~'],
+    [8, '```'],
+  ] as const)('keeps a checked child after a %i-space %s fence', (size, fence) => {
+    const indent = ' '.repeat(size)
+    const doc = manager.parse(
+      [
+        '- plain',
+        '- [ ] first  ',
+        '  second',
+        indent + fence + 'ts',
+        indent + '  a\tb  ',
+        indent + fence,
+        '  - [x] child',
+      ].join('\n'),
+    )
+
+    expect(doc.content?.[1].content?.[0].content).toMatchObject([
+      {
+        type: 'paragraph',
+        content: [{ text: 'first' }, { type: 'hardBreak' }, { text: 'second' }],
+      },
+      { type: 'codeBlock', attrs: { language: 'ts' }, content: [{ text: '  a\tb  ' }] },
+      {
+        type: 'taskList',
+        content: [
+          {
+            type: 'taskItem',
+            attrs: { checked: true },
+            content: [{ type: 'paragraph', content: [{ text: 'child' }] }],
+          },
+        ],
+      },
+    ])
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+  })
+
+  it.each(['', '- plain\n'])('keeps literal tabs in inline and fenced code: %j', prefix => {
+    const doc = manager.parse(prefix + '- [ ] first\n  `a\tb`\n  ~~~\n  c\td\n  ~~~')
+
+    expect(doc.content?.at(-1)?.content?.[0].content).toMatchObject([
+      {
+        type: 'paragraph',
+        content: [{ text: 'first\n' }, { marks: [{ type: 'code' }], text: 'a\tb' }],
+      },
+      { type: 'codeBlock', content: [{ text: 'c\td' }] },
+    ])
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })
 
