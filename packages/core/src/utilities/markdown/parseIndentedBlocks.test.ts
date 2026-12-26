@@ -17,6 +17,17 @@ const lexer = {
 }
 
 describe('parseIndentedBlocks', () => {
+  it.each([
+    ['', 'continued'],
+    ['first', 'first\ncontinued'],
+  ])('joins the first continuation to %j without adding an empty line', (label, expected) => {
+    const result = parseIndentedBlocks(`- [ ] ${label}\n  continued`, config, {
+      ...lexer,
+      isParagraphContinuation: () => true,
+    })
+    expect(result?.items[0].mainContent).toBe(expected)
+  })
+
   it('keeps the trailing newline in raw when the source has one', () => {
     const result = parseIndentedBlocks('- [ ] first\n- [ ] second\n', config, lexer)
 
