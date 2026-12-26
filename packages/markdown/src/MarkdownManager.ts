@@ -36,7 +36,10 @@ import {
 } from './utils.js'
 import { collectMarkSpanTexts } from './utils/collectMarkSpanTexts.js'
 import { dedentTaskBlocks } from './utils/dedentTaskBlocks.js'
+import { dedentTaskLine } from './utils/dedentTaskLine.js'
 import { expelMarkWhitespace } from './utils/expelMarkWhitespace.js'
+import { getCodeSpanLines } from './utils/getCodeSpanLines.js'
+import { getTaskIndent } from './utils/getTaskIndent.js'
 import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
 
 /**
@@ -542,21 +545,31 @@ export class MarkdownManager {
 
   private lastParseResult: JSONContent | JSONContent[] | null = null
 
-  private taskParagraphEnd(lines: string[], opening: MarkdownToken) {
+  private taskContinuation(lines: string[], markedLines: string[], opening: MarkdownToken) {
     if (opening.type !== 'text' && opening.type !== 'paragraph') {
-      return 1
+      return []
     }
 
+    const continuation: string[] = []
+    const { text = '', tokens } = opening
+    const codeLines = getCodeSpanLines(tokens)
     // Check indented block markers even when Marked treats them as wrapped text.
-    const length = Math.min(lines.length, (opening.text ?? '').split('\n').length)
+    const length = Math.min(lines.length, text.split('\n').length)
     const lexer = this.createTokenizerHelpers(this.activeParseLexer ?? this.createLexer())
     for (let index = 1; index < length; index += 1) {
+      if (codeLines.has(index)) {
+        const raw = lines[index]
+        const indent = getTaskIndent(raw, markedLines[index])
+        continuation.push(dedentTaskLine(raw, indent))
+        continue
+      }
       const line = lines[index].trimStart()
       if (!line || !lexer.isParagraphContinuation?.(line)) {
-        return index
+        break
       }
+      continuation.push(line)
     }
-    return length
+    return continuation
   }
 
   private parseTaskContent(item: MarkdownToken) {
@@ -566,13 +579,13 @@ export class MarkdownManager {
     const label = lines[0].replace(/^\s*[-+*]\s+\[[ xX]\]\s*/, '')
     const [first, second] = item.tokens ?? []
     const opening = first?.type === 'checkbox' ? second : first
-    const end = this.taskParagraphEnd(lines, opening ?? {})
-    const paragraph = lines.slice(1, end).map(line => line.trimStart())
+    const markedLines = text.split('\n')
+    const paragraph = this.taskContinuation(lines, markedLines, opening ?? {})
+    const end = paragraph.length + 1
     if (label) {
       paragraph.unshift(label)
     }
 
-    const markedLines = text.split('\n')
     const nested = dedentTaskBlocks(lines.slice(end), markedLines.slice(end))
     return {
       mainContent: paragraph.join('\n'),

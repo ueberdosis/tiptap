@@ -1,3 +1,4 @@
+import { Bold } from '@tiptap/extension-bold'
 import { Code } from '@tiptap/extension-code'
 import { CodeBlock } from '@tiptap/extension-code-block'
 import { Document } from '@tiptap/extension-document'
@@ -96,6 +97,15 @@ describe('Task opening paragraphs', () => {
       type: 'paragraph',
       content: [{ type: 'text', text: 'First' }],
     })
+  })
+
+  it('keeps code whitespace before a following list item', () => {
+    const doc = manager.parse('- plain\n- [ ] text\n\n      code\n        \n      more\n- another')
+    expect(doc.content?.[1].content?.[0].content?.[1]).toMatchObject({
+      type: 'codeBlock',
+      content: [{ text: 'code\n  \nmore' }],
+    })
+    expect(doc.content?.[2].type).toBe('bulletList')
   })
 
   it.each([
@@ -211,6 +221,80 @@ describe('Task opening paragraphs', () => {
         content: [{ text: 'first\n' }, { marks: [{ type: 'code' }], text: 'a\tb' }],
       },
       { type: 'codeBlock', content: [{ text: 'c\td' }] },
+    ])
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+  })
+
+  it.each([
+    ['- [ ] first\n  `a\n  \tb`', 'a \tb'],
+    ['-  [ ] first\n   ``a`\n      b``', 'a`    b'],
+    ['-\t[ ] first\n    `a\n    \tb\n      c`', 'a \tb   c'],
+  ])('preserves whitespace inside a wrapped code span: %j', (task, text) => {
+    const doc = manager.parse(`- plain\n${task}\n      continued`)
+    expect(doc.content?.[1].content?.[0].content).toEqual([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'first\n' },
+          { type: 'text', marks: [{ type: 'code' }], text },
+          { type: 'text', text: '\ncontinued' },
+        ],
+      },
+    ])
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+  })
+
+  it.each(['`unmatched', '\\`escaped'])('trims ordinary wrapping after %j', prefix => {
+    const doc = manager.parse(`- plain\n- [ ] ${prefix}\n      continued`)
+    expect(doc.content?.[1].content?.[0].content?.[0].content).toEqual([
+      { type: 'text', text: prefix.replace('\\', '') + '\ncontinued' },
+    ])
+  })
+
+  it('keeps a tab inside a wrapped code span nested in bold text', () => {
+    const bold = new MarkdownManager({ extensions: [...extensions, Bold] })
+    const doc = bold.parse('- plain\n- [ ] **`a\n  \tb`**')
+    expect(doc.content?.[1].content?.[0].content?.[0].content).toMatchObject([{ text: 'a \tb' }])
+  })
+
+  it('keeps block markers inside a wrapped code span', () => {
+    const doc = manager.parse('- plain\n- [ ] `first\n  \t- second`\n  - child')
+    expect(doc.content?.[1].content?.[0].content).toMatchObject([
+      { type: 'paragraph', content: [{ marks: [{ type: 'code' }], text: 'first \t- second' }] },
+      { type: 'bulletList' },
+    ])
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+  })
+
+  it.each(['', '  \t', '\n'])('keeps separate fences across a blank line: %j', gap => {
+    const doc = manager.parse(
+      [
+        '- plain',
+        '- [ ] first',
+        '      ~~~',
+        '      a',
+        '      ~~~',
+        gap,
+        '      ~~~',
+        '      b',
+        '      ~~~',
+        '  - [x] child',
+      ].join('\n'),
+    )
+    expect(doc.content?.[1].content?.[0].content).toMatchObject([
+      { type: 'paragraph', content: [{ text: 'first' }] },
+      { type: 'codeBlock', content: [{ text: 'a' }] },
+      { type: 'codeBlock', content: [{ text: 'b' }] },
+      {
+        type: 'taskList',
+        content: [
+          {
+            type: 'taskItem',
+            attrs: { checked: true },
+            content: [{ content: [{ text: 'child' }] }],
+          },
+        ],
+      },
     ])
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })

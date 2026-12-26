@@ -26,10 +26,15 @@ This demo showcases **bidirectional** markdown support in Tiptap with extended f
 
 - Import checklist
 - [ ] Check the tab-separated values
-  in this sample:
+  in \`name
+  \tcount\` and the samples below.
       ~~~tsv
       name\tcount
       Apples\t3
+      ~~~
+
+      ~~~tsv
+      Pears\t2
       ~~~
   - [x] Verify the column names
 

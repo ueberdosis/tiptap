@@ -32,6 +32,12 @@ describe('dedentTaskBlocks', () => {
     expect(dedentTaskBlocks(lines, [])).toBe('~~~\na\n~~~\n~~~\nb\n~~~\n- [x] child')
   })
 
+  it('stops at a list item after a blank line', () => {
+    const fence = '      ~~~'
+    const lines = [fence, '      a', fence, '', '  - child', fence, '      b', fence]
+    expect(dedentTaskBlocks(lines, [])).toBe('~~~\na\n~~~\n\n- child\n    ~~~\n    b\n    ~~~')
+  })
+
   it('keeps literal tabs beyond the code indentation', () => {
     expect(dedentTaskBlocks(['', '      \tkey\tvalue'], ['', '        key    value'])).toBe(
       '\n    \tkey\tvalue',
