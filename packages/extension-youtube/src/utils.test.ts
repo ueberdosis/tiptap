@@ -203,4 +203,22 @@ describe('YouTube /v/ URL handling', () => {
 
     expect(result).toBe('https://www.youtube.com/embed/EkRHhOCdZjw?autoplay=1')
   })
+
+  it('ignores /v/ inside a query string', () => {
+    const result = getEmbedUrlFromYoutubeUrl({
+      url: 'https://www.youtube.com/playlist?foo=/v/EkRHhOCdZjw&list=PL123',
+      controls: true,
+    })
+
+    expect(result).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=PL123')
+  })
+
+  it('generates an embed URL for a nocookie /v/ URL', () => {
+    const result = getEmbedUrlFromYoutubeUrl({
+      url: 'https://www.youtube-nocookie.com/v/EkRHhOCdZjw',
+      controls: true,
+    })
+
+    expect(result).toBe('https://www.youtube.com/embed/EkRHhOCdZjw')
+  })
 })
