@@ -4,7 +4,11 @@ export function fromString(value: any): any {
   }
 
   if (value.match(/^[+-]?(?:\d*\.)?\d+$/)) {
-    return Number(value)
+    const num = Number(value)
+    if (Number.isFinite(num) && (Number.isInteger(num) ? Number.isSafeInteger(num) : true)) {
+      return num
+    }
+    return value
   }
 
   if (value === 'true') {

@@ -51,3 +51,23 @@ describe('fromString', () => {
     expect(value).toBe(null)
   })
 })
+
+describe('fromString integer precision', () => {
+  it('should keep large integers as strings', () => {
+    const value = fromString('292050160422336065')
+
+    expect(value).toBe('292050160422336065')
+  })
+
+  it('should keep negative large integers as strings', () => {
+    const value = fromString('-9007199254740992')
+
+    expect(value).toBe('-9007199254740992')
+  })
+
+  it('should parse safe integers to numbers', () => {
+    const value = fromString('9007199254740991')
+
+    expect(value).toBe(9007199254740991)
+  })
+})
