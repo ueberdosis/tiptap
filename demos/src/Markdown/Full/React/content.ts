@@ -34,7 +34,7 @@ This demo showcases **bidirectional** markdown support in Tiptap with extended f
       ~~~
 
       ~~~tsv
-      Pears\t2
+  \tPears\t2
       ~~~
   - [x] Verify the column names
 

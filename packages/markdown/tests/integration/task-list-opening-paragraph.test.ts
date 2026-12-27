@@ -3,6 +3,7 @@ import { Code } from '@tiptap/extension-code'
 import { CodeBlock } from '@tiptap/extension-code-block'
 import { Document } from '@tiptap/extension-document'
 import { HardBreak } from '@tiptap/extension-hard-break'
+import { HorizontalRule } from '@tiptap/extension-horizontal-rule'
 import { BulletList, ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list'
 import { Paragraph } from '@tiptap/extension-paragraph'
 import { Text } from '@tiptap/extension-text'
@@ -18,6 +19,7 @@ describe('Task opening paragraphs', () => {
     Code,
     CodeBlock,
     HardBreak,
+    HorizontalRule,
     BulletList,
     ListItem,
     OrderedList,
@@ -90,13 +92,14 @@ describe('Task opening paragraphs', () => {
     ])
   })
 
-  it('leaves a setext underline outside the opening task label', () => {
+  it('keeps a horizontal rule after the task label for a setext underline', () => {
     const doc = manager.parse('- plain\n- [ ] First\n  ---')
 
-    expect(doc.content?.[1].content?.[0].content?.[0]).toEqual({
-      type: 'paragraph',
-      content: [{ type: 'text', text: 'First' }],
-    })
+    expect(doc.content?.[1].content?.[0].content).toEqual([
+      { type: 'paragraph', content: [{ type: 'text', text: 'First' }] },
+      { type: 'horizontalRule' },
+    ])
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })
 
   it('keeps code whitespace before a following list item', () => {
@@ -169,6 +172,27 @@ describe('Task opening paragraphs', () => {
         type: 'bulletList',
         content: [{ content: [{ content: [{ text: 'child' }] }] }],
       })
+    }
+    expect(manager.parse(manager.serialize(doc))).toEqual(doc)
+  })
+
+  it.each([
+    ['    ~~~', '  \tfoo', '\tfoo', '\n  - child'],
+    ['  \t~~~', '  \tfoo', '\tfoo', '\n  - child'],
+    ['    ~~~', '  \t~~~\n    more', '\t~~~\nmore', '\n  - child'],
+    ['    ~~~', '   \tfoo', '\tfoo', ''],
+    ['      ```', '  \t\tfoo', '\t\tfoo', '\n  - [x] child'],
+    ['    ~~~', '  \t foo', '\t foo', ''],
+    ['    ~~~', '     \tfoo', ' \tfoo', '\n  - child'],
+    ['    ~~~', '  \u00a0foo', '\u00a0foo', '\n  - child'],
+  ])('preserves literal whitespace under %j in %j', (fence, line, expected, child) => {
+    const doc = manager.parse(`- plain\n- [ ] first\n${fence}\n${line}\n${fence}${child}`)
+    const blocks = doc.content?.[1].content?.[0].content
+
+    expect(blocks?.[1]).toMatchObject({ type: 'codeBlock', content: [{ text: expected }] })
+    expect(blocks).toHaveLength(child ? 3 : 2)
+    if (child) {
+      expect(blocks?.[2].content?.[0].content?.[0].content?.[0].text).toBe('child')
     }
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })

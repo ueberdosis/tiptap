@@ -3,17 +3,32 @@ import { getTaskIndent } from './getTaskIndent.js'
 
 const fenceMarker = /^(?:`{3,}|~{3,})/
 
+type Fence = { prefix: string; close: RegExp }
+
+function dedentFenceLine(line: string, fence: Fence, listIndent: number, fenceIndent: number) {
+  const aligned = line.slice(fence.prefix.length)
+  if (line.startsWith(fence.prefix) && fence.close.test(aligned)) {
+    return aligned
+  }
+
+  // Only spaces count toward the fence indent. A tab belongs to the code.
+  const code = dedentTaskLine(line, listIndent)
+  return code.slice(Math.min(fenceIndent, code.search(/[^ ]|$/)))
+}
+
 // A less indented sibling must not change the indentation of a fence.
-function dedentFences(lines: string[], indent: number, common: number) {
+function dedentFences(lines: string[], common: number, markedOpening?: string) {
+  const indent = lines[0].search(/\S/)
+  const listIndent = getTaskIndent(lines[0], markedOpening)
+  const fenceIndent = markedOpening?.search(/\S/) ?? indent
   const blocks = lines.map(line => line.slice(common))
-  let close: RegExp | undefined
+  let fence: Fence | undefined
   for (const [index, line] of lines.entries()) {
-    const whitespace = line.length - line.trimStart().length
-    const content = line.slice(Math.min(indent, whitespace))
-    if (close) {
+    if (fence) {
+      const content = dedentFenceLine(line, fence, listIndent, fenceIndent)
       blocks[index] = content
-      if (close.test(content)) {
-        close = undefined
+      if (fence.close.test(content)) {
+        fence = undefined
       }
       continue
     }
@@ -22,12 +37,16 @@ function dedentFences(lines: string[], indent: number, common: number) {
       continue
     }
 
+    const content = line.slice(indent)
     const marker = content.match(fenceMarker)?.[0]
-    if (!marker || whitespace !== indent) {
+    if (!marker || line.search(/\S/) !== indent) {
       break
     }
     blocks[index] = content
-    close = new RegExp(`^ {0,3}${marker[0]}{${marker.length},}[ \\t]*$`)
+    fence = {
+      prefix: line.slice(0, indent),
+      close: new RegExp(`^ {0,3}${marker[0]}{${marker.length},}[ \\t]*$`),
+    }
   }
   return blocks
 }
@@ -53,8 +72,8 @@ export function dedentTaskBlocks(lines: string[], markedLines: string[]): string
     (min, line) => (line.trim() ? Math.min(min, line.search(/\S/)) : min),
     indent,
   )
-  if (common < indent && fenceMarker.test(opening.trimStart())) {
-    return dedentFences(blocks, indent, common).join('\n')
+  if (fenceMarker.test(opening.trimStart())) {
+    return dedentFences(blocks, common, markedLines[first]).join('\n')
   }
 
   return blocks
