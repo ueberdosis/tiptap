@@ -5,6 +5,17 @@ const fenceMarker = /^(?:`{3,}|~{3,})/
 
 type Fence = { prefix: string; close: RegExp }
 
+function fencePosition(line: string) {
+  const tabSize = 4
+  let column = 0
+  let offset = 0
+  while (line[offset] === ' ' || line[offset] === '\t') {
+    column += line[offset] === '\t' ? tabSize - (column % tabSize) : 1
+    offset += 1
+  }
+  return { column, offset }
+}
+
 function dedentFenceLine(line: string, fence: Fence, listIndent: number, fenceIndent: number) {
   const aligned = line.slice(fence.prefix.length)
   if (line.startsWith(fence.prefix) && fence.close.test(aligned)) {
@@ -18,9 +29,9 @@ function dedentFenceLine(line: string, fence: Fence, listIndent: number, fenceIn
 
 // A less indented sibling must not change the indentation of a fence.
 function dedentFences(lines: string[], common: number, markedOpening?: string) {
-  const indent = lines[0].search(/\S/)
+  const { column } = fencePosition(lines[0])
   const listIndent = getTaskIndent(lines[0], markedOpening)
-  const fenceIndent = markedOpening?.search(/\S/) ?? indent
+  const fenceIndent = Math.max(0, column - listIndent)
   const blocks = lines.map(line => line.slice(common))
   let fence: Fence | undefined
   for (const [index, line] of lines.entries()) {
@@ -37,14 +48,18 @@ function dedentFences(lines: string[], common: number, markedOpening?: string) {
       continue
     }
 
-    const content = line.slice(indent)
-    const marker = content.match(fenceMarker)?.[0]
-    if (!marker || line.search(/\S/) !== indent) {
+    const position = fencePosition(line)
+    if (position.column !== column) {
       break
     }
+    const content = line.slice(position.offset)
     blocks[index] = content
+    const marker = content.match(fenceMarker)?.[0]
+    if (!marker) {
+      continue
+    }
     fence = {
-      prefix: line.slice(0, indent),
+      prefix: line.slice(0, position.offset),
       close: new RegExp(`^ {0,3}${marker[0]}{${marker.length},}[ \\t]*$`),
     }
   }

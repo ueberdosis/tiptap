@@ -37,6 +37,37 @@ describe('dedentTaskBlocks', () => {
     const lines = [fence, '      a', fence, '', '  - child', fence, '      b', fence]
     expect(dedentTaskBlocks(lines, [])).toBe('~~~\na\n~~~\n\n- child\n    ~~~\n    b\n    ~~~')
   })
+})
+
+describe('tab-indented task blocks', () => {
+  it('aligns equivalent tabs and spaces across a paragraph and two fences', () => {
+    const lines = [
+      '  \t~~~',
+      '      a',
+      '  \t~~~',
+      '    \u00a0text',
+      '    ~~~',
+      '  \tb',
+      '    ~~~',
+      '  - child',
+    ]
+    expect(dedentTaskBlocks(lines, ['    ~~~'])).toBe(
+      '~~~\n  a\n~~~\n\u00a0text\n~~~\n\tb\n~~~\n- child',
+    )
+  })
+
+  it('stops at a less indented child after text', () => {
+    const fence = '  \t~~~'
+    const lines = [fence, '    a', fence, '    text', '  - child', fence, '    b', fence]
+    expect(dedentTaskBlocks(lines, ['    ~~~'])).toBe(
+      '~~~\na\n~~~\ntext\n- child\n\t~~~\n  b\n\t~~~',
+    )
+  })
+
+  it('never removes more than the list indent when the tab ends before it', () => {
+    const lines = [' \t~~~', '      foo', ' \t~~~']
+    expect(dedentTaskBlocks(lines, ['~~~'])).toBe('~~~\n foo\n~~~')
+  })
 
   it('keeps literal tabs beyond the code indentation', () => {
     expect(dedentTaskBlocks(['', '      \tkey\tvalue'], ['', '        key    value'])).toBe(

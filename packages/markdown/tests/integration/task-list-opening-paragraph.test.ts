@@ -179,6 +179,10 @@ describe('Task opening paragraphs', () => {
   it.each([
     ['    ~~~', '  \tfoo', '\tfoo', '\n  - child'],
     ['  \t~~~', '  \tfoo', '\tfoo', '\n  - child'],
+    ['  \t~~~', '      foo', '  foo', '\n  - [x] child'],
+    ['   \t```', '     foo', ' foo', ''],
+    ['  \t\t~~~', '          foo', '  foo', '\n  - child'],
+    ['  \t~~~', '    \tfoo', '\tfoo', '\n  - child'],
     ['    ~~~', '  \t~~~\n    more', '\t~~~\nmore', '\n  - child'],
     ['    ~~~', '   \tfoo', '\tfoo', ''],
     ['      ```', '  \t\tfoo', '\t\tfoo', '\n  - [x] child'],
@@ -193,6 +197,9 @@ describe('Task opening paragraphs', () => {
     expect(blocks).toHaveLength(child ? 3 : 2)
     if (child) {
       expect(blocks?.[2].content?.[0].content?.[0].content?.[0].text).toBe('child')
+      if (child.includes('[x]')) {
+        expect(blocks?.[2].content?.[0].attrs?.checked).toBe(true)
+      }
     }
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })
@@ -290,7 +297,8 @@ describe('Task opening paragraphs', () => {
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })
 
-  it.each(['', '  \t', '\n'])('keeps separate fences across a blank line: %j', gap => {
+  const gaps = ['', '  \t', '\n', '      text', '\n      text\n']
+  it.each(gaps)('keeps separate fences around %j', gap => {
     const doc = manager.parse(
       [
         '- plain',
@@ -308,6 +316,7 @@ describe('Task opening paragraphs', () => {
     expect(doc.content?.[1].content?.[0].content).toMatchObject([
       { type: 'paragraph', content: [{ text: 'first' }] },
       { type: 'codeBlock', content: [{ text: 'a' }] },
+      ...(gap.trim() ? [{ type: 'paragraph', content: [{ text: 'text' }] }] : []),
       { type: 'codeBlock', content: [{ text: 'b' }] },
       {
         type: 'taskList',
