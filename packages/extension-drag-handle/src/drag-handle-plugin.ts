@@ -12,6 +12,7 @@ import {
 import type { RelativePosition } from '@tiptap/y-tiptap'
 
 import { dragHandler } from './helpers/dragHandler.js'
+import { findAllowedDragTarget } from './helpers/findAllowedDragTarget.js'
 import { findElementNextToCoords } from './helpers/findNextElementFromCursor.js'
 import { getOuterNode, getOuterNodePos } from './helpers/getOuterNode.js'
 import {
@@ -19,7 +20,6 @@ import {
   getActiveDragRange,
   mapPendingRestoreAnchor,
 } from './helpers/nodeRangeDrop.js'
-import { isListItemContent } from './helpers/isListItemContent.js'
 import { removeNode } from './helpers/removeNode.js'
 import type { NormalizedNestedOptions } from './types/options.js'
 import type { ActiveDragRange } from './types/activeDragRange.js'
@@ -228,26 +228,18 @@ export const DragHandlePlugin = ({
   }
 
   function updateNestedTarget(view: EditorView) {
-    const $pos = view.state.doc.resolve(currentNodePos)
+    const target = findAllowedDragTarget(view, currentNodePos, nestedOptions)
 
-    // Wrapping a block in a list makes the list item the draggable node
-    if (nestedOptions.defaultRules && isListItemContent($pos.parent, $pos.index() === 0)) {
-      currentNodePos = $pos.before()
-    }
-
-    const node = view.state.doc.nodeAt(currentNodePos)
-    const dom = view.nodeDOM(currentNodePos)
-
-    // Merging or deleting the node can leave text, an inline node or nothing here
-    if (!node || node.isInline || !(dom instanceof Element)) {
+    if (!target) {
       clearTarget()
       return
     }
 
-    currentNode = node
+    currentNode = target.node
+    currentNodePos = target.pos
     currentNodeRelPos = getRelativePos(view.state, currentNodePos)
-    onNodeChange?.({ editor, node, pos: currentNodePos })
-    repositionDragHandle(dom)
+    onNodeChange?.({ editor, node: currentNode, pos: currentNodePos })
+    repositionDragHandle(target.dom)
   }
 
   function onDragStart(e: DragEvent) {

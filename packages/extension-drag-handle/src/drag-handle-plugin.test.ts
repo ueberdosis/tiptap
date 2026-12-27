@@ -1,6 +1,7 @@
 import { Editor, Node as TiptapNode } from '@tiptap/core'
+import Blockquote from '@tiptap/extension-blockquote'
 import Document from '@tiptap/extension-document'
-import { BulletList, ListItem } from '@tiptap/extension-list'
+import { BulletList, ListItem, OrderedList } from '@tiptap/extension-list'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import type { Node } from '@tiptap/pm/model'
@@ -8,6 +9,7 @@ import type { Transaction } from '@tiptap/pm/state'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { DragHandle } from './drag-handle.js'
+import type { NestedOptions } from './types/options.js'
 
 const Drawing = TiptapNode.create({
   name: 'drawing',
@@ -33,27 +35,7 @@ describe('nested drag handle target', () => {
   })
 
   beforeEach(() => {
-    handle = document.createElement('div')
-    target = null
-
-    editor = new Editor({
-      element: document.body,
-      extensions: [
-        Document,
-        Paragraph,
-        Text,
-        BulletList,
-        ListItem,
-        Drawing,
-        Badge,
-        DragHandle.configure({
-          render: () => handle,
-          nested: { edgeDetection: 'none' },
-          onNodeChange,
-        }),
-      ],
-      content: '<ul><li><p>Alpha</p></li><li><p>Bravo</p></li><li><p>Charlie</p></li></ul>',
-    })
+    editor = createEditor()
 
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
       new DOMRect(0, 0, 320, 40),
@@ -64,6 +46,32 @@ describe('nested drag handle target', () => {
     editor.destroy()
     vi.restoreAllMocks()
   })
+
+  function createEditor(nested?: NestedOptions) {
+    handle = document.createElement('div')
+    target = null
+
+    return new Editor({
+      element: document.body,
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        BulletList,
+        OrderedList,
+        ListItem,
+        Blockquote,
+        Drawing,
+        Badge,
+        DragHandle.configure({
+          render: () => handle,
+          nested: { edgeDetection: 'none', ...nested },
+          onNodeChange,
+        }),
+      ],
+      content: '<ul><li><p>Alpha</p></li><li><p>Bravo</p></li><li><p>Charlie</p></li></ul>',
+    })
+  }
 
   function findItemPos(text: string) {
     let itemPos = -1
@@ -162,6 +170,60 @@ describe('nested drag handle target', () => {
 
     expect(target?.type.name).toBe('listItem')
     expect(target?.textContent).toBe('Intro')
+  })
+
+  it('moves past a new list item that a custom rule excludes', async () => {
+    editor.destroy()
+    editor = createEditor({
+      rules: [
+        {
+          id: 'excludeListItem',
+          evaluate: ({ node }) => (node.type.name === 'listItem' ? 1000 : 0),
+        },
+      ],
+    })
+    editor.commands.setContent('<blockquote><p>Intro</p></blockquote>')
+    await hoverAt({ pos: 2, inside: 1 })
+    expect(target?.type.name).toBe('paragraph')
+
+    editor.commands.toggleBulletList()
+
+    expect(target?.type.name).toBe('blockquote')
+  })
+
+  it('hides the handle when the list is no longer an allowed container', async () => {
+    editor.destroy()
+    editor = createEditor({ allowedContainers: ['bulletList'] })
+    await hoverItem('Bravo')
+    expect(target?.textContent).toBe('Bravo')
+
+    editor.commands.setTextSelection(findItemPos('Bravo') + 2)
+    editor.commands.toggleOrderedList()
+
+    expect(handle.style.visibility).toBe('hidden')
+    expect(target).toBeNull()
+  })
+
+  it('stays on a hovered block whose first child can also be dragged', async () => {
+    editor.destroy()
+    editor = createEditor({
+      rules: [
+        {
+          id: 'preferParent',
+          evaluate: ({ node }) => (node.type.name === 'drawing' ? 500 : 0),
+        },
+      ],
+    })
+    editor.commands.setContent([
+      { type: 'blockquote', content: [{ type: 'drawing' }] },
+      { type: 'paragraph' },
+    ])
+    await hoverAt({ pos: 1, inside: 1 })
+    expect(target?.type.name).toBe('blockquote')
+
+    editor.view.dispatch(editor.state.tr.insertText('!', editor.state.doc.content.size - 1))
+
+    expect(target?.type.name).toBe('blockquote')
   })
 
   it('keeps a locked handle visible when the hovered item is deleted', async () => {

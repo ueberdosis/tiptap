@@ -1,5 +1,4 @@
 import type { DragHandleRule } from '../types/rules.js'
-import { isListItemContent } from './isListItemContent.js'
 
 /**
  * The first child inside a list item is the list item's content.
@@ -10,7 +9,19 @@ import { isListItemContent } from './isListItemContent.js'
  */
 export const listItemFirstChild: DragHandleRule = {
   id: 'listItemFirstChild',
-  evaluate: ({ parent, isFirst }) => (isListItemContent(parent, isFirst) ? 1000 : 0),
+  evaluate: ({ parent, isFirst }) => {
+    if (!isFirst) {
+      return 0
+    }
+
+    const listItemTypes = ['listItem', 'taskItem']
+
+    if (parent && listItemTypes.includes(parent.type.name)) {
+      return 1000
+    }
+
+    return 0
+  },
 }
 
 /**
