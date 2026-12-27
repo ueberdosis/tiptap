@@ -9,7 +9,7 @@ body:
     attributes:
       value: |
         Please use simple, human-written English. Keep your answers short and clear.
-        Small code examples that show the problem are welcome. Do not include a code fix or a complete implementation in an issue. If you already have a fix, please open a pull request instead.
+        Small code examples that show the problem are welcome. Do not include a code fix or a complete implementation in an issue. If you already have a fix, say so in this issue.
   - type: input
     id: packages
     attributes:
