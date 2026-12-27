@@ -19,6 +19,7 @@ import {
   getActiveDragRange,
   mapPendingRestoreAnchor,
 } from './helpers/nodeRangeDrop.js'
+import { isListItemContent } from './helpers/isListItemContent.js'
 import { removeNode } from './helpers/removeNode.js'
 import type { NormalizedNestedOptions } from './types/options.js'
 import type { ActiveDragRange } from './types/activeDragRange.js'
@@ -183,6 +184,16 @@ export const DragHandlePlugin = ({
     })
   }
 
+  function clearTarget() {
+    if (!locked) {
+      hideHandle()
+    }
+
+    currentNode = null
+    currentNodePos = -1
+    onNodeChange?.({ editor, node: null, pos: -1 })
+  }
+
   function updateOuterTarget(view: EditorView) {
     // Get domNode from (new) position.
     let domNode = view.nodeDOM(currentNodePos) as HTMLElement
@@ -217,10 +228,19 @@ export const DragHandlePlugin = ({
   }
 
   function updateNestedTarget(view: EditorView) {
+    const $pos = view.state.doc.resolve(currentNodePos)
+
+    // Wrapping a block in a list makes the list item the draggable node
+    if (nestedOptions.defaultRules && isListItemContent($pos.parent, $pos.index() === 0)) {
+      currentNodePos = $pos.before()
+    }
+
     const node = view.state.doc.nodeAt(currentNodePos)
     const dom = view.nodeDOM(currentNodePos)
 
-    if (!node || !(dom instanceof HTMLElement)) {
+    // Merging or deleting the node can leave text, an inline node or nothing here
+    if (!node || node.isInline || !(dom instanceof Element)) {
+      clearTarget()
       return
     }
 
@@ -257,12 +277,7 @@ export const DragHandlePlugin = ({
   function onDragEnd(e: DragEvent) {
     onElementDragEnd?.(e)
     activeDragRange = null
-    hideHandle()
-
-    // Let the next hover show the handle on the same node
-    currentNode = null
-    currentNodePos = -1
-    onNodeChange?.({ editor, node: null, pos: -1 })
+    clearTarget()
 
     if (element) {
       element.style.pointerEvents = 'auto'

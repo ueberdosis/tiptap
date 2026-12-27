@@ -1,17 +1,36 @@
-import { Editor } from '@tiptap/core'
+import { Editor, Node as TiptapNode } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import { BulletList, ListItem } from '@tiptap/extension-list'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import type { Node } from '@tiptap/pm/model'
+import type { Transaction } from '@tiptap/pm/state'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { DragHandle } from './drag-handle.js'
+
+const Drawing = TiptapNode.create({
+  name: 'drawing',
+  group: 'block',
+  atom: true,
+  renderHTML: () => ['http://www.w3.org/2000/svg svg'],
+})
+
+const Badge = TiptapNode.create({
+  name: 'badge',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  renderHTML: () => ['span'],
+})
 
 describe('nested drag handle target', () => {
   let editor: Editor
   let handle: HTMLElement
   let target: Node | null
+  const onNodeChange = vi.fn(({ node }: { node: Node | null }) => {
+    target = node
+  })
 
   beforeEach(() => {
     handle = document.createElement('div')
@@ -25,12 +44,12 @@ describe('nested drag handle target', () => {
         Text,
         BulletList,
         ListItem,
+        Drawing,
+        Badge,
         DragHandle.configure({
           render: () => handle,
           nested: { edgeDetection: 'none' },
-          onNodeChange: ({ node }) => {
-            target = node
-          },
+          onNodeChange,
         }),
       ],
       content: '<ul><li><p>Alpha</p></li><li><p>Bravo</p></li><li><p>Charlie</p></li></ul>',
@@ -61,7 +80,11 @@ describe('nested drag handle target', () => {
   async function hoverItem(text: string) {
     const inside = findItemPos(text)
 
-    vi.spyOn(editor.view, 'posAtCoords').mockReturnValue({ pos: inside + 2, inside })
+    await hoverAt({ pos: inside + 2, inside })
+  }
+
+  async function hoverAt(posInfo: { pos: number; inside: number }) {
+    vi.spyOn(editor.view, 'posAtCoords').mockReturnValue(posInfo)
     editor.view.dom.dispatchEvent(
       new MouseEvent('mousemove', { bubbles: true, clientX: 20, clientY: 20 }),
     )
@@ -89,6 +112,68 @@ describe('nested drag handle target', () => {
 
     expect(target?.type.name).toBe('listItem')
     expect(target?.textContent).toBe('Bravo')
+  })
+
+  it('stays on a hovered SVG node when a node is added before it', async () => {
+    editor.commands.setContent([{ type: 'drawing' }, { type: 'paragraph' }])
+    await hoverAt({ pos: 0, inside: 0 })
+    onNodeChange.mockClear()
+
+    editor.view.dispatch(editor.state.tr.insert(0, editor.schema.nodes.paragraph.create()))
+
+    expect(onNodeChange).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ node: editor.state.doc.child(1), pos: 2 }),
+    )
+  })
+
+  it.each<{ name: string; hovered: string; change: (tr: Transaction, pos: number) => Transaction }>(
+    [
+      {
+        name: 'is merged into the text before it',
+        hovered: 'Bravo',
+        change: (tr, pos) => tr.join(pos, 2),
+      },
+      {
+        name: 'is merged and starts with an inline node',
+        hovered: 'Bravo',
+        change: (tr, pos) => tr.insert(pos + 2, editor.schema.nodes.badge.create()).join(pos, 2),
+      },
+      {
+        name: 'was the last one and is deleted',
+        hovered: 'Charlie',
+        change: (tr, pos) => tr.delete(pos, pos + tr.doc.nodeAt(pos)!.nodeSize),
+      },
+    ],
+  )('hides the handle when the hovered item $name', async ({ hovered, change }) => {
+    await hoverItem(hovered)
+    expect(handle.style.visibility).toBe('')
+
+    editor.view.dispatch(change(editor.state.tr, findItemPos(hovered)))
+
+    expect(handle.style.visibility).toBe('hidden')
+    expect(target).toBeNull()
+  })
+
+  it('moves to the list item when the hovered paragraph becomes a list', async () => {
+    editor.commands.setContent('<p>Intro</p>')
+    await hoverAt({ pos: 1, inside: 0 })
+
+    editor.commands.toggleBulletList()
+
+    expect(target?.type.name).toBe('listItem')
+    expect(target?.textContent).toBe('Intro')
+  })
+
+  it('keeps a locked handle visible when the hovered item is deleted', async () => {
+    await hoverItem('Charlie')
+    editor.commands.lockDragHandle()
+
+    const pos = findItemPos('Charlie')
+
+    editor.view.dispatch(editor.state.tr.delete(pos, pos + target!.nodeSize))
+
+    expect(handle.style.visibility).toBe('')
+    expect(target).toBeNull()
   })
 
   it('shows the handle on the same item again after a drag ends', async () => {
