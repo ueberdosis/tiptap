@@ -25,20 +25,8 @@ This demo showcases **bidirectional** markdown support in Tiptap with extended f
 ### Mixed lists
 
 - Import checklist
-- [ ] Check the tab-separated values
-  in \`name
-  \tcount\` and the samples below.
-      ~~~tsv
-      name\tcount
-      Apples\t3
-      ~~~
-
-      The next row has an empty first column.
-
-  \t  ~~~tsv
-  \tPears\t2
-  \t  ~~~
-  - [x] Verify the column names
+- [ ] This task wraps after a plain bullet
+  onto a second line.
 
 <h2>HTML Support</h2>
 

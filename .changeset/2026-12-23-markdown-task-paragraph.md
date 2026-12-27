@@ -3,4 +3,4 @@
 '@tiptap/markdown': patch
 ---
 
-Markdown keeps wrapped task labels together without a leading newline. In mixed lists, it preserves whitespace in inline and fenced code, paragraphs between code blocks, and child tasks.
+Markdown keeps wrapped task labels in the opening paragraph without adding an empty line or breaking nested content.

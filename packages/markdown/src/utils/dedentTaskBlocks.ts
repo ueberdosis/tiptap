@@ -1,9 +1,24 @@
-import { dedentTaskLine } from './dedentTaskLine.js'
-import { getTaskIndent } from './getTaskIndent.js'
-
 const fenceMarker = /^(?:`{3,}|~{3,})/
 
 type Fence = { prefix: string; close: RegExp }
+
+function removeIndent(line: string, listIndent: number, code = false) {
+  const width = code ? listIndent + 4 : listIndent
+  let columns = 0
+  let index = 0
+  while (columns < width && (line[index] === ' ' || line[index] === '\t')) {
+    columns += line[index] === '\t' ? 4 : 1
+    index += 1
+  }
+  return ' '.repeat(Math.max(0, columns - listIndent)) + line.slice(index)
+}
+
+function getTaskIndent(rawLine: string, markedLine: string | undefined) {
+  if (!markedLine) {
+    return 0
+  }
+  return rawLine.replace(/\t/g, '    ').search(/\S/) - markedLine.search(/\S/)
+}
 
 function fencePosition(line: string) {
   const tabSize = 4
@@ -23,44 +38,32 @@ function dedentFenceLine(line: string, fence: Fence, listIndent: number, fenceIn
   }
 
   // Only spaces count toward the fence indent. A tab belongs to the code.
-  const code = dedentTaskLine(line, listIndent)
+  const code = removeIndent(line, listIndent)
   return code.slice(Math.min(fenceIndent, code.search(/[^ ]|$/)))
 }
 
-// A less indented sibling must not change the indentation of a fence.
-function dedentFences(lines: string[], common: number, markedOpening?: string) {
-  const { column } = fencePosition(lines[0])
+// Dedent one fence without letting a following child task change its indentation.
+function dedentFence(lines: string[], common: number, markedOpening?: string) {
+  const { column, offset } = fencePosition(lines[0])
   const listIndent = getTaskIndent(lines[0], markedOpening)
   const fenceIndent = Math.max(0, column - listIndent)
   const blocks = lines.map(line => line.slice(common))
-  let fence: Fence | undefined
-  for (const [index, line] of lines.entries()) {
-    if (fence) {
-      const content = dedentFenceLine(line, fence, listIndent, fenceIndent)
-      blocks[index] = content
-      if (fence.close.test(content)) {
-        fence = undefined
-      }
-      continue
-    }
+  const content = lines[0].slice(offset)
+  const marker = content.match(fenceMarker)?.[0]
+  if (!marker) {
+    return blocks
+  }
 
-    if (!line.trim()) {
-      continue
-    }
-
-    const position = fencePosition(line)
-    if (position.column !== column) {
+  blocks[0] = content
+  const fence: Fence = {
+    prefix: lines[0].slice(0, offset),
+    close: new RegExp(`^ {0,3}${marker[0]}{${marker.length},}[ \\t]*$`),
+  }
+  for (let index = 1; index < lines.length; index += 1) {
+    const line = dedentFenceLine(lines[index], fence, listIndent, fenceIndent)
+    blocks[index] = line
+    if (fence.close.test(line)) {
       break
-    }
-    const content = line.slice(position.offset)
-    blocks[index] = content
-    const marker = content.match(fenceMarker)?.[0]
-    if (!marker) {
-      continue
-    }
-    fence = {
-      prefix: line.slice(0, position.offset),
-      close: new RegExp(`^ {0,3}${marker[0]}{${marker.length},}[ \\t]*$`),
     }
   }
   return blocks
@@ -77,7 +80,7 @@ export function dedentTaskBlocks(lines: string[], markedLines: string[]): string
     const listIndent = getTaskIndent(opening, markedLines[first])
     const end = markedLines.findIndex(line => line.trim() && !line.startsWith('    '))
     return lines
-      .map((line, index) => dedentTaskLine(line, listIndent, end < 0 || index < end))
+      .map((line, index) => removeIndent(line, listIndent, end < 0 || index < end))
       .join('\n')
   }
 
@@ -88,7 +91,7 @@ export function dedentTaskBlocks(lines: string[], markedLines: string[]): string
     indent,
   )
   if (fenceMarker.test(opening.trimStart())) {
-    return dedentFences(blocks, common, markedLines[first]).join('\n')
+    return dedentFence(blocks, common, markedLines[first]).join('\n')
   }
 
   return blocks
