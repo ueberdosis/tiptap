@@ -24,7 +24,7 @@ import { inputRulesPlugin } from './InputRule.js'
 import { Mark, type MarkConfig } from './Mark.js'
 import { pasteRulesPlugin } from './PasteRule.js'
 import { getSchemaAttributes } from './schema/getSchemaAttributes.js'
-import type { AnyConfig, Extensions, RawCommands, Storage } from './types.js'
+import type { AnyConfig, ExtensionAttribute, Extensions, RawCommands, Storage } from './types.js'
 import { callOrReturn } from './utilities/callOrReturn.js'
 import { type NodeConfig } from './Node.js'
 
@@ -36,6 +36,8 @@ export class ExtensionManager {
   private readonly hasSchemaSpec: boolean
 
   private readonly extensionStorages = new Map<Extensions[number], Storage>()
+
+  private resolvedAttributes: ExtensionAttribute[] | null = null
 
   /**
    * A flattened and sorted array of all extensions
@@ -265,10 +267,17 @@ export class ExtensionManager {
    * Get all attributes from the extensions.
    * @returns An array of attributes
    */
-  get attributes() {
-    const attributes = getAttributesFromExtensions(this.extensions, this.extensionStorages)
+  get attributes(): ExtensionAttribute[] {
+    // The schema is fixed, so resolving the extensions once is enough
+    if (!this.resolvedAttributes) {
+      const attributes = getAttributesFromExtensions(this.extensions, this.extensionStorages)
 
-    return this.hasSchemaSpec ? getSchemaAttributes(attributes, this.schema) : attributes
+      this.resolvedAttributes = this.hasSchemaSpec
+        ? getSchemaAttributes(attributes, this.schema)
+        : attributes
+    }
+
+    return this.resolvedAttributes
   }
 
   /**
@@ -497,6 +506,7 @@ export class ExtensionManager {
     this.extensions = []
     this.baseExtensions = []
     this.extensionStorages.clear()
+    this.resolvedAttributes = []
     this.decorationManager = null
     this.schema = null as any
     this.editor = null as any
