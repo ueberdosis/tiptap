@@ -535,6 +535,37 @@ describe('Markdown Conversion Tests', () => {
 
       expect(json.content?.[0]?.content).toEqual([{ type: 'text', text: 'replaced by extension' }])
     })
+
+    it('should keep token.text changes made by extensions for indented fences', () => {
+      const CustomCodeBlock = CodeBlock.extend({
+        parseMarkdown(token, helpers) {
+          return this.parent?.({ ...token, text: 'replaced by extension' }, helpers) ?? []
+        },
+      })
+      const manager = new MarkdownManager({
+        extensions: [Document, Paragraph, Text, CustomCodeBlock],
+      })
+      const json = manager.parse('  ```\n  original\n  ```')
+
+      expect(json.content?.[0]?.content).toEqual([{ type: 'text', text: 'replaced by extension' }])
+    })
+
+    it.each([
+      ['backtick', '  ```\n  a\n  ```~~\n\nafter'],
+      ['tilde', '  ~~~\n  a\n  ~~~`\n\nafter'],
+    ])(
+      'should close an indented %s fence the same way marked does when the closing line has extra characters',
+      (_, fence) => {
+        const json = markdownManager.parse(`para\n\n${fence}`)
+
+        expect(json.content?.map((node: JSONContent) => node.type)).toEqual([
+          'paragraph',
+          'codeBlock',
+          'paragraph',
+        ])
+        expect(json.content?.[1]?.content).toEqual([{ type: 'text', text: 'a' }])
+      },
+    )
   })
 
   describe('HTML character escaping', () => {
