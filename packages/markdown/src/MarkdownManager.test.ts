@@ -995,4 +995,38 @@ Some text with [@ id="user" label="User"].
       expect(manager.serialize(parsed.content![0])).toBe('<https://example.com/asset.png>')
     })
   })
+
+  describe('link href HTML entity decoding (#8468)', () => {
+    beforeEach(() => {
+      markdownManager = new MarkdownManager({ extensions: basicExtensions })
+    })
+
+    it.each([
+      ['https://example.com/?a=1&b=2', 'https://example.com/?a=1&b=2', 'https://example.com/?a=1&b=2'],
+      ['https://example.com/?a=1&amp;b=2', 'https://example.com/?a=1&b=2', 'https://example.com/?a=1&b=2'],
+      ['<https://example.com/?a=1&amp;b=2>', 'https://example.com/?a=1&b=2', 'https://example.com/?a=1&b=2'],
+      ['[x](https://example.com/?a=1&amp;b=2)', 'x', 'https://example.com/?a=1&b=2'],
+    ])('decodes HTML entities in link href for %s', (markdown, expectedText, expectedHref) => {
+      const doc = markdownManager.parse(markdown)
+      const textNode = doc.content?.[0]?.content?.[0]
+      const linkMark = textNode?.marks?.find((mark: any) => mark.type === 'link')
+
+      expect(textNode?.text).toBe(expectedText)
+      expect(linkMark?.attrs?.href).toBe(expectedHref)
+    })
+
+    it('preserves query string ampersands across serialize and parse round trips', () => {
+      const url = 'https://example.com/?a=1&b=2'
+      const serialized = markdownManager.serialize({
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: url }] }],
+      })
+      const reparsed = markdownManager.parse(serialized)
+      const textNode = reparsed.content?.[0]?.content?.[0]
+      const linkMark = textNode?.marks?.find((mark: any) => mark.type === 'link')
+
+      expect(textNode?.text).toBe(url)
+      expect(linkMark?.attrs?.href).toBe(url)
+    })
+  })
 })
