@@ -110,7 +110,7 @@ describe('ordered list columns', () => {
 
     expect(items[0].indent).toBe(4)
     expect(items[0].contentColumn).toBe(7)
-    expect(items[0].contentLines).toEqual(['child', '   continuation'])
+    expect(items[0].contentLines).toEqual(['child', '  continuation'])
   })
 
   it('uses tab stops for an empty item prefix', () => {

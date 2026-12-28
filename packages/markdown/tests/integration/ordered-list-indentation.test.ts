@@ -1,5 +1,6 @@
+import { Blockquote } from '@tiptap/extension-blockquote'
 import { Document } from '@tiptap/extension-document'
-import { ListItem, OrderedList } from '@tiptap/extension-list'
+import { BulletList, ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list'
 import { Paragraph } from '@tiptap/extension-paragraph'
 import { Text } from '@tiptap/extension-text'
 import { describe, expect, it } from 'vite-plus/test'
@@ -17,9 +18,21 @@ const listItem = (text: string, nested?: unknown[]) => ({
   ],
 })
 
+const taskItem = (text: string, nested?: unknown[]) => ({
+  type: 'taskItem',
+  attrs: { checked: false },
+  content: [
+    {
+      type: 'paragraph',
+      content: [{ type: 'text', text }],
+    },
+    ...(nested ?? []),
+  ],
+})
+
 describe('Ordered list indentation parsing', () => {
   const markdownManager = new MarkdownManager({
-    extensions: [Document, Paragraph, Text, OrderedList, ListItem],
+    extensions: [Document, Paragraph, Text, BulletList, OrderedList, ListItem],
   })
 
   it('keeps items indented less than the first item as siblings', () => {
@@ -60,8 +73,8 @@ describe('Ordered list indentation parsing', () => {
     })
   })
 
-  it('keeps an item that stops short of a wide marker content column a sibling', () => {
-    const markdown = ['10. ten', '   1. inner', '11. eleven'].join('\n')
+  it('keeps an item indented less than two spaces a sibling', () => {
+    const markdown = ['10. ten', ' 1. inner', '11. eleven'].join('\n')
 
     expect(markdownManager.parse(markdown)).toEqual({
       type: 'doc',
@@ -191,6 +204,196 @@ describe('Ordered list indentation parsing', () => {
     })
     const document = manager.parse('10. ten\n    1. inner\n11. eleven')
 
+    expect(manager.parse(manager.serialize(document))).toEqual(document)
+  })
+
+  it('nests an item indented by two spaces under a wide marker', () => {
+    const markdown = ['10. ten', '  1. inner', '11. eleven'].join('\n')
+
+    expect(markdownManager.parse(markdown)).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'orderedList',
+          attrs: { start: 10 },
+          content: [
+            listItem('ten', [{ type: 'orderedList', content: [listItem('inner')] }]),
+            listItem('eleven'),
+          ],
+        },
+      ],
+    })
+  })
+
+  it('nests two levels indented by two spaces', () => {
+    const markdown = ['1. a', '  1. b', '  2. c', '2. d'].join('\n')
+
+    expect(markdownManager.parse(markdown)).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'orderedList',
+          content: [
+            listItem('a', [
+              {
+                type: 'orderedList',
+                content: [listItem('b'), listItem('c')],
+              },
+            ]),
+            listItem('d'),
+          ],
+        },
+      ],
+    })
+  })
+
+  it('nests three levels indented by two spaces', () => {
+    const markdown = ['1. a', '  1. b', '    1. c', '2. d'].join('\n')
+
+    expect(markdownManager.parse(markdown)).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'orderedList',
+          content: [
+            listItem('a', [
+              {
+                type: 'orderedList',
+                content: [listItem('b', [{ type: 'orderedList', content: [listItem('c')] }])],
+              },
+            ]),
+            listItem('d'),
+          ],
+        },
+      ],
+    })
+  })
+
+  it('keeps children of a middle nested item with its following sibling', () => {
+    const markdown = ['1. a', '  1. b', '    1. c', '  2. d', '2. e'].join('\n')
+
+    expect(markdownManager.parse(markdown)).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'orderedList',
+          content: [
+            listItem('a', [
+              {
+                type: 'orderedList',
+                content: [
+                  listItem('b', [{ type: 'orderedList', content: [listItem('c')] }]),
+                  listItem('d'),
+                ],
+              },
+            ]),
+            listItem('e'),
+          ],
+        },
+      ],
+    })
+  })
+
+  it('nests a two-space ordered list inside a bullet item', () => {
+    const markdown = ['- parent', '  1. a', '    1. b', '  2. c'].join('\n')
+
+    expect(markdownManager.parse(markdown)).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'bulletList',
+          content: [
+            listItem('parent', [
+              {
+                type: 'orderedList',
+                content: [
+                  listItem('a', [{ type: 'orderedList', content: [listItem('b')] }]),
+                  listItem('c'),
+                ],
+              },
+            ]),
+          ],
+        },
+      ],
+    })
+  })
+
+  it('nests a two-space ordered list inside a task item', () => {
+    const manager = new MarkdownManager({
+      extensions: [
+        Document,
+        Paragraph,
+        Text,
+        BulletList,
+        ListItem,
+        TaskList,
+        TaskItem.configure({ nested: true }),
+        OrderedList,
+      ],
+    })
+    const markdown = ['- [ ] parent', '  1. a', '    1. b', '  2. c'].join('\n')
+
+    expect(manager.parse(markdown)).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'taskList',
+          content: [
+            taskItem('parent', [
+              {
+                type: 'orderedList',
+                content: [
+                  listItem('a', [{ type: 'orderedList', content: [listItem('b')] }]),
+                  listItem('c'),
+                ],
+              },
+            ]),
+          ],
+        },
+      ],
+    })
+  })
+
+  it('nests a two-space ordered list inside a blockquote', () => {
+    const manager = new MarkdownManager({
+      extensions: [Document, Paragraph, Text, OrderedList, ListItem, Blockquote],
+    })
+    const markdown = ['> 1. a', '>   1. b', '>   2. c', '> 2. d'].join('\n')
+
+    expect(manager.parse(markdown)).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'blockquote',
+          content: [
+            {
+              type: 'orderedList',
+              content: [
+                listItem('a', [
+                  {
+                    type: 'orderedList',
+                    content: [listItem('b'), listItem('c')],
+                  },
+                ]),
+                listItem('d'),
+              ],
+            },
+          ],
+        },
+      ],
+    })
+  })
+
+  it('round-trips a three-level wide-marker list in tab mode', () => {
+    const manager = new MarkdownManager({
+      extensions: [Document, Paragraph, Text, OrderedList, ListItem],
+      indentation: { style: 'tab', size: 1 },
+    })
+    const markdown = ['iii. x', '     ii. y', '     \t1. z'].join('\n')
+    const spaces = ['iii. x', '     ii. y', '         1. z'].join('\n')
+    const document = manager.parse(markdown)
+
+    expect(document).toEqual(manager.parse(spaces))
     expect(manager.parse(manager.serialize(document))).toEqual(document)
   })
 })

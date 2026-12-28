@@ -66,11 +66,7 @@ const PARAGRAPH_INTERRUPTERS = {
  */
 export interface OrderedListItem {
   indent: number
-  /**
-   * Column at which the item content starts, i.e. just past the marker,
-   * the separator and the whitespace between them and the text. Items
-   * indented this far (or more) are nested inside the item above them.
-   */
+  /** Column where the item content starts. */
   contentColumn: number
   number: number
   type?: string
@@ -171,7 +167,6 @@ export function collectOrderedListItems(lines: string[]): [OrderedListItem[], nu
     }
 
     const [, indent, marker, _separator, content] = match
-    const indentLevel = indent.length
     const contentStart = match[0].length - content.length
     const contentColumn = getMarkdownColumn(match[0].slice(0, contentStart))
     const number = parseInt(marker, 10)
@@ -182,6 +177,7 @@ export function collectOrderedListItems(lines: string[]): [OrderedListItem[], nu
     const itemContentLines = [content]
     let nextLineIndex = currentLineIndex + 1
     const itemLines = [line]
+    const contentIndent = line.length - content.length
     let sawBlankLine = false
 
     // Collect continuation lines for this item (but NOT nested list items)
@@ -205,8 +201,6 @@ export function collectOrderedListItems(lines: string[]): [OrderedListItem[], nu
         // Strip the indentation only up to the whitespace that is actually present,
         // so an under-indented line (e.g. a single leading space) keeps its first character.
         const leadingWhitespace = nextLine.length - nextLine.trimStart().length
-        const contentIndent = indentLevel + marker.length + 1
-
         itemLines.push(nextLine)
         itemContentLines.push(nextLine.slice(Math.min(leadingWhitespace, contentIndent)))
         nextLineIndex += 1
@@ -292,12 +286,8 @@ export function parsePlainTextOrderedListPaste(text: string): JSONContent | null
 
 /**
  * Recursively builds a nested structure from a flat array of list items.
- * Creates proper markdown tokens with nested lists where appropriate.
- *
- * An item becomes a child of the item before it once its indentation reaches
- * that item's content column, which is how CommonMark scopes list items.
- * Anything shallower stays a sibling, so no item is ever dropped because its
- * indentation is not the exact value the caller started with.
+ * An item nests once its indentation reaches the parent's content column or
+ * two columns past the parent's indent, whichever is smaller.
  *
  * @param items - Flat array of list items with indentation info
  * @param lexer - Markdown lexer for parsing inline and block content
@@ -337,7 +327,9 @@ export function buildNestedStructure(
     let lookAheadIndex = currentIndex + 1
     const nestedItems = []
 
-    while (lookAheadIndex < items.length && items[lookAheadIndex].indent >= item.contentColumn) {
+    const nestedIndent = Math.min(item.contentColumn, item.indent + 2)
+
+    while (lookAheadIndex < items.length && items[lookAheadIndex].indent >= nestedIndent) {
       nestedItems.push(items[lookAheadIndex])
       lookAheadIndex += 1
     }
