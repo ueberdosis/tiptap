@@ -84,7 +84,7 @@ describe('isNodeViewSelected', () => {
     ).toBe(true)
   })
 
-  it('returns false when the cursor is inside the node and the option is disabled', () => {
+  it('respects selectedOnTextSelection when the cursor is inside the node', () => {
     editor = new Editor({
       extensions: [Document, Paragraph, Text, BlockWithContent],
       content: '<block-with-content>hello</block-with-content>',
@@ -92,7 +92,6 @@ describe('isNodeViewSelected', () => {
 
     const pos = 0
     const node = editor.state.doc.nodeAt(pos)!
-    // Place cursor inside the text content.
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 3)))
 
     expect(
@@ -102,17 +101,6 @@ describe('isNodeViewSelected', () => {
         nodeSize: node.nodeSize,
       }),
     ).toBe(false)
-  })
-
-  it('returns true when the cursor is inside the node and the option is enabled', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockWithContent],
-      content: '<block-with-content>hello</block-with-content>',
-    })
-
-    const pos = 0
-    const node = editor.state.doc.nodeAt(pos)!
-    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 3)))
 
     expect(
       isNodeViewSelected({
@@ -124,7 +112,7 @@ describe('isNodeViewSelected', () => {
     ).toBe(true)
   })
 
-  it('returns false when the selection is outside the node even with the option enabled', () => {
+  it('returns false when selection is outside, at boundaries, or partially overlapping even with selectedOnTextSelection enabled', () => {
     editor = new Editor({
       extensions: [Document, Paragraph, Text, BlockWithContent],
       content: '<block-with-content>hello</block-with-content><p>world</p>',
@@ -132,87 +120,23 @@ describe('isNodeViewSelected', () => {
 
     const pos = 0
     const node = editor.state.doc.nodeAt(pos)!
-    const outsidePos = node.nodeSize + 2
-    editor.view.dispatch(
-      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, outsidePos)),
-    )
+    const selections = [
+      TextSelection.create(editor.state.doc, node.nodeSize + 2),
+      TextSelection.create(editor.state.doc, pos),
+      TextSelection.create(editor.state.doc, pos + node.nodeSize),
+      TextSelection.create(editor.state.doc, 2, node.nodeSize + 2),
+    ]
 
-    expect(
-      isNodeViewSelected({
-        selection: editor.state.selection,
-        pos,
-        nodeSize: node.nodeSize,
-        selectedOnTextSelection: true,
-      }),
-    ).toBe(false)
-  })
-
-  it('returns false when the cursor sits exactly at the node boundary before it with the option enabled', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockWithContent],
-      content: '<block-with-content>hello</block-with-content>',
-    })
-
-    const pos = 0
-    const node = editor.state.doc.nodeAt(pos)!
-    // Cursor at `pos` is the gap *before* the node, not inside it.
-    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, pos)))
-
-    expect(
-      isNodeViewSelected({
-        selection: editor.state.selection,
-        pos,
-        nodeSize: node.nodeSize,
-        selectedOnTextSelection: true,
-      }),
-    ).toBe(false)
-  })
-
-  it('returns false when the cursor sits exactly at the node boundary after it with the option enabled', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockWithContent],
-      content: '<block-with-content>hello</block-with-content><p>world</p>',
-    })
-
-    const pos = 0
-    const node = editor.state.doc.nodeAt(pos)!
-    // Cursor at `pos + nodeSize` is the gap *after* the node, not inside it.
-    editor.view.dispatch(
-      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, pos + node.nodeSize)),
-    )
-
-    expect(
-      isNodeViewSelected({
-        selection: editor.state.selection,
-        pos,
-        nodeSize: node.nodeSize,
-        selectedOnTextSelection: true,
-      }),
-    ).toBe(false)
-  })
-
-  it('returns false on a partial overlap (selection crosses the boundary) with the option enabled', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, BlockWithContent],
-      content: '<block-with-content>hello</block-with-content><p>world</p>',
-    })
-
-    const pos = 0
-    const node = editor.state.doc.nodeAt(pos)!
-    // Start inside the node, end outside it.
-    const from = 2
-    const to = node.nodeSize + 2
-    editor.view.dispatch(
-      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, from, to)),
-    )
-
-    expect(
-      isNodeViewSelected({
-        selection: editor.state.selection,
-        pos,
-        nodeSize: node.nodeSize,
-        selectedOnTextSelection: true,
-      }),
-    ).toBe(false)
+    for (const selection of selections) {
+      editor.view.dispatch(editor.state.tr.setSelection(selection))
+      expect(
+        isNodeViewSelected({
+          selection: editor.state.selection,
+          pos,
+          nodeSize: node.nodeSize,
+          selectedOnTextSelection: true,
+        }),
+      ).toBe(false)
+    }
   })
 })

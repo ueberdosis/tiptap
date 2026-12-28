@@ -820,6 +820,24 @@ describe('Markdown Conversion Tests', () => {
         expect(markdown).toBe('```\n*not bold*\n```')
       })
 
+      it('should use a fence longer than any backtick run in a code block', () => {
+        const json = {
+          type: 'doc',
+          content: [
+            {
+              type: 'codeBlock',
+              attrs: { language: 'md' },
+              content: [{ type: 'text', text: '```js\nconst a = 1\n```' }],
+            },
+          ],
+        }
+
+        const markdown = markdownManager.serialize(json)
+
+        expect(markdown).toBe('````md\n```js\nconst a = 1\n```\n````')
+        expect(markdownManager.parse(markdown).content[0]).toEqual(json.content[0])
+      })
+
       it('should NOT backslash-escape inside inline code marks when serializing', () => {
         const json = {
           type: 'doc',
@@ -839,6 +857,34 @@ describe('Markdown Conversion Tests', () => {
 
         const markdown = markdownManager.serialize(json)
         expect(markdown).toBe('`*not bold*`')
+      })
+    })
+
+    describe('Heading levels in markdown parsing', () => {
+      it('should parse heading as paragraph if level is not configured in levels', () => {
+        const customManager = new MarkdownManager({
+          extensions: [
+            Document,
+            Paragraph,
+            Text,
+            Heading.configure({
+              levels: [1, 2, 3, 4],
+            }),
+          ],
+        })
+
+        const parsedAllowed = customManager.parse('### Allowed Heading')
+        expect(parsedAllowed.content[0]).toEqual({
+          type: 'heading',
+          attrs: { level: 3 },
+          content: [{ type: 'text', text: 'Allowed Heading' }],
+        })
+
+        const parsedDisallowed = customManager.parse('##### Disallowed Heading')
+        expect(parsedDisallowed.content[0]).toEqual({
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'Disallowed Heading' }],
+        })
       })
     })
   })

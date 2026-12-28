@@ -5,8 +5,8 @@ import { AllSelection, Selection, TextSelection, NodeSelection } from 'prosemirr
 import { findAbsolutePositionAfterStructuralChange } from './findAbsolutePositionAfterStructuralChange.js'
 import { isMisresolvedAfterStructuralChange } from './isMisresolvedAfterStructuralChange.js'
 import { relativePositionToAbsolutePosition } from './relativePositionToAbsolutePosition.js'
+import { restoreRelativeBookmark } from './restoreRelativeBookmark.js'
 import type { ProsemirrorBinding } from '../binding/ProsemirrorBinding.js'
-import { resolvePositionMigration } from './migrations/resolvePositionMigration.js'
 
 const recoverSelectionEndpoint = (
   newDoc: PModel.Node,
@@ -33,6 +33,8 @@ export const restoreRelativeSelection = (
   binding: ProsemirrorBinding,
   oldDoc?: PModel.Node,
 ) => {
+  if (relSel?.bookmark && restoreRelativeBookmark(tr, relSel.bookmark, binding)) return
+
   if (relSel !== null && relSel.anchor !== null && relSel.head !== null) {
     if (relSel.type === 'all') {
       tr.setSelection(new AllSelection(tr.doc))
@@ -77,21 +79,13 @@ export const restoreRelativeSelection = (
         binding.mapping,
       )
       if (oldDoc != null) {
-        // Content-based recovery must not override an identity transfer or its conflict result.
-        if (resolvePositionMigration(binding.type, relSel.anchor) === relSel.anchor) {
-          anchor = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absAnchor, anchor)
-        }
-
-        if (resolvePositionMigration(binding.type, relSel.head) === relSel.head) {
-          head = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head)
-        }
+        const collapsed = relSel.absAnchor === relSel.absHead && anchor === head
+        anchor = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absAnchor, anchor)
+        // A collapsed caret has one endpoint: check it once.
+        head = collapsed ? anchor : recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head)
       }
-      if (anchor === null) {
-        anchor = head
-      }
-      if (head === null) {
-        head = anchor
-      }
+      anchor ??= head
+      head ??= anchor
       if (anchor !== null && head !== null) {
         tr.setSelection(TextSelection.between(tr.doc.resolve(anchor), tr.doc.resolve(head)))
       }

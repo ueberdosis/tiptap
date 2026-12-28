@@ -112,14 +112,14 @@ export const BlockMath = Node.create<BlockMathOptions>({
     return {
       insertBlockMath:
         options =>
-        ({ commands, editor }) => {
+        ({ commands, tr }) => {
           const { latex, pos } = options
 
           if (!latex) {
             return false
           }
 
-          return commands.insertContentAt(pos ?? editor.state.selection.from, {
+          return commands.insertContentAt(pos ?? tr.selection.from, {
             type: this.name,
             attrs: { latex },
           })
@@ -127,9 +127,9 @@ export const BlockMath = Node.create<BlockMathOptions>({
 
       deleteBlockMath:
         options =>
-        ({ editor, tr }) => {
-          const pos = options?.pos ?? editor.state.selection.$from.pos
-          const node = editor.state.doc.nodeAt(pos)
+        ({ tr }) => {
+          const pos = options?.pos ?? tr.selection.from
+          const node = tr.doc.nodeAt(pos)
 
           if (!node || node.type.name !== this.name) {
             return false
@@ -141,15 +141,10 @@ export const BlockMath = Node.create<BlockMathOptions>({
 
       updateBlockMath:
         options =>
-        ({ editor, tr }) => {
+        ({ tr }) => {
           const latex = options?.latex
-          let pos = options?.pos
-
-          if (pos === undefined) {
-            pos = editor.state.selection.$from.pos
-          }
-
-          const node = editor.state.doc.nodeAt(pos)
+          const pos = options?.pos ?? tr.selection.from
+          const node = tr.doc.nodeAt(pos)
 
           if (!node || node.type.name !== this.name) {
             return false

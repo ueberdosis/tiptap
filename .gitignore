@@ -11,6 +11,10 @@ dist
 .agent
 
 docs
+!/docs/
+!/docs/package-documentation.md
+!/docs/package-references.md
+!/packages/*/docs/
 
 # Log files
 npm-debug.log*
