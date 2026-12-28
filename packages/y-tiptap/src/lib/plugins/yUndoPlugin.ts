@@ -104,6 +104,23 @@ export const yUndoPlugin = ({
         }
       },
     },
+    props: {
+      handleDOMEvents: {
+        // Prevent native undo from bypassing Yjs history
+        beforeinput: (view, event) => {
+          const isUndo = event.inputType === 'historyUndo'
+
+          if ((!isUndo && event.inputType !== 'historyRedo') || !view.editable) {
+            return false
+          }
+
+          event.preventDefault()
+          restoreHistory(view.state, isUndo ? 'undo' : 'redo')
+
+          return true
+        },
+      },
+    },
     view: view => {
       const syncState = getSyncPluginState(view.state)
       const { undoManager: manager, destroyListeners } = getUndoPluginState(view.state)
