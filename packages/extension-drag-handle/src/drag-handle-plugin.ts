@@ -194,6 +194,14 @@ export const DragHandlePlugin = ({
     onNodeChange?.({ editor, node: null, pos: -1 })
   }
 
+  function setLocked(isLocked: boolean) {
+    locked = isLocked
+
+    if (!locked && currentNodePos === -1) {
+      hideHandle()
+    }
+  }
+
   function updateOuterTarget(view: EditorView) {
     // Get domNode from (new) position.
     let domNode = view.nodeDOM(currentNodePos) as HTMLElement
@@ -350,7 +358,7 @@ export const DragHandlePlugin = ({
           const hideDragHandle = tr.getMeta('hideDragHandle')
 
           if (isLocked !== undefined) {
-            locked = isLocked
+            setLocked(isLocked)
           }
 
           if (hideDragHandle) {

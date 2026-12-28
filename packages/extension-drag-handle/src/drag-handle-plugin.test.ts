@@ -226,7 +226,7 @@ describe('nested drag handle target', () => {
     expect(target?.type.name).toBe('blockquote')
   })
 
-  it('keeps a locked handle visible when the hovered item is deleted', async () => {
+  it('hides a locked handle on unlock when the hovered item was deleted', async () => {
     await hoverItem('Charlie')
     editor.commands.lockDragHandle()
 
@@ -236,6 +236,19 @@ describe('nested drag handle target', () => {
 
     expect(handle.style.visibility).toBe('')
     expect(target).toBeNull()
+
+    editor.commands.unlockDragHandle()
+
+    expect(handle.style.visibility).toBe('hidden')
+  })
+
+  it('keeps the handle visible on unlock when the hovered item is still there', async () => {
+    await hoverItem('Bravo')
+    editor.commands.lockDragHandle()
+    editor.commands.unlockDragHandle()
+
+    expect(handle.style.visibility).toBe('')
+    expect(target?.textContent).toBe('Bravo')
   })
 
   it('shows the handle on the same item again after a drag ends', async () => {
