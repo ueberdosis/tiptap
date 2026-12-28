@@ -369,11 +369,12 @@ export const Link = Mark.create<LinkOptions>({
   },
 
   renderMarkdown: (node, h) => {
-    const href = node.attrs?.href ?? ''
+    const href = String(node.attrs?.href ?? '')
+      .replace(/[\r\n]/g, '')
+      .trim()
     const title = String(node.attrs?.title ?? '').replace(/["\\]/g, '\\$&')
     const text = h.renderChildren(node)
-    // CommonMark allows a space in a destination only inside angle brackets, and there
-    // the brackets themselves have to be escaped to keep the destination readable back.
+    // Spaces are only valid inside angle brackets
     const destination = /\s/.test(href) ? `<${href.replace(/[\\<>]/g, '\\$&')}>` : href
 
     return title ? `[${text}](${destination} "${title}")` : `[${text}](${destination})`

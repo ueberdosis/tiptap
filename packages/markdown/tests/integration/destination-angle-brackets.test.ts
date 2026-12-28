@@ -96,4 +96,40 @@ describe('destinations containing a space', () => {
     expect(output).toBe('![My photo](<images/My \\<Plan\\>.png>)')
     expect(markdownManager.parse(output)).toEqual(json)
   })
+
+  it('normalizes line breaks in a link destination', () => {
+    const json = markdownManager.parse('[My plan](https://example.com/a)')
+    const text = json.content?.[0]?.content?.[0]
+
+    if (!text?.marks?.[0]) {
+      throw new Error('Expected a link mark')
+    }
+
+    text.marks[0].attrs = { ...text.marks[0].attrs, href: '\n  https://example.com/a\n' }
+
+    const output = markdownManager.serialize(json)
+
+    expect(output).toBe('[My plan](https://example.com/a)')
+    expect(markdownManager.parse(output)).toEqual(
+      markdownManager.parse('[My plan](https://example.com/a)'),
+    )
+  })
+
+  it('normalizes line breaks in an image source', () => {
+    const json = markdownManager.parse('![My photo](https://example.com/photo.png)')
+    const image = json.content?.[0]
+
+    if (!image) {
+      throw new Error('Expected an image node')
+    }
+
+    image.attrs = { ...image.attrs, src: '\n  https://example.com/photo.png\n' }
+
+    const output = markdownManager.serialize(json)
+
+    expect(output).toBe('![My photo](https://example.com/photo.png)')
+    expect(markdownManager.parse(output)).toEqual(
+      markdownManager.parse('![My photo](https://example.com/photo.png)'),
+    )
+  })
 })
