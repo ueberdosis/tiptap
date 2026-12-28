@@ -197,12 +197,14 @@ export const CodeBlock = Node.create<CodeBlockOptions>({
       return []
     }
 
-    // `marked` only strips the fence indent from backtick fences, and it skips
-    // content lines that are indented less than the fence. Rebuild the content
-    // from the raw block so both fence styles follow CommonMark.
-    const text = fence
-      ? getFenceContent(token.raw as string, fence[1].length, fence[2])
-      : token.text
+    // Only rebuild indented fences: `marked` strips the indent from backtick
+    // fences but not tilde fences, and it skips content lines that are indented
+    // less than the fence. Unindented fences keep `token.text` so extensions
+    // can modify it and marked's closing-fence rules are preserved.
+    const text =
+      fence && fence[1].length > 0
+        ? getFenceContent(token.raw as string, fence[1].length, fence[2])
+        : token.text
 
     return helpers.createNode(
       'codeBlock',

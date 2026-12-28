@@ -510,6 +510,33 @@ describe('Markdown Conversion Tests', () => {
     })
   })
 
+  describe('fenced code block parsing edge cases', () => {
+    it('should close an unindented fence the same way marked does when the closing line has extra characters', () => {
+      const json = markdownManager.parse('para\n\n```\na\n```~~\n\nafter')
+
+      expect(json.content?.map((node: JSONContent) => node.type)).toEqual([
+        'paragraph',
+        'codeBlock',
+        'paragraph',
+      ])
+      expect(json.content?.[1]?.content).toEqual([{ type: 'text', text: 'a' }])
+    })
+
+    it('should keep token.text changes made by extensions that wrap CodeBlock.parseMarkdown', () => {
+      const CustomCodeBlock = CodeBlock.extend({
+        parseMarkdown(token, helpers) {
+          return this.parent?.({ ...token, text: 'replaced by extension' }, helpers) ?? []
+        },
+      })
+      const manager = new MarkdownManager({
+        extensions: [Document, Paragraph, Text, CustomCodeBlock],
+      })
+      const json = manager.parse('```\noriginal\n```')
+
+      expect(json.content?.[0]?.content).toEqual([{ type: 'text', text: 'replaced by extension' }])
+    })
+  })
+
   describe('HTML character escaping', () => {
     it('should decode &lt; and &gt; entities to literal < and > when parsing', () => {
       const markdown = 'foo &lt;bar&gt; baz'
