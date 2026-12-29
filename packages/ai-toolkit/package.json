@@ -54,7 +54,7 @@
     "dev": "vp pack --watch"
   },
   "dependencies": {
-    "es-toolkit": "^1.41.0",
+    "es-toolkit": "^1.53.1",
     "zod": "^4.1.8"
   },
   "devDependencies": {
