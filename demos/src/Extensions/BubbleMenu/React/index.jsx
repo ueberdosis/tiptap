@@ -62,6 +62,7 @@ export default () => {
           <input type="checkbox" checked={isEditable} onChange={() => setIsEditable(!isEditable)} />
           Editable
         </label>
+        <input type="text" placeholder="Focus here to hide the menu" />
       </div>
 
       {editor && showMenu && (
