@@ -241,6 +241,7 @@ export const Details = Node.create<DetailsOptions>({
               }
 
               tr.setNodeMarkup(pos, undefined, {
+                ...currentNode.attrs,
                 open: !currentNode.attrs.open,
               })
 

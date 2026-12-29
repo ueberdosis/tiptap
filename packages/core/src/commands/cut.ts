@@ -20,10 +20,8 @@ declare module '@tiptap/core' {
 
 export const cut: RawCommands['cut'] =
   (originRange, targetPos) =>
-  ({ editor, tr }) => {
-    const { state } = editor
-
-    const contentSlice = state.doc.slice(originRange.from, originRange.to)
+  ({ tr }) => {
+    const contentSlice = tr.doc.slice(originRange.from, originRange.to)
 
     tr.deleteRange(originRange.from, originRange.to)
     const newPos = tr.mapping.map(targetPos)

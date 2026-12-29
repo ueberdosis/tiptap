@@ -6,7 +6,10 @@ Published packages live in `packages/*`. `demos/` is a Vite app used as playgrou
 
 ## Rules
 
-- Small, single-purpose diffs. Ask the user to review. Never autocommit.
+- Small, single-purpose diffs. Ask the user to review.
+- Use the [autonomous-coding skill](.agents/skills/autonomous-coding/SKILL.md) for implementation requests, including bug fixes, features, and refactors, even when the user does not say "autonomous". It manages validation, plan approval, implementation, independent review, and verification. Read-only research, explanations, and reviews do not need this workflow.
+- Never create or amend a commit unless the user explicitly asks to commit. Never push unless the user explicitly asks to push. Commit permission does not imply push permission. Implementation requests and requests to create or update a PR do not authorize either action. This rule applies to every skill and agent workflow in this repository.
+- Complete the required checks and self-review before an authorized commit or push. Passing verification does not authorize either action. Leave changes uncommitted and unpushed without the corresponding request, and follow any explicit request to pause for review.
 - Add a changeset for user-facing changes. Public API breaks need a major bump and migration notes.
 - Add or update a demo and tests for user-visible behavior. Prefer unit tests over e2e when deterministic.
 - Fix fallow findings your change introduced. Don't suppress them.
@@ -25,7 +28,15 @@ Published packages live in `packages/*`. `demos/` is a Vite app used as playgrou
 - If an existing PR covers the work, stop and report it instead of starting a duplicate implementation.
 - If you cannot verify validity or check for existing PRs, stop and explain what is missing. Do not change code until both checks are complete.
 
+## Review your changes before committing or pushing
+
+1. Run the [review-changes skill](.agents/skills/review-changes/SKILL.md) on your local PR changes in `uncommitted` mode. If the branch already has commits, also apply the skill's review checks to the committed diff against the PR base.
+2. Fix the required findings and run the checks needed to verify the fixes. Review again. Repeat until the changes are ready to release, with no required fixes or verification gaps that block the PR.
+3. After local review, proceed only with actions the user explicitly requested. For a requested PR, report any commit or push still needed and wait for authorization. Maintainers review the pushed changes with an independent agent and apply the [human review policy](CONTRIBUTING.md#reviewing-and-merging-the-pr).
+
 ## Before opening a PR
+
+Agents must read and follow this repository's [create-pr skill](.agents/skills/create-pr/SKILL.md) before preparing, opening, or updating any pull request, including drafts and backports. Follow the [review policy](CONTRIBUTING.md#reviewing-and-merging-the-pr) before merging.
 
 ```bash
 vp run lint
@@ -41,24 +52,21 @@ Dependency or lockfile errors: `vp run reset`, then rebuild.
 ## PR scope and descriptions
 
 - Each PR solves one clearly named problem. Split unrelated fixes, cleanup and refactors into separate PRs.
-- Use `.github/pull_request_template.md` as written. Keep its headings and checklist. Put the explanation in `Changes and Review`.
-- Write the title around the problem fixed or behavior added. A reviewer should understand the purpose without opening the diff.
-- Keep `Changes and Review` to 2–4 short sentences or at most 4 short bullets. Start with the user-visible problem and when it happens, then explain the resulting behavior and how to verify it.
-- Describe behavior in plain English. Include implementation details only when they explain a necessary design choice or risk.
-- Leave file-by-file summaries, function inventories, line numbers and code walkthroughs in the diff. Name a file or symbol only when the reviewer needs it to locate a specific concern.
-- Use backticks only for literal code, commands and necessary API names. Prefer plain sentences and simple bullets over bold labels, tables, decorative emoji and extra headings.
-- Summarize relevant testing in one short sentence. Name what was checked and the result. Omit test totals, pass/skip counts, terminal output and lists of routine checks.
-- Give a short reproduction step or link to a demo, test or CI result when it helps the reviewer verify the change. For visual bugs, prefer a useful screenshot or short recording.
-- Include performance numbers only with a reproducible benchmark and a link to its setup and results. Include exact dimensions or other measurements only when they explain the bug or requirement.
-- State failed or missing checks, known limitations and breaking changes plainly. Add only the detail needed to explain the impact, risk or migration, even when that requires exceeding the short description limit.
-- Report only checks actually run and results actually observed. Never turn an assumption or an unchecked checklist item into a success claim.
-- Keep AI disclosures brief and honest. The author must review and understand the diff before requesting review. Never check the responsibility box on the author's behalf.
-- Remove work logs, repeated responsibility statements, generic praise for the change and stock offers to do more.
-- Before requesting review, read the description without the diff. It must answer: What breaks or is missing? What changes for the user? How can I check it? Cut anything that does not help answer those questions or explain a material risk.
+- Follow [CONTRIBUTING.md](CONTRIBUTING.md#choose-a-pull-request-template) for template selection and the [create-pr skill](.agents/skills/create-pr/SKILL.md) for agent PR descriptions.
 
-Example `Changes and Review`:
+## PR titles and commit messages
 
-> Undoing an image resize restored the saved size but left the image at its dragged size on screen. Undo and redo now keep the displayed size in sync. Tested resizing an image and undoing and redoing the resize in the image demo.
+Use `type(scope): description` for every PR title and commit subject. Add `!` after the scope for a breaking change. Choose a type such as `fix` for a bug, `feat` for a new capability, or `perf` for a speed improvement. Use the short name of the affected area as the scope.
+
+Before drafting, opening, or retitling a PR, read the diff against the target branch and the linked issue if there is one. Identify the main change. If the purpose is unclear, ask the contributor to clarify before opening the PR.
+
+Start the description with an imperative verb and name the result reviewers should look for. Put implementation details in the PR body. Reuse an existing title only if it follows these rules.
+
+Use the same title format for backports. Link the original PR and name the target branch in the body.
+
+- `fix(core): preserve the selection when cutting text`
+- `perf(vue): skip node view lookups for collapsed selections`
+- `feat(extension-table): add relative column widths`
 
 ## Code style
 

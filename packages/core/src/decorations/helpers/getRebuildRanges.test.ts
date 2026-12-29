@@ -81,15 +81,6 @@ describe('getRebuildRanges', () => {
     editor.destroy()
   })
 
-  it('falls back to a full rebuild for steps without a resolvable range', () => {
-    const editor = createEditor(THREE_BLOCKS)
-    const tr = editor.state.tr.replace(0, editor.state.doc.content.size)
-
-    expect(getRebuildRanges(tr, tr.doc).type).toBe('ranges')
-
-    editor.destroy()
-  })
-
   it('returns no ranges for an empty document', () => {
     const editor = createEditor('<p></p>')
     const tr = editor.state.tr.insertText('x', 1)

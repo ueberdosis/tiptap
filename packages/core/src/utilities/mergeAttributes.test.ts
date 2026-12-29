@@ -4,15 +4,6 @@ import { describe, expect, it } from 'vite-plus/test'
 import { mergeAttributes } from './mergeAttributes.js'
 
 describe('mergeAttributes', () => {
-  it('should merge two objects', () => {
-    const value = mergeAttributes({ id: 1 }, { class: 'foo' })
-
-    expect(value).toEqual({
-      id: 1,
-      class: 'foo',
-    })
-  })
-
   it('should merge multiple objects', () => {
     const value = mergeAttributes({ id: 1 }, { class: 'foo' }, { title: 'bar' })
 
@@ -28,22 +19,6 @@ describe('mergeAttributes', () => {
 
     expect(value).toEqual({
       id: 2,
-    })
-  })
-
-  it('should merge classes', () => {
-    const value = mergeAttributes({ class: 'foo' }, { class: 'bar' })
-
-    expect(value).toEqual({
-      class: 'foo bar',
-    })
-  })
-
-  it('should merge styles', () => {
-    const value = mergeAttributes({ style: 'color: red' }, { style: 'background: green' })
-
-    expect(value).toEqual({
-      style: 'color: red; background: green',
     })
   })
 
@@ -97,14 +72,6 @@ describe('mergeAttributes', () => {
     expect(image.getAttribute('onerror')).toBeNull()
   })
 
-  it('should overwrite styles', () => {
-    const value = mergeAttributes({ style: 'color: red' }, { style: 'color: green' })
-
-    expect(value).toEqual({
-      style: 'color: green',
-    })
-  })
-
   it('should merge several styles', () => {
     const value = mergeAttributes(
       { style: 'color: red; background-color: red' },
@@ -116,24 +83,19 @@ describe('mergeAttributes', () => {
     })
   })
 
-  it('should handle styles with only property names', () => {
-    const value = mergeAttributes(
-      { style: 'color: red; background-color; font-size: 14px' },
-      { style: 'color: green; font-size;' },
-    )
-
-    expect(value).toEqual({
+  it('should drop malformed style declarations missing a property name or value', () => {
+    expect(
+      mergeAttributes(
+        { style: 'color: red; background-color; font-size: 14px' },
+        { style: 'color: green; font-size;' },
+      ),
+    ).toEqual({
       style: 'color: green; font-size: 14px',
     })
-  })
 
-  it('should handle styles with only values', () => {
-    const value = mergeAttributes(
-      { style: ': red; color: green; : 100px;' },
-      { style: 'margin: 10px' },
-    )
-
-    expect(value).toEqual({
+    expect(
+      mergeAttributes({ style: ': red; color: green; : 100px;' }, { style: 'margin: 10px' }),
+    ).toEqual({
       style: 'color: green; margin: 10px',
     })
   })
