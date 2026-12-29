@@ -439,7 +439,7 @@ export function VueNodeViewRenderer(
     if (!(props.editor as Editor).contentComponent) {
       return {} as unknown as ProseMirrorNodeView
     }
-    // check for class-component and normalize if neccessary
+    // check for class-component and normalize if necessary
     const normalizedComponent =
       typeof component === 'function' && '__vccOpts' in component
         ? (component.__vccOpts as Component)

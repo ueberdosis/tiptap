@@ -23,7 +23,7 @@ declare module '@tiptap/core' {
 /**
  * This extension allows you to add a gap cursor to your editor.
  * A gap cursor is a cursor that appears when you click on a place
- * where no content is present, for example inbetween nodes.
+ * where no content is present, for example in between nodes.
  * @see https://tiptap.dev/api/extensions/gapcursor
  */
 export const Gapcursor = Extension.create({
