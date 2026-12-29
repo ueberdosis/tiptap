@@ -126,6 +126,7 @@ describe('serializeSchema', () => {
       new Map(),
       new (class Example {})(),
       { a: undefined },
+      { [Symbol('a')]: 1 },
       [undefined],
       // An array with a hole
       Object.assign([], { length: 1 }),

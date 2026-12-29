@@ -11,7 +11,10 @@ export function assertJson(value: unknown, path: string, maxDepth: number) {
     return
   }
 
-  if (!Array.isArray(value) && !isPlainObject(value)) {
+  const isContainer = Array.isArray(value) || isPlainObject(value)
+
+  // JSON drops symbol keys
+  if (!isContainer || Object.getOwnPropertySymbols(value).length) {
     throw new Error(`${path} is not a JSON value`)
   }
 
