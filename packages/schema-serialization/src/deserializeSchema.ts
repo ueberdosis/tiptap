@@ -77,13 +77,16 @@ function getAdditionalData({ metadata, definition }: SerializedSchema): Addition
  * The schema has no `toDOM` and `parseDOM`. To use it in an editor, pass `schema.spec`
  * to the `schemaSpec` option together with the extensions.
  *
+ * ProseMirror does not run JSON Schemas. To validate attributes with them, run the ones in
+ * `additionalData` with a JSON Schema library.
+ *
  * @param serializedSchema The serialized schema, as a JSON object
  * @returns The schema, and the additional data that `serializeSchema` needs to serialize it again
  * @throws If the serialized schema does not follow the format or ProseMirror rejects it
  * @example
  * const { schema, additionalData } = deserializeSchema(JSON.parse(json))
- *
- * schema.nodeFromJSON(document).check()
+ * const document = schema.nodeFromJSON(documentJson)
+ * const levelSchema = additionalData.nodes?.heading?.attrs?.level?.jsonSchema
  */
 export function deserializeSchema(serializedSchema: unknown): DeserializedSchema {
   assertSerializedSchema(serializedSchema)
