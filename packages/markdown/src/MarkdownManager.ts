@@ -33,6 +33,7 @@ import {
   wrapInMarkdownBlock,
 } from './utils.js'
 import { collectMarkSpanTexts } from './utils/collectMarkSpanTexts.js'
+import { dropUnsafeAtomMarks } from './utils/dropUnsafeAtomMarks.js'
 import { expelMarkWhitespace } from './utils/expelMarkWhitespace.js'
 import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
 
@@ -40,9 +41,6 @@ import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
  * A callable `marked` parser or a `Marked` object.
  */
 export type MarkdownMarkedInstance = typeof marked | Marked
-
-// Neither whitespace nor punctuation, as CommonMark defines them for emphasis
-const isWordCharacter = (character = '') => /^[^\s\p{P}\p{S}]$/u.test(character)
 
 export class MarkdownManager {
   private markedInstance: MarkdownMarkedInstance
@@ -1329,7 +1327,28 @@ export class MarkdownManager {
     level = 0,
   ): string {
     const result = new Map<number, string>()
-    const pieces = expelMarkWhitespace(nodes)
+    const atomContents = nodes.map((node, index) =>
+      node.type && node.type !== 'text'
+        ? this.renderNodeToMarkdown(node, parentNode, index, level)
+        : undefined,
+    )
+    // Hard breaks end the line, and a code span renders its content literally,
+    // so neither lets a mark continue across a non-text node
+    const markableNodes = nodes.map((node, index) =>
+      atomContents[index] === undefined || !node.marks?.length
+        ? node
+        : {
+            ...node,
+            marks: node.marks.filter(
+              mark => node.type !== 'hardBreak' && !this.codeTypes.has(mark.type),
+            ),
+          },
+    )
+    const pieces = expelMarkWhitespace(
+      dropUnsafeAtomMarks(markableNodes, atomContents, mark =>
+        this.getMarkOpening(mark.type, mark),
+      ),
+    )
     const activeMarks: Map<string, any> = new Map()
     const reopenWithHtmlOnNextOpen = new Set<string>()
     const markOpeningModes = new Map<string, 'markdown' | 'html'>()
@@ -1367,14 +1386,10 @@ export class MarkdownManager {
         if (!hasCrossedBoundary) {
           // Normal path: close marks that are ending here (no new marks opening simultaneously).
           // Reverse so the last-opened mark closes first (LIFO), preserving valid nesting.
-          marksToClose
-            .slice()
+          Array.from(activeMarks.keys())
+            .filter(markType => marksToClose.includes(markType))
             .reverse()
             .forEach(markType => {
-              if (!activeMarks.has(markType)) {
-                return
-              }
-
               const mark = currentMarks.get(markType)
               const closeMarkdown = this.getMarkClosing(
                 markType,
@@ -1473,25 +1488,7 @@ export class MarkdownManager {
 
         result.set(index, (result.get(index) ?? '') + leadingWhitespace + textContent)
       } else {
-        // Hard breaks end the line, and a code span renders its content literally,
-        // so neither lets a mark continue across this node
-        const currentMarks =
-          node.type === 'hardBreak'
-            ? new Map<string, any>()
-            : new Map(
-                (node.marks || [])
-                  .filter((mark: any) => !this.codeTypes.has(mark.type))
-                  .map((mark: any) => [mark.type, mark]),
-              )
-
-        const nodeContent = this.renderNodeToMarkdown(node, parentNode, index, level)
-        this.dropMarksWithoutValidDelimiters(
-          currentMarks,
-          activeMarks,
-          nextNode,
-          nodeContent,
-          Array.from(result.values()).at(-1)?.slice(-1),
-        )
+        const currentMarks = new Map((node.marks || []).map(mark => [mark.type, mark]))
 
         // A mark can only stay open if every mark opened before it stays open too
         const activeMarkTypes = Array.from(activeMarks.keys())
@@ -1531,7 +1528,7 @@ export class MarkdownManager {
           markOpeningModes,
         )
 
-        result.set(index, beforeMarkdown + nodeContent + afterMarkdown)
+        result.set(index, beforeMarkdown + (atomContents[index] ?? '') + afterMarkdown)
       }
     })
 
@@ -1636,39 +1633,6 @@ export class MarkdownManager {
         return closing
       })
       .join('')
-  }
-
-  /**
-   * Drop emphasis marks from a non-text node when their delimiter would sit
-   * between a word and the node's punctuation, where it cannot parse.
-   */
-  private dropMarksWithoutValidDelimiters(
-    currentMarks: Map<string, any>,
-    activeMarks: Map<string, any>,
-    nextNode: JSONContent | null,
-    nodeContent: string,
-    previousCharacter?: string,
-  ) {
-    const nextCharacter = nextNode?.text?.[0]
-    const cannotOpen = isWordCharacter(previousCharacter) && !isWordCharacter(nodeContent[0])
-    const cannotClose =
-      isWordCharacter(nextCharacter) && !isWordCharacter(nodeContent[nodeContent.length - 1])
-
-    if (!cannotOpen && !cannotClose) {
-      return
-    }
-
-    const nextMarkTypes = new Set((nextNode?.marks || []).map(mark => mark.type))
-
-    currentMarks.forEach((mark, markType) => {
-      const opensHere = !activeMarks.has(markType)
-      const closesHere = !nextMarkTypes.has(markType)
-      const isEmphasis = /^[*_~]+$/.test(this.getMarkOpening(markType, mark))
-
-      if (isEmphasis && ((cannotOpen && opensHere) || (cannotClose && closesHere))) {
-        currentMarks.delete(markType)
-      }
-    })
   }
 
   /**
