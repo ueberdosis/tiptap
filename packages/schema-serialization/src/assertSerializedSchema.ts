@@ -1,4 +1,5 @@
 import { assertJson } from './assertJson.js'
+import { assertNoProtoKey } from './assertNoProtoKey.js'
 import { assertObject, checkFields, type Check } from './checkFields.js'
 import { commonFields, markSpecFields, nodeSpecFields } from './schemaFields.js'
 import type { SerializedSchema } from './types.js'
@@ -15,6 +16,8 @@ function checkTopNode(value: unknown, path: string) {
 }
 
 function checkExtra(extra: object, path: string, fields: Record<string, Check>) {
+  assertNoProtoKey(extra, path)
+
   const conflict = Object.keys(extra).find(field => Object.hasOwn(fields, field))
 
   if (conflict) {

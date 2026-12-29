@@ -1,3 +1,4 @@
+import { assertNoProtoKey } from './assertNoProtoKey.js'
 import { assertObject, checkFields, type Check } from './checkFields.js'
 import { checkJsonSchema } from './jsonSchema/checkJsonSchema.js'
 import { matchesJsonSchema } from './jsonSchema/matchesJsonSchema.js'
@@ -46,6 +47,7 @@ function checkAttribute(attribute: SerializedAttributeSpec, path: string) {
  */
 export function checkAttributes(value: unknown, path: string) {
   assertObject(value, path)
+  assertNoProtoKey(value, path)
   Object.entries(value).forEach(([name, attribute]) =>
     checkAttribute(attribute as SerializedAttributeSpec, `${path}.${name}`),
   )

@@ -94,6 +94,9 @@ it.each([
   { title: 1 },
   { examples: 1 },
   { $schema: 'http://json-schema.org/draft-07/schema#' },
+  { $schema: 'https://json-schema.org/draft/2020-12/schema#' },
+  { items: { $schema: 'https://json-schema.org/draft/2020-12/schema' } },
+  { properties: JSON.parse('{"__proto__":{}}') },
   { const: undefined },
 ])('rejects the invalid JSON Schema %j', schema => {
   expect(check(schema)).toThrow()

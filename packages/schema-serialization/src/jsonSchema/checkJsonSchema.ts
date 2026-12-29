@@ -1,4 +1,5 @@
 import { assertJson } from '../assertJson.js'
+import { assertNoProtoKey } from '../assertNoProtoKey.js'
 import { assertObject, checkFields, type Check } from '../checkFields.js'
 import { oneOf, typeOf } from '../valueChecks.js'
 
@@ -58,6 +59,7 @@ function checkSubschemas(value: unknown, path: string) {
 
 function checkProperties(value: unknown, path: string) {
   assertObject(value, path)
+  assertNoProtoKey(value, path)
   Object.entries(value).forEach(([name, item]) => checkSubschema(item, `${path}.${name}`))
 }
 
@@ -86,11 +88,16 @@ const keywords: Record<string, Check> = {
   oneOf: checkSubschemas,
   allOf: checkSubschemas,
   not: checkSubschema,
-  $schema: oneOf('https://json-schema.org/draft/2020-12/schema'),
   title: typeOf('string'),
   description: typeOf('string'),
   examples: assertArray,
   $comment: typeOf('string'),
+}
+
+// Draft 2020-12 only allows `$schema` at the root
+const rootKeywords: Record<string, Check> = {
+  ...keywords,
+  $schema: oneOf('https://json-schema.org/draft/2020-12/schema'),
 }
 
 function checkSubschema(value: unknown, path: string) {
@@ -112,5 +119,5 @@ export function checkJsonSchema(value: unknown, path: string) {
     throw new Error(`${path} is larger than ${maxBytes} bytes`)
   }
 
-  checkSubschema(value, path)
+  checkFields(value, path, rootKeywords)
 }

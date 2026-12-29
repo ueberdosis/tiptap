@@ -108,7 +108,7 @@ describe('deserializeSchema', () => {
   })
 
   it('supports names that match Object.prototype members', () => {
-    const attrs = JSON.parse('{"__proto__":{"default":1,"metadata":{}},"toString":{}}')
+    const attrs = { constructor: { default: 1, metadata: {} }, toString: {} }
     const input = build({
       nodes: [doc, { ...paragraph, attrs, metadata: {} }, { name: 'constructor' }, text],
       marks: [{ name: '__proto__', metadata: {} }],
@@ -183,6 +183,16 @@ describe('deserializeSchema', () => {
       'an extra value that is not JSON',
       withParagraph({ extra: { a: () => {} } }),
       'not a JSON value',
+    ],
+    [
+      'an attribute named __proto__',
+      withParagraph({ attrs: JSON.parse('{"__proto__":{}}') }),
+      'not allowed as a name',
+    ],
+    [
+      'an extra field named __proto__',
+      withParagraph({ extra: JSON.parse('{"__proto__":{}}') }),
+      'not allowed as a name',
     ],
     [
       'required with a default',
