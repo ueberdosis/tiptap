@@ -44,8 +44,7 @@
   },
   "dependencies": {
     "emoji-regex": "^10.6.0",
-    "emojibase-data": "^17",
-    "is-emoji-supported": "^0.0.5"
+    "emojibase-data": "^17"
   },
   "devDependencies": {
     "@tiptap/core": "workspace:^",
