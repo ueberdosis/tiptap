@@ -9,6 +9,7 @@ type PasteHandlerOptions = {
   editor: Editor
   defaultProtocol: string
   type: MarkType
+  validate: (url: string) => boolean
   shouldAutoLink?: LinkOptions['shouldAutoLink']
 }
 
@@ -17,7 +18,7 @@ export function pasteHandler(options: PasteHandlerOptions): Plugin {
     key: new PluginKey('handlePasteLink'),
     props: {
       handlePaste: (view, _event, slice) => {
-        const { shouldAutoLink } = options
+        const { shouldAutoLink, validate } = options
         const { state } = view
         const { selection } = state
         const { empty } = selection
@@ -39,6 +40,7 @@ export function pasteHandler(options: PasteHandlerOptions): Plugin {
         if (
           !textContent ||
           !link ||
+          !validate(link.href) ||
           (shouldAutoLink !== undefined && !shouldAutoLink(link.value))
         ) {
           return false

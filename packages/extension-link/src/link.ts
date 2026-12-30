@@ -456,7 +456,7 @@ export const Link = Mark.create<LinkOptions>({
         const links = find(text, { defaultProtocol }).filter(
           item =>
             item.isLink &&
-            this.options.isAllowedUri(item.value, {
+            this.options.isAllowedUri(item.href, {
               defaultValidate: href => !!isAllowedUri(href, protocols),
               protocols,
               defaultProtocol,
@@ -512,18 +512,19 @@ export const Link = Mark.create<LinkOptions>({
   addProseMirrorPlugins() {
     const plugins: Plugin[] = []
     const { protocols, defaultProtocol } = this.options
+    const validate = (url: string) =>
+      this.options.isAllowedUri(url, {
+        defaultValidate: href => !!isAllowedUri(href, protocols),
+        protocols,
+        defaultProtocol,
+      })
 
     if (this.options.autolink) {
       plugins.push(
         autolink({
           type: this.type,
           defaultProtocol: this.options.defaultProtocol,
-          validate: url =>
-            this.options.isAllowedUri(url, {
-              defaultValidate: href => !!isAllowedUri(href, protocols),
-              protocols,
-              defaultProtocol,
-            }),
+          validate,
           shouldAutoLink: this.options.shouldAutoLink,
         }),
       )
@@ -545,6 +546,7 @@ export const Link = Mark.create<LinkOptions>({
           editor: this.editor,
           defaultProtocol: this.options.defaultProtocol,
           type: this.type,
+          validate,
           shouldAutoLink: this.options.shouldAutoLink,
         }),
       )
