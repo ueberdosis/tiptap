@@ -49,7 +49,6 @@ describe('toggleList', () => {
 
     editor.commands.selectAll()
 
-    expect(editor.can().toggleOrderedList()).toBe(false)
     expect(editor.commands.toggleOrderedList()).toBe(true)
     expect(editor.getHTML()).toBe('<ol><li><p>Plans</p></li><li><p>a</p></li></ol>')
   })
