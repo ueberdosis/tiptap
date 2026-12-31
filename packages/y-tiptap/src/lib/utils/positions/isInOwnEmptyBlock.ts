@@ -1,6 +1,4 @@
 import type { Node } from 'prosemirror-model'
-import type { Doc, RelativePosition } from 'yjs'
-import { isRelativePositionDeleted } from './isRelativePositionDeleted.js'
 
 const countEqualNodes = (doc: Node, target: Node) => {
   let count = 0
@@ -18,20 +16,15 @@ export const isInOwnEmptyBlock = (
   oldDoc: Node,
   newDoc: Node,
   oldAbs: number,
-  resolvedAbs: number | null,
-  relativePosition: RelativePosition,
-  yDoc: Doc,
+  resolvedAbs: number,
 ) => {
-  if (resolvedAbs === null) {
-    return false
-  }
   const $old = oldDoc.resolve(oldAbs)
   const $new = newDoc.resolve(resolvedAbs)
   if (
     !$old.parent.isTextblock ||
     $old.parent.content.size > 0 ||
-    $old.depth !== $new.depth ||
-    isRelativePositionDeleted(yDoc, relativePosition)
+    // A deleted block resolves to a place in its parent
+    $old.depth !== $new.depth
   ) {
     return false
   }
@@ -39,6 +32,7 @@ export const isInOwnEmptyBlock = (
   for (let depth = $old.depth; depth > 0; depth--) {
     const oldNode = $old.node(depth)
     const newNode = $new.node(depth)
+    // A move can also hand this block's ID to another block
     if (!oldNode.sameMarkup(newNode)) {
       return false
     }

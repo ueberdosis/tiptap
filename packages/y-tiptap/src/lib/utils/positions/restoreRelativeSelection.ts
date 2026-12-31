@@ -1,6 +1,5 @@
 import type { RelativeSelection } from '../../../types/RelativeSelection.js'
 import type { Transaction } from 'prosemirror-state'
-import type { RelativePosition } from 'yjs'
 import * as PModel from 'prosemirror-model'
 import { AllSelection, Selection, TextSelection, NodeSelection } from 'prosemirror-state'
 import { findAbsolutePositionAfterStructuralChange } from './findAbsolutePositionAfterStructuralChange.js'
@@ -17,21 +16,17 @@ const isMisresolved = (
   resolved: number | null,
 ) =>
   resolved === null ||
-  (oldAbs > 1 && resolved <= 1) ||
-  isMisresolvedAfterStructuralChange(oldDoc, newDoc, oldAbs, resolved)
+  (!isInOwnEmptyBlock(oldDoc, newDoc, oldAbs, resolved) &&
+    ((oldAbs > 1 && resolved <= 1) ||
+      isMisresolvedAfterStructuralChange(oldDoc, newDoc, oldAbs, resolved)))
 
 const recoverSelectionEndpoint = (
   newDoc: PModel.Node,
   oldDoc: PModel.Node,
   oldAbs: number | null | undefined,
   resolved: number | null,
-  relativePosition: RelativePosition,
-  binding: ProsemirrorBinding,
 ) => {
   if (oldAbs == null || oldAbs < 0 || oldAbs > oldDoc.content.size) {
-    return resolved
-  }
-  if (isInOwnEmptyBlock(oldDoc, newDoc, oldAbs, resolved, relativePosition, binding.doc)) {
     return resolved
   }
   if (!isMisresolved(oldDoc, newDoc, oldAbs, resolved)) {
@@ -93,18 +88,9 @@ export const restoreRelativeSelection = (
       )
       if (oldDoc != null) {
         const collapsed = relSel.absAnchor === relSel.absHead && anchor === head
-        anchor = recoverSelectionEndpoint(
-          tr.doc,
-          oldDoc,
-          relSel.absAnchor,
-          anchor,
-          relSel.anchor,
-          binding,
-        )
+        anchor = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absAnchor, anchor)
         // A collapsed caret has one endpoint: check it once.
-        head = collapsed
-          ? anchor
-          : recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head, relSel.head, binding)
+        head = collapsed ? anchor : recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head)
       }
       anchor ??= head
       head ??= anchor

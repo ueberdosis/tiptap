@@ -104,6 +104,18 @@ describe('updateYFragment', () => {
     expect(fragment.get(0)).toBe(unchanged)
   })
 
+  it('keeps the only child when an equally empty block is inserted before it', () => {
+    const { document, fragment, meta } = createFragment()
+    const empty = paragraph('')
+    updateYFragment(document, fragment, schema.node('doc', null, [empty]), meta)
+    const yChild = fragment.get(0)
+
+    updateYFragment(document, fragment, schema.node('doc', null, [inserted, empty]), meta)
+
+    expect(fragment.length).toBe(2)
+    expect(fragment.get(1)).toBe(yChild)
+  })
+
   it('skips mapped children when comparing an edited parent', () => {
     const { document, fragment, meta } = createFragment()
     const quote = schema.node('blockquote', null, [first, second])

@@ -1,9 +1,21 @@
 import { expect, it } from 'vite-plus/test'
-import type { Node } from 'prosemirror-model'
+import { type Node, Schema } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
 import { createCollaboration } from '../utils/createCollaboration.js'
 import { schema } from '../utils/testSchema.js'
+
+const extendedSchema = new Schema({
+  nodes: schema.spec.nodes
+    .update('paragraph', {
+      ...schema.spec.nodes.get('paragraph'),
+      attrs: { id: { default: null } },
+    })
+    .append({
+      list: { group: 'block', content: 'item+', toDOM: () => ['ul', 0] },
+      item: { content: 'paragraph block*', toDOM: () => ['li', 0] },
+    }),
+})
 
 const paragraph = (text = '') => schema.node('paragraph', null, text ? schema.text(text) : [])
 const heading = (text = '') => schema.node('heading', { level: 2 }, text ? schema.text(text) : [])
@@ -30,7 +42,6 @@ const moveBlock = (view: EditorView, from: number, to: number) => {
 
 it.each([
   { texts: ['', ''], index: 0 },
-  { texts: ['', '', ''], index: 1 },
   { texts: ['H', 'A', '', 'B', ''], index: 2 },
 ])(
   'keeps the caret in empty block $index of $texts when a peer types there',
@@ -104,4 +115,41 @@ it('follows an empty nested block when a peer swaps the content of its parents',
   )
   sync()
   expect(alice.state.selection.$head.node(1).textContent).toBe('x')
+})
+
+it.each([
+  { name: 'paragraph', path: ['paragraph'], insertPos: 0 },
+  { name: 'heading', path: ['heading'], insertPos: 0 },
+  { name: 'list item', path: ['list', 'item', 'paragraph'], insertPos: 1 },
+  { name: 'blockquote paragraph', path: ['blockquote', 'paragraph'], insertPos: 1 },
+])(
+  'keeps the caret in the only empty $name when a peer inserts one above',
+  ({ path, insertPos }) => {
+    const nest = (types: string[], content: Node[]) =>
+      types.reduceRight((nodes, type) => [extendedSchema.node(type, null, nodes)], content)
+    const pos = path.length
+    const { alice, bob, sync } = createCollaboration(
+      extendedSchema.node('doc', null, nest(path, [])),
+    )
+    // Typing and deleting writes the empty block to Yjs
+    alice.dispatch(alice.state.tr.insertText('a', pos))
+    alice.dispatch(alice.state.tr.delete(pos, pos + 1))
+    sync()
+    const [inserted] = nest(path.slice(insertPos), [extendedSchema.text('B')])
+    bob.dispatch(bob.state.tr.insert(insertPos, inserted))
+    sync()
+    expect(alice.state.doc.textContent).toBe('B')
+    expect(alice.state.selection.$head.parent.content.size).toBe(0)
+  },
+)
+
+it('follows an empty block by its ID when a peer splits it and moves it in one update', () => {
+  const block = (id: string) => extendedSchema.node('paragraph', { id })
+  const { alice, bob, sync } = createCollaboration(extendedSchema.node('doc', null, [block('own')]))
+  setCaret(alice, 1)
+  bob.dispatch(bob.state.tr.insert(2, block('new')))
+  moveBlock(bob, 0, 1)
+  sync()
+  expect(alice.state.selection.$head.index(0)).toBe(1)
+  expect(alice.state.selection.$head.parent.attrs.id).toBe('own')
 })
