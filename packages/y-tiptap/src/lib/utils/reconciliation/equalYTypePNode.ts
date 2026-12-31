@@ -7,6 +7,7 @@ import { normalizePNodeContent } from '../conversion/normalizePNodeContent.js'
 import { equalYTextPText } from './equalYTextPText.js'
 import { mappedIdentity } from './mappedIdentity.js'
 import { matchNodeName } from './matchNodeName.js'
+import { countUntouchedFiller } from './countUntouchedFiller.js'
 
 const equalYElementAttrs = (
   element: Y.XmlElement,
@@ -31,7 +32,7 @@ export const equalYTypePNode = (
   options?: { allowMissingDefaults: boolean },
 ): boolean => {
   if (ytype instanceof Y.XmlElement && !(pnode instanceof Array) && matchNodeName(ytype, pnode)) {
-    const normalizedContent = normalizePNodeContent(pnode)
+    const normalizedContent = normalizePNodeContent(pnode).slice(countUntouchedFiller(ytype, pnode))
     return (
       ytype._length === normalizedContent.length &&
       equalYElementAttrs(ytype, pnode, options?.allowMissingDefaults) &&

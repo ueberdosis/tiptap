@@ -14,6 +14,8 @@ import { computeChildEqualityFactor } from './computeChildEqualityFactor.js'
 import { updateYElementAttributes } from './updateYElementAttributes.js'
 import { updateYText } from './updateYText.js'
 import { matchNodeName } from './matchNodeName.js'
+import { countUntouchedFiller } from './countUntouchedFiller.js'
+import { writeKeptFiller } from './writeKeptFiller.js'
 import { deleteMapping } from '../binding/deleteMapping.js'
 
 /** Updates a Yjs XML fragment to match a ProseMirror node while preserving mapped children. */
@@ -28,13 +30,14 @@ export const updateYFragment = (
   }
 
   const mapped = meta.mapping.get(yDomFragment)
+  writeKeptFiller(y, yDomFragment, mapped, pNode, meta)
   meta.mapping.set(yDomFragment, pNode)
 
   if (yDomFragment instanceof Y.XmlElement) {
     updateYElementAttributes(yDomFragment, pNode, Array.isArray(mapped) ? undefined : mapped)
   }
 
-  const pChildren = normalizePNodeContent(pNode)
+  const pChildren = normalizePNodeContent(pNode).slice(countUntouchedFiller(yDomFragment, pNode))
   const pChildCnt = pChildren.length
   const yChildren = yDomFragment.toArray()
   const yChildCnt = yChildren.length
