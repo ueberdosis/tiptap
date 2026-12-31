@@ -6,6 +6,7 @@ import {
   callOrReturn,
   findParentNodeClosestToPos,
   getExtensionField,
+  isValidCSSStyleValue,
   mergeAttributes,
   Node,
 } from '@tiptap/core'
@@ -303,7 +304,11 @@ export const Table = Node.create<TableOptions>({
         return userStyles
       }
 
-      return tableWidth ? `width: ${tableWidth}` : `min-width: ${tableMinWidth}`
+      if (isValidCSSStyleValue(tableWidth)) {
+        return `width: ${tableWidth}`
+      }
+
+      return isValidCSSStyleValue(tableMinWidth) ? `min-width: ${tableMinWidth}` : ''
     }
 
     const table: DOMOutputSpec = [

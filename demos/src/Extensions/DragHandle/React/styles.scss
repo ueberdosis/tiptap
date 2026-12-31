@@ -21,6 +21,10 @@
   ol {
     padding-inline: 1rem;
   }
+
+  hr {
+    border-top-width: 3px;
+  }
 }
 
 .ProseMirror-noderangeselection {
@@ -57,7 +61,7 @@
     align-items: center;
     justify-content: center;
     width: 1rem;
-    height: 1.25rem;
+    height: 1.75rem;
     content: '⠿';
     font-weight: 700;
     cursor: grab;

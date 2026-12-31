@@ -5,6 +5,7 @@ import type {
   MarkdownToken,
 } from '@tiptap/core'
 
+import { ensureLeadingParagraph } from '../item/ensureLeadingParagraph.js'
 import {
   areOrderedListMarkersSequential,
   buildOrderedListAttrsFromMarker,
@@ -164,6 +165,7 @@ export function collectOrderedListItems(lines: string[]): [OrderedListItem[], nu
     const itemContentLines = [content]
     let nextLineIndex = currentLineIndex + 1
     const itemLines = [line]
+    const contentIndent = line.length - content.length
     let sawBlankLine = false
 
     // Collect continuation lines for this item (but NOT nested list items)
@@ -187,7 +189,6 @@ export function collectOrderedListItems(lines: string[]): [OrderedListItem[], nu
         // Strip the indentation only up to the whitespace that is actually present,
         // so an under-indented line (e.g. a single leading space) keeps its first character.
         const leadingWhitespace = nextLine.length - nextLine.trimStart().length
-        const contentIndent = indentLevel + marker.length + 1
         itemLines.push(nextLine)
         itemContentLines.push(nextLine.slice(Math.min(leadingWhitespace, contentIndent)))
         nextLineIndex += 1
@@ -407,9 +408,16 @@ export function parseListItems(
       })
     }
 
+    // An empty item ("2. " with nothing after the marker) still needs the
+    // paragraph the listItem schema requires, as ListItem.parseMarkdown gives
+    // an empty bullet item.
+    if (content.length === 0) {
+      content.push({ type: 'paragraph', content: [] })
+    }
+
     return {
       type: 'listItem',
-      content,
+      content: ensureLeadingParagraph(content),
     }
   })
 }

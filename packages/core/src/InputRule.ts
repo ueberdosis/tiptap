@@ -3,6 +3,7 @@ import { Fragment } from '@tiptap/pm/model'
 import { closeHistory } from '@tiptap/pm/history'
 import type { TextSelection } from '@tiptap/pm/state'
 import { EditorState, Plugin } from '@tiptap/pm/state'
+import { Transform } from '@tiptap/pm/transform'
 
 import { CommandManager } from './CommandManager.js'
 import type { Editor } from './Editor.js'
@@ -200,11 +201,33 @@ function matchesDocument($from: ResolvedPos, match: ExtendedRegExpMatchArray, te
 
   const matchStartOffset = $from.parentOffset - matchedDocLength
 
-  return (
-    matchStartOffset >= 0 &&
-    $from.parent.textBetween(matchStartOffset, $from.parentOffset) ===
-      match[0].slice(0, matchedDocLength)
-  )
+  if (matchStartOffset < 0) {
+    return false
+  }
+
+  let matchedDocText = ''
+  let positionsMatch = true
+
+  $from.parent.nodesBetween(matchStartOffset, $from.parentOffset, (node, pos, parent, index) => {
+    if (node.isText) {
+      matchedDocText += node.text!.slice(
+        Math.max(0, matchStartOffset - pos),
+        $from.parentOffset - pos,
+      )
+      return
+    }
+
+    // Each leaf must take as many characters as positions, like a hard break.
+    const nodeText =
+      node.type.spec.toText?.({ node, pos, parent, index }) ??
+      (node.isLeaf ? node.type.spec.leafText?.(node) : undefined) ??
+      ''
+
+    positionsMatch &&= nodeText.length === node.nodeSize
+    matchedDocText += nodeText
+  })
+
+  return positionsMatch && matchedDocText === match[0].slice(0, matchedDocLength)
 }
 
 function run(config: {
@@ -268,6 +291,17 @@ export function inputRulesPlugin(props: { editor: Editor; rules: InputRule[] }):
 
         if (stored) {
           return stored
+        }
+
+        if (prev && tr.getMeta('appendedTransaction')?.getMeta(plugin)) {
+          const transform = new Transform(prev.transform.before)
+
+          // Undo appended changes before reversing the input rule.
+          for (const step of [...prev.transform.steps, ...tr.steps]) {
+            transform.step(step)
+          }
+
+          return { ...prev, transform }
         }
 
         // if InputRule is triggered by insertContent()

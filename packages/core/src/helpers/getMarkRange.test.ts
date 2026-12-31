@@ -35,45 +35,13 @@ describe('getMarkRange', () => {
     Link.configure({ openOnClick: false }),
   ])
 
-  it('gets the correct range for a position inside the mark', () => {
+  it('gets the correct range inside, at start, at end, and undefined outside the mark', () => {
     const doc = PMNode.fromJSON(schema, document)
-    const $pos = doc.resolve(14)
-    const range = getMarkRange($pos, schema.marks.link)
 
-    expect(range).toEqual({
-      from: 11,
-      to: 17,
-    })
-  })
-
-  it('gets the correct range for a position at the start of the mark', () => {
-    const doc = PMNode.fromJSON(schema, document)
-    const $pos = doc.resolve(11)
-    const range = getMarkRange($pos, schema.marks.link)
-
-    expect(range).toEqual({
-      from: 11,
-      to: 17,
-    })
-  })
-
-  it('gets the correct range for a position at the end of the mark', () => {
-    const doc = PMNode.fromJSON(schema, document)
-    const $pos = doc.resolve(17)
-    const range = getMarkRange($pos, schema.marks.link)
-
-    expect(range).toEqual({
-      from: 11,
-      to: 17,
-    })
-  })
-
-  it('gets undefined if a mark is not found', () => {
-    const doc = PMNode.fromJSON(schema, document)
-    const $pos = doc.resolve(6)
-    const range = getMarkRange($pos, schema.marks.link)
-
-    expect(range).toBe(undefined)
+    expect(getMarkRange(doc.resolve(14), schema.marks.link)).toEqual({ from: 11, to: 17 })
+    expect(getMarkRange(doc.resolve(11), schema.marks.link)).toEqual({ from: 11, to: 17 })
+    expect(getMarkRange(doc.resolve(17), schema.marks.link)).toEqual({ from: 11, to: 17 })
+    expect(getMarkRange(doc.resolve(6), schema.marks.link)).toBe(undefined)
   })
 
   it('doesnt cross node boundaries on backward check', () => {

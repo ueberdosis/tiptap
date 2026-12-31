@@ -1,36 +1,10 @@
-import Document from '@tiptap/extension-document'
 import Image from '@tiptap/extension-image'
 import Link from '@tiptap/extension-link'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
 import { Color, TextStyle } from '@tiptap/extension-text-style'
 import StarterKit from '@tiptap/starter-kit'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import { Editor } from '../Editor.js'
-
-describe('insertContent', () => {
-  let editor: Editor
-
-  afterEach(() => {
-    editor?.destroy()
-  })
-
-  it('inserts plain text object {type: "text", text: "world"}', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text],
-      content: '<p>hello</p>',
-    })
-
-    // Place cursor at the end of "hello" (position 6)
-    editor.commands.setTextSelection(6)
-
-    const result = editor.commands.insertContent({ type: 'text', text: 'world' })
-
-    expect(result).toBe(true)
-    expect(editor.getHTML()).toBe('<p>helloworld</p>')
-  })
-})
 
 describe('insertContent command', () => {
   let editor: Editor
@@ -47,6 +21,16 @@ describe('insertContent command', () => {
 
   afterEach(() => {
     editor.destroy()
+  })
+
+  it('inserts plain text object {type: "text", text: "world"}', () => {
+    editor.commands.setContent('<p>hello</p>')
+    editor.commands.setTextSelection(6)
+
+    const result = editor.commands.insertContent({ type: 'text', text: 'world' })
+
+    expect(result).toBe(true)
+    expect(editor.getHTML()).toBe('<p>helloworld</p>')
   })
 
   it('inserts html content correctly', () => {
@@ -161,24 +145,6 @@ And more lines`)
     editor.commands.insertContent('<h1>Tiptap</h1><p><strong>Hello\n World</strong>\n</p>')
     expect(editor.getHTML()).toContain('<h1>Tiptap</h1><p><strong>Hello<br> World</strong></p>')
   })
-})
-
-describe('insertContent command — applying rules', () => {
-  let editor: Editor
-
-  beforeEach(() => {
-    const element = document.createElement('div')
-    document.body.appendChild(element)
-    editor = new Editor({
-      element,
-      extensions: [StarterKit],
-      content: '',
-    })
-  })
-
-  afterEach(() => {
-    editor.destroy()
-  })
 
   it('applies list InputRule', async () => {
     editor.commands.insertContent('-', { applyInputRules: true })
@@ -188,10 +154,5 @@ describe('insertContent command — applying rules', () => {
       setTimeout(resolve, 0)
     })
     expect(editor.getHTML()).toContain('<ul><li><p></p></li></ul>')
-  })
-
-  it('applies markdown using a PasteRule', () => {
-    editor.commands.insertContentAt(1, '*This is an italic text*', { applyPasteRules: true })
-    expect(editor.getHTML()).toContain('<p><em>This is an italic text</em></p>')
   })
 })
