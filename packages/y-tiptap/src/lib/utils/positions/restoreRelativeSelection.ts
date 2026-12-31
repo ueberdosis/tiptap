@@ -4,15 +4,30 @@ import * as PModel from 'prosemirror-model'
 import { AllSelection, Selection, TextSelection, NodeSelection } from 'prosemirror-state'
 import { findAbsolutePositionAfterStructuralChange } from './findAbsolutePositionAfterStructuralChange.js'
 import { isMisresolvedAfterStructuralChange } from './isMisresolvedAfterStructuralChange.js'
+import { isRelativePositionDeleted } from './isRelativePositionDeleted.js'
 import { relativePositionToAbsolutePosition } from './relativePositionToAbsolutePosition.js'
 import { restoreRelativeBookmark } from './restoreRelativeBookmark.js'
 import type { ProsemirrorBinding } from '../binding/ProsemirrorBinding.js'
+
+/** Prefers the position from Yjs in the block the search found: only Yjs knows where the text went. */
+const chooseOffset = (
+  newDoc: PModel.Node,
+  recovered: number,
+  resolved: number | null,
+  isTextLive: boolean,
+) => {
+  if (resolved === null || !isTextLive) {
+    return recovered
+  }
+  return newDoc.resolve(recovered).sameParent(newDoc.resolve(resolved)) ? resolved : recovered
+}
 
 const recoverSelectionEndpoint = (
   newDoc: PModel.Node,
   oldDoc: PModel.Node,
   oldAbs: number | null | undefined,
   resolved: number | null,
+  isTextLive: boolean,
 ) => {
   if (oldAbs == null || oldAbs < 0 || oldAbs > oldDoc.content.size) {
     return resolved
@@ -25,7 +40,7 @@ const recoverSelectionEndpoint = (
     return resolved
   }
   const recovered = findAbsolutePositionAfterStructuralChange(oldDoc, newDoc, oldAbs)
-  return recovered !== null ? recovered : resolved
+  return recovered !== null ? chooseOffset(newDoc, recovered, resolved, isTextLive) : resolved
 }
 export const restoreRelativeSelection = (
   tr: Transaction,
@@ -80,9 +95,15 @@ export const restoreRelativeSelection = (
       )
       if (oldDoc != null) {
         const collapsed = relSel.absAnchor === relSel.absHead && anchor === head
-        anchor = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absAnchor, anchor)
+        // Mixing Yjs and old offsets could flip a range
+        const isTextLive = ![relSel.anchor, relSel.head].some(position =>
+          isRelativePositionDeleted(binding.doc, position),
+        )
+        anchor = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absAnchor, anchor, isTextLive)
         // A collapsed caret has one endpoint: check it once.
-        head = collapsed ? anchor : recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head)
+        head = collapsed
+          ? anchor
+          : recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head, isTextLive)
       }
       anchor ??= head
       head ??= anchor
