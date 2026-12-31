@@ -138,7 +138,8 @@ export const ListItem = Node.create<ListItemOptions>({
         // Check if the first token is a text token with nested inline tokens
         if (firstToken.type === 'text' && firstToken.tokens && firstToken.tokens.length > 0) {
           // Parse the inline content from the text token
-          const inlineContent = helpers.parseInline(firstToken.tokens)
+          const inlineContent =
+            firstToken.text === EMPTY_ITEM_TEXT ? [] : helpers.parseInline(firstToken.tokens)
 
           // Start with the paragraph containing the inline content
           content = [
@@ -197,14 +198,24 @@ export const ListItem = Node.create<ListItemOptions>({
       alignNestedToPrefix: ctx?.parentType === 'orderedList',
     })
 
-    if (!hasEmptyLeadingParagraph(node) || !isNested(ctx)) {
+    if (!hasEmptyLeadingParagraph(node)) {
       return output
     }
 
-    // A bare nested marker is read as a heading underline
     const prefix = getPrefix(ctx)
+    const rest = output.slice(prefix.length)
 
-    return `${prefix}${EMPTY_ITEM_TEXT}${output.slice(prefix.length)}`
+    // A bare nested marker is read as a heading underline
+    if (isNested(ctx)) {
+      return `${prefix}${EMPTY_ITEM_TEXT}${rest}`
+    }
+
+    // A list starting with "- " is read as text
+    if (ctx?.parentType === 'bulletList' && !ctx?.index) {
+      return `-${rest}`
+    }
+
+    return output
   },
 
   addExtensions() {

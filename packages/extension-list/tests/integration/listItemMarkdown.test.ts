@@ -26,6 +26,14 @@ describe('ListItem markdown', () => {
 
       expect(() => parse(markdown).doc.check()).not.toThrow()
     })
+
+    it('parses an empty nested item written as &nbsp; as an empty item', () => {
+      const { doc } = parse('- Item\n  - &nbsp;')
+
+      expect(doc.toString()).toBe(
+        'doc(bulletList(listItem(paragraph("Item"), bulletList(listItem(paragraph)))))',
+      )
+    })
   })
 
   describe('rendering', () => {
@@ -78,6 +86,14 @@ describe('ListItem markdown', () => {
       const { json } = parse(markdown)
 
       expect(json.content[0].content[0].content[0].type).toBe('paragraph')
+    })
+
+    it('keeps an empty first item a list item after a round trip', () => {
+      const { manager, doc } = parse('-')
+      const markdown = manager.serialize(doc.toJSON())
+
+      expect(markdown).toBe('-')
+      expect(parse(markdown).doc.toString()).toBe('doc(bulletList(listItem(paragraph)))')
     })
   })
 })
