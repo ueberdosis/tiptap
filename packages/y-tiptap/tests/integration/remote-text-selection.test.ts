@@ -61,21 +61,42 @@ it.each([0, 12])('follows a paragraph that is moved and edited at once, offset %
   expect(alice.state.selection.head).toBe(1 + offset)
 })
 
+// Edits the shared text directly, because an editor can write the same change differently
+const editRemoteText = (document: Y.Doc, edit: (text: Y.XmlText) => void) => {
+  const remote = new Y.Doc()
+  Y.applyUpdate(remote, Y.encodeStateAsUpdate(document))
+  const block = remote.getXmlFragment('prosemirror').get(0) as Y.XmlElement
+  remote.transact(() => edit(block.get(0) as Y.XmlText))
+  Y.applyUpdate(document, Y.encodeStateAsUpdate(remote))
+  remote.destroy()
+}
+
 it('keeps the offset when a peer writes the text around the caret again', () => {
   const { alice, first } = createCollaboration('Hello')
   select(alice, 6)
 
-  const remote = new Y.Doc()
-  Y.applyUpdate(remote, Y.encodeStateAsUpdate(first))
-  const block = remote.getXmlFragment('prosemirror').get(0) as Y.XmlElement
-  const text = block.get(0) as Y.XmlText
-  remote.transact(() => {
+  editRemoteText(first, text => {
     text.delete(0, text.length)
     text.insert(0, 'Hello there')
   })
-  Y.applyUpdate(first, Y.encodeStateAsUpdate(remote))
-  remote.destroy()
 
   expect(alice.state.doc.textContent).toBe('Hello there')
   expect(alice.state.selection.head).toBe(6)
+})
+
+it.each([
+  { anchor: 2, head: 3 },
+  { anchor: 3, head: 2 },
+])('keeps the direction of selection $anchor/$head when a peer deletes one end', range => {
+  const { alice, first } = createCollaboration('aaaa')
+  select(alice, range.anchor, range.head)
+
+  editRemoteText(first, text => {
+    text.delete(1, 1)
+    text.insert(0, 'aaa')
+  })
+
+  expect(alice.state.doc.textContent).toBe('aaaaaa')
+  expect(alice.state.selection.anchor).toBe(range.anchor)
+  expect(alice.state.selection.head).toBe(range.head)
 })
