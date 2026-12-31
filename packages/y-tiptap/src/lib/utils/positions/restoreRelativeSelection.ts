@@ -1,27 +1,40 @@
 import type { RelativeSelection } from '../../../types/RelativeSelection.js'
 import type { Transaction } from 'prosemirror-state'
+import type { RelativePosition } from 'yjs'
 import * as PModel from 'prosemirror-model'
 import { AllSelection, Selection, TextSelection, NodeSelection } from 'prosemirror-state'
 import { findAbsolutePositionAfterStructuralChange } from './findAbsolutePositionAfterStructuralChange.js'
+import { isInOwnEmptyBlock } from './isInOwnEmptyBlock.js'
 import { isMisresolvedAfterStructuralChange } from './isMisresolvedAfterStructuralChange.js'
 import { relativePositionToAbsolutePosition } from './relativePositionToAbsolutePosition.js'
 import { restoreRelativeBookmark } from './restoreRelativeBookmark.js'
 import type { ProsemirrorBinding } from '../binding/ProsemirrorBinding.js'
+
+const isMisresolved = (
+  oldDoc: PModel.Node,
+  newDoc: PModel.Node,
+  oldAbs: number,
+  resolved: number | null,
+) =>
+  resolved === null ||
+  (oldAbs > 1 && resolved <= 1) ||
+  isMisresolvedAfterStructuralChange(oldDoc, newDoc, oldAbs, resolved)
 
 const recoverSelectionEndpoint = (
   newDoc: PModel.Node,
   oldDoc: PModel.Node,
   oldAbs: number | null | undefined,
   resolved: number | null,
+  relativePosition: RelativePosition,
+  binding: ProsemirrorBinding,
 ) => {
   if (oldAbs == null || oldAbs < 0 || oldAbs > oldDoc.content.size) {
     return resolved
   }
-  const misresolved =
-    resolved === null ||
-    (oldAbs > 1 && resolved <= 1) ||
-    isMisresolvedAfterStructuralChange(oldDoc, newDoc, oldAbs, resolved)
-  if (!misresolved) {
+  if (isInOwnEmptyBlock(oldDoc, newDoc, oldAbs, resolved, relativePosition, binding.doc)) {
+    return resolved
+  }
+  if (!isMisresolved(oldDoc, newDoc, oldAbs, resolved)) {
     return resolved
   }
   const recovered = findAbsolutePositionAfterStructuralChange(oldDoc, newDoc, oldAbs)
@@ -80,9 +93,18 @@ export const restoreRelativeSelection = (
       )
       if (oldDoc != null) {
         const collapsed = relSel.absAnchor === relSel.absHead && anchor === head
-        anchor = recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absAnchor, anchor)
+        anchor = recoverSelectionEndpoint(
+          tr.doc,
+          oldDoc,
+          relSel.absAnchor,
+          anchor,
+          relSel.anchor,
+          binding,
+        )
         // A collapsed caret has one endpoint: check it once.
-        head = collapsed ? anchor : recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head)
+        head = collapsed
+          ? anchor
+          : recoverSelectionEndpoint(tr.doc, oldDoc, relSel.absHead, head, relSel.head, binding)
       }
       anchor ??= head
       head ??= anchor

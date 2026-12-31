@@ -1,11 +1,14 @@
 import { expect, it } from 'vite-plus/test'
 import type { Node } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
-import * as Y from 'yjs'
-import { findAbsolutePositionAfterStructuralChange } from '@tiptap/y-tiptap'
-import { createTestView } from '../utils/createTestView.js'
+import type { EditorView } from 'prosemirror-view'
+import { createCollaboration } from '../utils/createCollaboration.js'
 import { schema } from '../utils/testSchema.js'
-import { syncDocuments } from '../utils/syncDocuments.js'
+
+const paragraph = (text = '') => schema.node('paragraph', null, text ? schema.text(text) : [])
+const heading = (text = '') => schema.node('heading', { level: 2 }, text ? schema.text(text) : [])
+const quote = (...texts: string[]) => schema.node('blockquote', null, texts.map(paragraph))
+const documentOf = (...blocks: Node[]) => schema.node('doc', null, blocks)
 
 const startOfBlock = (doc: Node, index: number) => {
   let pos = 1
@@ -15,59 +18,90 @@ const startOfBlock = (doc: Node, index: number) => {
   return pos
 }
 
-it.each(['insert empty sibling', 'type into caret block'])(
-  'keeps the caret in its own empty block when a remote peer does: %s',
-  action => {
-    const localDoc = new Y.Doc()
-    const remoteDoc = new Y.Doc()
-    localDoc.clientID = 1
-    remoteDoc.clientID = 2
-    const local = createTestView(localDoc)
-    const remote = createTestView(remoteDoc)
-    try {
-      const texts = action === 'insert empty sibling' ? ['first', 'second', ''] : ['', '', '']
-      const selectedIndex = action === 'insert empty sibling' ? 2 : 1
-      local.dispatch(
-        local.state.tr.replaceWith(
-          0,
-          local.state.doc.content.size,
-          texts.map(text =>
-            schema.node('paragraph', undefined, text ? schema.text(text) : undefined),
-          ),
-        ),
-      )
-      syncDocuments(localDoc, remoteDoc)
-      local.dispatch(
-        local.state.tr.setSelection(
-          TextSelection.create(local.state.doc, startOfBlock(local.state.doc, selectedIndex)),
-        ),
-      )
-      if (action === 'insert empty sibling') {
-        remote.dispatch(
-          remote.state.tr.insert(startOfBlock(remote.state.doc, 2) - 1, schema.node('paragraph')),
-        )
-      } else {
-        remote.dispatch(remote.state.tr.insertText('ab', startOfBlock(remote.state.doc, 1)))
-      }
-      Y.applyUpdate(localDoc, Y.encodeStateAsUpdate(remoteDoc))
-      expect(local.state.doc.eq(remote.state.doc)).toBe(true)
-      expect(local.state.selection.$from.index(0)).toBe(action === 'insert empty sibling' ? 3 : 1)
-    } finally {
-      local.destroy()
-      remote.destroy()
-      localDoc.destroy()
-      remoteDoc.destroy()
+const setCaret = (view: EditorView, pos: number) =>
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)))
+
+const moveBlock = (view: EditorView, from: number, to: number) => {
+  const block = view.state.doc.child(from)
+  const start = startOfBlock(view.state.doc, from) - 1
+  const tr = view.state.tr.delete(start, start + block.nodeSize)
+  view.dispatch(tr.insert(startOfBlock(tr.doc, to) - 1, block))
+}
+
+it.each([
+  { texts: ['', ''], index: 0 },
+  { texts: ['', '', ''], index: 1 },
+  { texts: ['H', 'A', '', 'B', ''], index: 2 },
+])(
+  'keeps the caret in empty block $index of $texts when a peer types there',
+  ({ texts, index }) => {
+    for (const block of [paragraph, heading]) {
+      const { alice, bob, sync } = createCollaboration(documentOf(...texts.map(block)))
+      const pos = startOfBlock(alice.state.doc, index)
+      setCaret(alice, pos)
+      bob.dispatch(bob.state.tr.insertText('ab', pos))
+      sync()
+      expect(alice.state.selection.$head.index(0)).toBe(index)
     }
   },
 )
 
-it('keeps ordinal matching when a nonempty sibling is inserted', () => {
-  const empty = schema.node('paragraph')
-  const oldDoc = schema.node('doc', undefined, [empty, empty])
-  const newDoc = schema.node('doc', undefined, [
-    schema.node('paragraph', undefined, schema.text('new')),
-    empty,
-    empty,
-  ])
-  expect(findAbsolutePositionAfterStructuralChange(oldDoc, newDoc, 3)).toBe(8)
+it('keeps the caret in its empty block when a peer types there and presses Enter', () => {
+  const { alice, bob, sync, expectDocument } = createCollaboration('\nlast')
+  setCaret(alice, 1)
+  bob.dispatch(bob.state.tr.insertText('ab', 1).split(3))
+  sync()
+  expectDocument('ab\n\nlast')
+  expect(alice.state.selection.$head.index(0)).toBe(0)
+})
+
+it('keeps the caret in its empty block when a peer inserts an empty block above', () => {
+  const { alice, bob, sync, expectDocument } = createCollaboration('first\nsecond\n')
+  setCaret(alice, startOfBlock(alice.state.doc, 2))
+  bob.dispatch(bob.state.tr.insert(startOfBlock(bob.state.doc, 1) - 1, paragraph()))
+  sync()
+  expectDocument('first\n\nsecond\n')
+  expect(alice.state.selection.$head.index(0)).toBe(3)
+})
+
+it.each([1, 2])('keeps two users in their own new lines as client %i', firstId => {
+  const { alice, bob, sync, expectDocument } = createCollaboration('shared', firstId)
+  for (const view of [alice, bob]) {
+    setCaret(view, 7)
+    view.dispatch(view.state.tr.split(7))
+  }
+  sync()
+  alice.dispatch(alice.state.tr.insertText('ALICE'))
+  bob.dispatch(bob.state.tr.insertText('BOB'))
+  sync()
+  expectDocument(firstId === 1 ? 'shared\nALICE\nBOB' : 'shared\nBOB\nALICE')
+})
+
+it('follows an empty block that a peer moves', () => {
+  const { alice, bob, sync, expectDocument } = createCollaboration('\nA\nB')
+  setCaret(alice, 1)
+  moveBlock(bob, 0, 2)
+  sync()
+  expectDocument('A\nB\n')
+  expect(alice.state.selection.$head.index(0)).toBe(2)
+})
+
+it('follows an empty block when a peer swaps the content of two blocks', () => {
+  const { alice, bob, sync, expectDocument } = createCollaboration('\nA')
+  setCaret(alice, 1)
+  bob.dispatch(bob.state.tr.insertText('A', 1).delete(4, 5))
+  sync()
+  expectDocument('A\n')
+  expect(alice.state.selection.$head.index(0)).toBe(1)
+})
+
+it('follows an empty nested block when a peer swaps the content of its parents', () => {
+  const { alice, bob, sync } = createCollaboration(documentOf(quote('', 'x'), quote('', 'y')))
+  setCaret(alice, 2)
+  const { doc, tr } = bob.state
+  bob.dispatch(
+    tr.insertText('y', 4, 5).insertText('x', doc.child(0).nodeSize + 4, doc.child(0).nodeSize + 5),
+  )
+  sync()
+  expect(alice.state.selection.$head.node(1).textContent).toBe('x')
 })
