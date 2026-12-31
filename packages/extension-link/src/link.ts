@@ -1,5 +1,5 @@
 import type { PasteRuleMatch } from '@tiptap/core'
-import { Mark, markPasteRule, mergeAttributes } from '@tiptap/core'
+import { decodeHtmlEntities, Mark, markPasteRule, mergeAttributes } from '@tiptap/core'
 import type { Plugin } from '@tiptap/pm/state'
 import { find, registerCustomProtocol, reset } from 'linkifyjs'
 
@@ -8,6 +8,18 @@ import { clickHandler } from './helpers/clickHandler.js'
 import { markdownLinkInputRule, markdownLinkPasteRule } from './helpers/markdownLink.js'
 import { pasteHandler } from './helpers/pasteHandler.js'
 import { UNICODE_WHITESPACE_REGEX_GLOBAL } from './helpers/whitespace.js'
+
+/**
+ * Escape a link destination so it parses back to the same href.
+ * `parseMarkdown` decodes entity references in the destination, so an `&` that
+ * would start one is written as `&amp;`. Backslashes, parentheses and angle
+ * brackets are backslash-escaped so they cannot end the destination early.
+ */
+function encodeMarkdownLinkDestination(href: string): string {
+  return href
+    .replace(/&(?=(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|lt|gt|quot|amp);)/g, '&amp;')
+    .replace(/[\\()<>]/g, '\\$&')
+}
 
 export interface LinkProtocolOptions {
   /**
@@ -363,13 +375,15 @@ export const Link = Mark.create<LinkOptions>({
 
   parseMarkdown: (token, helpers) => {
     return helpers.applyMark('link', helpers.parseInline(token.tokens || []), {
-      href: token.href,
+      // marked keeps entities in the destination because its output is HTML.
+      // The href is used as an attribute value, so decode it like the link text.
+      href: token.href && decodeHtmlEntities(token.href),
       title: token.title || null,
     })
   },
 
   renderMarkdown: (node, h) => {
-    const href = node.attrs?.href ?? ''
+    const href = encodeMarkdownLinkDestination(String(node.attrs?.href ?? ''))
     const title = String(node.attrs?.title ?? '').replace(/["\\]/g, '\\$&')
     const text = h.renderChildren(node)
 

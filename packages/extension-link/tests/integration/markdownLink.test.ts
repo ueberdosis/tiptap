@@ -419,6 +419,44 @@ describe('markdown links', () => {
       expect(editor!.state.doc.textContent).toBe('visit https://example.com and Tiptap')
     })
 
+    // the destinations below are what renderMarkdown writes for these hrefs
+    it.each([
+      ['https://en.wikipedia.org/wiki/Foo_\\(bar\\)', 'https://en.wikipedia.org/wiki/Foo_(bar)'],
+      ['https://example.com/a\\)b', 'https://example.com/a)b'],
+      ['https://example.com/a\\(b', 'https://example.com/a(b'],
+      ['https://example.com/a\\\\b', 'https://example.com/a\\b'],
+      ['https://example.com/\\<a\\>', 'https://example.com/<a>'],
+      ['https://example.com/?q=&amp;amp;', 'https://example.com/?q=&amp;'],
+      ['https://example.com/?a=1&amp;b=2', 'https://example.com/?a=1&b=2'],
+      ['https://example.com/?a=1&b=2', 'https://example.com/?a=1&b=2'],
+    ])('decodes the destination %s like parseMarkdown does', (destination, href) => {
+      createEditor()
+
+      editor!.view.pasteText(`[link](${destination})`)
+
+      const linkMark = editor!.state.doc.firstChild!.firstChild!.marks.find(
+        mark => mark.type.name === 'link',
+      )
+
+      expect(linkMark?.attrs.href).toBe(href)
+      expect(editor!.state.doc.textContent).toBe('link')
+    })
+
+    it('decodes the destination of a typed Markdown link', () => {
+      createEditor({ content: '<p>[Foo](https://en.wikipedia.org/wiki/Foo_\\(bar\\)</p>' })
+
+      expect(typeAtEnd(editor!, ')')).toBe(true)
+      expect(editor!.getHTML()).toContain('href="https://en.wikipedia.org/wiki/Foo_(bar)"')
+    })
+
+    it('decodes entity references before checking the protocol', () => {
+      createEditor()
+
+      editor!.view.pasteText('[click](&#106;avascript:alert(1))')
+
+      expect(editor!.getHTML()).not.toContain('<a')
+    })
+
     it('does not convert disallowed protocols', () => {
       createEditor()
 
