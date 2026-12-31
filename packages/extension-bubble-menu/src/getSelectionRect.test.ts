@@ -128,6 +128,25 @@ describe('getSelectionRect', () => {
     expect(measure()).toMatchObject({ top: 100, bottom: 200 })
   })
 
+  it('measures the last block when it is the same node as the first', () => {
+    createEditor('<p>A</p>', {
+      0: edge(0),
+      1: line(100),
+      2: line(100),
+      4: line(320),
+      5: line(320),
+      6: edge(440),
+    })
+    const { state, view } = editor
+    const paragraph = state.doc.child(0)
+
+    view.dispatch(state.tr.insert(state.doc.content.size, paragraph))
+    editor.commands.selectAll()
+
+    expect(editor.state.doc.lastChild).toBe(editor.state.doc.firstChild)
+    expect(measure()).toMatchObject({ top: 100, bottom: 340 })
+  })
+
   it('measures only the selected text for a text selection', () => {
     createEditor(paragraphs, { 9: line(320, 20), 11: line(320, 40) })
     editor.commands.setTextSelection({ from: 9, to: 11 })
