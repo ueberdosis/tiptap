@@ -177,7 +177,7 @@ export function autolink(options: AutolinkOptions): Plugin {
               return !newState.doc.rangeHasMark(link.from, link.to, newState.schema.marks.code)
             })
             // validate link
-            .filter(link => options.validate(link.value))
+            .filter(link => options.validate(link.href))
             // check whether should autolink
             .filter(link => options.shouldAutoLink(link.value))
             // Add link mark.

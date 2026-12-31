@@ -12,6 +12,9 @@ describe('pasting a URL', () => {
     defaultProtocol: 'https',
     isAllowedUri: url => url.startsWith('https://allowed.com'),
   }
+  const noEmailLinks: Partial<LinkOptions> = {
+    isAllowedUri: url => !url.startsWith('mailto:'),
+  }
 
   const paste = (
     url: string,
@@ -59,8 +62,12 @@ describe('pasting a URL', () => {
   })
 
   it('does not link an email address when isAllowedUri rejects mailto links', () => {
-    expect(paste('me@example.com', { isAllowedUri: url => !url.startsWith('mailto:') })).toBe(
-      '<p>me@example.com here</p>',
+    expect(paste('me@example.com', noEmailLinks)).toBe('<p>me@example.com here</p>')
+  })
+
+  it('does not link an email address pasted with a trailing space when isAllowedUri rejects mailto links', () => {
+    expect(paste('me@example.com ', noEmailLinks, { from: 1, to: 11 })).toBe(
+      '<p>me@example.com </p>',
     )
   })
 
