@@ -401,3 +401,33 @@ describe('BubbleMenuView IME composition', () => {
     editor.destroy()
   })
 })
+
+describe('BubbleMenuView select all', () => {
+  it('opens at the first line, not at the top edge of its block', () => {
+    const editor = createEditor()
+    editor.commands.selectAll()
+
+    vi.spyOn(editor.view, 'coordsAtPos').mockImplementation(pos =>
+      pos === 0
+        ? { top: 0, bottom: 0, left: 0, right: 500 }
+        : { top: 100, bottom: 120, left: 0, right: 0 },
+    )
+    computePositionMock.mockResolvedValue({
+      x: 0,
+      y: 0,
+      strategy: 'absolute',
+      placement: 'top',
+      middlewareData: {},
+    })
+
+    // A menu that shows right away measures its position in the constructor
+    const view = createBubbleMenuView(editor, { shouldShow: () => true })
+    const [virtualElement] = computePositionMock.mock.calls[0]
+
+    expect(virtualElement.getBoundingClientRect().top).toBe(100)
+
+    computePositionMock.mockReset()
+    view.destroy()
+    editor.destroy()
+  })
+})
