@@ -166,6 +166,35 @@ describe('content check with collaboration', () => {
     }
   })
 
+  it('keeps editing when a newer client adds an unset node attribute with an undefined default', () => {
+    const ydoc = new Y.Doc()
+    const TaggedParagraph = Paragraph.extend({
+      addAttributes() {
+        return { tag: { default: undefined } }
+      },
+    })
+    const writer = new Editor({
+      extensions: [Document, TaggedParagraph, Text, Collaboration.configure({ document: ydoc })],
+    })
+    try {
+      const onContentError = vi.fn()
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Collaboration.configure({ document: ydoc })],
+        enableContentCheck: true,
+        onContentError,
+      })
+      writer.commands.setContent('<p>Hello</p>')
+
+      const paragraph = ydoc.getXmlFragment('default').get(0) as Y.XmlElement
+      expect(paragraph.getAttributes()).toHaveProperty('tag')
+      expect(onContentError).not.toHaveBeenCalled()
+      expect(editor.isEditable).toBe(true)
+      expect(editor.getText()).toBe('Hello')
+    } finally {
+      writer.destroy()
+    }
+  })
+
   it('stops syncing when the app disables collaboration', () => {
     const { ydoc } = createSharedDocument()
     const destroy = vi.spyOn(ydoc, 'destroy')
