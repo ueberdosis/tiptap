@@ -34,7 +34,7 @@ function getContentRects(view: EditorView, from: number, to: number): DOMRect[] 
 export function getSelectionRect(view: EditorView, selection: Selection): DOMRect {
   const { from, to } = selection
   const blockRect = posToDOMRect(view, from, to)
-  const { firstChild, lastChild } = view.state.doc
+  const { childCount, firstChild, lastChild } = view.state.doc
 
   if (!(selection instanceof AllSelection) || !firstChild || !lastChild) {
     return blockRect
@@ -42,7 +42,7 @@ export function getSelectionRect(view: EditorView, selection: Selection): DOMRec
 
   const firstRects = getContentRects(view, from, from + firstChild.nodeSize)
   const lastRects =
-    firstChild === lastChild ? firstRects : getContentRects(view, to - lastChild.nodeSize, to)
+    childCount === 1 ? firstRects : getContentRects(view, to - lastChild.nodeSize, to)
 
   const contentTop = firstRects.length ? Math.min(...firstRects.map(rect => rect.top)) : -Infinity
   const contentBottom = lastRects.length
