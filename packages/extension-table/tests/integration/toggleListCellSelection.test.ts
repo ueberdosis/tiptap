@@ -1,10 +1,13 @@
 import { Editor } from '@tiptap/core'
+import Blockquote from '@tiptap/extension-blockquote'
 import Document from '@tiptap/extension-document'
+import Heading from '@tiptap/extension-heading'
 import HorizontalRule from '@tiptap/extension-horizontal-rule'
 import { ListKit } from '@tiptap/extension-list'
 import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
+import { CellSelection } from '@tiptap/pm/tables'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 
 const getCells = (editor: Editor) => {
@@ -22,6 +25,18 @@ const getCells = (editor: Editor) => {
   return cells
 }
 
+const getSelectedCells = (editor: Editor) => {
+  const { selection } = editor.state
+
+  if (!(selection instanceof CellSelection)) {
+    return null
+  }
+
+  return [selection.$anchorCell, selection.$headCell].map(({ pos }) =>
+    getCells(editor).findIndex(cell => cell.pos === pos),
+  )
+}
+
 describe('toggleList with selected table cells', () => {
   let editor: Editor
 
@@ -31,10 +46,19 @@ describe('toggleList with selected table cells', () => {
     editor.commands.setCellSelection({ anchorCell: cells[anchor].pos, headCell: cells[head].pos })
   }
 
-  const createEditor = (cells: string[]) => {
+  const createEditor = (cells: string[], wrap = (table: string) => table) => {
     editor = new Editor({
-      extensions: [Document, HorizontalRule, Paragraph, Text, ListKit, TableKit],
-      content: `<table><tr>${cells.map(cell => `<td>${cell}</td>`).join('')}</tr></table>`,
+      extensions: [
+        Blockquote,
+        Document,
+        Heading,
+        HorizontalRule,
+        Paragraph,
+        Text,
+        ListKit,
+        TableKit,
+      ],
+      content: wrap(`<table><tr>${cells.map(cell => `<td>${cell}</td>`).join('')}</tr></table>`),
     })
   }
 
@@ -42,15 +66,32 @@ describe('toggleList with selected table cells', () => {
     editor.destroy()
   })
 
-  it('toggles every selected cell and keeps the selection', () => {
+  it.each([
+    [0, 1],
+    [1, 0],
+  ])('toggles every selected cell and keeps the selection (%i to %i)', (anchor, head) => {
     createEditor(['a', 'b', 'c'])
-    select(0, 1)
+    select(anchor, head)
 
     expect(editor.commands.toggleBulletList()).toBe(true)
     expect(getCells(editor).map(cell => cell.list)).toEqual([true, true, false])
+    expect(getSelectedCells(editor)).toEqual([anchor, head])
 
     expect(editor.commands.toggleBulletList()).toBe(true)
     expect(getCells(editor).map(cell => cell.list)).toEqual([false, false, false])
+    expect(getSelectedCells(editor)).toEqual([anchor, head])
+  })
+
+  it.each([
+    ['blockquote', (table: string) => `<blockquote>${table}</blockquote>`],
+    ['list item', (table: string) => `<ul><li><p>x</p>${table}</li></ul>`],
+  ])('toggles every selected cell of a table inside a %s', (_name, wrap) => {
+    createEditor(['<h2>a</h2>', '<h2>b</h2>'], wrap)
+    select(0, 1)
+
+    expect(editor.commands.toggleBulletList()).toBe(true)
+    expect(getCells(editor).map(cell => cell.list)).toEqual([true, true])
+    expect(getSelectedCells(editor)).toEqual([0, 1])
   })
 
   it('gives mixed cells the new state of the head cell', () => {

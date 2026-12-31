@@ -2,6 +2,7 @@ import { Fragment } from '@tiptap/pm/model'
 import type { Node as ProseMirrorNode, NodeType } from '@tiptap/pm/model'
 import type { SelectionRange, Transaction } from '@tiptap/pm/state'
 import { Selection, TextSelection } from '@tiptap/pm/state'
+import type { Mappable } from '@tiptap/pm/transform'
 import { canJoin } from '@tiptap/pm/transform'
 
 import { findParentNode } from '../helpers/findParentNode.js'
@@ -129,14 +130,16 @@ function createInnerSelectionForWholeDocList(tr: Transaction) {
   return TextSelection.between($start, $end)
 }
 
-function createSelectionInCell(tr: Transaction, { $from, $to }: SelectionRange) {
-  const selection = TextSelection.between(tr.doc.resolve($from.pos), tr.doc.resolve($to.pos))
+function createSelectionInCell(tr: Transaction, { $from, $to }: SelectionRange, mapping: Mappable) {
+  const from = mapping.map($from.pos)
+  const to = mapping.map($to.pos)
+  const selection = TextSelection.between(tr.doc.resolve(from), tr.doc.resolve(to))
 
-  return selection.from >= $from.pos && selection.to <= $to.pos ? selection : null
+  return selection.from >= from && selection.to <= to ? selection : null
 }
 
-function createCellSelection(tr: Transaction, { $from }: SelectionRange) {
-  const pos = $from.before()
+function createCellSelection(tr: Transaction, { $from }: SelectionRange, mapping: Mappable) {
+  const pos = mapping.map($from.before())
 
   // Avoids bundling the table package
   return Selection.fromJSON(tr.doc, { type: 'cell', anchor: pos, head: pos })
@@ -163,12 +166,13 @@ export const toggleList: RawCommands['toggleList'] =
 
         const toggled = selection.ranges
           .filter(cell => isActive(cell) === isActive(headCell))
-          // Keep the positions of earlier cells valid
+          // Start at the last cell, `liftListItem` returns false if earlier steps moved the list
           .sort((a, b) => b.$from.pos - a.$from.pos)
           .map(cell => {
+            const mapping = tr.mapping.slice(stepCount)
             const nextSelection = getOnlyList(cell)
-              ? createSelectionInCell(tr, cell)
-              : createCellSelection(tr, cell)
+              ? createSelectionInCell(tr, cell, mapping)
+              : createCellSelection(tr, cell, mapping)
 
             if (!nextSelection) {
               return false
