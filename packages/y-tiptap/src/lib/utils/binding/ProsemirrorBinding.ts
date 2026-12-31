@@ -24,6 +24,8 @@ import { createNodeFromYElement } from '../conversion/createNodeFromYElement.js'
 import { mergeNextYText } from '../conversion/mergeNextYText.js'
 import { updateYFragment } from '../reconciliation/updateYFragment.js'
 import { preservePrependedTextblock } from '../reconciliation/preservePrependedTextblock.js'
+import { captureTextblockSplit } from './captureTextblockSplit.js'
+import { findDuplicateSplitText } from './findDuplicateSplitText.js'
 import { deleteMapping } from './deleteMapping.js'
 import { projectedMappings } from './projectedMappings.js'
 import { replaceChangedChildren } from './replaceChangedChildren.js'
@@ -383,6 +385,16 @@ export class ProsemirrorBinding {
     })
   }
 
+  private clearSplitCopies(events: Y.YEvent<Y.AbstractType<unknown>>[]) {
+    if (this._invalidContentError || this.projectionError) return false
+    const duplicates = findDuplicateSplitText(events, this.view.state.schema)
+    if (!duplicates.length) return false
+
+    // The untracked cleanup transaction will project the repaired document.
+    this.doc.transact(() => duplicates.forEach(text => text.delete(0, text.length)), this)
+    return true
+  }
+
   _typeChanged(
     events: Parameters<Parameters<Y.XmlFragment['observeDeep']>[0]>[0],
     transaction: Y.Transaction,
@@ -419,7 +431,9 @@ export class ProsemirrorBinding {
       transaction.changed.forEach(delType)
       transaction.changedParentTypes.forEach(delType)
 
-      let tr = replaceChangedChildren(this._tr, this.createDocumentContent())
+      const content = this.createDocumentContent()
+      if (!transaction.local && this.clearSplitCopies(events)) return
+      let tr = replaceChangedChildren(this._tr, content)
 
       newError = this.updateInvalidContentError()
 
@@ -448,7 +462,9 @@ export class ProsemirrorBinding {
 
     this.doc.transact(() => {
       if (!changes || !preservePrependedTextblock(this.type, doc, changes, this)) {
+        const recordSplit = changes && captureTextblockSplit(this.type, changes)
         updateYFragment(this.doc, this.type, doc, this)
+        recordSplit?.()
       }
       this.hasSharedContent ||= this.type.length > 0
 
