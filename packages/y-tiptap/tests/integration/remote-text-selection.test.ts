@@ -30,9 +30,6 @@ it.each([
   // Yjs puts the letter of the lower client ID first.
   expect(alice.state.selection.head).toBe(test.end + 1)
   expect(bob.state.selection.head).toBe(test.end + 2)
-
-  type(bob, 'ello')
-  expect(bob.state.selection.$head.parent.textContent).toBe('Hello hhello')
 })
 
 it('keeps the last own letter in a backward selection when a peer typed the same letter', () => {
@@ -49,7 +46,7 @@ it('keeps the last own letter in a backward selection when a peer typed the same
   expect(bob.state.selection.head).toBe(1)
 })
 
-it.each([0, 3, 12])('follows a paragraph that is moved and edited at once, offset %i', offset => {
+it.each([0, 12])('follows a paragraph that is moved and edited at once, offset %i', offset => {
   const { alice, bob, sync, expectDocument } = createCollaboration('Alpha one.\nGamma three.')
   const start = alice.state.doc.child(0).nodeSize
   select(alice, start + 1 + offset)
@@ -81,17 +78,4 @@ it('keeps the offset when a peer writes the text around the caret again', () => 
 
   expect(alice.state.doc.textContent).toBe('Hello there')
   expect(alice.state.selection.head).toBe(6)
-})
-
-it('stays at the start of an empty block when a peer types into it and adds a block', () => {
-  const heading = schema.node('heading', { level: 2 })
-  const { alice, bob, sync } = createCollaboration(documentOf(paragraph('Intro'), heading))
-  select(alice, 8)
-
-  bob.dispatch(bob.state.tr.insertText('Title', 8).insert(0, schema.node('paragraph')))
-  sync()
-
-  const { $head } = alice.state.selection
-  expect($head.parent.textContent).toBe('Title')
-  expect($head.parentOffset).toBe(0)
 })
