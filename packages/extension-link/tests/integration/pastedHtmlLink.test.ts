@@ -174,6 +174,59 @@ describe('pasting HTML links', () => {
         ])
       })
 
+      it('does not let an earlier drop affect a later paste', () => {
+        createEditor(linkOptions, {
+          content: '<p><a href="https://old.example.com">click here</a></p>',
+        })
+
+        const dataTransfer = new DataTransfer()
+
+        dataTransfer.setData('text/html', `<a href="${fileUrl}">LICENSE.md</a>`)
+        const dropEvent = new DragEvent('drop', { bubbles: true, cancelable: true })
+
+        // The test DOM ignores `dataTransfer` in the event constructor.
+        Object.defineProperty(dropEvent, 'dataTransfer', { value: dataTransfer })
+        editor!.view.dom.dispatchEvent(dropEvent)
+
+        editor!.commands.setTextSelection(6)
+        pasteHTML(editor!, '', 'https://new.example.com')
+
+        expect(editor!.getHTML()).toContain('href="https://new.example.com"')
+      })
+
+      it('links a plain URL pasted as HTML beside a link, inside an existing link', () => {
+        createEditor(linkOptions, {
+          content: '<p><a href="https://old.example.com">click here</a></p>',
+        })
+
+        editor!.commands.setTextSelection(6)
+        pasteHTML(
+          editor!,
+          'https://new.example.com <a href="https://other.dev">other</a>',
+          'https://new.example.com other',
+        )
+
+        expect(editor!.getHTML()).toContain('href="https://new.example.com"')
+      })
+
+      it('uses the href of an HTML link pasted over selected text', () => {
+        createEditor(linkOptions, { content: '<p>click</p>' })
+
+        editor!.commands.setTextSelection({ from: 1, to: 6 })
+        pasteHTML(editor!, `<a href="${fileUrl}">LICENSE.md</a>`, 'LICENSE.md')
+
+        expect(getLinks(editor!)).toEqual([{ href: fileUrl, text: 'click' }])
+      })
+
+      it('still links selected text when a plain URL is pasted over it', () => {
+        createEditor(linkOptions, { content: '<p>click</p>' })
+
+        editor!.commands.setTextSelection({ from: 1, to: 6 })
+        editor!.view.pasteText('https://new.example.com')
+
+        expect(getLinks(editor!)).toEqual([{ href: 'https://new.example.com', text: 'click' }])
+      })
+
       it('still updates the href when a plain URL is pasted inside an existing link', () => {
         createEditor(linkOptions, {
           content: '<p><a href="https://old.example.com">click here</a></p>',

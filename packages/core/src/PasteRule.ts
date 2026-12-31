@@ -192,6 +192,17 @@ const createClipboardPasteEvent = (text: string) => {
   return event
 }
 
+const createEmptyPasteEvent = () =>
+  typeof ClipboardEvent !== 'undefined' ? new ClipboardEvent('paste') : null
+
+const createEmptyDropEvent = () => {
+  try {
+    return typeof DragEvent !== 'undefined' ? new DragEvent('drop') : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Create an paste rules plugin. When enabled, it will cause pasted
  * text that matches any of the given rules to trigger the rule’s
@@ -202,14 +213,8 @@ export function pasteRulesPlugin(props: { editor: Editor; rules: PasteRule[] }):
   let dragSourceElement: Element | null = null
   let isPastedFromProseMirror = false
   let isDroppedFromProseMirror = false
-  let pasteEvent = typeof ClipboardEvent !== 'undefined' ? new ClipboardEvent('paste') : null
-  let dropEvent: DragEvent | null
-
-  try {
-    dropEvent = typeof DragEvent !== 'undefined' ? new DragEvent('drop') : null
-  } catch {
-    dropEvent = null
-  }
+  let pasteEvent = createEmptyPasteEvent()
+  let dropEvent = createEmptyDropEvent()
 
   const processEvent = ({
     state,
@@ -217,12 +222,14 @@ export function pasteRulesPlugin(props: { editor: Editor; rules: PasteRule[] }):
     to,
     rule,
     pasteEvt,
+    dropEvt,
   }: {
     state: EditorState
     from: number
     to: { b: number }
     rule: PasteRule
     pasteEvt: ClipboardEvent | null
+    dropEvt: DragEvent | null
   }) => {
     const tr = state.tr
     const chainableState = createChainableState({
@@ -237,19 +244,15 @@ export function pasteRulesPlugin(props: { editor: Editor; rules: PasteRule[] }):
       to: to.b - 1,
       rule,
       pasteEvent: pasteEvt,
-      dropEvent,
+      dropEvent: dropEvt,
     })
 
     if (!handler || !tr.steps.length) {
       return
     }
 
-    try {
-      dropEvent = typeof DragEvent !== 'undefined' ? new DragEvent('drop') : null
-    } catch {
-      dropEvent = null
-    }
-    pasteEvent = typeof ClipboardEvent !== 'undefined' ? new ClipboardEvent('paste') : null
+    dropEvent = createEmptyDropEvent()
+    pasteEvent = createEmptyPasteEvent()
 
     return tr
   }
@@ -298,6 +301,8 @@ export function pasteRulesPlugin(props: { editor: Editor; rules: PasteRule[] }):
             isDroppedFromProseMirror =
               dragSourceElement === view.dom.parentElement || !!view.dragging
             dropEvent = event as DragEvent
+            // A skipped rule keeps its event, so don't let an old paste apply to this drop
+            pasteEvent = createEmptyPasteEvent()
 
             if (!isDroppedFromProseMirror) {
               const dragFromOtherEditor = tiptapDragFromOtherEditor
@@ -327,6 +332,7 @@ export function pasteRulesPlugin(props: { editor: Editor; rules: PasteRule[] }):
             const html = (event as ClipboardEvent).clipboardData?.getData('text/html')
 
             pasteEvent = event as ClipboardEvent
+            dropEvent = createEmptyDropEvent()
 
             isPastedFromProseMirror = !!html?.includes('data-pm-slice')
 
@@ -371,6 +377,7 @@ export function pasteRulesPlugin(props: { editor: Editor; rules: PasteRule[] }):
             from,
             to: { b: to },
             pasteEvt,
+            dropEvt: null,
           })
         }
 
@@ -389,6 +396,7 @@ export function pasteRulesPlugin(props: { editor: Editor; rules: PasteRule[] }):
           from,
           to,
           pasteEvt: pasteEvent,
+          dropEvt: dropEvent,
         })
       },
     })

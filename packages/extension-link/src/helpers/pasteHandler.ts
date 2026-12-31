@@ -44,8 +44,19 @@ export function pasteHandler(options: PasteHandlerOptions): Plugin {
           return false
         }
 
+        // A link pasted as HTML has its own `href`, which can differ from its text
+        const hrefs = new Set<string | undefined>()
+
+        slice.content.descendants(node => {
+          if (node.isText) {
+            hrefs.add(options.type.isInSet(node.marks)?.attrs.href)
+          }
+        })
+
+        const [pastedHref] = hrefs
+
         return options.editor.commands.setMark(options.type, {
-          href: link.href,
+          href: (hrefs.size === 1 && pastedHref) || link.href,
         })
       },
     },
