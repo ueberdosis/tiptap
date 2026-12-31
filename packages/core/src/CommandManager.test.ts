@@ -16,48 +16,18 @@ describe('can', () => {
     editor?.destroy()
   })
 
-  it('not undo', () => {
+  it('checks undo availability directly and in a chain', () => {
     editor = new Editor({
       extensions: [Document, Paragraph, Text, UndoRedo],
     })
 
-    const canUndo = editor.can().undo()
-
-    expect(canUndo).toBe(false)
-  })
-
-  it('undo', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo],
-    })
+    expect(editor.can().undo()).toBe(false)
+    expect(editor.can().chain().undo().run()).toBe(false)
 
     editor.commands.setContent('foo')
 
-    const canUndo = editor.can().undo()
-
-    expect(canUndo).toBe(true)
-  })
-
-  it('not chain undo', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo],
-    })
-
-    const canUndo = editor.can().chain().undo().run()
-
-    expect(canUndo).toBe(false)
-  })
-
-  it('chain undo', () => {
-    editor = new Editor({
-      extensions: [Document, Paragraph, Text, UndoRedo],
-    })
-
-    editor.commands.setContent('foo')
-
-    const canUndo = editor.can().chain().undo().run()
-
-    expect(canUndo).toBe(true)
+    expect(editor.can().undo()).toBe(true)
+    expect(editor.can().chain().undo().run()).toBe(true)
   })
 
   it('returns false for non-applicable marks when cursor is positioned in node that disallows marks', () => {

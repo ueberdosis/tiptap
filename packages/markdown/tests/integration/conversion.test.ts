@@ -820,6 +820,24 @@ describe('Markdown Conversion Tests', () => {
         expect(markdown).toBe('```\n*not bold*\n```')
       })
 
+      it('should use a fence longer than any backtick run in a code block', () => {
+        const json = {
+          type: 'doc',
+          content: [
+            {
+              type: 'codeBlock',
+              attrs: { language: 'md' },
+              content: [{ type: 'text', text: '```js\nconst a = 1\n```' }],
+            },
+          ],
+        }
+
+        const markdown = markdownManager.serialize(json)
+
+        expect(markdown).toBe('````md\n```js\nconst a = 1\n```\n````')
+        expect(markdownManager.parse(markdown).content[0]).toEqual(json.content[0])
+      })
+
       it('should NOT backslash-escape inside inline code marks when serializing', () => {
         const json = {
           type: 'doc',

@@ -213,7 +213,7 @@ Second paragraph.`
 
 **After** ordered list`
       const isolatedManager = new MarkdownManager({
-        marked: new Marked() as unknown as typeof import('marked').marked,
+        marked: new Marked(),
         extensions: basicExtensions,
       })
 
@@ -264,7 +264,7 @@ Second paragraph.`
       // Regression: custom tokenizers must still fire when a dedicated `marked`
       // instance is injected, not only on the default shared instance.
       const manager = new MarkdownManager({
-        marked: new Marked() as unknown as typeof import('marked').marked,
+        marked: new Marked(),
         extensions: [...basicExtensions, TestProbe],
       })
 

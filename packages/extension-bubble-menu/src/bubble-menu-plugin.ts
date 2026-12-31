@@ -12,11 +12,13 @@ import {
   size,
 } from '@floating-ui/dom'
 import type { Editor } from '@tiptap/core'
-import { isTextSelection, posToDOMRect } from '@tiptap/core'
+import { isTextSelection } from '@tiptap/core'
 import type { EditorState, PluginView, Transaction } from '@tiptap/pm/state'
 import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
 import type { EditorView } from '@tiptap/pm/view'
+
+import { getSelectionRect } from './getSelectionRect.js'
 
 function combineDOMRects(rect1: DOMRect, rect2: DOMRect): DOMRect {
   const top = Math.min(rect1.top, rect2.top)
@@ -171,6 +173,8 @@ export class BubbleMenuView implements PluginView {
 
   private resizeDebounceTimer: number | undefined
 
+  private compositionEndTimer: number | undefined
+
   private isVisible = false
 
   private scrollTarget: HTMLElement | Window = window
@@ -312,7 +316,7 @@ export class BubbleMenuView implements PluginView {
       return
     }
 
-    const domRect = posToDOMRect(this.view, selection.from, selection.to)
+    const domRect = getSelectionRect(this.view, selection)
     let virtualElement = {
       getBoundingClientRect: () => domRect,
       getClientRects: () => [domRect],
@@ -408,6 +412,7 @@ export class BubbleMenuView implements PluginView {
     this.editor.on('transaction', this.transactionHandler)
     window.addEventListener('resize', this.resizeHandler)
     this.scrollTarget.addEventListener('scroll', this.resizeHandler)
+    this.view.dom.addEventListener('compositionend', this.compositionEndHandler)
 
     this.update(view, view.state)
 
@@ -423,6 +428,19 @@ export class BubbleMenuView implements PluginView {
 
   dragstartHandler = () => {
     this.hide()
+  }
+
+  compositionEndHandler = () => {
+    // Re-check after IME input — updates are skipped while composing.
+    clearTimeout(this.compositionEndTimer)
+
+    this.compositionEndTimer = window.setTimeout(() => {
+      if (this.editor.isDestroyed) {
+        return
+      }
+
+      this.update(this.view)
+    })
   }
 
   /**
@@ -694,6 +712,9 @@ export class BubbleMenuView implements PluginView {
     this.editor.off('focus', this.focusHandler)
     this.editor.off('blur', this.blurHandler)
     this.editor.off('transaction', this.transactionHandler)
+    this.view.dom.removeEventListener('compositionend', this.compositionEndHandler)
+    clearTimeout(this.compositionEndTimer)
+    clearTimeout(this.updateDebounceTimer)
 
     if (this.floatingUIOptions.onDestroy) {
       this.floatingUIOptions.onDestroy()
