@@ -2,4 +2,4 @@
 '@tiptap/vue': patch
 ---
 
-Destroy the editor that `useEditor` created first when `onMounted` runs twice on the same component, as it can during Nuxt hydration.
+`useEditor` keeps its editor when Nuxt runs `onMounted` twice for the same component, so the bubble and floating menus keep working.

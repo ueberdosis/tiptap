@@ -3,7 +3,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { ComponentInternalInstance, ShallowRef } from 'vue'
-import { createApp, defineComponent, getCurrentInstance, h, nextTick } from 'vue'
+import { createApp, defineComponent, getCurrentInstance, h, nextTick, shallowRef } from 'vue'
 
 import type { Editor } from '../../src/index.js'
 import { EditorContent, useEditor } from '../../src/index.js'
@@ -20,6 +20,36 @@ describe('useEditor', () => {
 
     mountedElements.length = 0
   })
+
+  const mountEditor = () => {
+    let instance: ComponentInternalInstance | null = null
+    let editor: ShallowRef<Editor | undefined> = shallowRef()
+
+    const app = createApp(
+      defineComponent({
+        setup() {
+          instance = getCurrentInstance()
+          // oxlint-disable-next-line react-hooks/rules-of-hooks
+          editor = useEditor({
+            extensions: [Document, Paragraph, Text],
+            content: '<p>initial</p>',
+          })
+
+          return () => h(EditorContent, { editor: editor.value })
+        },
+      }),
+    )
+    const target = document.createElement('div')
+
+    document.body.appendChild(target)
+    mountedElements.push(target)
+    app.mount(target)
+
+    // Nuxt can run the mounted hooks twice for the same component
+    const mountAgain = () => instance?.m?.forEach(hook => hook())
+
+    return { app, editor, mountAgain, target }
+  }
 
   it('should not replace Vue-owned DOM on unmount', async () => {
     const replaceChildSpy = vi.spyOn(Node.prototype, 'replaceChild')
@@ -54,92 +84,40 @@ describe('useEditor', () => {
     }
   })
 
-  it('should destroy the previous editor when mounted again', async () => {
-    let instance: ComponentInternalInstance | null = null
-    let editor: ShallowRef<Editor | undefined> | undefined
+  it('should keep the editor when mounted again', async () => {
+    const { app, editor, mountAgain, target } = mountEditor()
 
-    const TestComponent = defineComponent({
-      setup() {
-        instance = getCurrentInstance()
-        // oxlint-disable-next-line react-hooks/rules-of-hooks
-        editor = useEditor({
-          extensions: [Document, Paragraph, Text],
-          content: '<p>Hello World</p>',
-        })
-
-        return () => h(EditorContent, { editor: editor?.value })
-      },
-    })
-
-    const app = createApp(TestComponent)
-    const target = document.createElement('div')
-
-    document.body.appendChild(target)
-    mountedElements.push(target)
-
-    app.mount(target)
     await nextTick()
     await nextTick()
 
-    const firstEditor = editor?.value
+    const firstEditor = editor.value
 
-    // Nuxt can call `onMounted` twice on the same component instance during hydration
-    instance!.m?.forEach(hook => hook())
+    firstEditor?.commands.setContent('<p>typed</p>')
+    mountAgain()
     await nextTick()
     await nextTick()
 
-    expect(firstEditor?.isDestroyed).toBe(true)
+    expect(editor.value).toBe(firstEditor)
     expect(target.querySelectorAll('.ProseMirror')).toHaveLength(1)
+    expect(target.textContent).toBe('typed')
 
     app.unmount()
+    expect(firstEditor?.isDestroyed).toBe(true)
   })
 
-  it('should not attach an editor destroyed before it was attached', async () => {
-    let instance: ComponentInternalInstance | null = null
-    let editor: ShallowRef<Editor | undefined> | undefined
-    const unhandledErrors: unknown[] = []
-    const onUnhandledRejection = (reason: unknown) => unhandledErrors.push(reason)
+  it('should keep the editor when mounted again before it was attached', async () => {
+    const { app, editor, mountAgain, target } = mountEditor()
+    const firstEditor = editor.value
 
-    process.on('unhandledRejection', onUnhandledRejection)
+    // `EditorContent` attaches the editor in a later `nextTick` callback
+    nextTick(mountAgain)
+    await nextTick()
+    await nextTick()
 
-    try {
-      const TestComponent = defineComponent({
-        setup() {
-          instance = getCurrentInstance()
-          // oxlint-disable-next-line react-hooks/rules-of-hooks
-          editor = useEditor({
-            extensions: [Document, Paragraph, Text],
-            content: '<p>Hello World</p>',
-          })
+    expect(editor.value).toBe(firstEditor)
+    expect(target.querySelectorAll('.ProseMirror')).toHaveLength(1)
+    expect(target.textContent).toBe('initial')
 
-          return () => h(EditorContent, { editor: editor?.value })
-        },
-      })
-
-      const app = createApp(TestComponent)
-      const target = document.createElement('div')
-
-      document.body.appendChild(target)
-      mountedElements.push(target)
-
-      app.mount(target)
-
-      const firstEditor = editor?.value
-
-      // Run `onMounted` again before `EditorContent` has attached the first editor
-      nextTick(() => instance!.m?.forEach(hook => hook()))
-      await nextTick()
-      await nextTick()
-      await new Promise(resolve => setTimeout(resolve))
-
-      expect(firstEditor?.isDestroyed).toBe(true)
-      expect(unhandledErrors).toEqual([])
-      expect(target.querySelectorAll('.ProseMirror')).toHaveLength(1)
-      expect(target.querySelector('.ProseMirror')?.textContent).toBe('Hello World')
-
-      app.unmount()
-    } finally {
-      process.off('unhandledRejection', onUnhandledRejection)
-    }
+    app.unmount()
   })
 })
