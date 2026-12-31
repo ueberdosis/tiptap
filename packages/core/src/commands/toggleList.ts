@@ -1,6 +1,7 @@
 import { Fragment } from '@tiptap/pm/model'
 import type { Node as ProseMirrorNode, NodeType } from '@tiptap/pm/model'
-import { TextSelection, Transaction } from '@tiptap/pm/state'
+import { EditorState, TextSelection } from '@tiptap/pm/state'
+import type { Transaction } from '@tiptap/pm/state'
 import { canJoin } from '@tiptap/pm/transform'
 
 import { CommandManager } from '../CommandManager.js'
@@ -268,10 +269,16 @@ export const toggleList: RawCommands['toggleList'] =
       }
     }
 
-    if (!can().wrapInList(listType, attributes)) {
-      // Simulate clearNodes() + wrapInList() on an isolated transaction while
-      // preserving live plugin state so failing to wrap never mutates `tr`.
-      const trialTr = new Transaction(state)
+    if (dispatch && !can().wrapInList(listType, attributes)) {
+      // Simulate clearNodes() + wrapInList() on an isolated transaction seeded
+      // from `tr` while preserving live plugin state. Skip when there is no
+      // `dispatch` so `can()` stays cheap and free of command side effects.
+      const trialTr = EditorState.create({
+        schema: tr.doc.type.schema,
+        doc: tr.doc,
+        selection: tr.selection,
+        storedMarks: tr.storedMarks,
+      }).tr
       const trialState = createChainableState({
         state,
         transaction: trialTr,
@@ -284,10 +291,6 @@ export const toggleList: RawCommands['toggleList'] =
 
       if (!trialCanWrap) {
         return false
-      }
-
-      if (!dispatch) {
-        return true
       }
     }
 
