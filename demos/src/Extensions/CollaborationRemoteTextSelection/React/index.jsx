@@ -8,7 +8,7 @@ import * as Y from 'yjs'
 const schema = new Schema({
   nodes: {
     doc: { content: 'paragraph+' },
-    paragraph: { content: 'text*', attrs: { id: { default: null } }, toDOM: () => ['p', 0] },
+    paragraph: { content: 'text*', toDOM: () => ['p', 0] },
     text: {},
   },
 })
@@ -20,6 +20,9 @@ export default function Demo() {
   useEffect(() => {
     const localDoc = new Y.Doc()
     const remoteDoc = new Y.Doc()
+    // Yjs puts the letter of the lower client ID first
+    localDoc.clientID = 2
+    remoteDoc.clientID = 1
     const local = new EditorView(host.current, {
       state: EditorState.create({
         schema,
@@ -38,19 +41,19 @@ export default function Demo() {
         plugins: [ySyncPlugin(remoteDoc.getXmlFragment('prosemirror'))],
       }),
     })
-    const text = 'Hello world'
+    const text = 'Hello '
     local.dispatch(
       local.state.tr.replaceWith(
         0,
         local.state.doc.content.size,
-        schema.node('paragraph', { id: 'one' }, text ? schema.text(text) : undefined),
+        schema.node('paragraph', null, schema.text(text)),
       ),
     )
     Y.applyUpdate(remoteDoc, Y.encodeStateAsUpdate(localDoc))
     local.dispatch(
       local.state.tr.setSelection(TextSelection.create(local.state.doc, text.length + 1)),
     )
-    clients.current = { localDoc, remoteDoc, remote }
+    clients.current = { localDoc, remoteDoc, local, remote }
     return () => {
       clients.current = null
       local.destroy()
@@ -59,16 +62,18 @@ export default function Demo() {
       remoteDoc.destroy()
     }
   }, [])
-  const editRemotely = () => {
-    const { localDoc, remoteDoc, remote } = clients.current
-    remote.dispatch(remote.state.tr.insertText('A ', 1))
+  const typeTogether = () => {
+    const { localDoc, remoteDoc, local, remote } = clients.current
+    const end = local.state.doc.content.size - 1
+    local.dispatch(local.state.tr.insertText('h', end))
+    remote.dispatch(remote.state.tr.insertText('h', end))
     Y.applyUpdate(localDoc, Y.encodeStateAsUpdate(remoteDoc))
   }
   return (
     <div>
       <div className="control-group">
         <div className="button-group">
-          <button onClick={editRemotely}>Insert text before the local caret</button>
+          <button onClick={typeTogether}>Both users type "h" at the end</button>
         </div>
       </div>
       <div ref={host} />

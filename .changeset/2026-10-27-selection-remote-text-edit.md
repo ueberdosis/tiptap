@@ -2,4 +2,4 @@
 '@tiptap/y-tiptap': patch
 ---
 
-Keep the local caret and selection on their text when a remote user types in the same paragraph with a distinctive block attribute.
+When two people type at the end of the same text at the same time, your cursor now stays after your own letters. Before, it could end up between your letters and the other person's.
