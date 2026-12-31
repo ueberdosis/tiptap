@@ -1,5 +1,11 @@
 # Change Log
 
+## 3.35.4
+
+### Patch Changes
+
+- 1bcc99f: The bubble menu opens next to the text after select all, even when the first block has space above its text.
+
 ## 3.35.3
 
 No changes in this release.
