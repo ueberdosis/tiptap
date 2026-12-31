@@ -1,5 +1,19 @@
 # Releases
 
+## v3.35.4
+
+### @tiptap/extension-bubble-menu
+
+#### Patch Changes
+
+- 1bcc99f: The bubble menu opens next to the text after select all, even when the first block has space above its text.
+
+### @tiptap/extension-list
+
+#### Patch Changes
+
+- c0f203b: Code blocks inside ordered list items no longer gain a leading space each time Markdown is parsed, and are no longer dropped when they follow another paragraph in the item.
+
 ## v3.35.3
 
 ### @tiptap/core
