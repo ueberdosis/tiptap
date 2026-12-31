@@ -25,16 +25,15 @@ import type { Lexer, Marked, Token, TokenizerExtension, TokenizerThis, marked } 
 
 import { createMarkedInstance } from './createMarkedInstance.js'
 import {
-  closeMarksBeforeNode,
   extractAbsorbedBlankLines,
   findMarksToClose,
   findMarksToCloseAtEnd,
   findMarksToOpen,
   isTaskItem,
-  reopenMarksAfterNode,
   wrapInMarkdownBlock,
 } from './utils.js'
 import { collectMarkSpanTexts } from './utils/collectMarkSpanTexts.js'
+import { dropUnsafeAtomMarks } from './utils/dropUnsafeAtomMarks.js'
 import { expelMarkWhitespace } from './utils/expelMarkWhitespace.js'
 import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
 
@@ -899,20 +898,19 @@ export class MarkdownManager {
    */
   private applyMarkToContent(markType: string, content: JSONContent[], attrs?: any): JSONContent[] {
     return content.map(node => {
-      if (node.type === 'text') {
-        // Add the mark to existing marks or create new marks array
-        const existingMarks = node.marks || []
-        const newMark = attrs ? { type: markType, attrs } : { type: markType }
+      if (node.content) {
         return {
           ...node,
-          marks: [...existingMarks, newMark],
+          content: this.applyMarkToContent(markType, node.content, attrs),
         }
       }
 
-      // For non-text nodes, recursively apply to content
+      // Leaf nodes carry the mark themselves
+      const existingMarks = node.marks || []
+      const newMark = attrs ? { type: markType, attrs } : { type: markType }
       return {
         ...node,
-        content: node.content ? this.applyMarkToContent(markType, node.content, attrs) : undefined,
+        marks: [...existingMarks, newMark],
       }
     })
   } /**
@@ -1329,7 +1327,28 @@ export class MarkdownManager {
     level = 0,
   ): string {
     const result = new Map<number, string>()
-    const pieces = expelMarkWhitespace(nodes)
+    const atomContents = nodes.map((node, index) =>
+      node.type && node.type !== 'text'
+        ? this.renderNodeToMarkdown(node, parentNode, index, level)
+        : undefined,
+    )
+    // Hard breaks end the line, and a code span renders its content literally,
+    // so neither lets a mark continue across a non-text node
+    const markableNodes = nodes.map((node, index) =>
+      atomContents[index] === undefined || !node.marks?.length
+        ? node
+        : {
+            ...node,
+            marks: node.marks.filter(
+              mark => node.type !== 'hardBreak' && !this.codeTypes.has(mark.type),
+            ),
+          },
+    )
+    const pieces = expelMarkWhitespace(
+      dropUnsafeAtomMarks(markableNodes, atomContents, mark =>
+        this.getMarkOpening(mark.type, mark),
+      ),
+    )
     const activeMarks: Map<string, any> = new Map()
     const reopenWithHtmlOnNextOpen = new Set<string>()
     const markOpeningModes = new Map<string, 'markdown' | 'html'>()
@@ -1367,14 +1386,10 @@ export class MarkdownManager {
         if (!hasCrossedBoundary) {
           // Normal path: close marks that are ending here (no new marks opening simultaneously).
           // Reverse so the last-opened mark closes first (LIFO), preserving valid nesting.
-          marksToClose
-            .slice()
+          Array.from(activeMarks.keys())
+            .filter(markType => marksToClose.includes(markType))
             .reverse()
             .forEach(markType => {
-              if (!activeMarks.has(markType)) {
-                return
-              }
-
               const mark = currentMarks.get(markType)
               const closeMarkdown = this.getMarkClosing(
                 markType,
@@ -1473,55 +1488,47 @@ export class MarkdownManager {
 
         result.set(index, (result.get(index) ?? '') + leadingWhitespace + textContent)
       } else {
-        // For non-text nodes, close all active marks before rendering, then reopen after
-        // Only reopen marks that the node itself carries — marks don't skip over inline atoms.
-        const nodeMarkTypes = new Set((node.marks || []).map((mark: { type: string }) => mark.type))
-        const marksToReopen = new Map<string, { type: string; attrs?: Record<string, any> }>()
-        const openingModesToReopen = new Map<string, 'markdown' | 'html'>()
-        activeMarks.forEach((mark, type) => {
-          if (
-            nodeMarkTypes.has(type) &&
-            nextNode?.marks?.some(
-              nextMark => nextMark.type === type && attrsEqual(nextMark.attrs, mark.attrs),
-            )
-          ) {
-            marksToReopen.set(type, mark)
-            openingModesToReopen.set(type, markOpeningModes.get(type) ?? 'markdown')
-          }
+        const currentMarks = new Map((node.marks || []).map(mark => [mark.type, mark]))
+
+        // A mark can only stay open if every mark opened before it stays open too
+        const activeMarkTypes = Array.from(activeMarks.keys())
+        const firstClosingIndex = activeMarkTypes.findIndex(markType => {
+          const currentMark = currentMarks.get(markType)
+          return !currentMark || !attrsEqual(currentMark.attrs, activeMarks.get(markType).attrs)
         })
 
-        // Close all marks before the node
-        // The run ends on the previous node and restarts on the next one
-        const beforeMarkdown = closeMarksBeforeNode(activeMarks, (markType, mark) => {
-          return this.getMarkClosing(
-            markType,
-            mark,
-            markOpeningModes.get(markType),
-            markSpanTexts[i - 1]?.get(markType),
-          )
+        const marksToClose =
+          firstClosingIndex === -1 ? [] : activeMarkTypes.slice(firstClosingIndex).reverse()
+
+        let beforeMarkdown = this.closeMarks(
+          marksToClose,
+          activeMarks,
+          markOpeningModes,
+          markSpanTexts[i - 1],
+        )
+
+        // The shared order is inner first because the text branch prepends its openings
+        const marksToOpen = this.getMarksToOpenForSerialization(
+          activeMarks,
+          currentMarks,
+          nextNode,
+        ).reverse()
+
+        marksToOpen.forEach(({ type, mark }) => {
+          const openingMode = reopenWithHtmlOnNextOpen.has(type) ? 'html' : 'markdown'
+          beforeMarkdown += this.getMarkOpening(type, mark, openingMode)
+          activeMarks.set(type, mark)
+          markOpeningModes.set(type, openingMode)
+          reopenWithHtmlOnNextOpen.delete(type)
         })
-        markOpeningModes.clear()
 
-        // Render the node
-        const nodeContent = this.renderNodeToMarkdown(node, parentNode, index, level)
+        const afterMarkdown = this.closeMarks(
+          findMarksToCloseAtEnd(activeMarks, currentMarks, nextNode, this.markSetsEqual.bind(this)),
+          activeMarks,
+          markOpeningModes,
+        )
 
-        // Reopen marks after the node, but NOT after a hard break
-        // Hard breaks should terminate marks (they create a line break where marks don't continue)
-        const afterMarkdown =
-          node.type === 'hardBreak'
-            ? ''
-            : reopenMarksAfterNode(marksToReopen, activeMarks, (markType, mark) => {
-                const openingMode = openingModesToReopen.get(markType) ?? 'markdown'
-                markOpeningModes.set(markType, openingMode)
-                return this.getMarkOpening(
-                  markType,
-                  mark,
-                  openingMode,
-                  markSpanTexts[i + 1]?.get(markType),
-                )
-              })
-
-        result.set(index, beforeMarkdown + nodeContent + afterMarkdown)
+        result.set(index, beforeMarkdown + (atomContents[index] ?? '') + afterMarkdown)
       }
     })
 
@@ -1602,6 +1609,30 @@ export class MarkdownManager {
     } catch (err) {
       throw new Error(`Failed to get mark opening for ${markType}: ${err}`)
     }
+  }
+
+  /**
+   * Close the given marks in order and stop tracking them as active.
+   */
+  private closeMarks(
+    markTypes: string[],
+    activeMarks: Map<string, any>,
+    markOpeningModes: Map<string, 'markdown' | 'html'>,
+    markSpanTexts?: Map<string, string>,
+  ): string {
+    return markTypes
+      .map(markType => {
+        const closing = this.getMarkClosing(
+          markType,
+          activeMarks.get(markType),
+          markOpeningModes.get(markType),
+          markSpanTexts?.get(markType),
+        )
+        activeMarks.delete(markType)
+        markOpeningModes.delete(markType)
+        return closing
+      })
+      .join('')
   }
 
   /**

@@ -24,8 +24,8 @@ export function expelMarkWhitespace(nodes: JSONContent[]) {
 
     for (const piece of orderedPieces) {
       const { node } = piece
-      const marks = node.type === 'text' ? (node.marks ?? []) : []
-      if (!marks.length || node.text?.trim()) {
+      const marks = node.type === 'hardBreak' ? [] : (node.marks ?? [])
+      if (node.type !== 'text' || !marks.length || node.text?.trim()) {
         continuing = marks
         continue
       }

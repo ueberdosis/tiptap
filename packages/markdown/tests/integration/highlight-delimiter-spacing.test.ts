@@ -43,6 +43,15 @@ describe('Highlight delimiters next to whitespace', () => {
     expect(markdownManager.serialize(json)).toBe('Some ==marked words== here')
   })
 
+  it('highlights text that contains a single "="', () => {
+    const json = markdownManager.parse('==a = b==')
+
+    expect(json.content?.[0]?.content).toEqual([
+      { type: 'text', text: 'a = b', marks: [{ type: 'highlight' }] },
+    ])
+    expect(markdownManager.serialize(json)).toBe('==a = b==')
+  })
+
   it('still highlights a single character', () => {
     const json = markdownManager.parse('==a==')
 
