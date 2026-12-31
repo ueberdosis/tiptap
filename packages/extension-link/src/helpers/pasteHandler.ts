@@ -54,9 +54,11 @@ export function pasteHandler(options: PasteHandlerOptions): Plugin {
         })
 
         const [pastedHref] = hrefs
+        // Plain text takes the marks at the selection, so that `href` is the old one
+        const oldHref = options.type.isInSet(selection.$from.marks())?.attrs.href
 
         return options.editor.commands.setMark(options.type, {
-          href: (hrefs.size === 1 && pastedHref) || link.href,
+          href: (hrefs.size === 1 && pastedHref !== oldHref && pastedHref) || link.href,
         })
       },
     },

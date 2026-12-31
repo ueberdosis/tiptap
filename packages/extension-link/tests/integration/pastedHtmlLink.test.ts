@@ -227,6 +227,31 @@ describe('pasting HTML links', () => {
         expect(getLinks(editor!)).toEqual([{ href: 'https://new.example.com', text: 'click' }])
       })
 
+      it('uses the new URL when plain text is pasted over part of a link', () => {
+        createEditor(linkOptions, {
+          content: '<p><a href="https://old.example.com">click here</a></p>',
+        })
+
+        editor!.commands.setTextSelection({ from: 1, to: 6 })
+        pasteHTML(editor!, '', 'https://new.example.com')
+
+        expect(getLinks(editor!)[0]).toEqual({ href: 'https://new.example.com', text: 'click' })
+      })
+
+      it('does not let an earlier paste affect a programmatic paste', () => {
+        createEditor(linkOptions, {
+          content: '<p><a href="https://old.example.com">click here</a></p><p></p>',
+        })
+
+        editor!.commands.setTextSelection(13)
+        pasteHTML(editor!, `<a href="${fileUrl}">LICENSE.md</a>`, 'LICENSE.md')
+
+        editor!.commands.setTextSelection(6)
+        editor!.view.pasteText('https://new.example.com')
+
+        expect(editor!.getHTML()).toContain('href="https://new.example.com"')
+      })
+
       it('still updates the href when a plain URL is pasted inside an existing link', () => {
         createEditor(linkOptions, {
           content: '<p><a href="https://old.example.com">click here</a></p>',

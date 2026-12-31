@@ -1,6 +1,6 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { Fragment } from '@tiptap/pm/model'
-import type { EditorState } from '@tiptap/pm/state'
+import type { EditorState, Transaction } from '@tiptap/pm/state'
 import { Plugin } from '@tiptap/pm/state'
 
 import { CommandManager } from './CommandManager.js'
@@ -215,6 +215,24 @@ export function pasteRulesPlugin(props: { editor: Editor; rules: PasteRule[] }):
   let isDroppedFromProseMirror = false
   let pasteEvent = createEmptyPasteEvent()
   let dropEvent = createEmptyDropEvent()
+  let current: {
+    transaction: Transaction | null
+    pasteEvent: ClipboardEvent | null
+    dropEvent: DragEvent | null
+  } = { transaction: null, pasteEvent: null, dropEvent: null }
+
+  // Each event belongs to one transaction, so `view.pasteText()` can't reuse an old one
+  const takeEvents = (transaction: Transaction) => {
+    const uiEvent = transaction.getMeta('uiEvent')
+
+    if ((uiEvent === 'paste' || uiEvent === 'drop') && current.transaction !== transaction) {
+      current = { transaction, pasteEvent, dropEvent }
+      pasteEvent = createEmptyPasteEvent()
+      dropEvent = createEmptyDropEvent()
+    }
+
+    return current
+  }
 
   const processEvent = ({
     state,
@@ -250,9 +268,6 @@ export function pasteRulesPlugin(props: { editor: Editor; rules: PasteRule[] }):
     if (!handler || !tr.steps.length) {
       return
     }
-
-    dropEvent = createEmptyDropEvent()
-    pasteEvent = createEmptyPasteEvent()
 
     return tr
   }
@@ -343,6 +358,7 @@ export function pasteRulesPlugin(props: { editor: Editor; rules: PasteRule[] }):
 
       appendTransaction: (transactions, oldState, state) => {
         const transaction = transactions[0]
+        const events = takeEvents(transaction)
         const isPaste = transaction.getMeta('uiEvent') === 'paste' && !isPastedFromProseMirror
         const isDrop = transaction.getMeta('uiEvent') === 'drop' && !isDroppedFromProseMirror
 
@@ -395,8 +411,8 @@ export function pasteRulesPlugin(props: { editor: Editor; rules: PasteRule[] }):
           state,
           from,
           to,
-          pasteEvt: pasteEvent,
-          dropEvt: dropEvent,
+          pasteEvt: events.pasteEvent,
+          dropEvt: events.dropEvent,
         })
       },
     })
