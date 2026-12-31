@@ -98,4 +98,27 @@ describe('getSchemaSpecByResolvedExtensions', () => {
       editor.destroy()
     }
   })
+
+  it('stringifies boolean attribute values in toDOM output specs', () => {
+    const FlagParagraph = Paragraph.extend({
+      addAttributes() {
+        return {
+          highlighted: {
+            default: false,
+          },
+        }
+      },
+    })
+    const extensions = resolveExtensions([Document, Text, FlagParagraph])
+    const schema = new Schema(getSchemaSpecByResolvedExtensions(extensions))
+    const falseNode = schema.nodes.paragraph.create({ highlighted: false })
+    const trueNode = schema.nodes.paragraph.create({ highlighted: true })
+
+    expect(schema.nodes.paragraph.spec.toDOM?.(falseNode)).toEqual([
+      'p',
+      { highlighted: 'false' },
+      0,
+    ])
+    expect(schema.nodes.paragraph.spec.toDOM?.(trueNode)).toEqual(['p', { highlighted: 'true' }, 0])
+  })
 })

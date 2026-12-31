@@ -4,7 +4,6 @@ import type { Transaction } from '@tiptap/pm/state'
 import { getChangedRanges } from '../../helpers/getChangedRanges.js'
 import type { Range } from '../../types.js'
 import { hasResolvableChangedRange } from './hasResolvableChangedRange.js'
-import { isAttrStep } from './isAttrStep.js'
 
 export type RebuildRangeResolution = { type: 'ranges'; ranges: Range[] } | { type: 'full' }
 
@@ -53,22 +52,9 @@ export function getRebuildRanges(tr: Transaction, doc: PMNode): RebuildRangeReso
     return { type: 'full' }
   }
 
-  const newRanges: Range[] = getChangedRanges(tr).map(({ newRange }) => newRange)
-
-  // An AttrStep maps no position, so getChangedRanges misses it.
-  tr.steps.forEach((step, index) => {
-    if (!isAttrStep(step)) {
-      return
-    }
-
-    const mapping = tr.mapping.slice(index)
-
-    newRanges.push({ from: mapping.map(step.pos, -1), to: mapping.map(step.pos + 1) })
-  })
-
   const ranges: Range[] = []
 
-  for (const newRange of newRanges) {
+  for (const { newRange } of getChangedRanges(tr)) {
     const blockRange = blockRangeFor(doc, newRange)
 
     if (blockRange) {

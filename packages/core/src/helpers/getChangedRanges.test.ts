@@ -9,11 +9,10 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import { getChangedRanges } from './getChangedRanges.js'
 
-/** "<p>hello world</p>" 0=doc, 1=<p>, 2..12="hello world", 13=</p>. */
-function createDoc(): PMNode {
+function createDoc(content = '<p>hello world</p>'): PMNode {
   const editor = new Editor({
     extensions: [Document, Paragraph, Text, Bold],
-    content: '<p>hello world</p>',
+    content,
   })
   const doc = editor.state.doc
   editor.destroy()
@@ -22,6 +21,18 @@ function createDoc(): PMNode {
 }
 
 describe('getChangedRanges', () => {
+  it('maps an attribute change through a later insertion before the node', () => {
+    const doc = createDoc('<p>one</p><p>two</p>')
+    const transform = new Transform(doc)
+    transform.setNodeAttribute(5, 'align', 'center')
+    transform.insert(1, doc.type.schema.text('abc'))
+
+    expect(getChangedRanges(transform)).toContainEqual({
+      oldRange: { from: 5, to: 6 },
+      newRange: { from: 8, to: 9 },
+    })
+  })
+
   it('from/to branch: AddMarkStep yields a changed range covering the marked text', () => {
     const doc = createDoc()
     const transform = new Transform(doc)
@@ -37,13 +48,8 @@ describe('getChangedRanges', () => {
   })
 
   it('multiple steps: each range is mapped through later steps and back to the original doc', () => {
-    const editor = new Editor({
-      extensions: [Document, Paragraph, Text, Bold],
-      content: '<p>hello world</p><p>second paragraph here</p>',
-    })
-    const doc = editor.state.doc
+    const doc = createDoc('<p>hello world</p><p>second paragraph here</p>')
     const { schema } = doc.type
-    editor.destroy()
 
     const transform = new Transform(doc)
 

@@ -1,5 +1,4 @@
-import type { MarkSpec, NodeSpec, TagParseRule } from '@tiptap/pm/model'
-import type { SchemaSpec } from '@tiptap/pm/model'
+import type { DOMOutputSpec, MarkSpec, NodeSpec, SchemaSpec, TagParseRule } from '@tiptap/pm/model'
 
 import type { Editor, MarkConfig, NodeConfig } from '../index.js'
 import type { AnyConfig, ExtensionAttribute, Extensions } from '../types.js'
@@ -48,6 +47,51 @@ function buildAttributeSpec(
   }
 
   return [extensionAttribute.name, spec]
+}
+
+function isDOMAttrObject(value: unknown): value is Record<string, unknown> {
+  return (
+    value !== null && typeof value === 'object' && !Array.isArray(value) && !('nodeType' in value)
+  )
+}
+
+function normalizeSpecAttrs(attrs: Record<string, unknown>): Record<string, unknown> {
+  let normalized: Record<string, unknown> | null = null
+
+  for (const [key, value] of Object.entries(attrs)) {
+    if (typeof value !== 'boolean') {
+      continue
+    }
+    normalized ??= { ...attrs }
+    normalized[key] = String(value)
+  }
+
+  return normalized ?? attrs
+}
+
+function normalizeDOMOutputSpec(spec: DOMOutputSpec): DOMOutputSpec {
+  if (!Array.isArray(spec) || spec.length < 2) {
+    return spec
+  }
+
+  const hasAttrs = isDOMAttrObject(spec[1])
+  const attrs = hasAttrs ? normalizeSpecAttrs(spec[1]) : spec[1]
+  const startIndex = hasAttrs ? 2 : 1
+
+  let changed = attrs !== spec[1]
+  const children = spec.slice(startIndex).map(child => {
+    const normalized = Array.isArray(child) ? normalizeDOMOutputSpec(child as DOMOutputSpec) : child
+    if (normalized !== child) {
+      changed = true
+    }
+    return normalized
+  })
+
+  if (!changed) {
+    return spec
+  }
+
+  return (hasAttrs ? [spec[0], attrs, ...children] : [spec[0], ...children]) as DOMOutputSpec
 }
 
 /**
@@ -143,10 +187,12 @@ export function getSchemaSpecByResolvedExtensions(
 
       if (renderHTML) {
         schema.toDOM = node =>
-          renderHTML({
-            node,
-            HTMLAttributes: getRenderedAttributes(node, extensionAttributes),
-          })
+          normalizeDOMOutputSpec(
+            renderHTML({
+              node,
+              HTMLAttributes: getRenderedAttributes(node, extensionAttributes),
+            }),
+          )
       }
 
       const renderText = getExtensionField<NodeConfig['renderText']>(
@@ -222,10 +268,12 @@ export function getSchemaSpecByResolvedExtensions(
 
       if (renderHTML) {
         schema.toDOM = mark =>
-          renderHTML({
-            mark,
-            HTMLAttributes: getRenderedAttributes(mark, extensionAttributes),
-          })
+          normalizeDOMOutputSpec(
+            renderHTML({
+              mark,
+              HTMLAttributes: getRenderedAttributes(mark, extensionAttributes),
+            }),
+          )
       }
 
       return [extension.name, schema]

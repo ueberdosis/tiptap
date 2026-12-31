@@ -2,6 +2,7 @@ import { Editor } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
+import { EditorView } from '@tiptap/pm/view'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 
 import { DragHandle } from './drag-handle.js'
@@ -30,6 +31,36 @@ describe('DragHandle', () => {
 
   afterEach(() => {
     editor.destroy()
+  })
+
+  it('keeps the handle and its listeners when the previous view is destroyed', () => {
+    const host = document.createElement('div')
+    const external = new EditorView(host, { state: editor.configurePlugins() })
+
+    editor.attachView(external)
+    expect(host.contains(dragHandleElement)).toBe(true)
+    dragHandleElement.dispatchEvent(new DragEvent('dragstart'))
+    expect(dragHandleElement.dataset.dragging).toBe('true')
+
+    editor.mount(document.body)
+    external.destroy()
+    expect(document.body.contains(dragHandleElement)).toBe(true)
+    dragHandleElement.dispatchEvent(new DragEvent('dragstart'))
+    expect(dragHandleElement.dataset.dragging).toBe('true')
+  })
+
+  it('ignores document drops while the external view is detached', () => {
+    editor.unmount()
+    const external = new EditorView(document.body, { state: editor.configurePlugins() })
+    editor.attachView(external)
+    editor.detachView(external)
+
+    try {
+      const drop = new DragEvent('drop', { bubbles: true })
+      expect(() => document.body.dispatchEvent(drop)).not.toThrow()
+    } finally {
+      external.destroy()
+    }
   })
 
   describe('data-dragging attribute', () => {

@@ -1,5 +1,5 @@
 import type { Mark, MarkType, Node as PMNode, NodeType } from '@tiptap/pm/model'
-import type { SelectionRange } from '@tiptap/pm/state'
+import type { SelectionRange, Transaction } from '@tiptap/pm/state'
 
 import { getMarkType } from '../helpers/getMarkType.js'
 import { getNodeType } from '../helpers/getNodeType.js'
@@ -28,6 +28,12 @@ declare module '@tiptap/core' {
       ) => ReturnType
     }
   }
+}
+
+function setNodeAttributes(tr: Transaction, pos: number, attributes: Record<string, any>) {
+  Object.entries(attributes).forEach(([key, value]) => {
+    tr.setNodeAttribute(pos, key, value)
+  })
 }
 
 export const updateAttributes: RawCommands['updateAttributes'] =
@@ -89,10 +95,7 @@ export const updateAttributes: RawCommands['updateAttributes'] =
               canUpdate = true
 
               if (dispatch) {
-                tr.setNodeMarkup(pos, undefined, {
-                  ...node.attrs,
-                  ...attributes,
-                })
+                setNodeAttributes(tr, pos, attributes)
               }
             }
 
@@ -123,10 +126,7 @@ export const updateAttributes: RawCommands['updateAttributes'] =
 
       if (lastNode) {
         if (lastPos !== undefined && dispatch) {
-          tr.setNodeMarkup(lastPos, undefined, {
-            ...lastNode.attrs,
-            ...attributes,
-          })
+          setNodeAttributes(tr, lastPos, attributes)
         }
 
         if (markType && lastNode.marks.length) {

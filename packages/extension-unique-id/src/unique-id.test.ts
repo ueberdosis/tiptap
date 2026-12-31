@@ -30,6 +30,15 @@ describe('UniqueID', () => {
     expect(heading?.getAttribute('data-id')).toMatch(/.+/)
   })
 
+  it('replaces an id cleared by updateAttributes', () => {
+    const previousId = editor.state.doc.firstChild?.attrs.id
+    editor.commands.updateAttributes('heading', { id: null })
+
+    const id = editor.state.doc.firstChild?.attrs.id
+    expect(id).toMatch(/.+/)
+    expect(id).not.toBe(previousId)
+  })
+
   it('assigns a unique id to paragraphs', () => {
     const paragraphs = editor.view.dom.querySelectorAll('p')
     paragraphs.forEach(p => {

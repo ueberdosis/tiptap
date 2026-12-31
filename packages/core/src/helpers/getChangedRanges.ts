@@ -2,6 +2,7 @@ import type { Step, Transform } from '@tiptap/pm/transform'
 
 import type { Range } from '../types.js'
 import { removeDuplicates } from '../utilities/removeDuplicates.js'
+import { isAttrStep } from './isAttrStep.js'
 
 export type ChangedRange = {
   oldRange: Range
@@ -43,11 +44,16 @@ export function getChangedRanges(transform: Transform): ChangedRange[] {
   mapping.maps.forEach((stepMap, index) => {
     const ranges: Range[] = []
 
-    // This accounts for step changes where no range was actually altered
-    // e.g. when setting a mark, node attribute, etc.
-    // @ts-ignore
-    if (!stepMap.ranges.length) {
-      const { from, to } = steps[index] as Step & {
+    stepMap.forEach((from, to) => {
+      ranges.push({ from, to })
+    })
+
+    const step = steps[index]
+    if (isAttrStep(step)) {
+      // Attribute changes affect the node's opening token without moving it.
+      ranges.push({ from: step.pos, to: step.pos + 1 })
+    } else if (!ranges.length) {
+      const { from, to } = step as Step & {
         from?: number
         to?: number
       }
@@ -57,10 +63,6 @@ export function getChangedRanges(transform: Transform): ChangedRange[] {
       }
 
       ranges.push({ from, to })
-    } else {
-      stepMap.forEach((from, to) => {
-        ranges.push({ from, to })
-      })
     }
 
     const rest = mapping.slice(index)
