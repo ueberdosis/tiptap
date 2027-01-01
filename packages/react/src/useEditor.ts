@@ -4,6 +4,7 @@ import {
   Editor,
   getEditorRuntimeOptions,
 } from '@tiptap/core'
+import { shallowEqual } from 'fast-equals'
 import type { DependencyList, MutableRefObject } from 'react'
 import { useDebugValue, useEffect, useRef, useState } from 'react'
 import { useSyncExternalStore } from 'use-sync-external-store/shim/index.js'
@@ -32,6 +33,14 @@ export type UseEditorOptions = Partial<EditorOptions> & {
    * @default false
    */
   shouldRerenderOnTransaction?: boolean
+}
+
+// Treat equal inline objects as unchanged
+function areEditorPropsEqual(
+  { attributes, ...props }: UseEditorOptions['editorProps'] = {},
+  { attributes: otherAttributes, ...otherProps }: UseEditorOptions['editorProps'] = {},
+) {
+  return shallowEqual(attributes, otherAttributes) && shallowEqual(props, otherProps)
 }
 
 /**
@@ -170,9 +179,13 @@ class EditorInstanceManager {
   }
 
   static compareOptions(a: UseEditorOptions, b: UseEditorOptions) {
-    return Object.entries(getEditorRuntimeOptions(a)).every(
-      ([key, value]) => key.startsWith('on') || value === Reflect.get(b, key),
-    )
+    return Object.entries(getEditorRuntimeOptions(a)).every(([key, value]) => {
+      if (key === 'editorProps') {
+        return areEditorPropsEqual(a.editorProps, b.editorProps)
+      }
+
+      return key.startsWith('on') || value === Reflect.get(b, key)
+    })
   }
 
   /**
