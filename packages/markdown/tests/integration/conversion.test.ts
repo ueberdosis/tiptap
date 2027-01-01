@@ -597,6 +597,34 @@ describe('Markdown Conversion Tests', () => {
     })
   })
 
+  describe('link href entity decoding', () => {
+    it('should decode an &amp; entity in an explicit Markdown link href', () => {
+      const markdown = '[docs](https://example.com?a=1&amp;b=2)'
+      const json = markdownManager.parse(markdown)
+
+      expect(json.content[0].content[0].marks[0].attrs.href).toBe('https://example.com?a=1&b=2')
+    })
+
+    it('should decode an &amp; entity in an autolink href', () => {
+      const markdown = '<https://example.com?a=1&amp;b=2>'
+      const json = markdownManager.parse(markdown)
+
+      expect(json.content[0].content[0].marks[0].attrs.href).toBe('https://example.com?a=1&b=2')
+    })
+
+    it('should roundtrip a bare URL containing & in the query string', () => {
+      const markdown = 'https://example.com?a=1&b=2'
+      const json = markdownManager.parse(markdown)
+
+      expect(json.content[0].content[0].marks[0].attrs.href).toBe('https://example.com?a=1&b=2')
+
+      const serialized = markdownManager.serialize(json)
+      const reparsed = markdownManager.parse(serialized)
+
+      expect(reparsed.content[0].content[0].marks[0].attrs.href).toBe('https://example.com?a=1&b=2')
+    })
+  })
+
   describe('markdown escape character handling', () => {
     describe('parsing: escape tokens in markdown → text nodes', () => {
       it('should parse a backslash-escaped asterisk as a literal asterisk', () => {
