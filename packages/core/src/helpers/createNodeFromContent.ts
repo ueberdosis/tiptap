@@ -11,6 +11,8 @@ export type CreateNodeFromContentOptions = {
   errorOnInvalidContent?: boolean
 }
 
+const transparentTableTags = new Set(['tbody', 'thead', 'tfoot', 'colgroup', 'col'])
+
 /**
  * Takes a JSON or HTML content and creates a Prosemirror node or fragment from it.
  * @param content The JSON or HTML content to create the node from
@@ -90,6 +92,10 @@ export function createNodeFromContent(
               {
                 tag: '*',
                 getAttrs: e => {
+                  if (typeof e !== 'string' && transparentTableTags.has(e.tagName.toLowerCase())) {
+                    return false
+                  }
+
                   // If this is ever called, we know that the content has something that we don't know how to handle in the schema
                   hasInvalidContent = true
                   // Try to stringify the element for a more helpful error message
