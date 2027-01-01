@@ -7,6 +7,11 @@ export const useEditor = (options: Partial<EditorOptions> = {}) => {
   const editor = shallowRef<Editor>()
 
   onMounted(() => {
+    // Nuxt can run this hook twice for the same component
+    if (editor.value && !editor.value.isDestroyed) {
+      return
+    }
+
     editor.value = new Editor(options)
   })
 
