@@ -3,6 +3,60 @@ import { Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state'
 
 const DEFAULT_TAB_SIZE = 4
 
+const FENCE_REGEX = /^( {0,3})(`{3,}|~{3,})/
+
+function getContentLines(raw: string, marker: string) {
+  const lines = raw.split('\n')
+
+  // A trailing newline is the block separator, not part of the code block.
+  if (lines.at(-1) === '') {
+    lines.pop()
+  }
+
+  // Match marked's closing fence syntax, which accepts extra fence characters
+  // (including mixed backticks and tildes) after the opening marker.
+  const closingFence = new RegExp(`^ {0,3}${marker}[~\`]* *$`)
+
+  if (lines.length > 1 && closingFence.test(lines.at(-1) as string)) {
+    lines.pop()
+  }
+
+  return lines.slice(1)
+}
+
+function getFenceContent(raw: string, indent: number, marker: string) {
+  // CommonMark removes up to the opening fence's indentation from every content
+  // line, including lines that are indented less than the fence.
+  return getContentLines(raw, marker)
+    .map(line => {
+      const leadingSpaces = line.match(/^ */)?.[0].length ?? 0
+
+      return line.slice(Math.min(indent, leadingSpaces))
+    })
+    .join('\n')
+}
+
+/**
+ * Mirrors the text marked produces for a fenced code block so indentation
+ * correction only runs when a wrapping extension has not replaced token.text.
+ */
+function getMarkedFenceText(raw: string, indent: number, marker: string) {
+  const lines = getContentLines(raw, marker)
+
+  // marked only compensates indentation for backtick fences.
+  if (!marker.startsWith('`')) {
+    return lines.join('\n')
+  }
+
+  return lines
+    .map(line => {
+      const leadingWhitespace = line.match(/^\s+/)?.[0].length ?? 0
+
+      return leadingWhitespace >= indent ? line.slice(indent) : line
+    })
+    .join('\n')
+}
+
 export interface CodeBlockOptions {
   /**
    * Adds a prefix to language classes that are applied to code tags.
@@ -163,18 +217,33 @@ export const CodeBlock = Node.create<CodeBlockOptions>({
   markdownTokenName: 'code',
 
   parseMarkdown: (token, helpers) => {
-    if (
-      token.raw?.startsWith('```') === false &&
-      token.raw?.startsWith('~~~') === false &&
-      token.codeBlockStyle !== 'indented'
-    ) {
+    const fence = token.raw?.match(FENCE_REGEX)
+
+    if (token.raw !== undefined && !fence && token.codeBlockStyle !== 'indented') {
       return []
+    }
+
+    // Only rebuild indented fences: `marked` strips the indent from backtick
+    // fences but not tilde fences, and it skips content lines that are indented
+    // less than the fence. Unindented fences keep `token.text` so extensions
+    // can modify it and marked's closing-fence rules are preserved. For
+    // indented fences, respect token.text replacements made by wrapping
+    // extensions and only correct marked's unmodified output.
+    let text = token.text
+
+    if (fence && fence[1].length > 0 && token.raw !== undefined) {
+      const indent = fence[1].length
+      const marker = fence[2]
+
+      if (token.text === getMarkedFenceText(token.raw, indent, marker)) {
+        text = getFenceContent(token.raw, indent, marker)
+      }
     }
 
     return helpers.createNode(
       'codeBlock',
       { language: token.lang || null },
-      token.text ? [helpers.createTextNode(token.text)] : [],
+      text ? [helpers.createTextNode(text)] : [],
     )
   },
 
