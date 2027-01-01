@@ -55,6 +55,7 @@ function buildAttributeSpec(
  * @param extensions An array of Tiptap extensions
  * @param editor The editor instance
  * @param allAttributes The effective attributes used for schema and DOM behavior
+ * @param storages Storage instances keyed by extension instance
  * @returns The node and mark specifications
  */
 export function getSchemaSpecByResolvedExtensions(
