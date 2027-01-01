@@ -1,8 +1,9 @@
-import { assert, it } from 'vite-plus/test'
+import { assert, it, vi } from 'vite-plus/test'
 import * as Y from 'yjs'
 import { Node, Schema } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
 import type { EditorView } from 'prosemirror-view'
+import { getSyncPluginState } from '../../src/lib/plugins/getSyncPluginState.js'
 import { createTestView } from '../utils/createTestView.js'
 import { schema } from '../utils/testSchema.js'
 import { syncDocuments as syncYDocs } from '../utils/syncDocuments.js'
@@ -55,6 +56,40 @@ it('remote text before the cursor in the same paragraph does not move the cursor
     typeAt(a, 'd')
     sync()
     assert.strictEqual(b.state.doc.textContent, 'Xabcd')
+  })
+})
+
+it('a failed selection capture before a remote edit does not stop the editor from syncing', () => {
+  withTwoWriters((a, b, sync) => {
+    a.dispatch(a.state.tr.replaceWith(0, a.state.doc.content.size, paragraph('p1', 'abc')))
+    sync()
+    a.dispatch(a.state.tr.setSelection(TextSelection.create(a.state.doc, 2)))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    // Stands in for any error while converting the selection to a Yjs position
+    vi.spyOn(getSyncPluginState(a.state).binding.mapping, 'get').mockImplementationOnce(() => {
+      throw new Error('selection capture failed')
+    })
+    try {
+      b.dispatch(b.state.tr.insertText('X', 1))
+      let syncError: unknown
+      try {
+        sync()
+      } catch (error) {
+        // Providers apply remote updates in socket handlers, where an escaped error does not stop the page
+        syncError = error
+      }
+      assert.strictEqual(a.state.doc.textContent, 'Xabc', 'the remote edit is rendered')
+      typeAt(a, 'd')
+      sync()
+      assert(
+        b.state.doc.eq(a.state.doc),
+        'local edits made after the error still reach the other writer',
+      )
+      assert.strictEqual(syncError, undefined, 'the error does not escape the remote update')
+      assert.strictEqual(warn.mock.calls.length, 1, 'the error is reported')
+    } finally {
+      warn.mockRestore()
+    }
   })
 })
 
