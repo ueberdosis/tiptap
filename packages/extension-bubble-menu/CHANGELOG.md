@@ -1,5 +1,13 @@
 # Change Log
 
+## 4.0.0-next.0
+
+### Patch Changes
+
+- 643792f: Reduce bundle size by targeting ES2022. Environments without ES2022 syntax support must transpile the packages.
+- 74824bc: The bubble menu opens next to the text after select all, even when the first block has space above its text.
+- 4a3b8d1: Bubble menus now update correctly after IME input, including Korean text
+
 ## 3.30.3
 
 ### Patch Changes
