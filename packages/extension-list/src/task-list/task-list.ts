@@ -1,4 +1,4 @@
-import { getIndentColumns, mergeAttributes, Node, parseIndentedBlocks } from '@tiptap/core'
+import { mergeAttributes, Node, parseIndentedBlocks } from '@tiptap/core'
 
 export interface TaskListOptions {
   /**
@@ -93,7 +93,7 @@ export const TaskList = Node.create<TaskListOptions>({
           {
             itemPattern: /^(\s*)([-+*])\s+\[([ xX])\]\s+(.*)$/,
             extractItemData: match => ({
-              indentLevel: getIndentColumns(match[1]),
+              indentLevel: match[1].length,
               mainContent: match[4],
               checked: match[3].toLowerCase() === 'x',
             }),
@@ -140,7 +140,7 @@ export const TaskList = Node.create<TaskListOptions>({
         {
           itemPattern: /^(\s*)([-+*])\s+\[([ xX])\]\s+(.*)$/,
           extractItemData: match => ({
-            indentLevel: getIndentColumns(match[1]),
+            indentLevel: match[1].length,
             mainContent: match[4],
             checked: match[3].toLowerCase() === 'x',
           }),

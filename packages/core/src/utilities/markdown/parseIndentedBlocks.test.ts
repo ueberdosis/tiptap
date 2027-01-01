@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { getIndentColumns, parseIndentedBlocks } from './parseIndentedBlocks.js'
+import { parseIndentedBlocks } from './parseIndentedBlocks.js'
 
 const config = {
   itemPattern: /^(\s*)([-+*])\s+\[([ xX])\]\s+(.*)$/,
   extractItemData: (match: RegExpMatchArray) => ({
-    indentLevel: getIndentColumns(match[1]),
+    indentLevel: match[1].length,
     mainContent: match[4],
   }),
   createToken: (data: any) => ({ type: 'taskItem', raw: '', ...data }),
@@ -36,6 +36,12 @@ describe('parseIndentedBlocks', () => {
     expect(result?.items).toHaveLength(1)
     expect(result?.items[0].mainContent).toBe('task')
     expect(result?.raw).toBe(`${indent}- [ ] task\n`)
+  })
+
+  it('keeps tab-indented items with a string length indent level as siblings', () => {
+    const result = parseIndentedBlocks('\t- [ ] a\n\t- [ ] b', config, lexer)
+
+    expect(result?.items.map(item => item.mainContent)).toEqual(['a', 'b'])
   })
 
   it('counts a non-breaking space as indentation', () => {

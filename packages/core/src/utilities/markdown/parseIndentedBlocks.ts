@@ -37,7 +37,7 @@ export interface BlockParserConfig {
   customNestedParser?: (dedentedContent: string) => any[] | undefined
 }
 
-export function getIndentColumns(line: string) {
+function getIndentColumns(line: string) {
   const tabSize = 4
   let columns = 0
 
@@ -181,6 +181,8 @@ export function parseIndentedBlocks(
 
     const itemData = config.extractItemData(itemMatch)
     const { indentLevel, mainContent } = itemData
+    const leading = currentLine.match(/^\s*/)?.[0] ?? ''
+    const itemIndent = indentLevel === leading.length ? getIndentColumns(leading) : indentLevel
     totalRaw = `${totalRaw}${currentLine}\n`
 
     // Collect content for this item (including nested items)
@@ -202,7 +204,7 @@ export function parseIndentedBlocks(
         const nextNonEmpty = lines[i + 1 + nextNonEmptyIndex]
         const nextIndent = getIndentColumns(nextNonEmpty)
 
-        if (nextIndent > indentLevel) {
+        if (nextIndent > itemIndent) {
           // Nested content continues after empty line
           itemContent.push(nextLine)
           totalRaw = `${totalRaw}${nextLine}\n`
@@ -216,7 +218,7 @@ export function parseIndentedBlocks(
 
       const nextIndent = getIndentColumns(nextLine)
 
-      if (nextIndent > indentLevel) {
+      if (nextIndent > itemIndent) {
         // This is nested content for the current item
         itemContent.push(nextLine)
         totalRaw = `${totalRaw}${nextLine}\n`
@@ -235,7 +237,7 @@ export function parseIndentedBlocks(
       const continuation = parseContinuation(
         mainContent,
         nestedContent
-          .map(nestedLine => dedentLine(nestedLine, indentLevel + baseIndentSize))
+          .map(nestedLine => dedentLine(nestedLine, itemIndent + baseIndentSize))
           .join('\n'),
         lexer,
       )
