@@ -3,6 +3,9 @@ import type { NormalizedPNodeContent } from '../../../types/NormalizedPNodeConte
 import type { MappedChildAnchor } from '../../../types/MappedChildAnchor.js'
 import * as PModel from 'prosemirror-model'
 import * as Y from 'yjs'
+import { findSharedChildAnchors } from './findSharedChildAnchors.js'
+import { getRangesBetweenAnchors } from './getRangesBetweenAnchors.js'
+import { keepOrderedAnchors } from './keepOrderedAnchors.js'
 import { mappedIdentity } from './mappedIdentity.js'
 
 export const findMappedChildAnchors = (
@@ -24,29 +27,15 @@ export const findMappedChildAnchors = (
       candidates.push({ yIndex, pIndex, yChild })
     }
   })
-  if (candidates.length === 0) {
-    return []
+  const anchors = keepOrderedAnchors(candidates)
+  // Typing changes one child, which needs no search
+  if (Math.max(yChildren.length, pChildren.length) - anchors.length < 2) {
+    return anchors
   }
-  // The longest increasing subsequence keeps the most mapped children in their shared order.
-  const predecessors: number[] = []
-  const tails: number[] = []
-  for (let index = 0; index < candidates.length; index++) {
-    let low = 0
-    let high = tails.length
-    while (low < high) {
-      const middle = (low + high) >> 1
-      if (candidates[tails[middle]].pIndex < candidates[index].pIndex) {
-        low = middle + 1
-      } else {
-        high = middle
-      }
-    }
-    predecessors[index] = low > 0 ? tails[low - 1] : -1
-    tails[low] = index
-  }
-  const anchors: MappedChildAnchor[] = []
-  for (let index = tails[tails.length - 1]; index !== -1; index = predecessors[index]) {
-    anchors.push(candidates[index])
-  }
-  return anchors.reverse()
+  return getRangesBetweenAnchors(anchors, yChildren.length, pChildren.length).flatMap(
+    (range, index) => [
+      ...findSharedChildAnchors(yChildren, pChildren, range, meta),
+      ...anchors.slice(index, index + 1),
+    ],
+  )
 }
