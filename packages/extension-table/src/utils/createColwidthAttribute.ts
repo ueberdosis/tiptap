@@ -25,5 +25,6 @@ export function createColwidthAttribute(): Attribute {
     default: null,
     parseHTML: parseColwidth,
     validate: validateColwidth,
+    jsonSchema: { type: ['array', 'null'], items: { type: 'number', minimum: 0 } },
   }
 }

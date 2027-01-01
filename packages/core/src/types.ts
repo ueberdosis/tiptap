@@ -669,6 +669,12 @@ export type KeyboardShortcutCommand = (props: { editor: Editor }) => boolean
 export type Attribute = {
   default?: any
   validate?: string | ((value: any) => void)
+  /**
+   * A JSON Schema (draft 2020-12) that describes the attribute value.
+   * The editor does not run it. Serialized schemas include it, so that other
+   * programs can validate the attribute.
+   */
+  jsonSchema?: Record<string, unknown>
   rendered?: boolean
   renderHTML?: ((attributes: Record<string, any>) => Record<string, any> | null) | null
   parseHTML?: ((element: HTMLElement) => any | null) | null
@@ -683,7 +689,8 @@ export type Attributes = {
 export type ExtensionAttribute = {
   type: string
   name: string
-  attribute: Required<Omit<Attribute, 'validate'>> & Pick<Attribute, 'validate'>
+  attribute: Required<Omit<Attribute, 'validate' | 'jsonSchema'>> &
+    Pick<Attribute, 'validate' | 'jsonSchema'>
 }
 
 export type GlobalAttributes = {

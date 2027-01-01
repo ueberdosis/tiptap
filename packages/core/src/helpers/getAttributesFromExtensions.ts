@@ -1,5 +1,5 @@
 import type { MarkConfig, NodeConfig } from '../index.js'
-import type { AnyConfig, Attribute, Attributes, ExtensionAttribute, Extensions } from '../types.js'
+import type { AnyConfig, Attributes, ExtensionAttribute, Extensions } from '../types.js'
 import { getExtensionField } from './getExtensionField.js'
 import { splitExtensions } from './splitExtensions.js'
 
@@ -11,7 +11,7 @@ export function getAttributesFromExtensions(extensions: Extensions): ExtensionAt
   const extensionAttributes: ExtensionAttribute[] = []
   const { nodeExtensions, markExtensions } = splitExtensions(extensions)
   const nodeAndMarkExtensions = [...nodeExtensions, ...markExtensions]
-  const defaultAttribute: Required<Omit<Attribute, 'validate'>> & Pick<Attribute, 'validate'> = {
+  const defaultAttribute: ExtensionAttribute['attribute'] = {
     default: null,
     validate: undefined,
     rendered: true,

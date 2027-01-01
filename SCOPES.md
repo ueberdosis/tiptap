@@ -11,6 +11,7 @@
 - markdown
 - pm
 - react
+- schema-serialization
 - server-ai-toolkit
 - starter-kit
 - static-renderer
