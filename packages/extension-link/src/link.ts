@@ -268,6 +268,12 @@ export const Link = Mark.create<LinkOptions>({
       isAllowedUri: (url, ctx) => !!isAllowedUri(url, ctx.protocols),
       validate: url => !!url,
       shouldAutoLink: url => {
+        // Don't auto-link localhost without protocol. "localhost:3000" would
+        // otherwise look like a URL with the protocol "localhost:"
+        if (/^localhost(?:[:/?#]|$)/i.test(url)) {
+          return false
+        }
+
         // URLs with explicit protocols (e.g., https://) should be auto-linked
         // But not if @ appears before :// (that would be userinfo like user:pass@host)
         const hasProtocol = /^[a-z][a-z0-9+.-]*:\/\//i.test(url)
@@ -456,7 +462,7 @@ export const Link = Mark.create<LinkOptions>({
         const links = find(text, { defaultProtocol }).filter(
           item =>
             item.isLink &&
-            this.options.isAllowedUri(item.value, {
+            this.options.isAllowedUri(item.href, {
               defaultValidate: href => !!isAllowedUri(href, protocols),
               protocols,
               defaultProtocol,
@@ -512,18 +518,19 @@ export const Link = Mark.create<LinkOptions>({
   addProseMirrorPlugins() {
     const plugins: Plugin[] = []
     const { protocols, defaultProtocol } = this.options
+    const validate = (url: string) =>
+      this.options.isAllowedUri(url, {
+        defaultValidate: href => !!isAllowedUri(href, protocols),
+        protocols,
+        defaultProtocol,
+      })
 
     if (this.options.autolink) {
       plugins.push(
         autolink({
           type: this.type,
           defaultProtocol: this.options.defaultProtocol,
-          validate: url =>
-            this.options.isAllowedUri(url, {
-              defaultValidate: href => !!isAllowedUri(href, protocols),
-              protocols,
-              defaultProtocol,
-            }),
+          validate,
           shouldAutoLink: this.options.shouldAutoLink,
         }),
       )
@@ -545,6 +552,7 @@ export const Link = Mark.create<LinkOptions>({
           editor: this.editor,
           defaultProtocol: this.options.defaultProtocol,
           type: this.type,
+          validate,
           shouldAutoLink: this.options.shouldAutoLink,
         }),
       )

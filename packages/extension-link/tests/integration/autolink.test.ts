@@ -2,7 +2,7 @@ import type { JSONContent } from '@tiptap/core'
 import { Editor } from '@tiptap/core'
 import Bold from '@tiptap/extension-bold'
 import Document from '@tiptap/extension-document'
-import Link from '@tiptap/extension-link'
+import Link, { type LinkOptions } from '@tiptap/extension-link'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
@@ -11,13 +11,13 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 describe('extension-link autolink', () => {
   let editor: Editor | null = null
 
-  const createEditor = (content: string) => {
+  const createEditor = (content: string, linkOptions: Partial<LinkOptions> = {}) => {
     const editorEl = document.createElement('div')
 
     document.body.appendChild(editorEl)
     editor = new Editor({
       element: editorEl,
-      extensions: [Document, Text, Paragraph, Link, Bold, UndoRedo],
+      extensions: [Document, Text, Paragraph, Link.configure(linkOptions), Bold, UndoRedo],
       content,
     })
     return editor
@@ -214,6 +214,22 @@ describe('extension-link autolink', () => {
       },
       { type: 'text', text: ' next' },
     ])
+  })
+
+  it('does not link a typed email address when isAllowedUri rejects mailto links', () => {
+    const editor = createEditor('', { isAllowedUri: url => !url.startsWith('mailto:') })
+
+    type('me@example.com ')
+
+    expect(editor.getHTML()).toBe('<p>me@example.com </p>')
+  })
+
+  it('does not link a typed localhost address with a port', () => {
+    const editor = createEditor('')
+
+    type('localhost:3000 ')
+
+    expect(editor.getHTML()).toBe('<p>localhost:3000 </p>')
   })
 
   it('does not clear stored marks when the change is in another textblock', () => {
