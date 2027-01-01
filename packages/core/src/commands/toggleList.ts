@@ -1,12 +1,14 @@
 import { Fragment } from '@tiptap/pm/model'
 import type { Node as ProseMirrorNode, NodeType } from '@tiptap/pm/model'
-import type { Transaction } from '@tiptap/pm/state'
-import { TextSelection } from '@tiptap/pm/state'
+import type { SelectionRange, Transaction } from '@tiptap/pm/state'
+import { Selection, TextSelection } from '@tiptap/pm/state'
+import type { Mappable } from '@tiptap/pm/transform'
 import { canJoin } from '@tiptap/pm/transform'
 
 import { findParentNode } from '../helpers/findParentNode.js'
 import { getNodeType } from '../helpers/getNodeType.js'
 import { isList } from '../helpers/isList.js'
+import { isProseMirrorCellSelection } from '../helpers/isProseMirrorCellSelection.js'
 import type { RawCommands } from '../types.js'
 import { convertListItems } from './utils/convertListItems.js'
 import { findNodePosition } from './utils/findNodePosition.js'
@@ -128,6 +130,21 @@ function createInnerSelectionForWholeDocList(tr: Transaction) {
   return TextSelection.between($start, $end)
 }
 
+function createSelectionInCell(tr: Transaction, { $from, $to }: SelectionRange, mapping: Mappable) {
+  const from = mapping.map($from.pos)
+  const to = mapping.map($to.pos)
+  const selection = TextSelection.between(tr.doc.resolve(from), tr.doc.resolve(to))
+
+  return selection.from >= from && selection.to <= to ? selection : null
+}
+
+function createCellSelection(tr: Transaction, { $from }: SelectionRange, mapping: Mappable) {
+  const pos = mapping.map($from.before())
+
+  // Avoids bundling the table package
+  return Selection.fromJSON(tr.doc, { type: 'cell', anchor: pos, head: pos })
+}
+
 export const toggleList: RawCommands['toggleList'] =
   (listTypeOrName, itemTypeOrName, keepMarks, attributes = {}) =>
   ({ editor, tr, state, dispatch, chain, commands, can }) => {
@@ -135,6 +152,43 @@ export const toggleList: RawCommands['toggleList'] =
     const listType = getNodeType(listTypeOrName, state.schema)
     const itemType = getNodeType(itemTypeOrName, state.schema)
     const { selection, storedMarks } = state
+
+    if (isProseMirrorCellSelection(selection)) {
+      const getOnlyList = ({ $from: { parent } }: SelectionRange) =>
+        parent.childCount === 1 && isList(parent.child(0).type.name, extensions)
+          ? parent.child(0)
+          : null
+      const isActive = (cell: SelectionRange) => getOnlyList(cell)?.type === listType
+      const headCell = selection.ranges[0]
+
+      if (selection.ranges.length > 1 || getOnlyList(headCell)) {
+        const stepCount = tr.steps.length
+
+        const toggled = selection.ranges
+          .filter(cell => isActive(cell) === isActive(headCell))
+          // Start at the last cell, `liftListItem` returns false if earlier steps moved the list
+          .sort((a, b) => b.$from.pos - a.$from.pos)
+          .map(cell => {
+            const mapping = tr.mapping.slice(stepCount)
+            const nextSelection = getOnlyList(cell)
+              ? createSelectionInCell(tr, cell, mapping)
+              : createCellSelection(tr, cell, mapping)
+
+            if (!nextSelection) {
+              return false
+            }
+
+            tr.setSelection(nextSelection)
+
+            return chain().toggleList(listType, itemType, keepMarks, attributes).run()
+          })
+
+        tr.setSelection(selection.map(tr.doc, tr.mapping.slice(stepCount)))
+
+        return toggled.some(Boolean)
+      }
+    }
+
     const { $from, $to } = selection
     const range = $from.blockRange($to)
 
