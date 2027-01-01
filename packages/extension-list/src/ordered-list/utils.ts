@@ -99,6 +99,16 @@ function interruptsLazyContinuation(line: string): boolean {
   return Object.values(PARAGRAPH_INTERRUPTERS).some(pattern => pattern.test(line))
 }
 
+const TABLE_DELIMITER_REGEX =
+  /^(?:\|\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?|\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?)$/
+
+function isTableStart(contentLines: string[], index: number): boolean {
+  const line = contentLines[index]?.trim() ?? ''
+  const nextLine = contentLines[index + 1]?.trim() ?? ''
+
+  return line.includes('|') && TABLE_DELIMITER_REGEX.test(nextLine)
+}
+
 function splitItemContent(contentLines: string[]): {
   paragraphLines: string[]
   blockLines: string[]
@@ -107,7 +117,7 @@ function splitItemContent(contentLines: string[]): {
   const blockLines: string[] = []
   let reachedBlockBoundary = false
 
-  contentLines.forEach(line => {
+  contentLines.forEach((line, index) => {
     if (reachedBlockBoundary) {
       blockLines.push(line)
       return
@@ -119,7 +129,10 @@ function splitItemContent(contentLines: string[]): {
       return
     }
 
-    if (paragraphLines.length > 0 && isBlockContentLine(line)) {
+    if (
+      paragraphLines.length > 0 &&
+      (isBlockContentLine(line) || isTableStart(contentLines, index))
+    ) {
       reachedBlockBoundary = true
       blockLines.push(line)
       return
