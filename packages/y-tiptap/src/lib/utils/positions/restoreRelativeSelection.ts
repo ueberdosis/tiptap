@@ -3,10 +3,22 @@ import type { Transaction } from 'prosemirror-state'
 import * as PModel from 'prosemirror-model'
 import { AllSelection, Selection, TextSelection, NodeSelection } from 'prosemirror-state'
 import { findAbsolutePositionAfterStructuralChange } from './findAbsolutePositionAfterStructuralChange.js'
+import { isInOwnEmptyBlock } from './isInOwnEmptyBlock.js'
 import { isMisresolvedAfterStructuralChange } from './isMisresolvedAfterStructuralChange.js'
 import { relativePositionToAbsolutePosition } from './relativePositionToAbsolutePosition.js'
 import { restoreRelativeBookmark } from './restoreRelativeBookmark.js'
 import type { ProsemirrorBinding } from '../binding/ProsemirrorBinding.js'
+
+const isMisresolved = (
+  oldDoc: PModel.Node,
+  newDoc: PModel.Node,
+  oldAbs: number,
+  resolved: number | null,
+) =>
+  resolved === null ||
+  (!isInOwnEmptyBlock(oldDoc, newDoc, oldAbs, resolved) &&
+    ((oldAbs > 1 && resolved <= 1) ||
+      isMisresolvedAfterStructuralChange(oldDoc, newDoc, oldAbs, resolved)))
 
 const recoverSelectionEndpoint = (
   newDoc: PModel.Node,
@@ -17,11 +29,7 @@ const recoverSelectionEndpoint = (
   if (oldAbs == null || oldAbs < 0 || oldAbs > oldDoc.content.size) {
     return resolved
   }
-  const misresolved =
-    resolved === null ||
-    (oldAbs > 1 && resolved <= 1) ||
-    isMisresolvedAfterStructuralChange(oldDoc, newDoc, oldAbs, resolved)
-  if (!misresolved) {
+  if (!isMisresolved(oldDoc, newDoc, oldAbs, resolved)) {
     return resolved
   }
   const recovered = findAbsolutePositionAfterStructuralChange(oldDoc, newDoc, oldAbs)

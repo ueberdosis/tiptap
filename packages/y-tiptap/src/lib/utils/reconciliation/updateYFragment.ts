@@ -10,7 +10,7 @@ import { equalYTextPText } from './equalYTextPText.js'
 import { equalYTypePNode } from './equalYTypePNode.js'
 import { mappedIdentity } from './mappedIdentity.js'
 import { reconcileMappedChildren } from './reconcileMappedChildren.js'
-import { computeChildEqualityFactor } from './computeChildEqualityFactor.js'
+import { isRightChildCloser } from './isRightChildCloser.js'
 import { updateYElementAttributes } from './updateYElementAttributes.js'
 import { updateYText } from './updateYText.js'
 import { matchNodeName } from './matchNodeName.js'
@@ -117,19 +117,8 @@ export const updateYFragment = (
         !Array.isArray(leftP) &&
         !Array.isArray(rightP)
       ) {
-        const equalityLeft = computeChildEqualityFactor(leftY, leftP, meta)
-        const equalityRight = computeChildEqualityFactor(rightY, rightP, meta)
-
-        // Mapped child identity is stronger evidence than equal content when choosing a side.
-        if (equalityLeft.foundMappedChild && !equalityRight.foundMappedChild) {
-          updateRight = false
-        } else if (!equalityLeft.foundMappedChild && equalityRight.foundMappedChild) {
-          updateLeft = false
-        } else if (equalityLeft.equalityFactor < equalityRight.equalityFactor) {
-          updateLeft = false
-        } else {
-          updateRight = false
-        }
+        updateRight = isRightChildCloser(leftY, leftP, rightY, rightP, meta)
+        updateLeft = !updateRight
       }
 
       if (updateLeft && leftY instanceof Y.XmlElement && !Array.isArray(leftP)) {
