@@ -224,6 +224,14 @@ describe('extension-link autolink', () => {
     expect(editor.getHTML()).toBe('<p>me@example.com </p>')
   })
 
+  it('does not link a typed localhost address with a port', () => {
+    const editor = createEditor('')
+
+    type('localhost:3000 ')
+
+    expect(editor.getHTML()).toBe('<p>localhost:3000 </p>')
+  })
+
   it('does not clear stored marks when the change is in another textblock', () => {
     createEditor(
       '<p><a href="https://example.com">https://example.com</a></p><p><a href="https://tiptap.dev">tiptap</a></p>',

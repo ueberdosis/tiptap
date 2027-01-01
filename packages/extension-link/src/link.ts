@@ -268,6 +268,12 @@ export const Link = Mark.create<LinkOptions>({
       isAllowedUri: (url, ctx) => !!isAllowedUri(url, ctx.protocols),
       validate: url => !!url,
       shouldAutoLink: url => {
+        // Don't auto-link localhost without protocol. "localhost:3000" would
+        // otherwise look like a URL with the protocol "localhost:"
+        if (/^localhost(?:[:/?#]|$)/i.test(url)) {
+          return false
+        }
+
         // URLs with explicit protocols (e.g., https://) should be auto-linked
         // But not if @ appears before :// (that would be userinfo like user:pass@host)
         const hasProtocol = /^[a-z][a-z0-9+.-]*:\/\//i.test(url)

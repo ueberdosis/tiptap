@@ -61,6 +61,10 @@ describe('pasting a URL', () => {
     expect(paste('file:///notes.pdf')).toBe('<p>file:///notes.pdf here</p>')
   })
 
+  it('does not link a localhost address with a port', () => {
+    expect(paste('localhost:3000')).toBe('<p>localhost:3000 here</p>')
+  })
+
   it('does not link an email address when isAllowedUri rejects mailto links', () => {
     expect(paste('me@example.com', noEmailLinks)).toBe('<p>me@example.com here</p>')
   })
