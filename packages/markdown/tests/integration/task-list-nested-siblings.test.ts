@@ -173,6 +173,18 @@ describe('Task list with non-checkbox siblings in nested lists', () => {
     })
   })
 
+  it('nests a tab-indented item under an item indented with one space', () => {
+    expect(markdownManager.parse(' - [ ] a\n\t- [ ] b')).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'taskList',
+          content: [taskItem('a', { type: 'taskList', content: [taskItem('b')] })],
+        },
+      ],
+    })
+  })
+
   it('round-trips the mixed nested list back to the original markdown', () => {
     const markdown = ['- [ ] parent', '  - [ ] checkbox child', '  - plain child'].join('\n')
 
