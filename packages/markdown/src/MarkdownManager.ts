@@ -38,6 +38,11 @@ import { collectMarkSpanTexts } from './utils/collectMarkSpanTexts.js'
 import { expelMarkWhitespace } from './utils/expelMarkWhitespace.js'
 import { htmlContainsUnrecognizedTag } from './utils/htmlTagDetection.js'
 
+export type MarkdownParseOptions = {
+  /** Create empty paragraphs from extra blank lines. Defaults to `true`. */
+  implicitEmptyParagraphs?: boolean
+}
+
 /**
  * A callable `marked` parser or a `Marked` object.
  */
@@ -46,6 +51,7 @@ export type MarkdownMarkedInstance = typeof marked | Marked
 export class MarkdownManager {
   private markedInstance: MarkdownMarkedInstance
   private activeParseLexer: Lexer | null = null
+  private activeImplicitEmptyParagraphs = true
   private registry: Map<string, MarkdownExtensionSpec[]>
   private nodeTypeRegistry: Map<string, MarkdownExtensionSpec[]>
   /**
@@ -388,16 +394,25 @@ export class MarkdownManager {
 
   /**
    * Parse markdown string into Tiptap JSON document using registered extension handlers.
+   * @param markdown - The markdown string to parse.
+   * @param options - Parse options.
+   * @returns The Tiptap JSON document.
+   * @example
+   * const doc = editor.markdown.parse('a\n\n\n\nb', { implicitEmptyParagraphs: false })
    */
-  parse(markdown: string): JSONContent {
+  parse(markdown: string, options: MarkdownParseOptions = {}): JSONContent {
+    const { implicitEmptyParagraphs = true } = options
+
     if (!this.hasMarked()) {
       throw new Error('No marked instance available for parsing')
     }
 
     const previousParseLexer = this.activeParseLexer
+    const previousImplicitEmptyParagraphs = this.activeImplicitEmptyParagraphs
     const parseLexer = this.createLexer()
 
     this.activeParseLexer = parseLexer
+    this.activeImplicitEmptyParagraphs = implicitEmptyParagraphs
 
     try {
       // Use a parse-scoped lexer so follow-up inline tokenization can reuse
@@ -405,7 +420,7 @@ export class MarkdownManager {
       const tokens = parseLexer.lex(markdown) as MarkdownToken[]
 
       // Convert tokens to Tiptap JSON
-      const content = this.parseTokens(tokens, true)
+      const content = this.parseTokens(tokens, implicitEmptyParagraphs)
 
       // Return a document node containing the parsed content
       return {
@@ -414,6 +429,7 @@ export class MarkdownManager {
       }
     } finally {
       this.activeParseLexer = previousParseLexer
+      this.activeImplicitEmptyParagraphs = previousImplicitEmptyParagraphs
     }
   }
 
@@ -717,7 +733,8 @@ export class MarkdownManager {
       parseInline: (tokens: MarkdownToken[]) => this.parseInlineTokens(tokens),
       tokenizeInline: (src: string) => this.tokenizeInline(src),
       parseChildren: (tokens: MarkdownToken[]) => this.parseTokens(tokens),
-      parseBlockChildren: (tokens: MarkdownToken[]) => this.parseTokens(tokens, true),
+      parseBlockChildren: (tokens: MarkdownToken[]) =>
+        this.parseTokens(tokens, this.activeImplicitEmptyParagraphs),
       createTextNode: (text: string, marks?: Array<{ type: string; attrs?: any }>) => {
         const node = {
           type: 'text',
