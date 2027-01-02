@@ -39,17 +39,32 @@ export interface BlockParserConfig {
   customNestedParser?: (dedentedContent: string) => any[] | undefined
 }
 
+function getIndentColumns(line: string) {
+  const tabSize = 4
+  let columns = 0
+
+  for (const character of line.match(/^\s*/)?.[0] ?? '') {
+    columns += character === '\t' ? tabSize - (columns % tabSize) : 1
+  }
+
+  return columns
+}
+
 function dedentLine(line: string, indentSize: number) {
-  return line.replace(/^[ \t]*/, whitespace => {
-    const tabSize = 4
-    let columns = 0
+  const whitespace = line.match(/^\s*/)?.[0] ?? ''
+  let columns = 0
+  let result = ''
 
-    for (const character of whitespace) {
-      columns += character === '\t' ? tabSize - (columns % tabSize) : 1
-    }
+  for (const character of whitespace) {
+    const width = character === '\t' ? 4 - (columns % 4) : 1
+    const removed = Math.max(0, Math.min(width, indentSize - columns))
 
-    return ' '.repeat(Math.max(0, columns - indentSize))
-  })
+    // Only tabs become spaces, other whitespace past the boundary stays as written.
+    result += character === '\t' ? ' '.repeat(width - removed) : removed ? '' : character
+    columns += width
+  }
+
+  return result + line.slice(whitespace.length)
 }
 
 function continuesParagraph(line: string, blockTokens: (src: string) => any[]) {
@@ -92,8 +107,8 @@ function parseContinuation(
 
   while (end < lines.length) {
     const source = lines[end]
-    const indent = source.search(/\S/)
-    if (indent < item.indentLevel) {
+    const indent = getIndentColumns(source)
+    if (!/\S/.test(source) || indent < item.indentLevel) {
       break
     }
 
@@ -122,12 +137,12 @@ function nestedContentEnd(lines: string[], start: number, indentLevel: number) {
   let end = start
 
   for (let index = start; index < lines.length; index += 1) {
-    const indent = lines[index].search(/\S/)
-    if (indent === -1) {
+    const line = lines[index]
+    if (!/\S/.test(line)) {
       continue
     }
 
-    if (indent <= indentLevel) {
+    if (getIndentColumns(line) <= indentLevel) {
       break
     }
 
@@ -209,19 +224,22 @@ export function parseIndentedBlocks(
     }
 
     const itemData = config.extractItemData(itemMatch)
-    const contentIndent = itemData.indentLevel + (config.baseIndentSize || 2)
+    const { indentLevel } = itemData
+    const leading = currentLine.match(/^\s*/)?.[0] ?? ''
+    const itemIndent = indentLevel === leading.length ? getIndentColumns(leading) : indentLevel
+    const contentIndent = itemIndent + (config.baseIndentSize || 2)
     const { mainContent, end } = parseContinuation(
       lines,
       index,
       contentIndent,
-      itemData,
+      { indentLevel: itemIndent, mainContent: itemData.mainContent },
       config,
       isContinuation,
     )
     if (itemData.mainContent !== mainContent) {
       itemData.mainContent = mainContent
     }
-    index = nestedContentEnd(lines, end, itemData.indentLevel)
+    index = nestedContentEnd(lines, end, itemIndent)
 
     let nestedTokens: any[] | undefined
     if (index > end) {

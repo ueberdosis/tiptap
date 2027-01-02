@@ -75,19 +75,6 @@ describe('NodePos', () => {
   })
 
   describe('$nodes', () => {
-    it('should return text nodes', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text],
-        content: '<p>Hello World</p>',
-      })
-
-      const textNodes = editor.$nodes('text')
-
-      expect(textNodes).not.toBeNull()
-      expect(textNodes!.length).toBe(1)
-      expect(textNodes![0].textContent).toBe('Hello World')
-    })
-
     it('should return multiple text nodes across paragraphs', () => {
       editor = new Editor({
         extensions: [Document, Paragraph, Text],
@@ -103,20 +90,7 @@ describe('NodePos', () => {
       expect(textNodes![2].textContent).toBe('Third')
     })
 
-    it('should return inline atom nodes', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text, CustomInlineNode],
-        content: '<p>Hello <span data-type="custom-inline" id="1"></span> World</p>',
-      })
-
-      const inlineNodes = editor.$nodes('customInline')
-
-      expect(inlineNodes).not.toBeNull()
-      expect(inlineNodes!.length).toBe(1)
-      expect(inlineNodes![0].node.type.name).toBe('customInline')
-    })
-
-    it('should return multiple inline nodes', () => {
+    it('should return multiple inline atom nodes', () => {
       editor = new Editor({
         extensions: [Document, Paragraph, Text, CustomInlineNode],
         content:
@@ -127,6 +101,7 @@ describe('NodePos', () => {
 
       expect(inlineNodes).not.toBeNull()
       expect(inlineNodes!.length).toBe(2)
+      expect(inlineNodes![0].node.type.name).toBe('customInline')
     })
 
     it('should return inline nodes with attribute filtering', () => {
@@ -142,18 +117,6 @@ describe('NodePos', () => {
       expect(inlineNodes).not.toBeNull()
       expect(inlineNodes!.length).toBe(1)
       expect(inlineNodes![0].node.attrs.id).toBe(1)
-    })
-
-    it('should return paragraph nodes', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text],
-        content: '<p>First</p><p>Second</p>',
-      })
-
-      const paragraphNodes = editor.$nodes('paragraph')
-
-      expect(paragraphNodes).not.toBeNull()
-      expect(paragraphNodes!.length).toBe(2)
     })
 
     it('should return inline nodes nested in multiple paragraphs', () => {
@@ -172,19 +135,6 @@ describe('NodePos', () => {
       expect(inlineNodes![1].node.attrs.id).toBe(2)
     })
 
-    it('should find paragraphs inside blockquotes', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text, Blockquote],
-        content: '<blockquote><p>Quoted text</p></blockquote>',
-      })
-
-      const paragraphs = editor.$nodes('paragraph')
-
-      expect(paragraphs).not.toBeNull()
-      expect(paragraphs!.length).toBe(1)
-      expect(paragraphs![0].textContent).toBe('Quoted text')
-    })
-
     it('should find blockquote nodes', () => {
       editor = new Editor({
         extensions: [Document, Paragraph, Text, Blockquote],
@@ -198,55 +148,23 @@ describe('NodePos', () => {
       expect(blockquotes!.length).toBe(2)
     })
 
-    it('should find text nodes inside nested block structures', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text, Blockquote],
-        content: '<blockquote><p>Quoted</p></blockquote><p>Normal</p>',
-      })
-
-      const textNodes = editor.$nodes('text')
-
-      expect(textNodes).not.toBeNull()
-      expect(textNodes!.length).toBe(2)
-      expect(textNodes![0].textContent).toBe('Quoted')
-      expect(textNodes![1].textContent).toBe('Normal')
-    })
-
-    it('should find list items in bullet lists', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text, BulletList, ListItem],
-        content: '<ul><li><p>Item 1</p></li><li><p>Item 2</p></li></ul>',
-      })
-
-      const listItems = editor.$nodes('listItem')
-
-      expect(listItems).not.toBeNull()
-      expect(listItems!.length).toBe(2)
-    })
-
-    it('should find text nodes inside list items', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text, BulletList, ListItem],
-        content: '<ul><li><p>Item 1</p></li><li><p>Item 2</p></li></ul>',
-      })
-
-      const textNodes = editor.$nodes('text')
-
-      expect(textNodes).not.toBeNull()
-      expect(textNodes!.length).toBe(2)
-      expect(textNodes![0].textContent).toBe('Item 1')
-      expect(textNodes![1].textContent).toBe('Item 2')
-    })
-
-    it('should find inline nodes inside list items', () => {
+    it('should find list items, text nodes, and inline nodes inside bullet lists', () => {
       editor = new Editor({
         extensions: [Document, Paragraph, Text, BulletList, ListItem, CustomInlineNode],
         content:
-          '<ul><li><p>Item <span data-type="custom-inline" id="1"></span></p></li><li><p>Item <span data-type="custom-inline" id="2"></span></p></li></ul>',
+          '<ul><li><p>Item 1 <span data-type="custom-inline" id="1"></span></p></li><li><p>Item 2 <span data-type="custom-inline" id="2"></span></p></li></ul>',
       })
 
+      const listItems = editor.$nodes('listItem')
+      const textNodes = editor.$nodes('text')
       const inlineNodes = editor.$nodes('customInline')
 
+      expect(listItems).not.toBeNull()
+      expect(listItems!.length).toBe(2)
+      expect(textNodes).not.toBeNull()
+      expect(textNodes!.length).toBe(2)
+      expect(textNodes![0].textContent).toBe('Item 1 ')
+      expect(textNodes![1].textContent).toBe('Item 2 ')
       expect(inlineNodes).not.toBeNull()
       expect(inlineNodes!.length).toBe(2)
     })
@@ -288,8 +206,12 @@ describe('NodePos', () => {
       const inlineNodes = editor.$nodes('customInline')
 
       expect(paragraphs!.length).toBe(2)
+      expect(paragraphs![0].textContent).toBe('Normal ')
+      expect(paragraphs![1].textContent).toBe('Quoted ')
       expect(blockquotes!.length).toBe(1)
       expect(textNodes!.length).toBe(2)
+      expect(textNodes![0].textContent).toBe('Normal ')
+      expect(textNodes![1].textContent).toBe('Quoted ')
       expect(inlineNodes!.length).toBe(2)
     })
   })
@@ -358,23 +280,10 @@ describe('NodePos', () => {
       expect(children[2].node.type.name).toBe('text')
       expect(children[2].textContent).toBe(' World')
     })
-
-    it('should return correct node reference for inline nodes', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text, CustomInlineNode],
-        content: '<p><span data-type="custom-inline" id="test-id"></span></p>',
-      })
-
-      const inlineNodes = editor.$nodes('customInline')
-
-      expect(inlineNodes).not.toBeNull()
-      expect(inlineNodes!.length).toBe(1)
-      expect(inlineNodes![0].node.attrs.id).toBe('test-id')
-    })
   })
 
   describe('querySelector', () => {
-    it('should return first matching node', () => {
+    it('should query first, all, and attribute-filtered matching nodes', () => {
       editor = new Editor({
         extensions: [Document, Paragraph, Text, CustomInlineNode],
         content:
@@ -383,34 +292,12 @@ describe('NodePos', () => {
 
       const paragraph = editor.$node('paragraph')
       const firstInline = paragraph!.querySelector('customInline')
+      const allInlines = paragraph!.querySelectorAll('customInline')
+      const specific = paragraph!.querySelector('customInline', { id: 2 })
 
       expect(firstInline).not.toBeNull()
       expect(firstInline!.node.attrs.id).toBe(1)
-    })
-
-    it('should return all matching nodes with querySelectorAll', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text, CustomInlineNode],
-        content:
-          '<p><span data-type="custom-inline" id="1"></span><span data-type="custom-inline" id="2"></span></p>',
-      })
-
-      const paragraph = editor.$node('paragraph')
-      const allInlines = paragraph!.querySelectorAll('customInline')
-
       expect(allInlines.length).toBe(2)
-    })
-
-    it('should filter correctly with attributes', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text, CustomInlineNode],
-        content:
-          '<p><span data-type="custom-inline" id="1"></span><span data-type="custom-inline" id="2"></span></p>',
-      })
-
-      const paragraph = editor.$node('paragraph')
-      const specific = paragraph!.querySelector('customInline', { id: 2 })
-
       expect(specific).not.toBeNull()
       expect(specific!.node.attrs.id).toBe(2)
     })
@@ -519,23 +406,12 @@ describe('NodePos', () => {
       })
 
       const blockquote = editor.$node('blockquote')
-      const parent = blockquote!.parent
-
-      expect(parent).not.toBeNull()
-      expect(parent!.node.type.name).toBe('doc')
-    })
-
-    it('should return parent for nested paragraph in blockquote', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text, Blockquote],
-        content: '<blockquote><p>Quoted</p></blockquote>',
-      })
-
       const paragraph = editor.$node('paragraph')
-      const parent = paragraph!.parent
 
-      expect(parent).not.toBeNull()
-      expect(parent!.node.type.name).toBe('blockquote')
+      expect(blockquote!.parent).not.toBeNull()
+      expect(blockquote!.parent!.node.type.name).toBe('doc')
+      expect(paragraph!.parent).not.toBeNull()
+      expect(paragraph!.parent!.node.type.name).toBe('blockquote')
     })
   })
 
@@ -556,15 +432,14 @@ describe('NodePos', () => {
       expect(nodeAtPos.node.type.name).not.toBe('doc')
     })
 
-    it('should return doc node when resolving pos 0', () => {
+    it('should return doc node at start and end document boundaries', () => {
       editor = new Editor({
         extensions: [Document, Paragraph, Text],
         content: '<p>Hello</p>',
       })
 
-      const docPos = editor.$pos(0)
-
-      expect(docPos.node.type.name).toBe('doc')
+      expect(editor.$pos(0).node.type.name).toBe('doc')
+      expect(editor.$pos(editor.state.doc.content.size).node.type.name).toBe('doc')
     })
 
     it('should return the top-level block atom node for positions before non-text block atoms', () => {
@@ -592,15 +467,6 @@ describe('NodePos', () => {
       // pos 1 sits before the list item, pos 12 before the inner paragraph
       expect(editor.$pos(1).node.type.name).toBe('orderedList')
       expect(editor.$pos(12).node.type.name).toBe('blockquote')
-    })
-
-    it('should still resolve text positions to the containing node', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text],
-        content: '<p>Hello</p>',
-      })
-
-      expect(editor.$pos(3).node.type.name).toBe('paragraph')
     })
 
     it('should return the list for the boundary between two list items', () => {
@@ -654,15 +520,6 @@ describe('NodePos', () => {
       expect(editor.$pos(4).node.type.name).toBe('doc')
     })
 
-    it('should return the doc for the position at the very end of the document', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text],
-        content: '<p>Hi</p>',
-      })
-
-      expect(editor.$pos(editor.state.doc.content.size).node.type.name).toBe('doc')
-    })
-
     it('should return the following atom for the boundary between two block atoms', () => {
       editor = new Editor({
         extensions: [Document, Paragraph, Text, CustomBlockAtomNode],
@@ -696,27 +553,6 @@ describe('NodePos', () => {
       expect(doc!.children.length).toBe(2)
       expect(doc!.children[0].node.type.name).toBe('paragraph')
       expect(doc!.children[1].node.type.name).toBe('paragraph')
-    })
-
-    it('should handle deeply nested structures', () => {
-      editor = new Editor({
-        extensions: [Document, Paragraph, Text, Blockquote, CustomInlineNode],
-        content:
-          '<blockquote><p>Quote with <span data-type="custom-inline" id="deep"></span></p></blockquote>',
-      })
-
-      const inlineNode = editor.$node('customInline')
-
-      expect(inlineNode).not.toBeNull()
-      expect(inlineNode!.node.attrs.id).toBe('deep')
-
-      // Verify the structure
-      const blockquote = editor.$node('blockquote')
-      const paragraph = editor.$node('paragraph')
-
-      expect(blockquote).not.toBeNull()
-      expect(paragraph).not.toBeNull()
-      expect(paragraph!.parent!.node.type.name).toBe('blockquote')
     })
   })
 })

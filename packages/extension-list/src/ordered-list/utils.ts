@@ -5,6 +5,7 @@ import type {
   MarkdownToken,
 } from '@tiptap/core'
 
+import { ensureLeadingParagraph } from '../item/ensureLeadingParagraph.js'
 import {
   areOrderedListMarkersSequential,
   buildOrderedListAttrsFromMarker,
@@ -416,7 +417,7 @@ export function parseListItems(
 
     return {
       type: 'listItem',
-      content,
+      content: ensureLeadingParagraph(content),
     }
   })
 }

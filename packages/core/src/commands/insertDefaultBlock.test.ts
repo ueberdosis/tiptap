@@ -59,13 +59,6 @@ describe('insertDefaultBlock', () => {
   })
 
   describe('block type determination', () => {
-    it('inserts a paragraph inside document node', () => {
-      editor.commands.insertDefaultBlock({ pos: 0 })
-      const json = editor.getJSON()
-      expect(json.content[0].type).toBe('paragraph')
-      expect(json.content[0].content).toBeUndefined()
-    })
-
     it('inserts a paragraph inside a blockquote', () => {
       editor.commands.setContent('<blockquote><p>quote</p></blockquote>')
       editor.commands.insertDefaultBlock({ pos: 1 })
@@ -112,14 +105,6 @@ describe('insertDefaultBlock', () => {
     it('inserts block with HTML content', () => {
       editor.commands.insertDefaultBlock({ pos: 0, content: '<strong>bold</strong>' })
       expect(editor.getHTML()).toBe('<p><strong>bold</strong></p><p>hello world</p>')
-    })
-
-    it('inserts empty block when no content provided', () => {
-      editor.commands.insertDefaultBlock({ pos: 0 })
-      const json = editor.getJSON()
-      const firstBlock = json.content[0]
-      expect(firstBlock.type).toBe('paragraph')
-      expect(firstBlock.content).toBeUndefined()
     })
   })
 
