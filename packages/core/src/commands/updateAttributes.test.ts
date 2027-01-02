@@ -58,6 +58,21 @@ describe('updateAttributes', () => {
     editor.destroy()
   })
 
+  it('updates only the selected text across marks with different attributes', () => {
+    const editor = createEditor(
+      '<p><span data-color="blue">Hello</span><span data-color="green">world</span></p>',
+    )
+
+    editor.commands.setTextSelection({ from: 3, to: 8 })
+
+    expect(editor.commands.updateAttributes('tint', { color: 'red' })).toBe(true)
+    expect(editor.getHTML()).toBe(
+      '<p><span data-color="blue">He</span><span data-color="red">llowo</span><span data-color="green">rld</span></p>',
+    )
+
+    editor.destroy()
+  })
+
   it('does not change the document when the command is checked', () => {
     const editor = createEditor('<p><span data-color="blue">Hello world</span></p>')
 
