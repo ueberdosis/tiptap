@@ -164,8 +164,58 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
 
   // Escape special regex characters in shortcode name
   const escapedShortcode = shortcode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  // Quoted values may contain `]`, so the attribute part ends only at a `]` outside quotes
-  const attributePattern = '(?:[^"\'\\]]|"[^"]*"|\'[^\']*\')*'
+  // A quote opens a value only after `=`. An unmatched quote is ordinary text, so the tag ends at the first `]`.
+  const attributePattern = '(?:="[^"]*"|=\'[^\']*\'|[^\\]])*'
+
+  // Find the `]` that ends the attribute part, skipping closed quoted values.
+  const findAttributeEnd = (src: string, from: number): number => {
+    let index = from
+
+    while (index < src.length) {
+      if (src[index] === '=' && (src[index + 1] === '"' || src[index + 1] === "'")) {
+        const closingQuote = src.indexOf(src[index + 1], index + 2)
+
+        if (closingQuote !== -1) {
+          index = closingQuote + 1
+          continue
+        }
+      }
+
+      if (src[index] === ']') {
+        return index
+      }
+
+      index += 1
+    }
+
+    return -1
+  }
+
+  // Scan once for the first shortcode start instead of rescanning the input for each prefix.
+  const findShortcodeStart = (src: string): number => {
+    const openTag = `[${shortcode}`
+    const closingTag = `[/${shortcode}]`
+    const lastClosingTag = selfClosing ? -1 : src.lastIndexOf(closingTag)
+
+    if (!selfClosing && lastClosingTag === -1) {
+      return -1
+    }
+
+    const start = src.indexOf(openTag)
+
+    if (start === -1) {
+      return -1
+    }
+
+    const attributeEnd = findAttributeEnd(src, start + openTag.length)
+
+    // If this first prefix cannot close, no later prefix can close either.
+    if (attributeEnd === -1 || (!selfClosing && attributeEnd > lastClosingTag)) {
+      return -1
+    }
+
+    return start
+  }
 
   return {
     parseMarkdown: (token: MarkdownToken, h: MarkdownParseHelpers) => {
@@ -189,16 +239,7 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
       name: nodeName,
       level: 'inline' as const,
       start(src: string) {
-        // Create a non-global version for finding the start position
-        const startPattern = selfClosing
-          ? new RegExp(`\\[${escapedShortcode}\\s*${attributePattern}\\]`)
-          : new RegExp(
-              `\\[${escapedShortcode}\\s*${attributePattern}\\][\\s\\S]*?\\[\\/${escapedShortcode}\\]`,
-            )
-
-        const match = src.match(startPattern)
-        const index = match?.index
-        return index !== undefined ? index : -1
+        return findShortcodeStart(src)
       },
       tokenize(src, _tokens, _lexer) {
         // Use non-global regex to match from the start of the string

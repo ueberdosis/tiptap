@@ -137,6 +137,87 @@ describe('Markdown Utilities', () => {
       })
     })
 
+    it('should only open a quoted value after an equals sign', () => {
+      const spec = createInlineMarkdownSpec({
+        nodeName: 'mention',
+        selfClosing: true,
+      })
+
+      const src = '[mention id="u1" note=don\'t] don\'t lose [mention id="u2"]'
+      expect(spec.markdownTokenizer.start?.(src)).toBe(0)
+      expect(spec.markdownTokenizer.tokenize(src, [], null as any)).toMatchObject({
+        raw: '[mention id="u1" note=don\'t]',
+        attributes: { id: 'u1' },
+      })
+
+      const quotedLabel = spec.markdownTokenizer.tokenize(
+        '[mention id="u1" label="5" screen"] [mention id="u2"]',
+        [],
+        null as any,
+      )
+      expect(quotedLabel).toMatchObject({
+        raw: '[mention id="u1" label="5" screen"]',
+        attributes: { id: 'u1', label: '5' },
+      })
+    })
+
+    it('should fall back to the first closing bracket for an unmatched quote', () => {
+      const spec = createInlineMarkdownSpec({
+        nodeName: 'mention',
+        selfClosing: true,
+      })
+
+      expect(
+        spec.markdownTokenizer.tokenize('[mention id="u1" label="broken]', [], null as any),
+      ).toMatchObject({
+        raw: '[mention id="u1" label="broken]',
+        attributes: { id: 'u1' },
+      })
+
+      expect(
+        spec.markdownTokenizer.tokenize('[mention id="u1" label="a"b"]', [], null as any),
+      ).toMatchObject({
+        raw: '[mention id="u1" label="a"b"]',
+        attributes: { id: 'u1', label: 'a' },
+      })
+
+      const contentSpec = createInlineMarkdownSpec({
+        nodeName: 'highlight',
+        selfClosing: false,
+      })
+
+      expect(
+        contentSpec.markdownTokenizer.tokenize(
+          '[highlight title="broken]text[/highlight]',
+          [],
+          null as any,
+        ),
+      ).toMatchObject({
+        raw: '[highlight title="broken]text[/highlight]',
+        content: 'text',
+        attributes: {},
+      })
+    })
+
+    it('should find the start of malformed shortcodes in linear time', () => {
+      const spec = createInlineMarkdownSpec({
+        nodeName: 'probe',
+        selfClosing: true,
+      })
+      const run = (src: string) => spec.markdownTokenizer.start?.(src)
+
+      run('warmup')
+
+      ;[768, 1536].forEach(size => {
+        const attack = `${'[probe label="" '.repeat(size)}bad="]`
+        const control = '-'.repeat(attack.length)
+        const controlDuration = measure(() => run(control))
+        const attackDuration = measure(() => run(attack))
+
+        expect(attackDuration).toBeLessThan(controlDuration * 20 + 100)
+      })
+    })
+
     it('should tokenize shortcodes with content correctly', () => {
       const spec = createInlineMarkdownSpec({
         nodeName: 'highlight',
