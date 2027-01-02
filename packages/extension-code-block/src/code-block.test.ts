@@ -95,3 +95,35 @@ describe('CodeBlock ArrowUp exit', () => {
     expect(editor.getHTML()).toBe(before)
   })
 })
+
+describe('CodeBlock Tab with a selection that leaves the code block', () => {
+  let editor: Editor
+
+  afterEach(() => {
+    editor?.destroy()
+  })
+
+  const createEditor = () =>
+    new Editor({
+      extensions: [Document, Paragraph, Text, CodeBlock.configure({ enableTabIndentation: true })],
+      content: '<pre><code>foo</code></pre><p>bar</p>',
+    })
+
+  it('keeps the next paragraph on Tab', () => {
+    editor = createEditor()
+    editor.commands.setTextSelection({ from: 2, to: 8 })
+
+    editor.commands.keyboardShortcut('Tab')
+
+    expect(editor.getHTML()).toBe('<pre><code>foo</code></pre><p>bar</p>')
+  })
+
+  it('keeps the next paragraph on Shift-Tab', () => {
+    editor = createEditor()
+    editor.commands.setTextSelection({ from: 2, to: 8 })
+
+    editor.commands.keyboardShortcut('Shift-Tab')
+
+    expect(editor.getHTML()).toBe('<pre><code>foo</code></pre><p>bar</p>')
+  })
+})

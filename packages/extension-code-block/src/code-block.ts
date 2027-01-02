@@ -236,9 +236,9 @@ export const CodeBlock = Node.create<CodeBlockOptions>({
         const tabSize = this.options.tabSize ?? DEFAULT_TAB_SIZE
         const { state } = editor
         const { selection } = state
-        const { $from, empty } = selection
+        const { $from, $to, empty } = selection
 
-        if ($from.parent.type !== this.type) {
+        if ($from.parent.type !== this.type || !$from.sameParent($to)) {
           return false
         }
 
@@ -268,9 +268,9 @@ export const CodeBlock = Node.create<CodeBlockOptions>({
         const tabSize = this.options.tabSize ?? DEFAULT_TAB_SIZE
         const { state } = editor
         const { selection } = state
-        const { $from, empty } = selection
+        const { $from, $to, empty } = selection
 
-        if ($from.parent.type !== this.type) {
+        if ($from.parent.type !== this.type || !$from.sameParent($to)) {
           return false
         }
 
