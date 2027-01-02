@@ -1,3 +1,5 @@
+import { Bold } from '@tiptap/extension-bold'
+import { Code } from '@tiptap/extension-code'
 import { CodeBlock } from '@tiptap/extension-code-block'
 import { Document } from '@tiptap/extension-document'
 import { HardBreak } from '@tiptap/extension-hard-break'
@@ -109,13 +111,27 @@ describe('Task opening paragraphs', () => {
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })
 
-  it('preserves a literal tab inside fenced code before a child task', () => {
+  it('keeps both marks on a code span in a wrapped task label', () => {
+    const formatted = new MarkdownManager({ extensions: [...extensions, Bold, Code] })
+    const doc = formatted.parse('- plain\n- [ ] first\n  **`a\tb`**')
+
+    expect(doc.content?.[1].content?.[0].content?.[0].content).toEqual([
+      { type: 'text', text: 'first\n' },
+      { type: 'text', marks: [{ type: 'code' }, { type: 'bold' }], text: 'a\tb' },
+    ])
+  })
+
+  it.each([
+    [' \t', ' \tfoo', 'foo'],
+    ['  \t', '  \tfoo', '\tfoo'],
+    ['    ', '  \tfoo', '\tfoo'],
+  ])('dedents a fence with prefix %j before a child task', (prefix, body, text) => {
     const doc = manager.parse(
-      ['- plain', '- [ ] first', '    ~~~', '  \tfoo', '    ~~~', '  - child'].join('\n'),
+      ['- plain', '- [ ] first', prefix + '~~~', body, prefix + '~~~', '  - child'].join('\n'),
     )
     const blocks = doc.content?.[1].content?.[0].content
 
-    expect(blocks?.[1]).toMatchObject({ type: 'codeBlock', content: [{ text: '\tfoo' }] })
+    expect(blocks?.[1]).toMatchObject({ type: 'codeBlock', content: [{ text }] })
     expect(blocks).toHaveLength(3)
     expect(blocks?.[2].content?.[0].content?.[0].content?.[0].text).toBe('child')
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)

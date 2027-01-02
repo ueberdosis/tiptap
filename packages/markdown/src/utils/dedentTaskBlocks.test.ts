@@ -26,6 +26,10 @@ describe('dedentTaskBlocks', () => {
     )
   })
 
+  it('keeps indented code when Marked expanded a tab after two spaces', () => {
+    expect(dedentTaskBlocks(['', '  \tfoo'], ['', '    foo'])).toBe('\n    foo')
+  })
+
   it('keeps literal tabs beyond the code indentation', () => {
     expect(dedentTaskBlocks(['', '      \tkey\tvalue'], ['', '        key    value'])).toBe(
       '\n    \tkey\tvalue',

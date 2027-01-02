@@ -2,12 +2,18 @@ const fenceMarker = /^(?:`{3,}|~{3,})/
 
 type Fence = { prefix: string; close: RegExp }
 
+function tabWidth(column: number) {
+  return 4 - (column % 4)
+}
+
 function removeIndent(line: string, listIndent: number, code = false) {
   const width = code ? listIndent + 4 : listIndent
   let columns = 0
   let index = 0
   while (columns < width && (line[index] === ' ' || line[index] === '\t')) {
-    columns += line[index] === '\t' ? 4 : 1
+    // Match Marked's four-space expansion for indented code. Fences use tab stops.
+    const tab = code ? 4 : tabWidth(columns)
+    columns += line[index] === '\t' ? tab : 1
     index += 1
   }
   return ' '.repeat(Math.max(0, columns - listIndent)) + line.slice(index)
@@ -17,15 +23,15 @@ function getTaskIndent(rawLine: string, markedLine: string | undefined) {
   if (!markedLine) {
     return 0
   }
+  // Marked expands each tab to four spaces in item.text, regardless of its column.
   return rawLine.replace(/\t/g, '    ').search(/\S/) - markedLine.search(/\S/)
 }
 
 function fencePosition(line: string) {
-  const tabSize = 4
   let column = 0
   let offset = 0
   while (line[offset] === ' ' || line[offset] === '\t') {
-    column += line[offset] === '\t' ? tabSize - (column % tabSize) : 1
+    column += line[offset] === '\t' ? tabWidth(column) : 1
     offset += 1
   }
   return { column, offset }
