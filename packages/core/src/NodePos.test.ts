@@ -539,6 +539,53 @@ describe('NodePos', () => {
     })
   })
 
+  describe('block siblings', () => {
+    it('navigates between adjacent parent blocks without entering their children', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Blockquote],
+        content: '<blockquote><p>A</p></blockquote><blockquote><p>B</p></blockquote>',
+      })
+
+      const first = editor.$node('paragraph')!.parent!
+      const second = first.after!
+
+      expect(second.node.type.name).toBe('blockquote')
+      expect(second.textContent).toBe('B')
+      expect(second.range).toEqual({ from: 5, to: 10 })
+      expect(second.before!.node).toBe(first.node)
+      expect(first.before).toBeNull()
+      expect(second.after).toBeNull()
+    })
+
+    it('finds adjacent text blocks and atoms without leaving the parent', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Blockquote, HorizontalRule],
+        content: '<p>A</p><blockquote><p>B</p></blockquote><hr>',
+      })
+
+      const quote = editor.$nodes('paragraph')![1].closest('blockquote')!
+      const rule = quote.after!
+
+      expect(quote.before!.node.type.name).toBe('paragraph')
+      expect(rule.node.type.name).toBe('horizontalRule')
+      expect(rule.parent!.node).toBe(editor.state.doc)
+      expect(rule.closest('doc')!.node).toBe(editor.state.doc)
+    })
+
+    it('keeps the parent of an adjacent atom inside a nested block', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Blockquote, HorizontalRule],
+        content: '<blockquote><blockquote><p>A</p></blockquote><hr></blockquote>',
+      })
+
+      const inner = editor.$node('paragraph')!.parent!
+      const rule = inner.after!
+
+      expect(rule.parent!.node).toBe(inner.parent!.node)
+      expect(rule.closest('blockquote')!.node).toBe(inner.parent!.node)
+    })
+  })
+
   describe('closest', () => {
     it('should return the closest ancestor matching the selector and attributes', () => {
       editor = new Editor({

@@ -104,7 +104,7 @@ export class NodePos {
       return null
     }
 
-    const parentPos = this.resolvedPos.start(this.resolvedPos.depth - 1)
+    const parentPos = this.resolvedPos.start(this.depth - 1)
     const $pos = this.resolvedPos.doc.resolve(parentPos)
 
     const isBlock = $pos.depth > 0 && $pos.node().isBlock && !$pos.node().isTextblock
@@ -112,8 +112,23 @@ export class NodePos {
     return new NodePos($pos, this.editor, isBlock)
   }
 
+  private blockSibling(node: PMNode, start: number): NodePos {
+    const $pos = this.resolvedPos.doc.resolve(start + (node.isAtom ? 0 : 1))
+    const sibling = new NodePos($pos, this.editor, !node.isTextblock, node)
+
+    sibling.actualDepth = this.depth
+
+    return sibling
+  }
+
   get before(): NodePos | null {
-    let $pos = this.resolvedPos.doc.resolve(this.from - (this.isBlock ? 1 : 2))
+    if (this.isBlock) {
+      const previous = this.resolvedPos.doc.resolve(this.from).nodeBefore
+
+      return previous ? this.blockSibling(previous, this.from - previous.nodeSize) : null
+    }
+
+    let $pos = this.resolvedPos.doc.resolve(this.from - 2)
 
     if ($pos.depth !== this.depth) {
       $pos = this.resolvedPos.doc.resolve(this.from - 3)
@@ -123,7 +138,13 @@ export class NodePos {
   }
 
   get after(): NodePos | null {
-    let $pos = this.resolvedPos.doc.resolve(this.to + (this.isBlock ? 2 : 1))
+    if (this.isBlock) {
+      const next = this.resolvedPos.doc.resolve(this.to).nodeAfter
+
+      return next ? this.blockSibling(next, this.to) : null
+    }
+
+    let $pos = this.resolvedPos.doc.resolve(this.to + 1)
 
     if ($pos.depth !== this.depth) {
       $pos = this.resolvedPos.doc.resolve(this.to + 3)
