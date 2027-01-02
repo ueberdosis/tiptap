@@ -1,37 +1,16 @@
+import { dedentTaskLine } from './dedentTaskLine.js'
+import { getTaskIndent } from './getTaskIndent.js'
+import { taskTabWidth } from './taskTabWidth.js'
+
 const fenceMarker = /^(?:`{3,}|~{3,})/
 
 type Fence = { prefix: string; close: RegExp }
-
-function tabWidth(column: number) {
-  return 4 - (column % 4)
-}
-
-function removeIndent(line: string, listIndent: number, code = false) {
-  const width = code ? listIndent + 4 : listIndent
-  let columns = 0
-  let index = 0
-  while (columns < width && (line[index] === ' ' || line[index] === '\t')) {
-    // Match Marked's four-space expansion for indented code. Fences use tab stops.
-    const tab = code ? 4 : tabWidth(columns)
-    columns += line[index] === '\t' ? tab : 1
-    index += 1
-  }
-  return ' '.repeat(Math.max(0, columns - listIndent)) + line.slice(index)
-}
-
-function getTaskIndent(rawLine: string, markedLine: string | undefined) {
-  if (!markedLine) {
-    return 0
-  }
-  // Marked expands each tab to four spaces in item.text, regardless of its column.
-  return rawLine.replace(/\t/g, '    ').search(/\S/) - markedLine.search(/\S/)
-}
 
 function fencePosition(line: string) {
   let column = 0
   let offset = 0
   while (line[offset] === ' ' || line[offset] === '\t') {
-    column += line[offset] === '\t' ? tabWidth(column) : 1
+    column += line[offset] === '\t' ? taskTabWidth(column) : 1
     offset += 1
   }
   return { column, offset }
@@ -44,7 +23,7 @@ function dedentFenceLine(line: string, fence: Fence, listIndent: number, fenceIn
   }
 
   // Only spaces count toward the fence indent. A tab belongs to the code.
-  const code = removeIndent(line, listIndent)
+  const code = dedentTaskLine(line, listIndent)
   return code.slice(Math.min(fenceIndent, code.search(/[^ ]|$/)))
 }
 
@@ -86,7 +65,7 @@ export function dedentTaskBlocks(lines: string[], markedLines: string[]): string
     const listIndent = getTaskIndent(opening, markedLines[first])
     const end = markedLines.findIndex(line => line.trim() && !line.startsWith('    '))
     return lines
-      .map((line, index) => removeIndent(line, listIndent, end < 0 || index < end))
+      .map((line, index) => dedentTaskLine(line, listIndent, end < 0 || index < end))
       .join('\n')
   }
 

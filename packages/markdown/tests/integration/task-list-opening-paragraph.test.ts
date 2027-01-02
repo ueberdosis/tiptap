@@ -111,6 +111,26 @@ describe('Task opening paragraphs', () => {
     expect(manager.parse(manager.serialize(doc))).toEqual(doc)
   })
 
+  it('keeps a tab at the start of a line inside a code span', () => {
+    const formatted = new MarkdownManager({ extensions: [...extensions, Code] })
+    const doc = formatted.parse('- plain\n- [ ] first\n  `a\n  \tb`')
+
+    expect(doc.content?.[1].content?.[0].content?.[0].content).toEqual([
+      { type: 'text', text: 'first\n' },
+      { type: 'text', marks: [{ type: 'code' }], text: 'a \tb' },
+    ])
+  })
+
+  it('keeps a tab inside bold code but trims the next ordinary line', () => {
+    const formatted = new MarkdownManager({ extensions: [...extensions, Bold, Code] })
+    const doc = formatted.parse('- plain\n- [ ] **`a\n  \tb`**\n  \tcontinued')
+
+    expect(doc.content?.[1].content?.[0].content?.[0].content).toEqual([
+      { type: 'text', marks: [{ type: 'code' }, { type: 'bold' }], text: 'a \tb' },
+      { type: 'text', text: '\ncontinued' },
+    ])
+  })
+
   it('keeps both marks on a code span in a wrapped task label', () => {
     const formatted = new MarkdownManager({ extensions: [...extensions, Bold, Code] })
     const doc = formatted.parse('- plain\n- [ ] first\n  **`a\tb`**')
