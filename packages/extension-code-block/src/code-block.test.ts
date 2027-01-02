@@ -95,3 +95,23 @@ describe('CodeBlock ArrowUp exit', () => {
     expect(editor.getHTML()).toBe(before)
   })
 })
+
+describe('CodeBlock Shift-Tab with a selection', () => {
+  let editor: Editor
+
+  afterEach(() => {
+    editor?.destroy()
+  })
+
+  it('removes the indentation when the selection only holds spaces', () => {
+    editor = new Editor({
+      extensions: [Document, Paragraph, Text, CodeBlock.configure({ enableTabIndentation: true })],
+      content: '<pre><code>a\n    \nb</code></pre>',
+    })
+    editor.commands.setTextSelection({ from: 3, to: 7 })
+
+    editor.commands.keyboardShortcut('Shift-Tab')
+
+    expect(editor.getHTML()).toBe('<pre><code>a\n\nb</code></pre>')
+  })
+})
