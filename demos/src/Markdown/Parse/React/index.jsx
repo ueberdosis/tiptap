@@ -6,7 +6,8 @@ import StarterKit from '@tiptap/starter-kit'
 
 const markdown = `# Markdown parsing demo
 
-This document demonstrates which Markdown constructs are parsed and preserved when using the @tiptap/markdown extension together with the editor's registered extensions.
+This paragraph spans two lines in the Markdown source.
+The editor joins them with a space.
 
 ## Headings
 
