@@ -452,6 +452,104 @@ describe('transformPastedHTML', () => {
   })
 })
 
+describe('extension storage lifecycle', () => {
+  it('should keep storage changes made in addExtensions in editor storage and hooks', async () => {
+    let seenInBeforeCreate: string | null = null
+    let seenInOnCreate: string | null = null
+
+    const StorageExtension = Extension.create<Record<string, never>, { provider: string | null }>({
+      name: 'storageExtension',
+      addStorage() {
+        return { provider: null }
+      },
+      addExtensions() {
+        this.storage.provider = 'my provider'
+        return []
+      },
+      onBeforeCreate() {
+        seenInBeforeCreate = this.storage.provider
+      },
+      onCreate() {
+        seenInOnCreate = this.storage.provider
+      },
+    })
+
+    const editor = new Editor({
+      extensions: [Document, Paragraph, Text, StorageExtension],
+    })
+
+    expect(editor.storage.storageExtension.provider).toBe('my provider')
+    expect(seenInBeforeCreate).toBe('my provider')
+
+    await new Promise(resolve => {
+      setTimeout(resolve, 20)
+    })
+
+    expect(seenInOnCreate).toBe('my provider')
+    editor.destroy()
+  })
+
+  it('should isolate storage changed in addExtensions between editor instances', () => {
+    const StorageExtension = Extension.create<Record<string, never>, { count: number }>({
+      name: 'counterExtension',
+      addStorage() {
+        return { count: 0 }
+      },
+      addExtensions() {
+        this.storage.count += 1
+        return []
+      },
+    })
+
+    const firstEditor = new Editor({
+      extensions: [Document, Paragraph, Text, StorageExtension],
+    })
+    const secondEditor = new Editor({
+      extensions: [Document, Paragraph, Text, StorageExtension],
+    })
+
+    expect(firstEditor.storage.counterExtension.count).toBe(1)
+    expect(secondEditor.storage.counterExtension.count).toBe(1)
+
+    firstEditor.destroy()
+    secondEditor.destroy()
+  })
+
+  it('should expose storage changed by a command to addAttributes parseHTML', () => {
+    const CustomParagraph = Paragraph.extend({
+      addStorage() {
+        return { value: 'default' }
+      },
+      addCommands() {
+        return {
+          setStorageValue: (value: string) => () => {
+            this.storage.value = value
+            return true
+          },
+        }
+      },
+      addAttributes() {
+        return {
+          value: {
+            default: 'default',
+            parseHTML: () => this.storage.value,
+          },
+        }
+      },
+    })
+
+    const editor = new Editor({
+      extensions: [Document, CustomParagraph, Text],
+    })
+
+    editor.commands.setStorageValue('new')
+    editor.commands.setContent('<p>x</p>')
+
+    expect(editor.state.doc.firstChild?.attrs.value).toBe('new')
+    editor.destroy()
+  })
+})
+
 describe('parent/child cleanup on destroy', () => {
   it('should clear forward parent.child links on all extensions after editor.destroy()', () => {
     const singletonA = Extension.create({

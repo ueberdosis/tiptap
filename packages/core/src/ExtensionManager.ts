@@ -35,6 +35,8 @@ export class ExtensionManager {
 
   private readonly hasSchemaSpec: boolean
 
+  private readonly extensionStorages = new Map<Extensions[number], Storage>()
+
   private resolvedAttributes: ExtensionAttribute[] | null = null
 
   /**
@@ -56,9 +58,14 @@ export class ExtensionManager {
   constructor(extensions: Extensions, editor: Editor) {
     this.editor = editor
     this.baseExtensions = extensions
-    this.extensions = resolveExtensions(extensions)
+    this.extensions = resolveExtensions(extensions, this.extensionStorages)
     this.hasSchemaSpec = editor.options.schemaSpec !== undefined
-    this.schema = getSchemaByResolvedExtensions(this.extensions, editor, editor.options.schemaSpec)
+    this.schema = getSchemaByResolvedExtensions(
+      this.extensions,
+      editor,
+      editor.options.schemaSpec,
+      this.extensionStorages,
+    )
     this.setupExtensions()
   }
 
@@ -263,7 +270,7 @@ export class ExtensionManager {
   get attributes(): ExtensionAttribute[] {
     // The schema is fixed, so resolving the extensions once is enough
     if (!this.resolvedAttributes) {
-      const attributes = getAttributesFromExtensions(this.extensions)
+      const attributes = getAttributesFromExtensions(this.extensions, this.extensionStorages)
 
       this.resolvedAttributes = this.hasSchemaSpec
         ? getSchemaAttributes(attributes, this.schema)
@@ -498,6 +505,7 @@ export class ExtensionManager {
 
     this.extensions = []
     this.baseExtensions = []
+    this.extensionStorages.clear()
     this.resolvedAttributes = []
     this.decorationManager = null
     this.schema = null as any
@@ -512,7 +520,10 @@ export class ExtensionManager {
     const extensions = this.extensions
     // re-initialize the extension storage object instance
     this.editor.extensionStorage = Object.fromEntries(
-      extensions.map(extension => [extension.name, extension.storage]),
+      extensions.map(extension => [
+        extension.name,
+        this.extensionStorages.get(extension) ?? extension.storage,
+      ]),
     ) as unknown as Storage
 
     extensions.forEach(extension => {
