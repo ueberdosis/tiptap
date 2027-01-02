@@ -42,4 +42,39 @@ describe('static HTML attribute security', () => {
     expect(container.children).toHaveLength(1)
     expect(container.querySelector('svg')).toBeNull()
   })
+
+  it('omits attributes whose renderHTML returns null or undefined', () => {
+    const Note = Paragraph.extend({
+      addAttributes() {
+        return {
+          internalNote: { default: null, renderHTML: () => null },
+          omittedNote: { default: null, renderHTML: () => undefined },
+          visibleNote: {
+            default: null,
+            renderHTML: attrs => (attrs.visibleNote ? { 'data-note': attrs.visibleNote } : null),
+          },
+        }
+      },
+    })
+
+    const html = renderToHTMLString({
+      extensions: [Document, Note, Text],
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            attrs: {
+              internalNote: 'secret',
+              omittedNote: 'hidden',
+              visibleNote: 'shown',
+            },
+            content: [{ type: 'text', text: 'Hi' }],
+          },
+        ],
+      },
+    })
+
+    expect(html).toBe('<p data-note="shown">Hi</p>')
+  })
 })

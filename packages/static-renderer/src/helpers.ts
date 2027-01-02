@@ -45,14 +45,7 @@ export function getAttributes(
         }
       }
 
-      return (
-        item.attribute.renderHTML(nodeOrMarkAttributes) || {
-          [item.name]:
-            item.name in nodeOrMarkAttributes
-              ? nodeOrMarkAttributes[item.name]
-              : item.attribute.default,
-        }
-      )
+      return item.attribute.renderHTML(nodeOrMarkAttributes) || {}
     })
     .reduce((attributes, attribute) => mergeAttributes(attributes, attribute), {})
 }
