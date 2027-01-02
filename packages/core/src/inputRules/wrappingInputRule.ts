@@ -9,7 +9,7 @@ import { callOrReturn } from '../utilities/callOrReturn.js'
 
 /**
  * Build an input rule for automatically wrapping a textblock when a
- * given string is typed. When using a regular expresion you’ll
+ * given string is typed. When using a regular expression you’ll
  * probably want the regexp to start with `^`, so that the pattern can
  * only occur at the start of a textblock.
  *
