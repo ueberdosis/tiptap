@@ -43,7 +43,7 @@ describe('Task list continuation lines', () => {
                   content: [
                     {
                       type: 'text',
-                      text: 'Agent tab renders the composer in all states (no session\nempty transcript + composer).',
+                      text: 'Agent tab renders the composer in all states (no session empty transcript + composer).',
                     },
                   ],
                 },
@@ -65,7 +65,7 @@ describe('Task list continuation lines', () => {
           content: [
             {
               attrs: { checked: true },
-              content: [{ type: 'paragraph', content: [{ text: 'First\nsecond\nthird' }] }],
+              content: [{ type: 'paragraph', content: [{ text: 'First second third' }] }],
             },
             {
               attrs: { checked: false },
@@ -92,7 +92,7 @@ describe('Task list continuation lines', () => {
                 type: 'taskItem',
                 attrs: { checked: false },
                 content: [
-                  { type: 'paragraph', content: [{ type: 'text', text: `${text}\ncontinued` }] },
+                  { type: 'paragraph', content: [{ type: 'text', text: `${text} continued` }] },
                 ],
               },
             ],
@@ -124,7 +124,7 @@ describe('Task list continuation lines', () => {
                       content: [
                         {
                           type: 'paragraph',
-                          content: [{ type: 'text', text: 'First\ncontinued' }],
+                          content: [{ type: 'text', text: 'First continued' }],
                         },
                       ],
                     },
@@ -179,7 +179,7 @@ describe('Task list continuation lines', () => {
           {
             type: 'taskItem',
             attrs: { checked: true },
-            content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Child\ncontinued' }] }],
+            content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Child continued' }] }],
           },
         ],
       },
@@ -210,7 +210,7 @@ describe('Task list continuation lines', () => {
               type: 'taskItem',
               attrs: { checked: false },
               content: [
-                { type: 'paragraph', content: [{ type: 'text', text: 'First line\ncontinued' }] },
+                { type: 'paragraph', content: [{ type: 'text', text: 'First line continued' }] },
                 node,
               ],
             },

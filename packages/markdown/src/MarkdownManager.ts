@@ -1219,9 +1219,7 @@ export class MarkdownManager {
       return text
     }
 
-    const encoded = encodeHtmlEntities(text).replace(/\r/g, '&#13;').replace(/\n/g, '&#10;')
-
-    return this.escapeMarkdownSyntax(encoded)
+    return this.escapeMarkdownSyntax(encodeHtmlEntities(text))
   }
 
   /**
@@ -1705,6 +1703,9 @@ export class MarkdownManager {
    *      order Tiptap uses when building the schema, so link (priority 1000)
    *      naturally wraps bold/italic without the serializer needing to peek
    *      at how any particular mark renders.
+   *   3. Within each lifetime group, marks declaring `code: true` are
+   *      innermost, because Markdown reads everything inside a code span as
+   *      literal text.
    */
   private getMarksToOpenForSerialization(
     activeMarks: Map<string, any>,
@@ -1739,12 +1740,23 @@ export class MarkdownManager {
       return a.type.localeCompare(b.type)
     }
 
+    const byCodeInnerFirst = (a: { type: string }, b: { type: string }) => {
+      const aIsCode = this.codeTypes.has(a.type)
+      const bIsCode = this.codeTypes.has(b.type)
+
+      if (aIsCode !== bIsCode) {
+        return aIsCode ? -1 : 1
+      }
+
+      return byRankInnerFirst(a, b)
+    }
+
     const endingHere = marksToOpen
       .filter(mark => !continuesInNextNode(mark.type, mark.mark.attrs))
-      .sort(byRankInnerFirst)
+      .sort(byCodeInnerFirst)
     const continuing = marksToOpen
       .filter(mark => continuesInNextNode(mark.type, mark.mark.attrs))
-      .sort(byRankInnerFirst)
+      .sort(byCodeInnerFirst)
 
     return [...endingHere, ...continuing]
   }

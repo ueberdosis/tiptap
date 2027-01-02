@@ -120,7 +120,7 @@ describe('OrderedList type attribute', () => {
 
       const text = collectText(json.content[0].content[0])
 
-      expect(text).toBe('Item one\ncontinued text')
+      expect(text).toBe('Item one continued text')
     })
 
     it('keeps the first character of an under-indented continuation line for wider markers', () => {
@@ -132,10 +132,10 @@ describe('OrderedList type attribute', () => {
         (node.text ?? '') + (node.content ?? []).map(collectText).join('')
 
       const numeric = markdownManager.parse('10. Item ten\n continued text')
-      expect(collectText(numeric.content[0].content[0])).toBe('Item ten\ncontinued text')
+      expect(collectText(numeric.content[0].content[0])).toBe('Item ten continued text')
 
       const roman = markdownManager.parse('iv. Item four\n continued text')
-      expect(collectText(roman.content[0].content[0])).toBe('Item four\ncontinued text')
+      expect(collectText(roman.content[0].content[0])).toBe('Item four continued text')
     })
 
     it('serializes an ordered list with type="a" to lowercase alpha markers', () => {

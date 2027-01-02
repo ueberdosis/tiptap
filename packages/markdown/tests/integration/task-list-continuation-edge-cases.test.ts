@@ -37,7 +37,7 @@ describe('Task list continuation edge cases', () => {
     const document = manager.parse('- [ ] First\n      continued')
 
     expect(document.content?.[0].content?.[0].content).toEqual([
-      { type: 'paragraph', content: [{ type: 'text', text: 'First\ncontinued' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'First continued' }] },
     ])
   })
 
@@ -76,7 +76,7 @@ describe('Task list continuation edge cases', () => {
     const document = manager.parse(`- [ ] First\n${indent}continued`)
 
     expect(document.content?.[0].content?.[0].content).toEqual([
-      { type: 'paragraph', content: [{ type: 'text', text: 'First\ncontinued' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'First continued' }] },
     ])
   })
 

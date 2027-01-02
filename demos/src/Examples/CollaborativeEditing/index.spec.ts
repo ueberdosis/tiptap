@@ -88,6 +88,7 @@ for (const demo of demos) {
     const peerEditor = peer.locator(selector).nth(demo.splitPane ? 1 : 0)
     const expectedConnections = demo.notes ? 4 : 2
 
+    await Promise.all([editor.waitFor(), peerEditor.waitFor()])
     await expect
       .poll(() => collaborationServer.authenticatedDocuments.length)
       .toBe(expectedConnections)

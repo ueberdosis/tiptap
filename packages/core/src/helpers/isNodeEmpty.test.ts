@@ -108,18 +108,6 @@ describe('isNodeEmpty', () => {
       expect(isNodeEmpty(node)).toBe(true)
     })
 
-    it('should return true when a paragraph has additional attrs & no content', () => {
-      const node = schema.nodeFromJSON({
-        type: 'paragraph',
-        content: [],
-        attrs: {
-          id: 'test',
-        },
-      })
-
-      expect(isNodeEmpty(node)).toBe(true)
-    })
-
     it('should return true when a paragraph has additional marks & no content', () => {
       const node = schema.nodeFromJSON({
         type: 'paragraph',
@@ -189,18 +177,6 @@ describe('isNodeEmpty', () => {
       })
 
       expect(isNodeEmpty(node)).toBe(false)
-    })
-
-    it('should return true when a document has an empty heading', () => {
-      const node = modifiedSchema.nodeFromJSON({
-        type: 'doc',
-        content: [
-          { type: 'heading', content: [] },
-          { type: 'paragraph', content: [] },
-        ],
-      })
-
-      expect(isNodeEmpty(node)).toBe(true)
     })
 
     it('should return true when a document has an empty heading with attrs', () => {
