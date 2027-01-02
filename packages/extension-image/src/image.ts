@@ -142,11 +142,15 @@ export const Image = Node.create<ImageOptions>({
   },
 
   renderMarkdown: node => {
-    const src = node.attrs?.src ?? ''
+    const src = String(node.attrs?.src ?? '')
+      .replace(/[\r\n]/g, '')
+      .trim()
     const alt = node.attrs?.alt ?? ''
     const title = String(node.attrs?.title ?? '').replace(/["\\]/g, '\\$&')
+    // Spaces are only valid inside angle brackets
+    const destination = /\s/.test(src) ? `<${src.replace(/[\\<>]/g, '\\$&')}>` : src
 
-    return title ? `![${alt}](${src} "${title}")` : `![${alt}](${src})`
+    return title ? `![${alt}](${destination} "${title}")` : `![${alt}](${destination})`
   },
 
   addNodeView() {
