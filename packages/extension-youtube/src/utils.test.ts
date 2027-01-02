@@ -183,3 +183,42 @@ describe('missing URLs', () => {
     expect(getEmbedUrlFromYoutubeUrl({ url: null as unknown as string })).toBe(null)
   })
 })
+
+describe('YouTube /v/ URL handling', () => {
+  it('generates an embed URL for a /v/ URL', () => {
+    const result = getEmbedUrlFromYoutubeUrl({
+      url: 'https://www.youtube.com/v/EkRHhOCdZjw',
+      controls: true,
+    })
+
+    expect(result).toBe('https://www.youtube.com/embed/EkRHhOCdZjw')
+  })
+
+  it('applies options to a /v/ URL with a query string', () => {
+    const result = getEmbedUrlFromYoutubeUrl({
+      url: 'https://www.youtube.com/v/EkRHhOCdZjw?version=3',
+      controls: true,
+      autoplay: true,
+    })
+
+    expect(result).toBe('https://www.youtube.com/embed/EkRHhOCdZjw?autoplay=1')
+  })
+
+  it.each([
+    'https://www.youtube.com/playlist?foo=/v/EkRHhOCdZjw&list=PL123',
+    'https://www.youtube.com/playlist?foo=youtube.com/v/EkRHhOCdZjw&list=PL123',
+  ])('ignores /v/ inside the query string of %s', url => {
+    const result = getEmbedUrlFromYoutubeUrl({ url, controls: true })
+
+    expect(result).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=PL123')
+  })
+
+  it('generates an embed URL for a nocookie /v/ URL', () => {
+    const result = getEmbedUrlFromYoutubeUrl({
+      url: 'https://www.youtube-nocookie.com/v/EkRHhOCdZjw',
+      controls: true,
+    })
+
+    expect(result).toBe('https://www.youtube.com/embed/EkRHhOCdZjw')
+  })
+})

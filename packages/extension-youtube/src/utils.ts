@@ -84,7 +84,7 @@ export const getEmbedUrlFromYoutubeUrl = (options: GetEmbedUrlOptions) => {
     return url
   }
 
-  const videoIdRegex = /(?:(v|list)=|(?:youtu\.be|\/(?:shorts|live))\/)([-\w]+)/gm
+  const videoIdRegex = /(?:(v|list)=|(?:youtu\.be|\/(?:shorts|live))\/|^[^?#]*\/v\/)([-\w]+)/gm
   const matches = videoIdRegex.exec(url)
 
   if (!matches || !matches[2]) {
