@@ -30,12 +30,46 @@ describe('parseIndentedBlocks', () => {
     expect(result?.raw).toBe('- [ ] first\n- [ ] second')
   })
 
+  it('requires indentation by default even for paragraph text', () => {
+    const result = parseIndentedBlocks('- [ ] first\n  continued\noutside', config, {
+      ...lexer,
+      isParagraphContinuation: () => true,
+    })
+
+    expect(result?.raw).toBe('- [ ] first\n  continued\n')
+    expect(result?.items[0].mainContent).toBe('first\ncontinued')
+  })
+
+  it('does not modify extracted data for a single line', () => {
+    const result = parseIndentedBlocks(
+      '- [ ] first',
+      {
+        ...config,
+        extractItemData: match => Object.freeze(config.extractItemData(match)),
+      },
+      lexer,
+    )
+
+    expect(result?.items[0].mainContent).toBe('first')
+  })
+
   it.each(['\t', '    '])('measures %j indentation in columns', indent => {
     const result = parseIndentedBlocks(`${indent}- [ ] task\n  outside`, config, lexer)
 
     expect(result?.items).toHaveLength(1)
     expect(result?.items[0].mainContent).toBe('task')
     expect(result?.raw).toBe(`${indent}- [ ] task\n`)
+  })
+
+  it('only continues a tab-indented paragraph at the same column or deeper', () => {
+    const result = parseIndentedBlocks(
+      '\t- [ ] first\n    continued\n  outside',
+      { ...config, canContinueUnindented: () => true },
+      { ...lexer, isParagraphContinuation: () => true },
+    )
+
+    expect(result?.items[0].mainContent).toBe('first\ncontinued')
+    expect(result?.raw).toBe('\t- [ ] first\n    continued\n')
   })
 
   it('keeps tab-indented items with a string length indent level as siblings', () => {

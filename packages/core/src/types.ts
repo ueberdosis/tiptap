@@ -1047,8 +1047,8 @@ export type MarkdownLexerConfiguration = {
    */
   blockTokens: (src: string) => MarkdownToken[]
 
-  /** Returns whether a line continues an existing paragraph without starting a block. */
-  isParagraphContinuation?: (line: string) => boolean
+  /** Pass the next line to check for a new block at the same indentation. */
+  isParagraphContinuation?: (line: string, nextLine?: string) => boolean
 }
 
 /** Custom tokenizer function for marked.js extensions */
