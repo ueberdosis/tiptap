@@ -9,6 +9,7 @@ import { BlockMath } from '@tiptap/extension-mathematics'
 import { Paragraph } from '@tiptap/extension-paragraph'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { Text } from '@tiptap/extension-text'
+import { marked } from 'marked'
 import { describe, expect, it } from 'vite-plus/test'
 
 import { MarkdownManager } from '../../src/MarkdownManager.js'
@@ -137,6 +138,19 @@ describe('Task list continuation lines', () => {
 
     expect(document.content?.map(node => node.type)).toEqual(['taskList', type])
   })
+
+  it.each(['Title\n===', 'Title\n---', '| A | B |\n| --- | --- |'])(
+    'checks for %j without a custom continuation predicate',
+    block => {
+      const task = '- [ ] First\nsecond\n'
+      const token = TaskList.config.markdownTokenizer?.tokenize(task + block, [], {
+        inlineTokens: source => new marked.Lexer().inlineTokens(source),
+        blockTokens: source => new marked.Lexer().blockTokens(source),
+      })
+
+      expect(token).toMatchObject({ raw: task, items: [{ mainContent: 'First\nsecond' }] })
+    },
+  )
 
   it.each(['2.', '2)'])('keeps %s in the open task paragraph', marker => {
     const document = manager.parse(`- [ ] First\n${marker} wrapped\n# Heading`)

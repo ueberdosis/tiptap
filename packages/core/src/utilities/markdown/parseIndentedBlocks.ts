@@ -67,12 +67,24 @@ function dedentLine(line: string, indentSize: number) {
   return result + line.slice(whitespace.length)
 }
 
-function continuesParagraph(line: string, blockTokens: (src: string) => any[]) {
+function isParagraphToken(token: { type?: string } | undefined) {
+  return token?.type === 'paragraph' || token?.type === 'text'
+}
+
+function continuesParagraph(line: string, blockTokens: (src: string) => any[], nextLine?: string) {
+  if (nextLine !== undefined) {
+    // Tables and setext headings need a second line. Ordered markers need an open paragraph.
+    const first = blockTokens(`${line}\n${nextLine}\n`)[0]
+    if (first && !(first.type === 'list' && first.ordered)) {
+      return isParagraphToken(first)
+    }
+  }
+
   // "text" simulates an open paragraph and is never included in the result.
   const source = `text\n${line}\n`
   const token = blockTokens(source)[0]
 
-  return (token?.type === 'paragraph' || token?.type === 'text') && token.raw === source
+  return isParagraphToken(token) && token.raw === source
 }
 
 function blockLookahead(lines: string[], start: number) {
@@ -208,7 +220,8 @@ export function parseIndentedBlocks(
   const items: ParsedBlock[] = []
   let index = 0
   const isContinuation =
-    lexer.isParagraphContinuation ?? (line => continuesParagraph(line, lexer.blockTokens))
+    lexer.isParagraphContinuation ??
+    ((line, nextLine) => continuesParagraph(line, lexer.blockTokens, nextLine))
 
   while (index < lines.length) {
     const currentLine = lines[index]
