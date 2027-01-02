@@ -164,6 +164,8 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
 
   // Escape special regex characters in shortcode name
   const escapedShortcode = shortcode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  // Quoted values may contain `]`, so the attribute part ends only at a `]` outside quotes
+  const attributePattern = '(?:[^"\'\\]]|"[^"]*"|\'[^\']*\')*'
 
   return {
     parseMarkdown: (token: MarkdownToken, h: MarkdownParseHelpers) => {
@@ -189,8 +191,10 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
       start(src: string) {
         // Create a non-global version for finding the start position
         const startPattern = selfClosing
-          ? new RegExp(`\\[${escapedShortcode}\\s*[^\\]]*\\]`)
-          : new RegExp(`\\[${escapedShortcode}\\s*[^\\]]*\\][\\s\\S]*?\\[\\/${escapedShortcode}\\]`)
+          ? new RegExp(`\\[${escapedShortcode}\\s*${attributePattern}\\]`)
+          : new RegExp(
+              `\\[${escapedShortcode}\\s*${attributePattern}\\][\\s\\S]*?\\[\\/${escapedShortcode}\\]`,
+            )
 
         const match = src.match(startPattern)
         const index = match?.index
@@ -199,9 +203,9 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
       tokenize(src, _tokens, _lexer) {
         // Use non-global regex to match from the start of the string
         const tokenPattern = selfClosing
-          ? new RegExp(`^\\[${escapedShortcode}\\s*([^\\]]*)\\]`)
+          ? new RegExp(`^\\[${escapedShortcode}\\s*(${attributePattern})\\]`)
           : new RegExp(
-              `^\\[${escapedShortcode}\\s*([^\\]]*)\\]([\\s\\S]*?)\\[\\/${escapedShortcode}\\]`,
+              `^\\[${escapedShortcode}\\s*(${attributePattern})\\]([\\s\\S]*?)\\[\\/${escapedShortcode}\\]`,
             )
 
         const match = src.match(tokenPattern)

@@ -104,6 +104,39 @@ describe('Markdown Utilities', () => {
       })
     })
 
+    it('should keep a closing bracket inside a quoted attribute value', () => {
+      const selfClosingSpec = createInlineMarkdownSpec({
+        nodeName: 'mention',
+        selfClosing: true,
+      })
+
+      const selfClosingToken = selfClosingSpec.markdownTokenizer.tokenize(
+        '[mention id="u1" label="Support [EU]"]',
+        [],
+        null as any,
+      )
+      expect(selfClosingToken).toMatchObject({
+        raw: '[mention id="u1" label="Support [EU]"]',
+        attributes: { id: 'u1', label: 'Support [EU]' },
+      })
+
+      const contentSpec = createInlineMarkdownSpec({
+        nodeName: 'highlight',
+        selfClosing: false,
+      })
+
+      const contentToken = contentSpec.markdownTokenizer.tokenize(
+        '[highlight title="See [1]"]text[/highlight]',
+        [],
+        null as any,
+      )
+      expect(contentToken).toMatchObject({
+        raw: '[highlight title="See [1]"]text[/highlight]',
+        content: 'text',
+        attributes: { title: 'See [1]' },
+      })
+    })
+
     it('should tokenize shortcodes with content correctly', () => {
       const spec = createInlineMarkdownSpec({
         nodeName: 'highlight',

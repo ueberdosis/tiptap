@@ -386,6 +386,17 @@ Second paragraph.`
       expect(doc.content![0].content![1].text).toBe(' said hello')
     })
 
+    it('should keep a closing bracket inside a quoted mention label', () => {
+      const markdown = 'Hi [@ id="u1" label="Support [EU]"] bye'
+      const doc = markdownManager.parse(markdown)
+
+      expect(doc.content![0].content).toHaveLength(3)
+      expect(doc.content![0].content![1].type).toBe('mention')
+      expect(doc.content![0].content![1].attrs!.label).toBe('Support [EU]')
+      expect(doc.content![0].content![2].text).toBe(' bye')
+      expect(markdownManager.renderNodes(doc)).toBe(markdown)
+    })
+
     it('should parse YouTube videos', () => {
       const markdown = ':::youtube {src="https://youtube.com/watch?v=test"} :::'
       const doc = markdownManager.parse(markdown)
