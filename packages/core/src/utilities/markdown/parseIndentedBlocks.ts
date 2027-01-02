@@ -98,7 +98,7 @@ function parseContinuation(
 
   return {
     mainContent: [
-      mainContent,
+      ...(mainContent ? [mainContent] : []),
       ...lines.slice(0, continuationLength).map(line => line.trimStart()),
     ].join('\n'),
     nestedContent: lines.slice(continuationLength).join('\n'),
