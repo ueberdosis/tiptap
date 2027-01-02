@@ -1,4 +1,5 @@
 import { mergeAttributes, Node, textblockTypeInputRule } from '@tiptap/core'
+import { DOMParser } from '@tiptap/pm/model'
 import { Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state'
 
 const DEFAULT_TAB_SIZE = 4
@@ -137,9 +138,20 @@ export const CodeBlock = Node.create<CodeBlockOptions>({
 
   parseHTML() {
     return [
+      { tag: 'pre', context: `${this.name}/`, skip: true },
       {
         tag: 'pre',
         preserveWhitespace: 'full',
+        getContent: (node, schema) => {
+          const { content } = DOMParser.fromSchema(schema).parse(node, {
+            topNode: schema.nodes[this.name].create(),
+            preserveWhitespace: 'full',
+          })
+
+          return content.lastChild?.text?.endsWith('\n')
+            ? content.cut(0, content.size - 1)
+            : content
+        },
       },
     ]
   },
