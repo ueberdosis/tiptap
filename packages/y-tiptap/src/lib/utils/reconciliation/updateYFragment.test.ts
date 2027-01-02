@@ -5,7 +5,10 @@ import * as Y from 'yjs'
 import { ySyncPluginKey } from '../../plugins/keys.js'
 import { createEmptyMeta } from '../conversion/createEmptyMeta.js'
 import { yXmlFragmentToProsemirrorJSON } from '../conversion/yXmlFragmentToProsemirrorJSON.js'
+import { findMappedChildAnchors } from './findMappedChildAnchors.js'
 import { updateYFragment } from './updateYFragment.js'
+
+vi.mock('./findMappedChildAnchors.js', { spy: true })
 
 const schema = new Schema({
   nodes: {
@@ -23,6 +26,8 @@ const schema = new Schema({
 
 const paragraph = (text: string) => schema.node('paragraph', null, text ? schema.text(text) : [])
 const heading = (text: string) => schema.node('heading', null, schema.text(text))
+const paragraphs = (count: number) =>
+  Array.from({ length: count }, (_, index) => paragraph(`Paragraph ${index}`))
 const first = paragraph('First')
 const second = paragraph('Second')
 const inserted = paragraph('Inserted')
@@ -182,5 +187,92 @@ describe('updateYFragment', () => {
     updateYFragment(document, fragment, schema.node('doc', null, [next]), meta)
 
     expect(element.getAttributes()).toEqual({ ychange: 'existing' })
+  })
+
+  describe('anchor search', () => {
+    type Paragraph = ReturnType<typeof paragraph>
+
+    const typeInto = (node: Paragraph) => paragraph(`${node.textContent}x`)
+
+    const setUp = (children: Paragraph[]) => {
+      const { document, fragment, meta } = createFragment()
+      updateYFragment(document, fragment, schema.node('doc', null, children), meta)
+      vi.mocked(findMappedChildAnchors).mockClear()
+
+      return { document, fragment, meta, nodes: [...children], elements: fragment.toArray() }
+    }
+
+    const update = (setup: ReturnType<typeof setUp>, children: Paragraph[]) => {
+      const next = schema.node('doc', null, children)
+      updateYFragment(setup.document, setup.fragment, next, setup.meta)
+
+      expect(schema.nodeFromJSON(yXmlFragmentToProsemirrorJSON(setup.fragment)).eq(next)).toBe(true)
+    }
+
+    const countKeptBlocks = (setup: ReturnType<typeof setUp>, children: Paragraph[]) =>
+      children.filter((child, index) => {
+        const original = setup.nodes.indexOf(child)
+        return original !== -1 && setup.fragment.get(index) === setup.elements[original]
+      }).length
+
+    it('skips the anchor search when typing into one of 2,000 blocks', () => {
+      const children = paragraphs(2000)
+      const setup = setUp(children)
+      children[500] = typeInto(children[500])
+
+      update(setup, children)
+
+      expect(findMappedChildAnchors).not.toHaveBeenCalled()
+      expect(setup.fragment.toArray()).toHaveLength(2000)
+      expect(countKeptBlocks(setup, children)).toBe(1999)
+      expect(setup.fragment.get(500)).toBe(setup.elements[500])
+    })
+
+    it.each([
+      {
+        name: 'moves a block',
+        kept: 19,
+        edit: (children: Paragraph[]) => children.splice(12, 0, ...children.splice(10, 1)),
+      },
+      {
+        name: 'prepends a block',
+        kept: 20,
+        edit: (children: Paragraph[]) => children.unshift(inserted),
+      },
+      {
+        name: 'pastes blocks',
+        kept: 20,
+        edit: (children: Paragraph[]) =>
+          children.splice(10, 0, paragraph('Pasted 1'), paragraph('Pasted 2')),
+      },
+      {
+        name: 'types and prepends a block',
+        kept: 19,
+        edit: (children: Paragraph[]) => {
+          children[10] = typeInto(children[10])
+          children.unshift(inserted)
+        },
+      },
+    ])('runs the anchor search when it $name', ({ kept, edit }) => {
+      const children = paragraphs(20)
+      const setup = setUp(children)
+      edit(children)
+
+      update(setup, children)
+
+      expect(findMappedChildAnchors).toHaveBeenCalled()
+      expect(countKeptBlocks(setup, children)).toBe(kept)
+    })
+
+    it('keeps shared blocks when typing into another block', () => {
+      const shared = paragraph('Shared')
+      const children = [first, shared, shared, second]
+      const setup = setUp(children)
+      children[3] = typeInto(second)
+
+      update(setup, children)
+
+      setup.elements.forEach((element, index) => expect(setup.fragment.get(index)).toBe(element))
+    })
   })
 })

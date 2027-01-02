@@ -4,6 +4,7 @@ import type { NormalizedPNodeContent } from '../../../types/NormalizedPNodeConte
 import type { TransactionSource } from '../../../types/TransactionSource.js'
 import * as Y from 'yjs'
 import { findMappedChildAnchors } from './findMappedChildAnchors.js'
+import { mayHaveMovedChildren } from './mayHaveMovedChildren.js'
 import { updateMatchingYChild } from './updateMatchingYChild.js'
 import { reconcileUnanchoredChildren } from './reconcileUnanchoredChildren.js'
 
@@ -15,6 +16,9 @@ export const reconcileMappedChildren = (
   meta: BindingMetadata,
   updateFragment: FragmentUpdater,
 ) => {
+  if (!mayHaveMovedChildren(yChildren, pChildren, meta)) {
+    return false
+  }
   const anchors = findMappedChildAnchors(yChildren, pChildren, meta)
   if (
     anchors.length < 2 ||
