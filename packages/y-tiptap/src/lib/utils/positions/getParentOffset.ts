@@ -1,9 +1,11 @@
+import type * as Y from 'yjs'
 import type { AbsolutePosition } from 'yjs'
 
 import type { ProsemirrorMapping } from '../../../types/ProsemirrorMapping.js'
 import type { YType } from '../../../types/YType.js'
 import { getYType } from './getYType.js'
 import { getYTypeSize } from './getYTypeSize.js'
+import { getFillerSize } from './getFillerSize.js'
 
 export function getParentOffset(
   parent: YType,
@@ -40,5 +42,8 @@ export function getParentOffset(
     offset += size
   }
 
-  return offset
+  // A deleted first child resolves to the content start, so the caret lands in the filler
+  if (offset === 0 && type._item?.deleted) return 0
+
+  return offset + getFillerSize(parent, mapping.get(parent as Y.XmlElement))
 }
