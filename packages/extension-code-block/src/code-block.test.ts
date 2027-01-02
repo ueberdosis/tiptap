@@ -38,6 +38,21 @@ describe('CodeBlock HTML parsing', () => {
     )
   })
 
+  it('keeps line breaks from br elements inside code', () => {
+    expect(codeBlockText('<pre><code>first<br>second\n</code></pre>')).toBe('first\nsecond')
+  })
+
+  it('normalizes encoded carriage returns before dropping the final newline', () => {
+    expect(codeBlockText('<pre><code>first&#13;second&#13;</code></pre>')).toBe('first\nsecond')
+  })
+
+  it.each([
+    ['<pre><pre>x\n\n</pre></pre>', 'x\n'],
+    ['<pre>a<pre>b\n</pre>c\n</pre>', 'ab\nc'],
+  ])('only trims the outer code block in %j', (html, expected) => {
+    expect(codeBlockText(html)).toBe(expected)
+  })
+
   it('drops only one trailing newline', () => {
     expect(codeBlockText('<pre><code>a\n\n</code></pre>')).toBe('a\n')
   })

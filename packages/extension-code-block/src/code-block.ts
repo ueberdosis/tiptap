@@ -1,5 +1,5 @@
 import { mergeAttributes, Node, textblockTypeInputRule } from '@tiptap/core'
-import { Fragment } from '@tiptap/pm/model'
+import { DOMParser } from '@tiptap/pm/model'
 import { Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state'
 
 const DEFAULT_TAB_SIZE = 4
@@ -138,14 +138,19 @@ export const CodeBlock = Node.create<CodeBlockOptions>({
 
   parseHTML() {
     return [
+      { tag: 'pre', context: `${this.name}/`, skip: true },
       {
         tag: 'pre',
         preserveWhitespace: 'full',
-        // Browsers do not show a final newline, but ProseMirror renders it as an empty line.
         getContent: (node, schema) => {
-          const text = (node.textContent ?? '').replace(/\r?\n$/, '')
+          const { content } = DOMParser.fromSchema(schema).parse(node, {
+            topNode: schema.nodes[this.name].create(),
+            preserveWhitespace: 'full',
+          })
 
-          return text ? Fragment.from(schema.text(text)) : Fragment.empty
+          return content.lastChild?.text?.endsWith('\n')
+            ? content.cut(0, content.size - 1)
+            : content
         },
       },
     ]
