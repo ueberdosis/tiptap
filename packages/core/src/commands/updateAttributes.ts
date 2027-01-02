@@ -61,15 +61,11 @@ export const updateAttributes: RawCommands['updateAttributes'] =
 
       let lastPos: number | undefined
       let lastNode: PMNode | undefined
-      let trimmedFrom: number
-      let trimmedTo: number
 
       if (tr.selection.empty) {
         state.doc.nodesBetween(from, to, (node: PMNode, pos: number) => {
           if (nodeType && nodeType === node.type) {
             canUpdate = true
-            trimmedFrom = Math.max(pos, from)
-            trimmedTo = Math.min(pos + node.nodeSize, to)
             lastPos = pos
             lastNode = node
           }
@@ -78,8 +74,6 @@ export const updateAttributes: RawCommands['updateAttributes'] =
         state.doc.nodesBetween(from, to, (node: PMNode, pos: number) => {
           if (pos < from && nodeType && nodeType === node.type) {
             canUpdate = true
-            trimmedFrom = Math.max(pos, from)
-            trimmedTo = Math.min(pos + node.nodeSize, to)
             lastPos = pos
             lastNode = node
           }
@@ -95,54 +89,35 @@ export const updateAttributes: RawCommands['updateAttributes'] =
                 })
               }
             }
+          }
 
-            if (markType && node.marks.length) {
-              node.marks.forEach((mark: Mark) => {
-                if (markType === mark.type) {
-                  canUpdate = true
+          // Text nodes that start before the selection still overlap it.
+          if (markType && node.marks.length) {
+            node.marks.forEach((mark: Mark) => {
+              if (markType === mark.type) {
+                canUpdate = true
 
-                  if (dispatch) {
-                    const trimmedFrom2 = Math.max(pos, from)
-                    const trimmedTo2 = Math.min(pos + node.nodeSize, to)
-
-                    tr.addMark(
-                      trimmedFrom2,
-                      trimmedTo2,
-                      markType.create({
-                        ...mark.attrs,
-                        ...attributes,
-                      }),
-                    )
-                  }
+                if (dispatch) {
+                  tr.addMark(
+                    Math.max(pos, from),
+                    Math.min(pos + node.nodeSize, to),
+                    markType.create({
+                      ...mark.attrs,
+                      ...attributes,
+                    }),
+                  )
                 }
-              })
-            }
+              }
+            })
           }
         })
       }
 
-      if (lastNode) {
-        if (lastPos !== undefined && dispatch) {
-          tr.setNodeMarkup(lastPos, undefined, {
-            ...lastNode.attrs,
-            ...attributes,
-          })
-        }
-
-        if (markType && lastNode.marks.length) {
-          lastNode.marks.forEach((mark: Mark) => {
-            if (markType === mark.type && dispatch) {
-              tr.addMark(
-                trimmedFrom,
-                trimmedTo,
-                markType.create({
-                  ...mark.attrs,
-                  ...attributes,
-                }),
-              )
-            }
-          })
-        }
+      if (lastNode && lastPos !== undefined && dispatch) {
+        tr.setNodeMarkup(lastPos, undefined, {
+          ...lastNode.attrs,
+          ...attributes,
+        })
       }
     })
 
