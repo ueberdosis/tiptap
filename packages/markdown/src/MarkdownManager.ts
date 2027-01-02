@@ -809,6 +809,51 @@ export class MarkdownManager {
           }
 
           if (foundIndex !== -1) {
+            const innerTokens = tokens.slice(i + 1, foundIndex)
+            const hasInnerMarkdown = innerTokens.some(t => t.type !== 'text' && t.type !== 'html')
+
+            if (hasInnerMarkdown) {
+              const closingRaw = (
+                tokens[foundIndex].raw ??
+                tokens[foundIndex].text ??
+                ''
+              ).toString()
+              const marker = '__TIPTAP_HTML_INNER__'
+              const outerToken = {
+                type: 'html',
+                raw: `${raw}${marker}${closingRaw}`,
+                text: `${raw}${marker}${closingRaw}`,
+                block: false,
+              } as unknown as MarkdownToken
+              const outerParsed = this.normalizeParseResult(this.parseHTMLToken(outerToken) as any)
+              const outerMarks =
+                Array.isArray(outerParsed) &&
+                outerParsed.length === 1 &&
+                outerParsed[0]?.type === 'text' &&
+                outerParsed[0].text === marker
+                  ? outerParsed[0].marks || []
+                  : undefined
+
+              if (outerMarks !== undefined) {
+                const innerNodes = this.parseInlineTokens(innerTokens)
+                innerNodes.forEach(innerNode => {
+                  if (outerMarks.length > 0 && innerNode.type) {
+                    const existing = new Set((innerNode.marks || []).map((m: any) => m.type))
+                    const mergedMarks = [
+                      ...(innerNode.marks || []),
+                      ...outerMarks.filter((m: any) => !existing.has(m.type)),
+                    ]
+                    if (mergedMarks.length > 0) {
+                      innerNode.marks = mergedMarks
+                    }
+                  }
+                  result.push(innerNode)
+                })
+                i = foundIndex
+                continue
+              }
+            }
+
             // Merge opening + inner + closing into one html fragment and parse
             const mergedRaw = parts.join('')
             const mergedToken = {
