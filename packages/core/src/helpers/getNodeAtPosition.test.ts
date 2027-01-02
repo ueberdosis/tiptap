@@ -39,4 +39,16 @@ describe('getNodeAtPosition', () => {
     expect(node?.type.name).toBe('heading')
     expect(depth).toBe(1)
   })
+
+  it('finds a node by a type with the same name from another schema', () => {
+    const otherSchema = getSchemaByResolvedExtensions([Document, Paragraph, Text, Heading])
+    const [node, depth] = getNodeAtPosition(createState(), otherSchema.nodes.heading, 1)
+
+    expect(node?.type).toBe(schema.nodes.heading)
+    expect(depth).toBe(1)
+  })
+
+  it('returns no match for an unknown node name', () => {
+    expect(getNodeAtPosition(createState(), 'unknown', 1)).toEqual([null, 0])
+  })
 })
