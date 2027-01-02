@@ -1,3 +1,4 @@
+import type { JSONContent } from '@tiptap/core'
 import { Code } from '@tiptap/extension-code'
 import Document from '@tiptap/extension-document'
 import HardBreak from '@tiptap/extension-hard-break'
@@ -5,6 +6,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import { TableKit } from '@tiptap/extension-table'
 import Text from '@tiptap/extension-text'
 import { MarkdownManager } from '@tiptap/markdown'
+import StarterKit from '@tiptap/starter-kit'
 import { describe, expect, it } from 'vite-plus/test'
 
 describe('table markdown — inline code with pipe characters', () => {
@@ -143,6 +145,74 @@ describe('table markdown — inline code with pipe characters', () => {
     expect(table?.content).toHaveLength(3) // header row + 2 body rows
     expect(parsed.content?.[1]?.type).toBe('paragraph')
     expect(parsed.content?.[1]?.content?.[0]?.text).toBe('After')
+  })
+})
+
+describe('table markdown — blocks after tables with inline code', () => {
+  const manager = new MarkdownManager({ extensions: [StarterKit, TableKit] })
+  const table = '| a |\n| - |\n| `x|y` |'
+  const code = { text: 'x|y', marks: [{ type: 'code' }] }
+
+  function firstCellText(row?: JSONContent) {
+    return row?.content?.[0]?.content?.[0]?.content?.[0]
+  }
+
+  it('keeps the heading and paragraph after the table', () => {
+    const { content } = manager.parse(`${table}\n# Head\n\nafter`)
+
+    expect(content?.map(node => node.type)).toEqual(['table', 'heading', 'paragraph'])
+    expect(firstCellText(content?.[0]?.content?.[1])).toMatchObject(code)
+    expect(content?.[1]?.content?.[0]?.text).toBe('Head')
+    expect(content?.[2]?.content?.[0]?.text).toBe('after')
+  })
+
+  it.each([
+    ['bulletList', '- item'],
+    ['blockquote', '> quote'],
+    ['codeBlock', '```\nexample\n```'],
+    ['horizontalRule', '---'],
+    ['heading', '# Head'],
+  ])('keeps an adjacent %s at the end of the document', (type, block) => {
+    const { content } = manager.parse(`${table}\n${block}`)
+
+    expect(content?.map(node => node.type)).toEqual(['table', type])
+    expect(content?.slice(1)).toEqual(manager.parse(block).content)
+  })
+
+  it.each([
+    ['`x|y`', code],
+    ['plain', { text: 'plain' }],
+  ] as const)('keeps the pipe in a heading after a table containing %s', (cell, expected) => {
+    const { content } = manager.parse(`| a |\n| - |\n| ${cell} |\n# \`p|q\``)
+
+    expect(content?.map(node => node.type)).toEqual(['table', 'heading'])
+    expect(firstCellText(content?.[0]?.content?.[1])).toMatchObject(expected)
+    expect(content?.[1]?.content?.[0]).toMatchObject({ text: 'p|q', marks: [{ type: 'code' }] })
+  })
+
+  it.each([
+    ['header', '| `x|y` |\n| - |\n| body |\n# Head', 0],
+    ['pipeless', 'A | B\n- | -\n`x|y` | z\n# Head', 1],
+    ['CRLF', '| a |\r\n| - |\r\n| `x|y` |\r\n# Head', 1],
+  ] as const)('keeps the code and heading in the %s case', (_, markdown, row) => {
+    const { content } = manager.parse(markdown)
+
+    expect(content?.map(node => node.type)).toEqual(['table', 'heading'])
+    expect(firstCellText(content?.[0]?.content?.[row])).toMatchObject(code)
+    expect(content?.[1]?.content?.[0]?.text).toBe('Head')
+  })
+
+  it.each([
+    ['', ''],
+    ['\n', '\n'],
+    ['\n# Head', '\n'],
+    ['\n\nafter', ''],
+    ['\n\n\n\nafter', ''],
+    ['\n   \nafter', '\n'],
+  ])('consumes the exact table prefix before %j', (suffix, ending) => {
+    const [token] = manager.instance.lexer(table + suffix)
+
+    expect(token.raw).toBe(table + ending)
   })
 })
 
