@@ -415,6 +415,118 @@ describe('NodePos', () => {
     })
   })
 
+  describe('block siblings', () => {
+    it('navigates between adjacent parent blocks without entering their children', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Blockquote],
+        content: '<blockquote><p>A</p></blockquote><blockquote><p>B</p></blockquote>',
+      })
+
+      const first = editor.$node('paragraph')!.parent!
+      const second = first.after!
+
+      expect(second.node.type.name).toBe('blockquote')
+      expect(second.textContent).toBe('B')
+      expect(second.range).toEqual({ from: 5, to: 10 })
+      expect(second.before!.node).toBe(first.node)
+      expect(first.before).toBeNull()
+      expect(second.after).toBeNull()
+    })
+
+    it('finds adjacent text blocks and atoms without leaving the parent', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Blockquote, HorizontalRule],
+        content: '<p>A</p><blockquote><p>B</p></blockquote><hr>',
+      })
+
+      const quote = editor.$nodes('paragraph')![1].closest('blockquote')!
+      const rule = quote.after!
+
+      expect(quote.before!.node.type.name).toBe('paragraph')
+      expect(rule.node.type.name).toBe('horizontalRule')
+      expect(rule.parent!.node).toBe(editor.state.doc)
+      expect(rule.closest('doc')!.node).toBe(editor.state.doc)
+    })
+
+    it('keeps the parent of an adjacent atom inside a nested block', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, Blockquote, HorizontalRule],
+        content: '<blockquote><blockquote><p>A</p></blockquote><hr></blockquote>',
+      })
+
+      const inner = editor.$node('paragraph')!.parent!
+      const rule = inner.after!
+
+      expect(rule.parent!.node).toBe(inner.parent!.node)
+      expect(rule.closest('blockquote')!.node).toBe(inner.parent!.node)
+    })
+  })
+
+  describe('closest', () => {
+    it('should return the closest ancestor matching the selector and attributes', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, OrderedList, ListItem],
+        content: '<ol start="3"><li><p>Item</p></li></ol>',
+      })
+
+      const paragraph = editor.$node('paragraph')
+      const closest = paragraph!.closest('orderedList', { start: 3 })
+
+      expect(closest).not.toBeNull()
+      expect(closest!.node.type.name).toBe('orderedList')
+      expect(closest!.node.attrs.start).toBe(3)
+    })
+
+    it('updates the matched list instead of its first item', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, OrderedList, ListItem],
+        content: '<ol start="3"><li><p>Item</p></li></ol>',
+      })
+
+      const list = editor.$node('paragraph')!.closest('orderedList', { start: 3 })
+
+      list!.setAttribute({ start: 4 })
+
+      expect(editor.getHTML()).toBe('<ol start="4"><li><p>Item</p></li></ol>')
+    })
+
+    it('replaces only the matched list content', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, OrderedList, ListItem],
+        content: '<ol start="3"><li><p>Item</p></li></ol><p>After</p>',
+      })
+
+      const list = editor.$node('paragraph')!.closest('orderedList', { start: 3 })
+
+      list!.content = '<li><p>New</p></li>'
+
+      expect(editor.getHTML()).toBe('<ol start="3"><li><p>New</p></li></ol><p>After</p>')
+    })
+
+    it('continues past a nearer list with different attributes', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, OrderedList, ListItem],
+        content: '<ol start="3"><li><p>Outer</p><ol><li><p>Inner</p></li></ol></li></ol>',
+      })
+
+      const paragraph = editor.$nodes('paragraph')![1]
+
+      expect(paragraph.closest('orderedList')!.attributes.start).toBe(1)
+      expect(paragraph.closest('orderedList', { start: 3 })!.from).toBe(0)
+    })
+
+    it('should return null when the attributes do not match', () => {
+      editor = new Editor({
+        extensions: [Document, Paragraph, Text, OrderedList, ListItem],
+        content: '<ol start="3"><li><p>Item</p></li></ol>',
+      })
+
+      const paragraph = editor.$node('paragraph')
+
+      expect(paragraph!.closest('orderedList', { start: 1 })).toBeNull()
+    })
+  })
+
   describe('$pos', () => {
     it('should return the correct node when pointing at a non-text atom node', () => {
       editor = new Editor({

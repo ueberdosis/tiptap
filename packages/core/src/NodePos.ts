@@ -78,7 +78,7 @@ export class NodePos {
 
   get from(): number {
     if (this.isBlock) {
-      return this.pos
+      return this.resolvedPos.node() === this.node ? this.resolvedPos.before() : this.pos
     }
 
     return this.resolvedPos.start(this.resolvedPos.depth)
@@ -93,7 +93,7 @@ export class NodePos {
 
   get to(): number {
     if (this.isBlock) {
-      return this.pos + this.size
+      return this.from + this.size
     }
 
     return this.resolvedPos.end(this.resolvedPos.depth) + (this.node.isText ? 0 : 1)
@@ -104,14 +104,31 @@ export class NodePos {
       return null
     }
 
-    const parentPos = this.resolvedPos.start(this.resolvedPos.depth - 1)
+    const parentPos = this.resolvedPos.start(this.depth - 1)
     const $pos = this.resolvedPos.doc.resolve(parentPos)
 
-    return new NodePos($pos, this.editor)
+    const isBlock = $pos.depth > 0 && $pos.node().isBlock && !$pos.node().isTextblock
+
+    return new NodePos($pos, this.editor, isBlock)
+  }
+
+  private blockSibling(node: PMNode, start: number): NodePos {
+    const $pos = this.resolvedPos.doc.resolve(start + (node.isAtom ? 0 : 1))
+    const sibling = new NodePos($pos, this.editor, !node.isTextblock, node)
+
+    sibling.actualDepth = this.depth
+
+    return sibling
   }
 
   get before(): NodePos | null {
-    let $pos = this.resolvedPos.doc.resolve(this.from - (this.isBlock ? 1 : 2))
+    if (this.isBlock) {
+      const previous = this.resolvedPos.doc.resolve(this.from).nodeBefore
+
+      return previous ? this.blockSibling(previous, this.from - previous.nodeSize) : null
+    }
+
+    let $pos = this.resolvedPos.doc.resolve(this.from - 2)
 
     if ($pos.depth !== this.depth) {
       $pos = this.resolvedPos.doc.resolve(this.from - 3)
@@ -121,7 +138,13 @@ export class NodePos {
   }
 
   get after(): NodePos | null {
-    let $pos = this.resolvedPos.doc.resolve(this.to + (this.isBlock ? 2 : 1))
+    if (this.isBlock) {
+      const next = this.resolvedPos.doc.resolve(this.to).nodeAfter
+
+      return next ? this.blockSibling(next, this.to) : null
+    }
+
+    let $pos = this.resolvedPos.doc.resolve(this.to + 1)
 
     if ($pos.depth !== this.depth) {
       $pos = this.resolvedPos.doc.resolve(this.to + 3)
@@ -183,31 +206,20 @@ export class NodePos {
   }
 
   closest(selector: string, attributes: { [key: string]: any } = {}): NodePos | null {
-    let node: NodePos | null = null
-    let currentNode = this.parent
+    const keys = Object.keys(attributes)
+    let ancestor = this.parent
 
-    while (currentNode && !node) {
-      if (currentNode.node.type.name === selector) {
-        if (Object.keys(attributes).length > 0) {
-          const nodeAttributes = currentNode.node.attrs
-          const attrKeys = Object.keys(attributes)
+    while (ancestor) {
+      const { type, attrs } = ancestor.node
 
-          for (let index = 0; index < attrKeys.length; index += 1) {
-            const key = attrKeys[index]
-
-            if (nodeAttributes[key] !== attributes[key]) {
-              break
-            }
-          }
-        } else {
-          node = currentNode
-        }
+      if (type.name === selector && keys.every(key => attrs[key] === attributes[key])) {
+        return ancestor
       }
 
-      currentNode = currentNode.parent
+      ancestor = ancestor.parent
     }
 
-    return node
+    return null
   }
 
   querySelector(selector: string, attributes: { [key: string]: any } = {}): NodePos | null {
