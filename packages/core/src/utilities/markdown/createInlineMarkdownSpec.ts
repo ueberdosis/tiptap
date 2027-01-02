@@ -164,9 +164,11 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
 
   // Escape special regex characters in shortcode name
   const escapedShortcode = shortcode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  // A quote opens a value only after `=`. An unmatched quote is ordinary text, so the tag ends at the first `]`.
+  // A quote opens a value only after `=`, and its closing quote must be followed by whitespace or `]`.
+  // An unmatched quote is ordinary text, so the tag ends at the first `]`.
   // The alternatives are exclusive, so a closed quoted value cannot also match one character at a time.
-  const attributePattern = '(?:="[^"]*"|=\'[^\']*\'|=(?!"[^"]*"|\'[^\']*\')|[^=\\]])*'
+  const quoted = '"[^"]*"(?=[\\s\\]])|\'[^\']*\'(?=[\\s\\]])'
+  const attributePattern = `(?:=(?:${quoted})|=(?!${quoted})|[^=\\]])*`
   // First-`]` fallback for input where a later quote pairs with an unmatched one.
   const fallbackAttributePattern = '[^\\]]*'
 
@@ -179,8 +181,12 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
         const closingQuote = src.indexOf(src[index + 1], index + 2)
 
         if (closingQuote !== -1) {
-          index = closingQuote + 1
-          continue
+          const next = src[closingQuote + 1]
+
+          if (next === ']' || /\s/.test(next ?? '')) {
+            index = closingQuote + 1
+            continue
+          }
         }
       }
 
@@ -210,7 +216,12 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
       return -1
     }
 
-    const attributeEnd = findAttributeEnd(src, start + openTag.length)
+    let attributeEnd = findAttributeEnd(src, start + openTag.length)
+
+    // The first-`]` fallback must match tokenize when the quote-aware scan finds no end.
+    if (attributeEnd === -1 || (!selfClosing && attributeEnd > lastClosingTag)) {
+      attributeEnd = src.indexOf(']', start + openTag.length)
+    }
 
     // If this first prefix cannot close, no later prefix can close either.
     if (attributeEnd === -1 || (!selfClosing && attributeEnd > lastClosingTag)) {
