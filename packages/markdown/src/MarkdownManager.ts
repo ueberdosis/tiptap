@@ -1398,7 +1398,41 @@ export class MarkdownManager {
         textContent = textContent.slice(leadingWhitespace.length)
 
         marksToOpen.forEach(({ type, mark }) => {
-          const openingMode = reopenWithHtmlOnNextOpen.has(type) ? 'html' : 'markdown'
+          const spanText = markSpanTexts[i]?.get(type) ?? textContent
+          let useHtml = reopenWithHtmlOnNextOpen.has(type)
+          if (!useHtml && this.getHtmlFallbackTags(type)) {
+            const spanChars = Array.from(spanText)
+            const firstSpanChar = spanChars[0]
+            const lastSpanChar = spanChars.at(-1)
+            const prevPiece = pieces[i - 1]?.node
+            const charBeforeOpen = leadingWhitespace
+              ? ' '
+              : prevPiece?.type === 'text' && prevPiece.text
+                ? Array.from(prevPiece.text).at(-1)
+                : undefined
+            let endIdx = i + 1
+            while (
+              endIdx < pieces.length &&
+              pieces[endIdx]?.node.type === 'text' &&
+              pieces[endIdx].node.marks?.some((m: any) => m.type === type)
+            ) {
+              endIdx++
+            }
+            const afterPiece = pieces[endIdx]?.node
+            const charAfterClose =
+              afterPiece?.type === 'text' && afterPiece.text
+                ? Array.from(afterPiece.text)[0]
+                : undefined
+            const isPunct = (ch?: string) => ch !== undefined && /[\p{P}\p{S}]/u.test(ch)
+            const isWord = (ch?: string) => ch !== undefined && !/[\s\p{P}\p{S}]/u.test(ch)
+            if (
+              (isWord(charBeforeOpen) && isPunct(firstSpanChar)) ||
+              (isPunct(lastSpanChar) && isWord(charAfterClose))
+            ) {
+              useHtml = true
+            }
+          }
+          const openingMode = useHtml ? 'html' : 'markdown'
           const openMarkdown = this.getMarkOpening(
             type,
             mark,
@@ -1565,7 +1599,7 @@ export class MarkdownManager {
     markText?: string,
   ): string {
     if (openingMode === 'html') {
-      return this.getHtmlReopenTags(markType)?.open || ''
+      return this.getHtmlFallbackTags(markType)?.open || ''
     }
 
     const handlers = this.getHandlersForNodeType(markType)
@@ -1614,7 +1648,7 @@ export class MarkdownManager {
     markText?: string,
   ): string {
     if (openingMode === 'html') {
-      return this.getHtmlReopenTags(markType)?.close || ''
+      return this.getHtmlFallbackTags(markType)?.close || ''
     }
 
     const handlers = this.getHandlersForNodeType(markType)
@@ -1662,6 +1696,13 @@ export class MarkdownManager {
     const handler = handlers.length > 0 ? handlers[0] : undefined
 
     return handler?.htmlReopen
+  }
+
+  private getHtmlFallbackTags(markType: string): { open: string; close: string } | undefined {
+    return (
+      this.getHtmlReopenTags(markType) ??
+      (markType === 'strike' ? { open: '<s>', close: '</s>' } : undefined)
+    )
   }
 
   /**

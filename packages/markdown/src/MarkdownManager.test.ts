@@ -995,4 +995,94 @@ Some text with [@ id="user" label="User"].
       expect(manager.serialize(parsed.content![0])).toBe('<https://example.com/asset.png>')
     })
   })
+
+  it('uses HTML tags for marks whose punctuation boundaries would fail CommonMark flanking', () => {
+    const manager = new MarkdownManager({
+      extensions: [Document, Paragraph, Text, Bold, Italic, Strike],
+    })
+
+    const cases = [
+      {
+        doc: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'text', text: 'foo!', marks: [{ type: 'bold' }] },
+                { type: 'text', text: 'bar' },
+              ],
+            },
+          ],
+        },
+        expectedMd: '<strong>foo!</strong>bar',
+      },
+      {
+        doc: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'text', text: 'foo!', marks: [{ type: 'italic' }] },
+                { type: 'text', text: 'bar' },
+              ],
+            },
+          ],
+        },
+        expectedMd: '<em>foo!</em>bar',
+      },
+      {
+        doc: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'text', text: 'foo!', marks: [{ type: 'strike' }] },
+                { type: 'text', text: 'bar' },
+              ],
+            },
+          ],
+        },
+        expectedMd: '<s>foo!</s>bar',
+      },
+      {
+        doc: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'text', text: 'bar' },
+                { type: 'text', text: '!foo', marks: [{ type: 'italic' }] },
+              ],
+            },
+          ],
+        },
+        expectedMd: 'bar<em>!foo</em>',
+      },
+      {
+        doc: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'text', text: '注意：', marks: [{ type: 'bold' }] },
+                { type: 'text', text: '内容' },
+              ],
+            },
+          ],
+        },
+        expectedMd: '<strong>注意：</strong>内容',
+      },
+    ]
+
+    for (const { doc, expectedMd } of cases) {
+      const md = manager.serialize(doc)
+      expect(md).toBe(expectedMd)
+      expect(manager.parse(md)).toEqual(doc)
+    }
+  })
 })
