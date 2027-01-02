@@ -269,6 +269,29 @@ describe('Markdown Utilities', () => {
       })
     })
 
+    it('should keep a later quoted attribute when its value starts with a space', () => {
+      const spec = createInlineMarkdownSpec({
+        nodeName: 'mention',
+        selfClosing: true,
+      })
+      const src = '[mention id="u1" label="broken] then [mention id=" u2" label="x"]'
+      const first = spec.markdownTokenizer.tokenize(src, [], null as any)
+
+      expect(first?.raw).toBe('[mention id="u1" label="broken]')
+      expect(first?.attributes).toEqual({ id: 'u1' })
+      expect(spec.markdownTokenizer.start?.(src)).toBe(0)
+      expect(
+        spec.markdownTokenizer.tokenize(
+          src.slice(src.indexOf('[mention id=" u2"')),
+          [],
+          null as any,
+        ),
+      ).toMatchObject({
+        raw: '[mention id=" u2" label="x"]',
+        attributes: { id: ' u2', label: 'x' },
+      })
+    })
+
     it('should find the start of a tag whose unmatched quote pairs with a later one', () => {
       const spec = createInlineMarkdownSpec({
         nodeName: 'mention',

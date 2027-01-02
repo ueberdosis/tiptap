@@ -164,15 +164,17 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
 
   // Escape special regex characters in shortcode name
   const escapedShortcode = shortcode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  // A quote opens a value only after `=`, and its closing quote must be followed by whitespace or `]`.
+  // A quote opens a value only after `=`. Its closing quote must be followed by whitespace or `]`.
+  // The closing quote must not follow `=`, or an unmatched quote pairs with the next value's opening quote.
   // An unmatched quote is ordinary text, so the tag ends at the first `]`.
   // The alternatives are exclusive, so a closed quoted value cannot also match one character at a time.
-  const quoted = '"[^"]*"(?=[\\s\\]])|\'[^\']*\'(?=[\\s\\]])'
+  const quoted = '"[^"]*(?<!=)"(?=[\\s\\]])|\'[^\']*(?<!=)\'(?=[\\s\\]])'
   const attributePattern = `(?:=(?:${quoted})|=(?!${quoted})|[^=\\]])*`
   // First-`]` fallback for input where a later quote pairs with an unmatched one.
   const fallbackAttributePattern = '[^\\]]*'
 
   // Find the `]` that ends the attribute part, skipping closed quoted values.
+  // A closing quote must be followed by whitespace or `]` and must not follow `=`.
   const findAttributeEnd = (src: string, from: number): number => {
     let index = from
 
@@ -183,7 +185,7 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
         if (closingQuote !== -1) {
           const next = src[closingQuote + 1]
 
-          if (next === ']' || /\s/.test(next ?? '')) {
+          if (src[closingQuote - 1] !== '=' && (next === ']' || /\s/.test(next ?? ''))) {
             index = closingQuote + 1
             continue
           }
