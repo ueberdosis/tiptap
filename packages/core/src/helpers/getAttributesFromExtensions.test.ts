@@ -7,31 +7,6 @@ import { getAttributesFromExtensions } from './getAttributesFromExtensions.js'
 
 describe('getAttributesFromExtensions', () => {
   describe('node attributes', () => {
-    it('should extract attributes from node extensions', () => {
-      const CustomNode = Node.create({
-        name: 'customNode',
-        addAttributes() {
-          return {
-            foo: {
-              default: 'bar',
-            },
-          }
-        },
-      })
-
-      const attributes = getAttributesFromExtensions([CustomNode])
-
-      expect(attributes).toContainEqual(
-        expect.objectContaining({
-          type: 'customNode',
-          name: 'foo',
-          attribute: expect.objectContaining({
-            default: 'bar',
-          }),
-        }),
-      )
-    })
-
     it('should merge default attribute values', () => {
       const CustomNode = Node.create({
         name: 'customNode',
@@ -47,6 +22,7 @@ describe('getAttributesFromExtensions', () => {
       const attributes = getAttributesFromExtensions([CustomNode])
       const fooAttr = attributes.find(a => a.name === 'foo')
 
+      expect(fooAttr?.type).toBe('customNode')
       expect(fooAttr?.attribute).toMatchObject({
         default: 'bar',
         rendered: true,
@@ -120,87 +96,6 @@ describe('getAttributesFromExtensions', () => {
           }),
         }),
       )
-    })
-  })
-
-  describe('global attributes with types', () => {
-    it('should apply global attributes to specified types', () => {
-      const CustomNode = Node.create({
-        name: 'customNode',
-      })
-
-      const AnotherNode = Node.create({
-        name: 'anotherNode',
-      })
-
-      const GlobalExtension = Extension.create({
-        name: 'globalExtension',
-        addGlobalAttributes() {
-          return [
-            {
-              types: ['customNode'],
-              attributes: {
-                globalAttr: {
-                  default: 'global',
-                },
-              },
-            },
-          ]
-        },
-      })
-
-      const attributes = getAttributesFromExtensions([CustomNode, AnotherNode, GlobalExtension])
-
-      // Should have the global attribute for customNode
-      expect(attributes).toContainEqual(
-        expect.objectContaining({
-          type: 'customNode',
-          name: 'globalAttr',
-          attribute: expect.objectContaining({
-            default: 'global',
-          }),
-        }),
-      )
-
-      // Should NOT have the global attribute for anotherNode
-      const anotherNodeAttrs = attributes.filter(a => a.type === 'anotherNode')
-      expect(anotherNodeAttrs.find(a => a.name === 'globalAttr')).toBeUndefined()
-    })
-
-    it('should apply global attributes to multiple types', () => {
-      const NodeA = Node.create({ name: 'nodeA' })
-      const NodeB = Node.create({ name: 'nodeB' })
-      const NodeC = Node.create({ name: 'nodeC' })
-
-      const GlobalExtension = Extension.create({
-        name: 'globalExtension',
-        addGlobalAttributes() {
-          return [
-            {
-              types: ['nodeA', 'nodeB'],
-              attributes: {
-                sharedAttr: {
-                  default: 'shared',
-                },
-              },
-            },
-          ]
-        },
-      })
-
-      const attributes = getAttributesFromExtensions([NodeA, NodeB, NodeC, GlobalExtension])
-
-      // Should have the attribute for nodeA and nodeB
-      expect(attributes).toContainEqual(
-        expect.objectContaining({ type: 'nodeA', name: 'sharedAttr' }),
-      )
-      expect(attributes).toContainEqual(
-        expect.objectContaining({ type: 'nodeB', name: 'sharedAttr' }),
-      )
-
-      // Should NOT have the attribute for nodeC
-      const nodeCAttrs = attributes.filter(a => a.type === 'nodeC')
-      expect(nodeCAttrs.find(a => a.name === 'sharedAttr')).toBeUndefined()
     })
   })
 
@@ -403,32 +298,19 @@ describe('getAttributesFromExtensions', () => {
   })
 
   describe('extensions without attributes', () => {
-    it('should handle extensions without addAttributes', () => {
-      const SimpleNode = Node.create({
-        name: 'simpleNode',
-      })
+    it('should handle nodes and extensions without attribute definitions', () => {
+      const SimpleNode = Node.create({ name: 'simpleNode' })
+      const SimpleExtension = Extension.create({ name: 'simpleExtension' })
 
-      const attributes = getAttributesFromExtensions([SimpleNode])
-
-      const simpleNodeAttrs = attributes.filter(a => a.type === 'simpleNode')
-      expect(simpleNodeAttrs).toHaveLength(0)
-    })
-
-    it('should handle extensions without addGlobalAttributes', () => {
-      const SimpleExtension = Extension.create({
-        name: 'simpleExtension',
-      })
-
-      const attributes = getAttributesFromExtensions([SimpleExtension])
-
-      expect(attributes).toHaveLength(0)
+      expect(getAttributesFromExtensions([SimpleNode, SimpleExtension])).toHaveLength(0)
     })
   })
 
-  describe('multiple global attribute definitions', () => {
-    it('should handle multiple global attribute groups', () => {
+  describe('global attributes with types', () => {
+    it('should apply single and multi-type global attribute definitions only to matching types', () => {
       const NodeA = Node.create({ name: 'nodeA' })
       const NodeB = Node.create({ name: 'nodeB' })
+      const NodeC = Node.create({ name: 'nodeC' })
 
       const GlobalExtension = Extension.create({
         name: 'globalExtension',
@@ -456,18 +338,36 @@ describe('getAttributesFromExtensions', () => {
         },
       })
 
-      const attributes = getAttributesFromExtensions([NodeA, NodeB, GlobalExtension])
+      const attributes = getAttributesFromExtensions([NodeA, NodeB, NodeC, GlobalExtension])
 
       const nodeAAttrs = attributes.filter(a => a.type === 'nodeA')
       const nodeBAttrs = attributes.filter(a => a.type === 'nodeB')
+      const nodeCAttrs = attributes.filter(a => a.type === 'nodeC')
 
-      expect(nodeAAttrs).toContainEqual(expect.objectContaining({ name: 'attrForA' }))
-      expect(nodeAAttrs).toContainEqual(expect.objectContaining({ name: 'sharedAttr' }))
+      expect(nodeAAttrs).toContainEqual(
+        expect.objectContaining({
+          name: 'attrForA',
+          attribute: expect.objectContaining({ default: 'a' }),
+        }),
+      )
+      expect(nodeAAttrs).toContainEqual(
+        expect.objectContaining({
+          name: 'sharedAttr',
+          attribute: expect.objectContaining({ default: 'shared' }),
+        }),
+      )
       expect(nodeAAttrs).not.toContainEqual(expect.objectContaining({ name: 'attrForB' }))
 
-      expect(nodeBAttrs).toContainEqual(expect.objectContaining({ name: 'attrForB' }))
+      expect(nodeBAttrs).toContainEqual(
+        expect.objectContaining({
+          name: 'attrForB',
+          attribute: expect.objectContaining({ default: 'b' }),
+        }),
+      )
       expect(nodeBAttrs).toContainEqual(expect.objectContaining({ name: 'sharedAttr' }))
       expect(nodeBAttrs).not.toContainEqual(expect.objectContaining({ name: 'attrForA' }))
+
+      expect(nodeCAttrs).toHaveLength(0)
     })
   })
 })

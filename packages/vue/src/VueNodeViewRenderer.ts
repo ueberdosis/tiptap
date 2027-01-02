@@ -6,7 +6,7 @@ import type {
   NodeViewRendererOptions,
   NodeViewRendererProps,
 } from '@tiptap/core'
-import { isNodeViewSelected, NodeView } from '@tiptap/core'
+import { getRenderedAttributes, isNodeViewSelected, NodeView } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Decoration, DecorationSource, NodeView as ProseMirrorNodeView } from '@tiptap/pm/view'
 import type { Component, PropType, Ref } from 'vue'
@@ -306,6 +306,11 @@ class VueNodeView extends NodeView<Component, Editor, VueNodeViewRendererOptions
       this.renderer.updateProps(props)
     }
 
+    // Keep the reference while attributes are unchanged
+    if (!node.hasMarkup(this.node.type, this.node.attrs, node.marks)) {
+      this.HTMLAttributes = getRenderedAttributes(node, this.editor.extensionManager.attributes)
+    }
+
     if (typeof this.options.update === 'function') {
       const oldNode = this.node
       const oldDecorations = this.decorations
@@ -314,6 +319,8 @@ class VueNodeView extends NodeView<Component, Editor, VueNodeViewRendererOptions
       this.node = node
       this.decorations = decorations
       this.innerDecorations = innerDecorations
+
+      const { HTMLAttributes } = this
 
       return this.options.update({
         oldNode,
@@ -328,6 +335,7 @@ class VueNodeView extends NodeView<Component, Editor, VueNodeViewRendererOptions
             decorations,
             innerDecorations,
             extension: this.extensionWithSyncedStorage,
+            HTMLAttributes,
           }),
       })
     }
@@ -362,6 +370,7 @@ class VueNodeView extends NodeView<Component, Editor, VueNodeViewRendererOptions
       decorations,
       innerDecorations,
       extension: this.extensionWithSyncedStorage,
+      HTMLAttributes: this.HTMLAttributes,
     }
 
     if (this.options.trackNodeViewPosition) {

@@ -1,75 +1,83 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view'
 
-import { applyColumnStyles } from './utilities/applyColumnStyles.js'
-import type { ColumnMinWidths } from './utilities/columnMinWidths.js'
-import { toColumnMinWidths } from './utilities/columnMinWidths.js'
-import { getColumnStyles } from './utilities/getColumnStyles.js'
-import { getColumnWidths } from './utilities/getColumnWidths.js'
-import { getRelativeWidth } from './utilities/getRelativeWidth.js'
-import { hasUserWidth } from './utilities/hasUserWidth.js'
-import { tableStyleDeclarations } from './utilities/tableStyleDeclarations.js'
+import { getColStyleDeclaration } from './utilities/colStyle.js'
+import { getColumnWidth } from './utilities/getColumnWidth.js'
 
-/**
- * Brings the `<colgroup>` and the width of a table's DOM in line with the table node.
- *
- * @param node - The table node.
- * @param colgroup - The table's `<colgroup>`.
- * @param table - The `<table>` element.
- * @param cellMinWidth - The minimum width of a cell, or both minimum widths.
- * @param overrideCol - (Optional) The index of a column whose width is replaced.
- * @param overrideValue - (Optional) The width to use for that column.
- */
 export function updateColumns(
   node: PMNode,
   colgroup: HTMLTableColElement, // <colgroup> has the same prototype as <col>
   table: HTMLTableElement,
-  cellMinWidth: number | ColumnMinWidths,
+  cellMinWidth: number,
   overrideCol?: number,
   overrideValue?: number,
 ) {
-  const widths = getColumnWidths(node, overrideCol, overrideValue)
-  const relativeWidth = getRelativeWidth(node)
-  const styles = getColumnStyles(widths, toColumnMinWidths(cellMinWidth), relativeWidth)
+  let totalWidth = 0
+  let fixedWidth = true
+  let nextDOM = colgroup.firstChild
+  const row = node.firstChild
 
-  // A relative table is shown at its relative width even when its style sets one.
-  applyColumnStyles(colgroup, table, styles, relativeWidth === null && hasUserWidth(node))
-}
+  if (row !== null) {
+    for (let i = 0, col = 0; i < row.childCount; i += 1) {
+      const { colspan, colwidth } = row.child(i).attrs
 
-/**
- * Options of a `TableView` beyond its first four arguments.
- */
-export interface TableViewOptions {
-  /**
-   * The minimum width of a column without a stored width, in pixels. Not used in a table
-   * with a relative width.
-   * @default cellMinWidth
-   */
-  defaultCellMinWidth?: number
+      for (let j = 0; j < colspan; j += 1, col += 1) {
+        const hasWidth = getColumnWidth(colwidth, j, col, overrideCol, overrideValue)
+        const cssWidth = hasWidth ? `${hasWidth}px` : ''
 
-  /**
-   * Renders the HTML attributes of the table element for a node. With it, a change of the
-   * table's attributes updates the view in place. Without it, the view is created again,
-   * and whatever a subclass added to it is lost.
-   *
-   * The Table extension passes one to its `View` that renders what `getHTML()` would.
-   *
-   * @param node - The table node after the change.
-   * @returns The attributes for the `<table>` element, with its `style` as one string.
-   * @example
-   * new TableView(node, 25, view, {}, {
-   *   renderHTMLAttributes: next => ({ class: 'my-table', 'data-rows': next.childCount }),
-   * })
-   */
-  renderHTMLAttributes?: (node: PMNode) => Record<string, any>
+        totalWidth += hasWidth || cellMinWidth
+
+        if (!hasWidth) {
+          fixedWidth = false
+        }
+
+        if (!nextDOM) {
+          const colElement = document.createElement('col')
+
+          const [propertyKey, propertyValue] = getColStyleDeclaration(cellMinWidth, hasWidth)
+
+          colElement.style.setProperty(propertyKey, propertyValue)
+
+          colgroup.appendChild(colElement)
+        } else {
+          if ((nextDOM as HTMLTableColElement).style.width !== cssWidth) {
+            const [propertyKey, propertyValue] = getColStyleDeclaration(cellMinWidth, hasWidth)
+
+            ;(nextDOM as HTMLTableColElement).style.setProperty(propertyKey, propertyValue)
+          }
+
+          nextDOM = nextDOM.nextSibling
+        }
+      }
+    }
+  }
+
+  while (nextDOM) {
+    const after = nextDOM.nextSibling
+
+    nextDOM.parentNode?.removeChild(nextDOM)
+    nextDOM = after
+  }
+
+  // Check if user has set a width style on the table node
+  const hasUserWidth =
+    node.attrs.style &&
+    typeof node.attrs.style === 'string' &&
+    /\bwidth\s*:/i.test(node.attrs.style)
+
+  if (fixedWidth && !hasUserWidth) {
+    table.style.width = `${totalWidth}px`
+    table.style.minWidth = ''
+  } else {
+    table.style.width = ''
+    table.style.minWidth = `${totalWidth}px`
+  }
 }
 
 export class TableView implements NodeView {
   node: PMNode
 
   cellMinWidth: number
-
-  defaultCellMinWidth: number
 
   dom: HTMLDivElement
 
@@ -79,100 +87,52 @@ export class TableView implements NodeView {
 
   contentDOM: HTMLTableSectionElement
 
-  protected renderHTMLAttributes: TableViewOptions['renderHTMLAttributes']
-
-  // What the view set on the table element, so an update replaces only that and keeps
-  // whatever a subclass added. A name both set is removed when the view drops it.
-  private appliedToTable = {
-    attributes: [] as string[],
-    classes: [] as string[],
-    styles: [] as string[],
-  }
-
   constructor(
     node: PMNode,
     cellMinWidth: number,
     _view?: EditorView,
     HTMLAttributes: Record<string, any> = {},
-    options: TableViewOptions = {},
   ) {
     this.node = node
     this.cellMinWidth = cellMinWidth
-    this.defaultCellMinWidth = options.defaultCellMinWidth ?? cellMinWidth
-    this.renderHTMLAttributes = options.renderHTMLAttributes
     this.dom = document.createElement('div')
     this.dom.className = 'tableWrapper'
     this.table = this.dom.appendChild(document.createElement('table'))
-    this.applyAttributes(node, HTMLAttributes)
+
+    // Apply extension-configured HTMLAttributes to the table element
+    // (e.g. class, data-* set via Table.configure({ HTMLAttributes }))
+    for (const [key, value] of Object.entries(HTMLAttributes)) {
+      if (value !== undefined && value !== null) {
+        if (key === 'style') {
+          this.table.style.cssText = String(value)
+        } else {
+          this.table.setAttribute(key, String(value))
+        }
+      }
+    }
+
+    // Apply user styles from the ProseMirror document node.
+    // This may come from HTML parsing (e.g. <table style="...">) and should
+    // override any style set via extension-configured HTMLAttributes above.
+    if (node.attrs.style) {
+      this.table.style.cssText = node.attrs.style
+    }
+
     this.colgroup = this.table.appendChild(document.createElement('colgroup'))
-    updateColumns(node, this.colgroup, this.table, this.minWidths())
+    updateColumns(node, this.colgroup, this.table, cellMinWidth)
     this.contentDOM = this.table.appendChild(document.createElement('tbody'))
   }
 
   update(node: PMNode) {
-    if (node.type !== this.node.type) {
+    // Recreate the view to apply changed table attributes.
+    if (!node.sameMarkup(this.node)) {
       return false
     }
 
-    if (!node.sameMarkup(this.node)) {
-      // Without a way to render the attributes, recreate the view to apply them.
-      if (!this.renderHTMLAttributes) {
-        return false
-      }
-
-      this.applyAttributes(node, this.renderHTMLAttributes(node))
-    }
-
     this.node = node
-    updateColumns(node, this.colgroup, this.table, this.minWidths())
+    updateColumns(node, this.colgroup, this.table, this.cellMinWidth)
 
     return true
-  }
-
-  /**
-   * Sets the HTML attributes, classes and styles of a node on the table element, and
-   * removes the ones it set before that are no longer there.
-   */
-  protected applyAttributes(node: PMNode, HTMLAttributes: Record<string, any>) {
-    const isSet = (name: string) =>
-      HTMLAttributes[name] !== undefined && HTMLAttributes[name] !== null
-    const attributes = Object.keys(HTMLAttributes).filter(
-      name => name !== 'class' && name !== 'style' && isSet(name),
-    )
-    const classes = isSet('class') ? String(HTMLAttributes.class).split(/\s+/).filter(Boolean) : []
-
-    // Extension-configured HTMLAttributes, such as a class or data-* from
-    // Table.configure({ HTMLAttributes }).
-    this.appliedToTable.attributes
-      .filter(name => !attributes.includes(name))
-      .forEach(name => this.table.removeAttribute(name))
-    attributes.forEach(name => this.table.setAttribute(name, String(HTMLAttributes[name])))
-
-    this.table.classList.remove(
-      ...this.appliedToTable.classes.filter(name => !classes.includes(name)),
-    )
-    this.table.classList.add(...classes)
-
-    // updateColumns adds the widths.
-    const declarations = tableStyleDeclarations(node, HTMLAttributes.style)
-    const styles = Array.from(declarations)
-
-    this.appliedToTable.styles
-      .filter(name => !styles.includes(name))
-      .forEach(name => this.table.style.removeProperty(name))
-    styles.forEach(name =>
-      this.table.style.setProperty(
-        name,
-        declarations.getPropertyValue(name),
-        declarations.getPropertyPriority(name),
-      ),
-    )
-
-    this.appliedToTable = { attributes, classes, styles }
-  }
-
-  private minWidths(): ColumnMinWidths {
-    return { cellMinWidth: this.cellMinWidth, defaultCellMinWidth: this.defaultCellMinWidth }
   }
 
   ignoreMutation(mutation: ViewMutationRecord) {

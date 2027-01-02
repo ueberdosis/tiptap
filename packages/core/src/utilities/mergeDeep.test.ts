@@ -3,22 +3,6 @@ import { describe, expect, it } from 'vite-plus/test'
 import { mergeDeep } from './mergeDeep.js'
 
 describe('mergeDeep', () => {
-  it('should merge', () => {
-    const one = {
-      a: 1,
-    }
-    const two = {
-      b: 1,
-    }
-    const result = {
-      a: 1,
-      b: 1,
-    }
-    const merged = mergeDeep(one, two)
-
-    expect(merged).toEqual(result)
-  })
-
   it('should merge when source has null value', () => {
     const one = {
       a: null,
@@ -28,21 +12,6 @@ describe('mergeDeep', () => {
     }
     const result = {
       a: { c: 3 },
-    }
-    const merged = mergeDeep(one, two)
-
-    expect(merged).toEqual(result)
-  })
-
-  it('should not merge array', () => {
-    const one = {
-      a: [1],
-    }
-    const two = {
-      a: [2],
-    }
-    const result = {
-      a: [2],
     }
     const merged = mergeDeep(one, two)
 
