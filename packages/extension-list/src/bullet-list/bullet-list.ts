@@ -47,7 +47,7 @@ declare module '@tiptap/core' {
 /**
  * Matches a bullet list to a dash or asterisk.
  */
-export const bulletListInputRegex = /^\s*([-+*])\s$/
+export const bulletListInputRegex = /^[^\S\n]*([-+*])\s$/
 
 /**
  * This extension allows you to create bullet lists.

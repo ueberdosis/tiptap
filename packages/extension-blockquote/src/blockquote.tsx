@@ -34,7 +34,7 @@ declare module '@tiptap/core' {
 /**
  * Matches a blockquote to a `>` as input.
  */
-export const inputRegex = /^\s*>\s$/
+export const inputRegex = /^[^\S\n]*>\s$/
 
 /**
  * This extension allows you to create blockquotes.

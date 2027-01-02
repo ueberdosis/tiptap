@@ -72,7 +72,7 @@ export interface TaskItemOptions {
 /**
  * Matches a task item to a - [ ] on input.
  */
-export const inputRegex = /^\s*(\[([( |x])?\])\s$/
+export const inputRegex = /^[^\S\n]*(\[([( |x])?\])\s$/
 
 /**
  * Hides the checkbox label visually while keeping it in the accessibility tree.
