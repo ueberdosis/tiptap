@@ -218,6 +218,58 @@ describe('Markdown Utilities', () => {
       })
     })
 
+    it('should fall back to the first closing bracket when a later quote pairs with an unmatched one', () => {
+      const spec = createInlineMarkdownSpec({
+        nodeName: 'mention',
+        selfClosing: true,
+      })
+
+      expect(
+        spec.markdownTokenizer.tokenize('[mention label="broken] say "hi"', [], null as any),
+      ).toMatchObject({
+        raw: '[mention label="broken]',
+      })
+
+      const contentSpec = createInlineMarkdownSpec({
+        nodeName: 'highlight',
+        selfClosing: false,
+      })
+
+      expect(
+        contentSpec.markdownTokenizer.tokenize(
+          '[highlight title="broken] say "hi"[/highlight]',
+          [],
+          null as any,
+        ),
+      ).toMatchObject({
+        raw: '[highlight title="broken] say "hi"[/highlight]',
+        content: 'say "hi"',
+      })
+    })
+
+    it('should keep an unterminated tag or content shortcode in linear time', () => {
+      const selfClosingSpec = createInlineMarkdownSpec({
+        nodeName: 'probe',
+        selfClosing: true,
+      })
+      const contentSpec = createInlineMarkdownSpec({
+        nodeName: 'probe',
+        selfClosing: false,
+      })
+
+      expectLinearTokenization(
+        attributes =>
+          selfClosingSpec.markdownTokenizer.tokenize(`[probe ${attributes}`, [], null as any),
+        'a="1" ',
+      )
+
+      expectLinearTokenization(
+        attributes =>
+          contentSpec.markdownTokenizer.tokenize(`[probe ${attributes}]text`, [], null as any),
+        'a="1" ',
+      )
+    })
+
     it('should tokenize shortcodes with content correctly', () => {
       const spec = createInlineMarkdownSpec({
         nodeName: 'highlight',

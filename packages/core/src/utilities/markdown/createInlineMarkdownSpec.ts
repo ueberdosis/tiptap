@@ -165,7 +165,10 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
   // Escape special regex characters in shortcode name
   const escapedShortcode = shortcode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   // A quote opens a value only after `=`. An unmatched quote is ordinary text, so the tag ends at the first `]`.
-  const attributePattern = '(?:="[^"]*"|=\'[^\']*\'|[^\\]])*'
+  // The alternatives are exclusive, so a closed quoted value cannot also match one character at a time.
+  const attributePattern = '(?:="[^"]*"|=\'[^\']*\'|=(?!"[^"]*"|\'[^\']*\')|[^=\\]])*'
+  // First-`]` fallback for input where a later quote pairs with an unmatched one.
+  const fallbackAttributePattern = '[^\\]]*'
 
   // Find the `]` that ends the attribute part, skipping closed quoted values.
   const findAttributeEnd = (src: string, from: number): number => {
@@ -243,13 +246,16 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
       },
       tokenize(src, _tokens, _lexer) {
         // Use non-global regex to match from the start of the string
-        const tokenPattern = selfClosing
-          ? new RegExp(`^\\[${escapedShortcode}\\s*(${attributePattern})\\]`)
-          : new RegExp(
-              `^\\[${escapedShortcode}\\s*(${attributePattern})\\]([\\s\\S]*?)\\[\\/${escapedShortcode}\\]`,
-            )
+        const buildPattern = (attrs: string) =>
+          selfClosing
+            ? new RegExp(`^\\[${escapedShortcode}\\s*(${attrs})\\]`)
+            : new RegExp(
+                `^\\[${escapedShortcode}\\s*(${attrs})\\]([\\s\\S]*?)\\[\\/${escapedShortcode}\\]`,
+              )
 
-        const match = src.match(tokenPattern)
+        const match =
+          src.match(buildPattern(attributePattern)) ??
+          src.match(buildPattern(fallbackAttributePattern))
 
         if (!match) {
           return undefined
