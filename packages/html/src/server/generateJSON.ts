@@ -45,10 +45,7 @@ export function generateJSON(
 
   try {
     const schema = getSchema(extensions)
-    let doc: ReturnType<typeof localDOMParser.parseFromString> | null = null
-
-    const htmlString = `<!DOCTYPE html><html><body>${html}</body></html>`
-    doc = localDOMParser.parseFromString(htmlString, 'text/html')
+    const doc = localDOMParser.parseFromString(html, 'text/html')
 
     if (!doc) {
       throw new Error('Failed to parse HTML string')
