@@ -9,6 +9,8 @@ import { projectedMappings } from '../binding/projectedMappings.js'
 import { getContentSnapshot } from './getContentSnapshot.js'
 import { createTextNodesFromYText } from './createTextNodesFromYText.js'
 import { deleteYType } from './deleteYType.js'
+import { elementMarksAttribute } from './elementMarksAttribute.js'
+import { elementMarksFromAttribute } from './elementMarksFromAttribute.js'
 import { mergeNextYText } from './mergeNextYText.js'
 import { toError } from './toError.js'
 
@@ -129,11 +131,13 @@ export const createNodeFromYElement = (
   }
   getSnapshotChildren(el, snapshot, prevSnapshot, contentSnapshot).forEach(createChildren)
   try {
-    const attrs: Record<string, unknown> = el.getAttributes(contentSnapshot)
+    const { [elementMarksAttribute]: storedMarks, ...attrs }: Record<string, unknown> =
+      el.getAttributes(contentSnapshot)
+    const marks = elementMarksFromAttribute(storedMarks, schema)
     const ychange = snapshot ? getYChange(el, snapshot, prevSnapshot, computeYChange) : undefined
     if (ychange !== undefined) attrs.ychange = ychange
 
-    let node = schema.node(el.nodeName, attrs, children)
+    let node = schema.node(el.nodeName, attrs, children, marks)
     if (cachedSingleNode?.eq(node)) {
       node = cachedSingleNode
     }

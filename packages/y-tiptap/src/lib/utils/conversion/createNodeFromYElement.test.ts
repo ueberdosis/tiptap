@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import { schema } from '../../../../tests/utils/testSchema.js'
 import { createEmptyMeta } from './createEmptyMeta.js'
 import { createNodeFromYElement } from './createNodeFromYElement.js'
+import { elementMarksAttribute } from './elementMarksAttribute.js'
 
 it('converts text with many formatting runs', () => {
   const document = new Y.Doc()
@@ -40,6 +41,43 @@ it('does not merge shared text while projecting a snapshot', () => {
     expect(node?.textContent).toBe('Hello world')
     expect(paragraph.length).toBe(2)
     expect(Y.encodeStateAsUpdate(document)).toEqual(before)
+  } finally {
+    document.destroy()
+  }
+})
+
+const createImage = (document: Y.Doc, marks: unknown) => {
+  const image = new Y.XmlElement('image')
+  image.setAttribute('src', '/image.png')
+  image.setAttribute(elementMarksAttribute, marks)
+  document.getXmlFragment('prosemirror').insert(0, [image])
+  return image
+}
+
+it('restores the marks stored on an element', () => {
+  const document = new Y.Doc()
+  try {
+    const image = createImage(document, [{ type: 'comment', attrs: { id: 'one' } }])
+
+    const node = createNodeFromYElement(image, schema, createEmptyMeta())
+
+    expect(node?.attrs.src).toBe('/image.png')
+    expect(node?.marks).toEqual([schema.mark('comment', { id: 'one' })])
+  } finally {
+    document.destroy()
+  }
+})
+
+it('reports stored element marks the schema does not know', () => {
+  const document = new Y.Doc()
+  try {
+    const image = createImage(document, [{ type: 'unknown' }])
+    const errors: Error[] = []
+    const meta = createEmptyMeta()
+    meta.reportInvalidContent = error => errors.push(error)
+
+    expect(createNodeFromYElement(image, schema, meta)).toBeNull()
+    expect(errors).toHaveLength(1)
   } finally {
     document.destroy()
   }

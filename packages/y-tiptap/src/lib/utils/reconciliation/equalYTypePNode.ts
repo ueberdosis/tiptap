@@ -2,7 +2,9 @@ import { hasProperty } from 'lib0/object'
 import type { BindingMetadata } from '../../../types/BindingMetadata.js'
 import * as PModel from 'prosemirror-model'
 import * as Y from 'yjs'
+import { elementMarksAttribute } from '../conversion/elementMarksAttribute.js'
 import { equalAttrs } from './equalAttrs.js'
+import { equalElementMarks } from './equalElementMarks.js'
 import { normalizePNodeContent } from '../conversion/normalizePNodeContent.js'
 import { equalYTextPText } from './equalYTextPText.js'
 import { mappedIdentity } from './mappedIdentity.js'
@@ -13,7 +15,8 @@ const equalYElementAttrs = (
   node: PModel.Node,
   allowMissingDefaults?: boolean,
 ) => {
-  const stored: Record<string, unknown> = element.getAttributes()
+  const { [elementMarksAttribute]: storedMarks, ...stored }: Record<string, unknown> =
+    element.getAttributes()
   if (allowMissingDefaults) {
     for (const [key, spec] of Object.entries(node.type.spec.attrs ?? {})) {
       if (spec.default != null && hasProperty(spec, 'default') && !hasProperty(stored, key)) {
@@ -21,7 +24,7 @@ const equalYElementAttrs = (
       }
     }
   }
-  return equalAttrs(stored, node.attrs)
+  return equalAttrs(stored, node.attrs) && equalElementMarks(storedMarks, node.marks)
 }
 
 export const equalYTypePNode = (

@@ -1,7 +1,8 @@
-import { Schema } from 'prosemirror-model'
+import { type Mark, Schema } from 'prosemirror-model'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import * as Y from 'yjs'
 
+import { schema as basicSchema } from '../../../../tests/utils/testSchema.js'
 import { ySyncPluginKey } from '../../plugins/keys.js'
 import { createEmptyMeta } from '../conversion/createEmptyMeta.js'
 import { yXmlFragmentToProsemirrorJSON } from '../conversion/yXmlFragmentToProsemirrorJSON.js'
@@ -182,5 +183,52 @@ describe('updateYFragment', () => {
     updateYFragment(document, fragment, schema.node('doc', null, [next]), meta)
 
     expect(element.getAttributes()).toEqual({ ychange: 'existing' })
+  })
+
+  describe('marks on an inline node', () => {
+    const comment = basicSchema.mark('comment', { id: 'one' })
+    const strong = basicSchema.mark('strong')
+    const withImage = (marks: readonly Mark[]) =>
+      basicSchema.node(
+        'doc',
+        null,
+        basicSchema.node('paragraph', null, [
+          basicSchema.nodes.image.create({ src: '/image.png' }, null, marks),
+        ]),
+      )
+
+    it('adds, changes and removes them on the same element', () => {
+      const { document, fragment, meta } = createFragment()
+      updateYFragment(document, fragment, withImage([]), meta)
+      const paragraphElement = fragment.get(0)
+
+      if (!(paragraphElement instanceof Y.XmlElement)) {
+        throw new Error('Expected a paragraph element')
+      }
+
+      const imageElement = paragraphElement.get(0)
+
+      for (const marks of [[comment], [strong, comment], [strong], []]) {
+        const next = withImage(marks)
+        updateYFragment(document, fragment, next, meta)
+
+        expect(paragraphElement.get(0)).toBe(imageElement)
+        expect(basicSchema.nodeFromJSON(yXmlFragmentToProsemirrorJSON(fragment)).toJSON()).toEqual(
+          next.toJSON(),
+        )
+      }
+      expect(imageElement.getAttributes()).toEqual({ src: '/image.png' })
+    })
+
+    it('writes nothing when they did not change', () => {
+      const { document, fragment, meta } = createFragment()
+      updateYFragment(document, fragment, withImage([comment]), meta)
+      const update = vi.fn()
+      document.on('update', update)
+
+      updateYFragment(document, fragment, withImage([comment]), meta)
+
+      expect(update).not.toHaveBeenCalled()
+    })
   })
 })
