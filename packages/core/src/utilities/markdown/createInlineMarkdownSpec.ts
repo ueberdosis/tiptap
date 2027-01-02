@@ -164,6 +164,74 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
 
   // Escape special regex characters in shortcode name
   const escapedShortcode = shortcode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  // A quote opens a value only after `=`. Its closing quote must be followed by whitespace or `]`.
+  // The closing quote must not follow `=`, or an unmatched quote pairs with the next value's opening quote.
+  // An unmatched quote is ordinary text, so the tag ends at the first `]`.
+  // The alternatives are exclusive, so a closed quoted value cannot also match one character at a time.
+  const quoted = '"[^"]*(?<!=)"(?=[\\s\\]])|\'[^\']*(?<!=)\'(?=[\\s\\]])'
+  const attributePattern = `(?:=(?:${quoted})|=(?!${quoted})|[^=\\]])*`
+  // First-`]` fallback for input where a later quote pairs with an unmatched one.
+  const fallbackAttributePattern = '[^\\]]*'
+
+  // Find the `]` that ends the attribute part, skipping closed quoted values.
+  // A closing quote must be followed by whitespace or `]` and must not follow `=`.
+  const findAttributeEnd = (src: string, from: number): number => {
+    let index = from
+
+    while (index < src.length) {
+      if (src[index] === '=' && (src[index + 1] === '"' || src[index + 1] === "'")) {
+        const closingQuote = src.indexOf(src[index + 1], index + 2)
+
+        if (closingQuote !== -1) {
+          const next = src[closingQuote + 1]
+
+          if (src[closingQuote - 1] !== '=' && (next === ']' || /\s/.test(next ?? ''))) {
+            index = closingQuote + 1
+            continue
+          }
+        }
+      }
+
+      if (src[index] === ']') {
+        return index
+      }
+
+      index += 1
+    }
+
+    return -1
+  }
+
+  // Scan once for the first shortcode start instead of rescanning the input for each prefix.
+  const findShortcodeStart = (src: string): number => {
+    const openTag = `[${shortcode}`
+    const closingTag = `[/${shortcode}]`
+    const lastClosingTag = selfClosing ? -1 : src.lastIndexOf(closingTag)
+
+    if (!selfClosing && lastClosingTag === -1) {
+      return -1
+    }
+
+    const start = src.indexOf(openTag)
+
+    if (start === -1) {
+      return -1
+    }
+
+    let attributeEnd = findAttributeEnd(src, start + openTag.length)
+
+    // The first-`]` fallback must match tokenize when the quote-aware scan finds no end.
+    if (attributeEnd === -1 || (!selfClosing && attributeEnd > lastClosingTag)) {
+      attributeEnd = src.indexOf(']', start + openTag.length)
+    }
+
+    // If this first prefix cannot close, no later prefix can close either.
+    if (attributeEnd === -1 || (!selfClosing && attributeEnd > lastClosingTag)) {
+      return -1
+    }
+
+    return start
+  }
 
   return {
     parseMarkdown: (token: MarkdownToken, h: MarkdownParseHelpers) => {
@@ -187,24 +255,20 @@ export function createInlineMarkdownSpec(options: InlineMarkdownSpecOptions): {
       name: nodeName,
       level: 'inline' as const,
       start(src: string) {
-        // Create a non-global version for finding the start position
-        const startPattern = selfClosing
-          ? new RegExp(`\\[${escapedShortcode}\\s*[^\\]]*\\]`)
-          : new RegExp(`\\[${escapedShortcode}\\s*[^\\]]*\\][\\s\\S]*?\\[\\/${escapedShortcode}\\]`)
-
-        const match = src.match(startPattern)
-        const index = match?.index
-        return index !== undefined ? index : -1
+        return findShortcodeStart(src)
       },
       tokenize(src, _tokens, _lexer) {
         // Use non-global regex to match from the start of the string
-        const tokenPattern = selfClosing
-          ? new RegExp(`^\\[${escapedShortcode}\\s*([^\\]]*)\\]`)
-          : new RegExp(
-              `^\\[${escapedShortcode}\\s*([^\\]]*)\\]([\\s\\S]*?)\\[\\/${escapedShortcode}\\]`,
-            )
+        const buildPattern = (attrs: string) =>
+          selfClosing
+            ? new RegExp(`^\\[${escapedShortcode}\\s*(${attrs})\\]`)
+            : new RegExp(
+                `^\\[${escapedShortcode}\\s*(${attrs})\\]([\\s\\S]*?)\\[\\/${escapedShortcode}\\]`,
+              )
 
-        const match = src.match(tokenPattern)
+        const match =
+          src.match(buildPattern(attributePattern)) ??
+          src.match(buildPattern(fallbackAttributePattern))
 
         if (!match) {
           return undefined

@@ -104,6 +104,235 @@ describe('Markdown Utilities', () => {
       })
     })
 
+    it('should keep a closing bracket inside a quoted attribute value', () => {
+      const selfClosingSpec = createInlineMarkdownSpec({
+        nodeName: 'mention',
+        selfClosing: true,
+      })
+
+      const selfClosingToken = selfClosingSpec.markdownTokenizer.tokenize(
+        '[mention id="u1" label="Support [EU]"]',
+        [],
+        null as any,
+      )
+      expect(selfClosingToken).toMatchObject({
+        raw: '[mention id="u1" label="Support [EU]"]',
+        attributes: { id: 'u1', label: 'Support [EU]' },
+      })
+
+      const contentSpec = createInlineMarkdownSpec({
+        nodeName: 'highlight',
+        selfClosing: false,
+      })
+
+      const contentToken = contentSpec.markdownTokenizer.tokenize(
+        '[highlight title="See [1]"]text[/highlight]',
+        [],
+        null as any,
+      )
+      expect(contentToken).toMatchObject({
+        raw: '[highlight title="See [1]"]text[/highlight]',
+        content: 'text',
+        attributes: { title: 'See [1]' },
+      })
+    })
+
+    it('should only open a quoted value after an equals sign', () => {
+      const spec = createInlineMarkdownSpec({
+        nodeName: 'mention',
+        selfClosing: true,
+      })
+
+      const src = '[mention id="u1" note=don\'t] don\'t lose [mention id="u2"]'
+      expect(spec.markdownTokenizer.start?.(src)).toBe(0)
+      expect(spec.markdownTokenizer.tokenize(src, [], null as any)).toMatchObject({
+        raw: '[mention id="u1" note=don\'t]',
+        attributes: { id: 'u1' },
+      })
+
+      const quotedLabel = spec.markdownTokenizer.tokenize(
+        '[mention id="u1" label="5" screen"] [mention id="u2"]',
+        [],
+        null as any,
+      )
+      expect(quotedLabel).toMatchObject({
+        raw: '[mention id="u1" label="5" screen"]',
+        attributes: { id: 'u1', label: '5' },
+      })
+    })
+
+    it('should fall back to the first closing bracket for an unmatched quote', () => {
+      const spec = createInlineMarkdownSpec({
+        nodeName: 'mention',
+        selfClosing: true,
+      })
+
+      expect(
+        spec.markdownTokenizer.tokenize('[mention id="u1" label="broken]', [], null as any),
+      ).toMatchObject({
+        raw: '[mention id="u1" label="broken]',
+        attributes: { id: 'u1' },
+      })
+
+      expect(
+        spec.markdownTokenizer.tokenize('[mention id="u1" label="a"b"]', [], null as any),
+      ).toMatchObject({
+        raw: '[mention id="u1" label="a"b"]',
+        attributes: { id: 'u1', label: 'a' },
+      })
+
+      const contentSpec = createInlineMarkdownSpec({
+        nodeName: 'highlight',
+        selfClosing: false,
+      })
+
+      expect(
+        contentSpec.markdownTokenizer.tokenize(
+          '[highlight title="broken]text[/highlight]',
+          [],
+          null as any,
+        ),
+      ).toMatchObject({
+        raw: '[highlight title="broken]text[/highlight]',
+        content: 'text',
+        attributes: {},
+      })
+    })
+
+    it('should find the start of malformed shortcodes in linear time', () => {
+      const spec = createInlineMarkdownSpec({
+        nodeName: 'probe',
+        selfClosing: true,
+      })
+      const run = (src: string) => spec.markdownTokenizer.start?.(src)
+
+      run('warmup')
+
+      ;[768, 1536].forEach(size => {
+        const attack = `${'[probe label="" '.repeat(size)}bad="]`
+        const control = '-'.repeat(attack.length)
+        const controlDuration = measure(() => run(control))
+        const attackDuration = measure(() => run(attack))
+
+        expect(attackDuration).toBeLessThan(controlDuration * 20 + 100)
+      })
+    })
+
+    it('should fall back to the first closing bracket when a later quote pairs with an unmatched one', () => {
+      const spec = createInlineMarkdownSpec({
+        nodeName: 'mention',
+        selfClosing: true,
+      })
+
+      expect(
+        spec.markdownTokenizer.tokenize('[mention label="broken] say "hi"', [], null as any),
+      ).toMatchObject({
+        raw: '[mention label="broken]',
+      })
+
+      const contentSpec = createInlineMarkdownSpec({
+        nodeName: 'highlight',
+        selfClosing: false,
+      })
+
+      expect(
+        contentSpec.markdownTokenizer.tokenize(
+          '[highlight title="broken] say "hi"[/highlight]',
+          [],
+          null as any,
+        ),
+      ).toMatchObject({
+        raw: '[highlight title="broken] say "hi"[/highlight]',
+        content: 'say "hi"',
+      })
+    })
+
+    it('should keep a later quoted attribute in a separate shortcode', () => {
+      const spec = createInlineMarkdownSpec({
+        nodeName: 'mention',
+        selfClosing: true,
+      })
+      const src = '[mention id="u1" label="broken] then [mention id="u2" label="x"]'
+      const first = spec.markdownTokenizer.tokenize(src, [], null as any)
+
+      expect(first?.raw).toBe('[mention id="u1" label="broken]')
+      expect(spec.markdownTokenizer.start?.(src)).toBe(0)
+      expect(
+        spec.markdownTokenizer.tokenize(
+          src.slice(src.indexOf('[mention id="u2"')),
+          [],
+          null as any,
+        ),
+      ).toMatchObject({
+        raw: '[mention id="u2" label="x"]',
+        attributes: { id: 'u2', label: 'x' },
+      })
+    })
+
+    it('should keep a later quoted attribute when its value starts with a space', () => {
+      const spec = createInlineMarkdownSpec({
+        nodeName: 'mention',
+        selfClosing: true,
+      })
+      const src = '[mention id="u1" label="broken] then [mention id=" u2" label="x"]'
+      const first = spec.markdownTokenizer.tokenize(src, [], null as any)
+
+      expect(first?.raw).toBe('[mention id="u1" label="broken]')
+      expect(first?.attributes).toEqual({ id: 'u1' })
+      expect(spec.markdownTokenizer.start?.(src)).toBe(0)
+      expect(
+        spec.markdownTokenizer.tokenize(
+          src.slice(src.indexOf('[mention id=" u2"')),
+          [],
+          null as any,
+        ),
+      ).toMatchObject({
+        raw: '[mention id=" u2" label="x"]',
+        attributes: { id: ' u2', label: 'x' },
+      })
+    })
+
+    it('should find the start of a tag whose unmatched quote pairs with a later one', () => {
+      const spec = createInlineMarkdownSpec({
+        nodeName: 'mention',
+        selfClosing: true,
+      })
+
+      expect(spec.markdownTokenizer.start?.('[mention label="broken] say "hi"')).toBe(0)
+
+      const contentSpec = createInlineMarkdownSpec({
+        nodeName: 'highlight',
+        selfClosing: false,
+      })
+
+      expect(
+        contentSpec.markdownTokenizer.start?.('[highlight title="broken] say " hi"[/highlight]'),
+      ).toBe(0)
+    })
+
+    it('should keep an unterminated tag or content shortcode in linear time', () => {
+      const selfClosingSpec = createInlineMarkdownSpec({
+        nodeName: 'probe',
+        selfClosing: true,
+      })
+      const contentSpec = createInlineMarkdownSpec({
+        nodeName: 'probe',
+        selfClosing: false,
+      })
+
+      expectLinearTokenization(
+        attributes =>
+          selfClosingSpec.markdownTokenizer.tokenize(`[probe ${attributes}`, [], null as any),
+        'a="1" ',
+      )
+
+      expectLinearTokenization(
+        attributes =>
+          contentSpec.markdownTokenizer.tokenize(`[probe ${attributes}]text`, [], null as any),
+        'a="1" ',
+      )
+    })
+
     it('should tokenize shortcodes with content correctly', () => {
       const spec = createInlineMarkdownSpec({
         nodeName: 'highlight',
