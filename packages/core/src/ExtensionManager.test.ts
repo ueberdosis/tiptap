@@ -515,9 +515,8 @@ describe('extension storage lifecycle', () => {
     secondEditor.destroy()
   })
 
-  it('should expose storage changed by a command to attribute parseHTML', () => {
-    const StorageParseExtension = Extension.create<Record<string, never>, { value: string }>({
-      name: 'storageParseExtension',
+  it('should expose storage changed by a command to addAttributes parseHTML', () => {
+    const CustomParagraph = Paragraph.extend({
       addStorage() {
         return { value: 'default' }
       },
@@ -529,23 +528,18 @@ describe('extension storage lifecycle', () => {
           },
         }
       },
-      addGlobalAttributes() {
-        return [
-          {
-            types: ['paragraph'],
-            attributes: {
-              value: {
-                default: 'default',
-                parseHTML: () => this.storage.value,
-              },
-            },
+      addAttributes() {
+        return {
+          value: {
+            default: 'default',
+            parseHTML: () => this.storage.value,
           },
-        ]
+        }
       },
     })
 
     const editor = new Editor({
-      extensions: [Document, Paragraph, Text, StorageParseExtension],
+      extensions: [Document, CustomParagraph, Text],
     })
 
     editor.commands.setStorageValue('new')
