@@ -1,10 +1,31 @@
 import type { Editor } from '@tiptap/core'
 import { isAtStartOfNode, isNodeActive } from '@tiptap/core'
 import { joinTextblockBackward } from '@tiptap/pm/commands'
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Node as PMNode, ResolvedPos } from '@tiptap/pm/model'
 import { TextSelection } from '@tiptap/pm/state'
 
 import { hasListBefore } from './hasListBefore.js'
+
+const canMoveBlockIntoListItem = ($anchor: ResolvedPos, listItem: PMNode) => {
+  if (!$anchor.parent.isTextblock) {
+    return false
+  }
+
+  const parentDepth = $anchor.depth - 1
+  const currentIndex = $anchor.index(parentDepth)
+  const canRemoveCurrentNode = $anchor.node(parentDepth).canReplace(currentIndex, currentIndex + 1)
+
+  if (!canRemoveCurrentNode) {
+    return false
+  }
+
+  return listItem.canReplaceWith(
+    listItem.childCount,
+    listItem.childCount,
+    $anchor.parent.type,
+    $anchor.parent.marks,
+  )
+}
 
 export const handleBackspace = (editor: Editor, name: string, parentListTypes: string[]) => {
   // this is required to still handle the undo handling
@@ -41,6 +62,13 @@ export const handleBackspace = (editor: Editor, name: string, parentListTypes: s
     }
 
     const $lastItemPos = editor.state.doc.resolve($listPos.start() + lastItem.pos + 1)
+
+    if (!canMoveBlockIntoListItem($anchor, $lastItemPos.parent)) {
+      // Join textblocks directly when the last item cannot accept another block
+      return editor.commands.command(({ state, dispatch }) =>
+        joinTextblockBackward(state, dispatch),
+      )
+    }
 
     return editor
       .chain()
