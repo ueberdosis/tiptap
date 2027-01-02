@@ -181,3 +181,22 @@ it('keeps separate undo histories for three writers', () => {
     expectDocument(expected)
   }
 })
+
+it('replaces native undo and redo with undo and redo of local typing', () => {
+  const { alice, bob, sync, expectDocument } = createCollaboration('ab', 1, true)
+  const runNativeHistory = (inputType: 'historyUndo' | 'historyRedo') => {
+    const event = new InputEvent('beforeinput', { inputType, bubbles: true, cancelable: true })
+    alice.dom.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    sync()
+  }
+  alice.dispatch(alice.state.tr.insertText('X', 2))
+  sync()
+  bob.dispatch(bob.state.tr.insertText('Y', 4))
+  sync()
+  expectDocument('aXbY')
+  runNativeHistory('historyUndo')
+  expectDocument('abY')
+  runNativeHistory('historyRedo')
+  expectDocument('aXbY')
+})
