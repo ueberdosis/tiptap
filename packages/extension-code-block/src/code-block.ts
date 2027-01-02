@@ -331,6 +331,11 @@ export const CodeBlock = Node.create<CodeBlockOptions>({
             })
             .join('\n')
 
+          if (!reverseIndentText) {
+            tr.delete(from, to)
+            return true
+          }
+
           tr.replaceWith(from, to, state.schema.text(reverseIndentText))
           return true
         })
